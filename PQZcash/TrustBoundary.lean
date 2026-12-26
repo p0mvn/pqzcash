@@ -80,6 +80,7 @@ import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bits
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bitz
 import PQZcash.Hinoki.Soundness.KeyConditions
 import PQZcash.Hinoki.Soundness.KeyConditions.Checks
+import PQZcash.Hinoki.Soundness.KeyConditions.Parse
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -2010,3 +2011,20 @@ assert_axioms PQZcash.Hinoki.Relation.slotsCounted_iff
 assert_axioms PQZcash.Hinoki.Key.slotsCounted_iff
 assert_axioms PQZcash.Hinoki.Key.soundnessConditions_iff
 assert_axioms PQZcash.Hinoki.Key.of_soundnessConditions
+
+-- What `Relation.parse` gives of the conditions
+-- (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`). A compiled circuit without factored
+-- gates that it returns has two forms in each product, so every product has a form. With
+-- factored gates the reader takes the number of forms from the bytes, and gives nothing.
+assert_axioms PQZcash.Hinoki.Relation.Reader.gives_of_forall
+assert_axioms PQZcash.Hinoki.Relation.Reader.gives_mono
+assert_axioms PQZcash.Hinoki.Relation.Reader.gives_pure
+assert_axioms PQZcash.Hinoki.Relation.Reader.gives_bind
+assert_axioms PQZcash.Hinoki.Relation.Reader.gives_bind_any
+assert_axioms PQZcash.Hinoki.Relation.Reader.gives_forIn
+assert_axioms PQZcash.Hinoki.Relation.Reader.gives_many
+assert_axioms PQZcash.Hinoki.Relation.Reader.gives_relation
+assert_axioms PQZcash.Hinoki.Relation.length_forms_of_read
+assert_axioms PQZcash.Hinoki.Relation.read_of_parse
+assert_axioms PQZcash.Hinoki.Relation.length_forms_of_parse
+assert_axioms PQZcash.Hinoki.Pallas.productsHaveForms_of_parse
