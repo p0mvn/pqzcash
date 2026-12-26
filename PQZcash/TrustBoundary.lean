@@ -36,6 +36,7 @@ import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
 import PQZcash.Meta.AxiomCheck
+import PQZcash.Polynomial.Agreement
 import PQZcash.Polynomial.MultilinearFold
 import PQZcash.Polynomial.SchwartzZippel
 
@@ -137,6 +138,13 @@ assert_axioms PQZcash.Polynomial.eval_extension
 assert_axioms PQZcash.Polynomial.eval_vertex
 assert_axioms PQZcash.Polynomial.multilinear_vanishing_prob_le
 assert_axioms PQZcash.Polynomial.extension_agreement_prob_le
+
+-- What the soundness lemmas of the reductions share: two different polynomials of degree at
+-- most `d` agree at no more than `d` points, and a uniform element is in a set of `n` elements
+-- with probability at most `n / |α|`.
+assert_axioms PQZcash.Polynomial.card_agree_le
+assert_axioms PQZcash.Polynomial.card_agree_le_of_sum_ne
+assert_axioms PQZcash.Oracle.uniform_le_of_ncard_le
 
 /-! ## Random oracles (`PQZcash/Oracle/`) -/
 
