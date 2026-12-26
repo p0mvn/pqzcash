@@ -122,6 +122,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Binary
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Fixed
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Start
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Switch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
@@ -3440,3 +3441,13 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spelled_challenge
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spelled_binaryExchange
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spelled_firstLead
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.adds_bindingStep
+
+-- The transcript that the sixth stage starts with is valid, for the stages of an accepted run:
+-- the key's decoder returns a proof whose BitZ reduction stream fits in four bytes. And the
+-- proof of work of the point that batches the gates has 64 bits at most: a circuit that
+-- `Circuit.read?` returns has fewer than `2 ^ 64` gates, a word of its own bytes.
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.valid_start_of_run
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.valid_start
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.work_of_ringSwitchSetup?
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.gates_lt_of_read?
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.wordAt_lt
