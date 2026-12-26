@@ -22,8 +22,9 @@ a run.
 ## What is proved, and what is not
 
 Proved: the bound, for every computation with a budget, and the tie, for every run that asks
-the two queries. The bound is from `Beep.RoundByRound`, which is a hypothesis. That the word
-which the log before the block gives the root is the word of the whole log is not proved here.
+the two queries. The bound is from `Beep.RoundByRound`, which is a hypothesis. That the word which
+the log before the block gives the root is the word of the whole log, or the extraction is unstable,
+is `Opening.word_eq_or_unstable` (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening.lean`).
 -/
 
 namespace PQZcash.Hinoki.Composition.Opening
