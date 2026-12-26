@@ -89,6 +89,8 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Trace
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ways
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Binding
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
@@ -3312,3 +3314,36 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.history_header
 assert_axioms PQZcash.Hinoki.Composition.Opening.station_of_header
 assert_axioms PQZcash.Hinoki.Composition.Opening.tied_bad
 assert_axioms PQZcash.Hinoki.Composition.Opening.pin_bad
+
+-- The tie of the binding points
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Binding.lean`): they are a block of
+-- two elements from the transcript of the witness binding, whose state fixes the root, and
+-- their class has the term of the round `binding`, for a key's policy with
+-- `Beep.RoundByRound`, whose zero evader bounds the set.
+assert_axioms PQZcash.Hinoki.Composition.Opening.valid_bindingState
+assert_axioms PQZcash.Hinoki.Composition.Opening.startsBlock_bindingState
+assert_axioms PQZcash.Hinoki.Composition.Opening.root_eq_of_bindingState
+assert_axioms PQZcash.Hinoki.Composition.Opening.queries_samplePoints
+assert_axioms PQZcash.Hinoki.Composition.Opening.points_samplePoints
+assert_axioms PQZcash.Hinoki.Composition.Opening.bindingAccept_iff
+assert_axioms PQZcash.Hinoki.Composition.Opening.ncard_bindingAccept_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.bindingWay_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.binding_bad
+
+-- The opening, for the log of a run
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening.lean`). When the opening accepts,
+-- the packed claim holds of the message that the log of a computation gives the proof, or
+-- the log is bad in the class of the binding points or of a round that has a tie, or it has
+-- an event of two queries. Three hypotheses are named and not proved there:
+-- `Beep.RoundByRound`, `Reads` for every round, and `PointsFirst` for the log. Two ways of
+-- going wrong stay as they are: an unstable extraction for the second root, and a challenge
+-- with no tie in its set (the points of a fold, the positions of a level's queries).
+assert_axioms PQZcash.Hinoki.Composition.Opening.word_eq_or_unstable
+assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_of_unstable
+assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_of_broken
+assert_axioms PQZcash.Hinoki.Composition.Opening.headRootOf_sample
+assert_axioms PQZcash.Hinoki.Composition.Opening.headRootOf_digest
+assert_axioms PQZcash.Hinoki.Composition.Opening.holds_of_touches
+assert_axioms PQZcash.Hinoki.Composition.Opening.holds_of_inBlock_binding
+assert_axioms PQZcash.Hinoki.Composition.Opening.root_before
+assert_axioms PQZcash.Hinoki.Composition.Opening.opening_or_bad
