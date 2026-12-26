@@ -57,6 +57,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Pallas
 import PQZcash.Hinoki.Soundness.Bridge.Primes
 import PQZcash.Hinoki.Soundness.Bridge.Terminal
 import PQZcash.Hinoki.Soundness.Bridge.Weights
+import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Johnson
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
@@ -91,6 +92,7 @@ import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
 import PQZcash.Meta.AxiomCheck
 import PQZcash.Oracle.Breaks
+import PQZcash.Oracle.Preimage
 import PQZcash.Oracle.Soundness
 import PQZcash.Polynomial.Agreement
 import PQZcash.Polynomial.MultilinearFold
@@ -1664,10 +1666,34 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_support
 assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_breaks
 assert_axioms PQZcash.Oracle.MultiOracleComp.hits_prob_le_of_const
 
--- A verifier that takes its challenges from oracles (`PQZcash/Oracle/Soundness.lean`): the
--- either-or lemmas of its steps chain, a set that depends only on a run's query is fixed by the
--- query, the game of an adversary and the verifier has the sum of their budgets, and an
--- accepted false statement has the chance of a hit for each query.
+-- A verifier that takes its challenges from oracles (`PQZcash/Oracle/Soundness.lean`): the game of
+-- an adversary and the verifier. Against fixed functions it gives the adversary's output and the
+-- verifier's decision on it, it makes the adversary's queries and then the verifier's, and it has
+-- the sum of their budgets.
 assert_axioms PQZcash.Oracle.MultiOracleComp.runTables_soundnessGame
 assert_axioms PQZcash.Oracle.MultiOracleComp.queries_soundnessGame
 assert_axioms PQZcash.Oracle.MultiOracleComp.QueryBound.soundnessGame
+
+-- From a set of challenges to a set of answers (`PQZcash/Oracle/Preimage.lean`): the answers
+-- that give a challenge in a set of `n` are at most `n` times the answers that give one.
+assert_axioms PQZcash.Oracle.ncard_preimage_le
+assert_axioms PQZcash.Oracle.uniform_preimage_le
+assert_axioms PQZcash.Oracle.uniform_preimage_le_div
+assert_axioms PQZcash.Oracle.ncard_fibre_comp_le
+
+-- The challenges of Hinoki's verifier (`PQZcash/Hinoki/Soundness/Composition/Challenges.lean`).
+-- Each kind is a function of the answer to the query of a sample, and a uniform answer gives a
+-- challenge in a set of `n` with chance at most `n / 2 ^ 128` for the field with `2 ^ 128`
+-- elements and for the extension of the fp64 field, `n * (2 ^ 512 / p + 1) / 2 ^ 512` for the
+-- Pallas base field, and `n / 2 ^ 256` for a context or a seed.
+assert_axioms PQZcash.Hinoki.Composition.sample_fst
+assert_axioms PQZcash.Hinoki.Composition.ncard_firstBytes_fibre_le
+assert_axioms PQZcash.Hinoki.Composition.fieldOfBytes_injective
+assert_axioms PQZcash.Hinoki.Composition.uniform_fieldOfBlock_le
+assert_axioms PQZcash.Hinoki.Composition.result_fields
+assert_axioms PQZcash.Hinoki.Composition.uniform_fq2OfBlock_le
+assert_axioms PQZcash.Hinoki.Composition.ncard_pallasOfBlock_fibre_le
+assert_axioms PQZcash.Hinoki.Composition.uniform_pallasOfBlock_le
+assert_axioms PQZcash.Hinoki.Composition.result_challenge
+assert_axioms PQZcash.Hinoki.Composition.sample_half
+assert_axioms PQZcash.Hinoki.Composition.uniform_half_le
