@@ -50,11 +50,9 @@ function of the query and of the log before it, so it is fixed before the challe
 the test of a block is proved in `PQZcash/Hinoki/Soundness/Composition/Blocks.lean`, and of a
 class of blocks behind a proof of work in `PQZcash/Hinoki/Soundness/Composition/Work.lean`.
 
-No lemma of a reduction is proved here, and `Reductions` is not built for the verifier. The
-chance of a class whose challenges are a block, or are behind a proof of work, is a hypothesis:
-`Way.ofTargets_le` proves the chance of a class of single challenges with no work. That the
-message which a set is about is read from the log before the challenge is part of building a
-way, and is not proved here.
+No lemma of a reduction is proved here, and no bound on the chance that the verifier accepts a
+false statement. That the message which a set is about is read from the log before the
+challenge is part of building a way, and is not proved here.
 -/
 
 namespace PQZcash.Hinoki.Composition
