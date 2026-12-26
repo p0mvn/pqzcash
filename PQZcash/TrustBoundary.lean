@@ -43,6 +43,7 @@ import PQZcash.Hinoki.Soundness.BitSumcheck
 import PQZcash.Hinoki.Soundness.Bridge
 import PQZcash.Hinoki.Soundness.Bridge.Columns
 import PQZcash.Hinoki.Soundness.Bridge.Equation
+import PQZcash.Hinoki.Soundness.Bridge.Extension
 import PQZcash.Hinoki.Soundness.Bridge.Layout
 import PQZcash.Hinoki.Soundness.Bridge.Masks
 import PQZcash.Hinoki.Soundness.Bridge.Pallas
@@ -1222,12 +1223,9 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.foldSum_eq_unmasked_of_leafProducts
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.terminalHolds_of_leafProducts
 
 -- The bridge, put together (`PQZcash/Hinoki/Soundness/Bridge.lean`): from the products of the
--- leaves, the terminal holds of the committed message, and the claim of the masked Pallas
--- reduction holds of it unless each of the three primes, or one of the 25 mixes, is in its set.
--- It rests on `LeafProducts`, on `Bitz.TakesOnlyPrimes`, and for the second on the claim that
--- the rounds of the bit sumcheck start from: as the hypothesis `MixedHolds`, or, with the slots
--- among the bits that the sumcheck counts (`SlotsCounted`), as the sum over the bits of the grid
--- with the verifier's own weights.
+-- leaves, the terminal holds of the committed message, and the hidden columns recompose the Pallas
+-- claim unless each of the three primes is in its set. It rests on `LeafProducts` and on
+-- `Bitz.TakesOnlyPrimes`.
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.bridge_sound
 
 -- The weights of the bit sumcheck (`PQZcash/Hinoki/Soundness/Bridge/Weights.lean`): what the
@@ -1256,3 +1254,17 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.tableWeight_of_bits
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.integerAt_testBit
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.tableWeight_vertex
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.mixedHolds_of_vertices
+
+-- The data in the terminal (`PQZcash/Hinoki/Soundness/Bridge/Extension.lean`). An entry of a
+-- point's table is the weight of a vertex of the cube at the point, and the weight of a bit of
+-- the grid is that of its row times that of its column. So the value of the data in the
+-- terminal is the value at the terminal's point of the multilinear extension of the bits of
+-- the data, for a point with a coordinate for each of the grid's `logBits`.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.toField_getD_eqTable
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.eqWeight_add
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.toField_getD_eqTable_take
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.toField_getD_eqTable_drop
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.sum_grid
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.dataAt_eq_sum
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.dataAt_eq_eval
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.TerminalHolds.eval_extension

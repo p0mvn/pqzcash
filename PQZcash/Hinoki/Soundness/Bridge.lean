@@ -1,4 +1,5 @@
 import PQZcash.Hinoki.Soundness.Bridge.Columns
+import PQZcash.Hinoki.Soundness.Bridge.Extension
 import PQZcash.Hinoki.Soundness.Bridge.Primes
 import PQZcash.Hinoki.Soundness.Bridge.Terminal
 import PQZcash.Hinoki.Soundness.Bridge.Weights
@@ -14,8 +15,11 @@ leaves, which a product tree checks. This file puts together what the files of
 The product tree is not here. That the products of the leaves are what the verifier takes them
 to be is the hypothesis `LeafProducts`.
 
-* **The terminal** (`Terminal.lean`). Under the hypothesis, the terminal of the bit sumcheck
-  holds of the committed message (`TerminalHolds`). No challenge is in this step.
+* **The terminal** (`Terminal.lean`, `Extension.lean`). Under the hypothesis, the terminal of
+  the bit sumcheck holds of the committed message (`TerminalHolds`). No challenge is in this
+  step. The value of the data in it is that of the multilinear extension of the bits of the
+  data, for a point with a coordinate for each of the grid's `logBits`
+  (`TerminalHolds.eval_extension`).
 * **The three primes** (`Primes.lean`). Under the hypothesis, *either* the 25 columns that the
   pads hide recompose the Pallas claim (`Recomposes`), *or* each of the three primes is in
   `primeSet` of the residual of the bridge, which has at most four elements and is fixed before
@@ -38,7 +42,8 @@ fourth `mixedHolds_of_vertices`, each in its file.
 
 * The product tree: `LeafProducts` is a hypothesis.
 * The rounds of the bit sumcheck, which lead from `TerminalHolds` to the claim that they start
-  from. That claim is a hypothesis of `pallasHolds_or_mem_of_vertices`.
+  from. That claim is a hypothesis of `mixedHolds_of_vertices`, and that the terminal's point
+  has a coordinate for each of the grid's `logBits` is one of `TerminalHolds.eval_extension`.
 * That the slots are among the bits that the sumcheck counts: `SlotsCounted` is a hypothesis,
   which neither the compiled circuit nor `Key.bitz?` tests.
 * How the three primes and the mixes come out of the transcript, and so the probability that
