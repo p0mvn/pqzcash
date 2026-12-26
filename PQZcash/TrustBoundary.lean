@@ -121,6 +121,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Binary
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Fixed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Switch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
@@ -3413,3 +3414,29 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.reading_at_cut
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.history_cons_of_prefix
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzReads
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies
+
+/-! ## What the sixth stage's ties took (`Hinoki/Soundness/Composition/Verifier/RingSwitch/`) -/
+
+-- The state that a block is sampled from fixes its set, for each of the nine families of the
+-- sixth stage, with no hypothesis. Every step of the stage adds a number of entries to the
+-- history that is the same for every run, and the entries spell what the step returns. So two
+-- runs of a lead that leave one transcript added the same entries, and returned the same. The
+-- weights of the bound bits are not spelled, and nothing that a set takes of a lead needs them.
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_gatesBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_productBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_tauBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_joinBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_fourBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_betaBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_roundBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_deltaBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_etaBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_ofWork
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fixed_ofPlain
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.data_eq_of_spelled
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Spelled.bind
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Spelled.bind_adds
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spelled_challenge
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spelled_binaryExchange
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spelled_firstLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.adds_bindingStep
