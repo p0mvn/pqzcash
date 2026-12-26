@@ -38,6 +38,7 @@ import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
 import PQZcash.Hinoki.Soundness.Pallas
 import PQZcash.Hinoki.Soundness.Pallas.Batch
+import PQZcash.Hinoki.Soundness.Pallas.Products
 import PQZcash.Hinoki.Soundness.Pallas.Reduce
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
@@ -942,3 +943,27 @@ assert_axioms PQZcash.Hinoki.Pallas.Lookup.of_inRange
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.added_of_own
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.plain_of_added
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.tagged_of_added
+
+/-! ## The soundness of the masked Pallas reduction (`Hinoki/Soundness/Pallas/`) -/
+
+-- The check of the products in one batch (`PQZcash/Hinoki/Soundness/Pallas/Products.lean`). A
+-- key with four products or more checks all their triples at once. For pads that the forms hold
+-- of after the check, the triples of all the products are right, or a coordinate of the mix is
+-- the one challenge at which a table of errors that is not zero folds to zero, or the challenge
+-- of a round of the batch's sumcheck is in its set, or the challenge of the last product's
+-- sacrifice is the one value in its set.
+assert_axioms PQZcash.Hinoki.Pallas.sum_range_two_mul_pairs
+assert_axioms PQZcash.Hinoki.Pallas.eval_foldPolynomial
+assert_axioms PQZcash.Hinoki.Pallas.natDegree_foldPolynomial_le
+assert_axioms PQZcash.Hinoki.Pallas.isSum_productSumcheck
+assert_axioms PQZcash.Hinoki.Pallas.claim_productSumcheck_nil
+assert_axioms PQZcash.Hinoki.Pallas.claim_productSumcheck_all
+assert_axioms PQZcash.Hinoki.Pallas.sum_triplePad
+assert_axioms PQZcash.Hinoki.Pallas.eval_batchClaim
+assert_axioms PQZcash.Hinoki.Pallas.eval_batchLeft
+assert_axioms PQZcash.Hinoki.Pallas.eval_batchRight
+assert_axioms PQZcash.Hinoki.Pallas.claimAfterBatchRounds_append
+assert_axioms PQZcash.Hinoki.Pallas.eval_claimAfterBatchRounds
+assert_axioms PQZcash.Hinoki.Pallas.reads_of_maskAt
+assert_axioms PQZcash.Hinoki.Pallas.of_checkBatchedProducts
+assert_axioms PQZcash.Hinoki.Pallas.triplesAt_or_mem_of_checkBatchedProducts
