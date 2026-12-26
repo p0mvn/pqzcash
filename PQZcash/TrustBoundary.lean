@@ -97,6 +97,8 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Binding
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Final
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Later
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Level
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Points
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Policy
@@ -3520,7 +3522,7 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.openingTiesOf
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Recorded.lean`): a proof of work, a
 -- block of samples, the reading of field elements and of hashes, a fold and the folds of a
 -- level each leave a history that fixes what they returned. The queries of a level are not
--- there.
+-- there, but in `Level.lean` below.
 assert_axioms PQZcash.Hinoki.Composition.Opening.agree_of_kept
 assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_refuseFor
 assert_axioms PQZcash.Hinoki.Composition.Opening.kept_work
@@ -3540,7 +3542,7 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_folds
 -- round, for the first batch, each challenge of each fold of the first level, the points that
 -- bind the second level and the positions of the first level's queries. That is `Reads` for
 -- the function that gives a history what a run with it read. The rounds after the first
--- level's queries are not there.
+-- level's queries are not there, but in `Later.lean` below.
 assert_axioms PQZcash.Hinoki.Composition.Opening.reads_of_fixes
 assert_axioms PQZcash.Hinoki.Composition.Opening.Grown.prefix
 assert_axioms PQZcash.Hinoki.Composition.Opening.FoldsAt.grown
@@ -3564,3 +3566,39 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.fixes_firstQueries
 -- log of `pointsFirst key A`, for every claim, at a cut at a sample and at a cut at the work
 -- for a digest that the log has.
 assert_axioms PQZcash.Hinoki.Composition.Opening.pointsFirst_logOf
+
+-- The opening's transcript records the queries of a level
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Level.lean`): two accepted runs of
+-- them from states that agree, with histories that start one list, opened the same rows and
+-- left states that agree, whatever bound each run has on the samples of the positions. The
+-- reading of the rows is a step that is given and has to be recorded. That of the first level
+-- is. That of the second level is not there.
+assert_axioms PQZcash.Hinoki.Composition.Opening.grows_of_grown
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_of_move
+assert_axioms PQZcash.Hinoki.Composition.Opening.positions_of_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.result_positions_zero
+assert_axioms PQZcash.Hinoki.Composition.Opening.result_positions_succ
+assert_axioms PQZcash.Hinoki.Composition.Opening.sample_snd
+assert_axioms PQZcash.Hinoki.Composition.Opening.sample_entry_eq_of_comparable
+assert_axioms PQZcash.Hinoki.Composition.Opening.sample_eq_of_toList_eq
+assert_axioms PQZcash.Hinoki.Composition.Opening.sample_eq_of_comparable
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_positions
+assert_axioms PQZcash.Hinoki.Composition.Opening.queries_eq
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_afterPositions
+assert_axioms PQZcash.Hinoki.Composition.Opening.grows_queries
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_queries
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_rows
+
+-- The transcript at a round fixes what was read before, for every round
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Later.lean`): the batch between the
+-- levels, each challenge of each fold of the second level and the positions of the second
+-- level's queries, and so `Reads` of every round for every policy.
+assert_axioms PQZcash.Hinoki.Composition.Opening.folded_eq
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_queried
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_joined
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_final
+assert_axioms PQZcash.Hinoki.Composition.Opening.fixes_join
+assert_axioms PQZcash.Hinoki.Composition.Opening.fixes_secondFold
+assert_axioms PQZcash.Hinoki.Composition.Opening.fixes_secondQueries
+assert_axioms PQZcash.Hinoki.Composition.Opening.fixes
+assert_axioms PQZcash.Hinoki.Composition.Opening.reads_parseOf

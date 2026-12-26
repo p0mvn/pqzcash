@@ -26,7 +26,7 @@ bytes of the stream that are left.
 
 Proved: the property, for each of these steps. Not here: the queries of a level, whose
 positions are sampled until enough are distinct and which return only if the Merkle check
-accepts.
+accepts. They are in `PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Level.lean`.
 -/
 
 namespace PQZcash.Hinoki.Composition.Opening

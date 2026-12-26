@@ -33,7 +33,7 @@ Proved: `Fixes`, and so `Reads` for `parseOf`, for the first batch, each challen
 of the first level, the points that bind the second level, and the positions of the first
 level's queries (`fixes_batch`, `fixes_firstFold`, `fixes_pin`, `fixes_firstQueries`). The
 rounds after the first level's queries are not here: they need the queries of a level
-recorded.
+recorded, and are in `PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Later.lean`.
 -/
 
 namespace PQZcash.Hinoki.Composition.Opening
