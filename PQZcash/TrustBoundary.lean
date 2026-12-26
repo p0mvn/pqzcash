@@ -829,13 +829,30 @@ assert_axioms PQZcash.Hinoki.Key.logBits_of_bitz?
 -- sumcheck with the polynomials that the rounds sent. So for fixed pads and a gate polynomial
 -- of the degree of the gate sumcheck, if the claim after the rounds is the polynomial's value
 -- at the challenges, the claim before them is its sum over the cube or the challenge of some
--- round is in a set of at most that degree's number of elements.
+-- round is in a set of at most that degree's number of elements. A sacrifice leaves its triple
+-- right, for pads that its forms hold of, or its challenge is the one value in its set.
 assert_axioms PQZcash.Hinoki.Pallas.result_forIn
 assert_axioms PQZcash.Hinoki.Pallas.result_forIn_pure
+assert_axioms PQZcash.Hinoki.Pallas.result_lift
 assert_axioms PQZcash.Hinoki.Pallas.of_constrain
+assert_axioms PQZcash.Hinoki.Pallas.reads_of_read
+assert_axioms PQZcash.Hinoki.Pallas.reads_of_challenge
+assert_axioms PQZcash.Hinoki.Pallas.reads_of_grind
+assert_axioms PQZcash.Hinoki.Pallas.reads_of_message
 assert_axioms PQZcash.Hinoki.Pallas.claimAfterRounds_append
 assert_axioms PQZcash.Hinoki.Pallas.sentPolynomial_zero_add_one
 assert_axioms PQZcash.Hinoki.Pallas.natDegree_sentPolynomial_le
 assert_axioms PQZcash.Hinoki.Pallas.eval_roundClaim
+assert_axioms PQZcash.Hinoki.Pallas.of_maskedProduct
+assert_axioms PQZcash.Hinoki.Pallas.of_sacrifice
+assert_axioms PQZcash.Hinoki.Pallas.card_sacrificeSet
+assert_axioms PQZcash.Hinoki.Pallas.tripleAt_or_mem_sacrificeSet
+assert_axioms PQZcash.Hinoki.Pallas.tripleAt_or_mem_of_sacrifice
+assert_axioms PQZcash.Hinoki.Pallas.of_mul
+assert_axioms PQZcash.Hinoki.Pallas.Multiplied.holds
+assert_axioms PQZcash.Hinoki.Pallas.Multiplied.of_reads
+assert_axioms PQZcash.Hinoki.Pallas.Multiplied.trans
+assert_axioms PQZcash.Hinoki.Pallas.Multiplied.of_mul
 assert_axioms PQZcash.Hinoki.Pallas.two_le_gateDegree
 assert_axioms PQZcash.Hinoki.Pallas.of_gateRounds
+assert_axioms PQZcash.Hinoki.Pallas.size_checks_of_gateRounds
