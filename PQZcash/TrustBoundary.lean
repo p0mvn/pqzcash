@@ -82,6 +82,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Exchange
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Inputs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Primes
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.PrimesTie
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Reads
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Run
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Sets
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Stage
@@ -3394,3 +3395,21 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.grows_pallasReduction
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.circuit_of_run
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.circuitAt_eq
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.inputsAt_eq
+
+-- The reading of the fifth stage is right (`Reads.lean`). Cut the log of the game that asks
+-- for the binding points first anywhere after a sample from a valid state that holds the
+-- proof's commitment: the message of the log before the cut is the message of the whole log,
+-- or one of the eight events holds. For the stages of an accepted run, the sample of the
+-- reduction's context is before any cut whose query, or a query before it, holds that context,
+-- or the context was used before it was sampled. So `BitzReads` holds of `bitzReading`, and
+-- `bitzStageTies` fills the fifth stage's `StageTies` for a key whose domain is shorter than
+-- `2 ^ 64` bytes, with no hypothesis about the reading.
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.message_of_sample_before
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.context_of_bitzReduction
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.state_of_prefix
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.header_cons
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.not_circuit
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.reading_at_cut
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.history_cons_of_prefix
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzReads
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies
