@@ -2298,9 +2298,10 @@ assert_axioms PQZcash.Hinoki.Beep.Analysis.roundByRound_of_policy?
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Terms.lean`): the classes of challenges of
 -- every stage, in the order of the transcript, each with its count from the key and its term,
 -- and the number of pair events. These are definitions, which evaluate. That a class has the
--- chance of its term is not proved there. The counts of the third stage's classes are those of
--- the stage's lemma: its number of forms, of factors, and of challenges of the triples' checks.
+-- chance of its term is not proved there. The counts of a key have the products of the key's
+-- layout, and their number of forms is the third stage's `Pallas.formCount`.
 assert_computable PQZcash.Hinoki.Composition.Class.terms
+assert_axioms PQZcash.Hinoki.Composition.Class.terms_append
 assert_axioms PQZcash.Hinoki.Composition.Class.sum_error_terms
 assert_computable PQZcash.Hinoki.Composition.Term.block
 assert_computable PQZcash.Hinoki.Composition.Term.primes
@@ -2567,7 +2568,6 @@ assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
 assert_computable PQZcash.Hinoki.Composition.KeyParts.counts
 assert_computable PQZcash.Hinoki.Composition.sixthClasses
 assert_axioms PQZcash.Hinoki.Composition.KeyParts.ofKey?_eq
-assert_axioms PQZcash.Hinoki.Composition.Class.terms_append
 assert_axioms PQZcash.Hinoki.Composition.KeyParts.terms_eq
 assert_axioms PQZcash.Hinoki.Composition.Breaks.mono
 assert_axioms PQZcash.Hinoki.Composition.Tied.length_extra_ofStages

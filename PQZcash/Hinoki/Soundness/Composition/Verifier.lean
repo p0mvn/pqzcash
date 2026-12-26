@@ -115,11 +115,6 @@ those of the ring switch. -/
 def sixthClasses (c : Counts) : List Class :=
   (c.binary.map BinaryCounts.classes).getD [] ++ c.ringSwitch
 
-/-- The terms of two lists of classes are the terms of the first and then of the second. -/
-theorem Class.terms_append (a b : List Class) :
-    Class.terms (a ++ b) = Class.terms a ++ Class.terms b :=
-  List.flatMap_append
-
 /-- **The terms of the key are the terms of the five stages' classes**, in the order of the
 stages. -/
 theorem KeyParts.terms_eq (P : KeyParts key) :

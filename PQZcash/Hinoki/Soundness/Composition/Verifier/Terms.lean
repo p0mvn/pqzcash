@@ -112,6 +112,11 @@ structure Class where
 def Class.terms (classes : List Class) : List Term :=
   classes.flatMap fun c => List.replicate c.count c.term
 
+/-- The terms of two lists of classes are the terms of the first and then of the second. -/
+theorem Class.terms_append (a b : List Class) :
+    Class.terms (a ++ b) = Class.terms a ++ Class.terms b :=
+  List.flatMap_append
+
 /-- The errors of the terms of a list of classes sum to each class's count times the error of
 its term. -/
 theorem Class.sum_error_terms (classes : List Class) :
