@@ -106,6 +106,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasTies
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Composition.Verifier.States
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Steps
@@ -1831,6 +1832,8 @@ assert_axioms PQZcash.Hinoki.Composition.ncard_accepted_succ
 assert_axioms PQZcash.Hinoki.Composition.chance_blockTest_le
 assert_axioms PQZcash.Hinoki.Composition.chance_blockTest_le_of_density
 assert_axioms PQZcash.Hinoki.Composition.mem_blockStarts
+assert_axioms PQZcash.Hinoki.Composition.blockHit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Way.ofBlocks_le
 assert_axioms PQZcash.Hinoki.Composition.blockHit_logFrom
 assert_axioms PQZcash.Oracle.sum_uniform_comp_le
 assert_axioms PQZcash.Oracle.MultiOracleComp.not_reaches_pure
@@ -3096,3 +3099,18 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.Runs.of_set
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.runTables_sample8
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.transcript_eq
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.valid_of_steps
+
+/-! ## The sixth stage's ties (`Hinoki/Soundness/Composition/Verifier/RingSwitch/`) -/
+
+-- Classes of blocks of challenges, by the run that leads to them. A family of blocks gives each
+-- run the state that its block is sampled from and its set, for a reading of what the transcript
+-- does not hold. Its class has the chance of its term if the state fixes the set (`Blocks.Fixed`,
+-- a hypothesis that is named and not proved) and the sets are thin. A block of a run in its set
+-- makes the log bad in the class, or a work in it was asked before its digest, or two digests
+-- agree in their first 32 bytes: that takes no hypothesis about the family.
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Blocks.density
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Blocks.workWay_le
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Blocks.plainWay_le
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_one
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bad_of_challenge
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bad_of_fields
