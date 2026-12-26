@@ -27,6 +27,11 @@ sampled the same.
   `pallas_recorded` takes a step apart into steps that are known to be recorded
   (`pallas_step`).
 
+* `valid_pallasReduce`: the exchange keeps the transcript valid. Its steps absorb 32 bytes or
+  the 8 of a nonce, and sample 32 or 64 (`valid_pallasRead`, `valid_pallasChallenge`,
+  `valid_pallasGrind`), and the tactic `pallas_valid` takes a step apart as `pallas_recorded`
+  does.
+
 ## What is proved, and what is not
 
 Proved: every step of the exchange is recorded, and so is `Pallas.reduce`, for any batch. Not
@@ -49,23 +54,25 @@ def pallasFrame : Frame Exchange where
     ∧ e.products = e'.products ∧ e.checks = e'.checks
   transcript_eq h := h.1
 
-/-- **What an accepted read leaves**: 32 bytes of the stream that are the encoding of the
+/-- **What an accepted read leaves**: the 32 bytes of the stream that are the encoding of the
 element are absorbed. -/
 theorem of_pallasRead {O : blake3.Tables} {e last : Exchange} {v : Fp}
     (h : Pallas.read.result O e = .ok (v, last)) :
-    ∃ message rest, (ByteCodec.ofBytesList? message : Option Fp) = some v
+    ∃ message rest, message.length = 32
+      ∧ (ByteCodec.ofBytesList? message : Option Fp) = some v
       ∧ last = { e with bytes := rest, transcript := e.transcript.absorb message } := by
   unfold Pallas.read at h
   rw [Step.result_bind, Step.result_get] at h
   dsimp only at h
   split at h
-  · rename_i message rest _
+  · rename_i message rest hread
     split at h
     · rename_i value hvalue
       obtain ⟨_, state, hset, hpure⟩ := Step.of_result_bind h
       rw [Pallas.result_set, Except.ok.injEq, Prod.mk.injEq] at hset
       rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at hpure
-      exact ⟨message, rest, by rw [hvalue, hpure.1], by rw [← hpure.2, ← hset.2]⟩
+      exact ⟨message, rest, (eq_append_of_readBytes hread).2, by rw [hvalue, hpure.1],
+        by rw [← hpure.2, ← hset.2]⟩
     · rw [Step.result_refuse] at h
       exact absurd h (by simp)
   · rw [Step.result_refuse] at h
@@ -78,11 +85,11 @@ theorem recorded_pallasRead : pallasFrame.Recorded Pallas.read := by
       | [.absorbed message] => ((ByteCodec.ofBytesList? message : Option Fp)).getD 0
       | _ => 0) ?_ ?_
   · intro O e v last h
-    obtain ⟨message, rest, hvalue, rfl⟩ := of_pallasRead h
+    obtain ⟨message, rest, -, hvalue, rfl⟩ := of_pallasRead h
     exact ⟨[.absorbed message], rfl, rfl, rfl, by simp [hvalue]⟩
   · intro O O' e e' v v' last last' hagree h h' htranscript
-    obtain ⟨message, rest, -, rfl⟩ := of_pallasRead h
-    obtain ⟨message', rest', -, rfl⟩ := of_pallasRead h'
+    obtain ⟨message, rest, -, -, rfl⟩ := of_pallasRead h
+    obtain ⟨message', rest', -, -, rfl⟩ := of_pallasRead h'
     exact ⟨htranscript, hagree.2⟩
 
 /-- A masked message is recorded. -/
@@ -359,5 +366,141 @@ theorem recorded_pallasReduce (r : Relation) (batch : Pallas.Batch) :
     pallasFrame.Recorded (Pallas.reduce r batch) := by
   unfold Pallas.reduce
   pallas_recorded
+
+/-! ## The exchange keeps the transcript valid -/
+
+/-- A read keeps the transcript valid: it absorbs 32 bytes. -/
+theorem valid_pallasRead : pallasFrame.KeepsValid Pallas.read := by
+  refine Frame.KeepsValid.of_appended fun O e v last h => ?_
+  obtain ⟨message, rest, hlength, -, rfl⟩ := of_pallasRead h
+  refine ⟨[.absorbed message], rfl, fun entry hentry => ?_⟩
+  rw [List.mem_singleton.mp hentry]
+  change message.length < 2 ^ 64
+  rw [hlength]
+  norm_num
+
+/-- A challenge keeps the transcript valid: it samples 64 bytes. -/
+theorem valid_pallasChallenge : pallasFrame.KeepsValid Pallas.challenge := by
+  refine Frame.KeepsValid.of_appended fun O e x last h => ?_
+  rw [result_challenge, Except.ok.injEq, Prod.mk.injEq] at h
+  refine ⟨[.sampled ((e.transcript.sample 64).runTables O).1.toList], by rw [← h.2]; rfl,
+    fun entry hentry => ?_⟩
+  rw [List.mem_singleton.mp hentry]
+  change (Vector.toList _).length < 2 ^ 64
+  rw [Vector.length_toList]
+  norm_num
+
+/-- A challenge behind a proof of work keeps the transcript valid. -/
+theorem valid_pallasGrind : pallasFrame.KeepsValid Pallas.grind := by
+  refine Frame.KeepsValid.of_appended fun O e x last h => ?_
+  obtain ⟨nonce, rest, seed, bytes, -, rfl⟩ := of_pallasGrind h
+  refine ⟨[.sampled seed.toList, .absorbed (encodeU64 nonce.toNat), .sampled bytes.toList],
+    by simp [pallasFrame], fun entry hentry => ?_⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hentry
+  rcases hentry with rfl | rfl | rfl
+  · change (Vector.toList _).length < 2 ^ 64
+    rw [Vector.length_toList]
+    norm_num
+  · change (encodeU64 _).length < 2 ^ 64
+    rw [length_encodeU64]
+    norm_num
+  · change (Vector.toList _).length < 2 ^ 64
+    rw [Vector.length_toList]
+    norm_num
+
+/-- Adding a form keeps the transcript. -/
+theorem valid_pallasConstrain (value : Pallas.Affine) :
+    pallasFrame.KeepsValid (Pallas.constrain value) := by
+  refine Frame.KeepsValid.of_appended fun O e u last h => ?_
+  have hresult : (Pallas.constrain value).result O e
+      = .ok ((), { e with checks := e.checks.push value }) := rfl
+  rw [hresult, Except.ok.injEq, Prod.mk.injEq] at h
+  rw [← h.2]
+  exact ⟨[], (List.append_nil _).symm, fun entry hentry => absurd hentry (by simp)⟩
+
+/-- A step of the masked Pallas exchange that is known to keep the transcript valid. -/
+syntax "pallas_valid_step" : tactic
+
+macro_rules
+  | `(tactic| pallas_valid_step) => `(tactic| with_reducible exact Frame.KeepsValid.pure _)
+macro_rules
+  | `(tactic| pallas_valid_step) => `(tactic| with_reducible exact Frame.KeepsValid.refuse)
+macro_rules | `(tactic| pallas_valid_step) => `(tactic| with_reducible exact valid_pallasRead)
+macro_rules
+  | `(tactic| pallas_valid_step) => `(tactic| with_reducible exact valid_pallasChallenge)
+macro_rules | `(tactic| pallas_valid_step) => `(tactic| with_reducible exact valid_pallasGrind)
+macro_rules
+  | `(tactic| pallas_valid_step) => `(tactic| with_reducible exact valid_pallasConstrain _)
+
+/-- Take a step of the masked Pallas exchange apart into steps that keep the transcript
+valid: through `>>=`, loops, reads of the state, and the cases of a condition. -/
+macro "pallas_valid" : tactic => `(tactic|
+  repeat (first
+    | pallas_valid_step
+    | with_reducible (refine Frame.KeepsValid.forIn _ (fun _ _ => ?_) _)
+    | with_reducible (refine Frame.KeepsValid.get_bind (fun _ => ?_))
+    | with_reducible (refine Frame.KeepsValid.bind ?_ (fun _ => ?_))
+    | split
+    | (dsimp only)))
+
+/-- A message of the gate sumcheck keeps the transcript valid. -/
+theorem valid_pallasMessage : pallasFrame.KeepsValid Pallas.message := by
+  refine Frame.KeepsValid.of_state
+    (fun e => if e.messages = e.layout.messages then Step.refuse else Pallas.maskAt e.messages)
+    (fun e => if e.messages = e.layout.messages then e else { e with messages := e.messages + 1 })
+    ?_ ?_ ?_
+  · intro O e
+    unfold Pallas.message
+    rw [Step.result_bind, Step.result_get]
+    dsimp only
+    split
+    · rw [Step.result_bind, Step.result_refuse, Step.result_refuse]
+    · rw [Step.result_bind, Pallas.result_set]
+  · intro e
+    change (ite _ _ _ : Exchange).transcript = _
+    split <;> rfl
+  · intro e
+    unfold Pallas.maskAt
+    pallas_valid
+
+macro_rules | `(tactic| pallas_valid_step) => `(tactic| with_reducible exact valid_pallasMessage)
+
+/-- A product with the next triple keeps the transcript valid. -/
+theorem valid_pallasMul (left right : Pallas.Affine) :
+    pallasFrame.KeepsValid (Pallas.mul left right) := by
+  refine Frame.KeepsValid.of_state
+    (fun e => if e.products = e.layout.products then Step.refuse
+      else Pallas.maskedProduct left right (e.layout.productStart e.products) >>= fun product =>
+        if (!e.layout.batched) = true then
+          Pallas.sacrifice (e.layout.productStart e.products) >>= fun _ => Pure.pure product
+        else Pure.pure product)
+    (fun e => if e.products = e.layout.products then e
+      else { e with products := e.products + 1 }) ?_ ?_ ?_
+  · intro O e
+    unfold Pallas.mul
+    rw [Step.result_bind, Step.result_get]
+    dsimp only
+    by_cases hfull : e.products = e.layout.products
+    · simp only [hfull, ↓reduceIte]
+      rw [Step.result_bind, Step.result_refuse, Step.result_refuse]
+    · simp only [hfull, ↓reduceIte]
+      rw [Step.result_bind, Pallas.result_set]
+  · intro e
+    change (ite _ _ _ : Exchange).transcript = _
+    split <;> rfl
+  · intro e
+    unfold Pallas.maskedProduct Pallas.sacrifice
+    pallas_valid
+
+macro_rules | `(tactic| pallas_valid_step) => `(tactic| with_reducible exact valid_pallasMul _ _)
+
+/-- **The masked reduction keeps the transcript valid.** -/
+theorem valid_pallasReduce (r : Relation) (batch : Pallas.Batch) :
+    pallasFrame.KeepsValid (Pallas.reduce r batch) := by
+  unfold Pallas.reduce Pallas.gateRounds Pallas.finish Pallas.batchChecks
+    Pallas.checkBatchedProducts Pallas.maskedProduct Pallas.sacrifice Pallas.maskAt
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one]
+  pallas_valid
 
 end PQZcash.Hinoki.Composition

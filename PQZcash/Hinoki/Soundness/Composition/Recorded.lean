@@ -46,6 +46,14 @@ and two prefixes of comparable lists are comparable (`Comparable.of_prefix`).
 list, the results are related and the states agree. So two runs that reach the same state at a
 later challenge read and sampled the same before it.
 
+## Valid transcripts
+
+`Frame.KeepsValid step` says that an accepted run of the step from a valid transcript leaves a
+valid one. It passes through the same constructions (`Frame.KeepsValid.bind`, `.forIn`,
+`.of_appended`, `.of_state`, `.get_bind`), and a transcript whose history is the start of a
+valid one's is valid (`valid_of_prefix`). So the states inside an accepted exchange are valid
+if the transcript that it leaves is.
+
 ## What is not here
 
 No step of an exchange is shown to have the property here. A step that reads the stream
@@ -361,6 +369,94 @@ theorem Recorded.get_bind {k : σ → Step σ α} (hagree : ∀ s s', F.Agree s 
     (fun O s => by rw [Step.result_bind, Step.result_get]; rfl)
     (fun _ => rfl) (fun s s' h => ⟨h, hagree s s' h⟩) hk
 
+/-! ## Steps that keep the transcript valid
+
+A challenge is tied to its query only for a valid state, one whose entries are shorter than
+`2 ^ 64` bytes (`Transcript.Valid`): that is when the query of a sample fixes the state. The
+property passes through the same constructions. -/
+
+variable (F) in
+/-- **A step keeps the transcript valid**: after an accepted run from a state with a valid
+transcript, the transcript is valid. -/
+def KeepsValid (step : Step σ α) : Prop :=
+  ∀ (O : blake3.Tables) (s : σ) (a : α) (last : σ), step.result O s = .ok (a, last) →
+    (F.transcript s).Valid → (F.transcript last).Valid
+
+/-- A step that only returns keeps the transcript valid. -/
+theorem KeepsValid.pure (a : α) : F.KeepsValid (Pure.pure a : Step σ α) := by
+  intro O s b last h hvalid
+  rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+  rw [← h.2]
+  exact hvalid
+
+/-- A step that never accepts keeps the transcript valid. -/
+theorem KeepsValid.of_never {step : Step σ α}
+    (h : ∀ (O : blake3.Tables) (s : σ) (a : α) (last : σ), step.result O s ≠ .ok (a, last)) :
+    F.KeepsValid step :=
+  fun O s a last hrun _ => absurd hrun (h O s a last)
+
+/-- A refusal keeps the transcript valid. -/
+theorem KeepsValid.refuse : F.KeepsValid (Step.refuse : Step σ α) :=
+  KeepsValid.of_never fun O s a last h => by
+    rw [Step.result_refuse] at h
+    exact absurd h (by simp)
+
+/-- Two steps in sequence keep the transcript valid, if each does. -/
+theorem KeepsValid.bind {step : Step σ α} {k : α → Step σ β} (hstep : F.KeepsValid step)
+    (hk : ∀ a, F.KeepsValid (k a)) : F.KeepsValid (step >>= k) := by
+  intro O s b last h hvalid
+  obtain ⟨a, mid, hrun, hrest⟩ := Step.of_result_bind h
+  exact hk a O mid b last hrest (hstep O s a mid hrun hvalid)
+
+/-- A loop over a list keeps the transcript valid, if each turn does. -/
+theorem KeepsValid.forIn (l : List γ) {f : γ → β → Step σ (ForInStep β)}
+    (hf : ∀ c b, F.KeepsValid (f c b)) (init : β) : F.KeepsValid (forIn l init f) := by
+  induction l generalizing init with
+  | nil =>
+    rw [List.forIn_nil]
+    exact KeepsValid.pure init
+  | cons c l ih =>
+    rw [List.forIn_cons]
+    refine KeepsValid.bind (hf c init) fun r => ?_
+    cases r with
+    | done b => exact KeepsValid.pure b
+    | yield b => exact ih b
+
+/-- **A step that adds short entries keeps the transcript valid.** -/
+theorem KeepsValid.of_appended {step : Step σ α}
+    (hrun : ∀ (O : blake3.Tables) (s : σ) (a : α) (last : σ), step.result O s = .ok (a, last) →
+      ∃ entries : List Transcript.Entry,
+        (F.transcript last).history = (F.transcript s).history ++ entries
+          ∧ ∀ e ∈ entries, e.payload.length < 2 ^ 64) : F.KeepsValid step := by
+  intro O s a last h hvalid e he
+  obtain ⟨entries, hhistory, hshort⟩ := hrun O s a last h
+  rw [hhistory] at he
+  rcases List.mem_append.mp he with he | he
+  · exact hvalid e he
+  · exact hshort e he
+
+/-- A step that reads the state first keeps the transcript valid, if what it then runs
+does. -/
+theorem KeepsValid.of_state {step : Step σ α} (prog : σ → Step σ α) (move : σ → σ)
+    (hstep : ∀ (O : blake3.Tables) (s : σ), step.result O s = (prog s).result O (move s))
+    (hmove : ∀ s, F.transcript (move s) = F.transcript s) (hprog : ∀ s, F.KeepsValid (prog s)) :
+    F.KeepsValid step := by
+  intro O s a last h hvalid
+  rw [hstep] at h
+  exact hprog s O (move s) a last h (by rw [hmove]; exact hvalid)
+
+/-- A step that reads the state and goes on keeps the transcript valid, if what it goes on
+with does. -/
+theorem KeepsValid.get_bind {k : σ → Step σ α} (hk : ∀ s, F.KeepsValid (k s)) :
+    F.KeepsValid (get >>= k) :=
+  KeepsValid.of_state k id (fun O s => by rw [Step.result_bind, Step.result_get]; rfl)
+    (fun _ => rfl) hk
+
 end Frame
+
+/-- A transcript whose history is the start of the history of a valid transcript is valid. -/
+theorem valid_of_prefix {t t' : Transcript} (h : t.history <+: t'.history) (ht' : t'.Valid) :
+    t.Valid :=
+  fun e he => ht' e (h.subset he)
 
 end PQZcash.Hinoki.Composition

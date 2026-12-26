@@ -23,8 +23,11 @@ file shows that the transcript at the end of the stage fixes what the stage leav
   start, against any oracles. If the histories that they leave are prefixes of one list, they
   have the same public inputs and left the same claim, the same batch and the same transcript.
 
+* `valid_of_pallasReduction`: an accepted third stage leaves a valid transcript.
+
 So a state that a later challenge of the circuit transcript is sampled from fixes the weights
-that the third stage left, which the sets of the fourth stage take.
+that the third stage left, which the sets of the fourth stage take, and it is a valid state if
+what follows keeps it valid.
 
 ## What is proved, and what is not
 
@@ -267,5 +270,22 @@ theorem pallasReduction_recorded {key : Key} {O O' : blake3.Tables}
     hreduce' (whole := whole) hlast hlast'
   rw [Prod.mk.injEq] at hresult
   exact ⟨rfl, rfl, hresult.1, hresult.2, by rw [htranscript, htranscript', hends.1]⟩
+
+/-- **An accepted third stage leaves a valid transcript**, for a key whose domain is shorter
+than `2 ^ 64` bytes: the start is valid, the samples of the batch's point are 64 bytes, and the
+exchange keeps the transcript valid. -/
+theorem valid_of_pallasReduction {key : Key} {O : blake3.Tables}
+    {publicInputs : List (List Fp)} {proof : Proof} {start : Transcript}
+    {output : Pallas.Output} (hdomain : key.header.domain.length < 2 ^ 64)
+    (hstart : (Verifier.start key.header publicInputs proof).runTables O = some start)
+    (h : (key.pallasReduction publicInputs proof start).runTables O = .ok output) :
+    output.transcript.Valid := by
+  obtain ⟨last, hreduce, -, htranscript⟩ := Pallas.reduce_of_pallasReduction h
+  rw [htranscript]
+  refine valid_pallasReduce _ _ O _ _ last hreduce ?_
+  change (Transcript.absorb _ _).Valid
+  rw [transcript_batch]
+  exact (valid_afterChallenges (Verifier.valid_of_start hdomain hstart) _).absorb
+    (by decide +kernel)
 
 end PQZcash.Hinoki.Composition

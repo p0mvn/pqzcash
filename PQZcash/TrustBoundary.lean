@@ -2484,6 +2484,12 @@ assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.forIn
 assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.of_appended
 assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.of_state
 assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.get_bind
+assert_axioms PQZcash.Hinoki.Composition.Frame.KeepsValid.bind
+assert_axioms PQZcash.Hinoki.Composition.Frame.KeepsValid.forIn
+assert_axioms PQZcash.Hinoki.Composition.Frame.KeepsValid.of_appended
+assert_axioms PQZcash.Hinoki.Composition.Frame.KeepsValid.of_state
+assert_axioms PQZcash.Hinoki.Composition.Frame.KeepsValid.get_bind
+assert_axioms PQZcash.Hinoki.Composition.valid_of_prefix
 
 -- What the transcript of the bit sumcheck records
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/BitRecorded.lean`): the fourth stage's
@@ -2561,6 +2567,13 @@ assert_axioms PQZcash.Hinoki.Composition.recorded_pallasCheckBatchedProducts
 assert_axioms PQZcash.Hinoki.Composition.recorded_pallasBatchChecks
 assert_axioms PQZcash.Hinoki.Composition.recorded_pallasFinish
 assert_axioms PQZcash.Hinoki.Composition.recorded_pallasReduce
+assert_axioms PQZcash.Hinoki.Composition.valid_pallasRead
+assert_axioms PQZcash.Hinoki.Composition.valid_pallasChallenge
+assert_axioms PQZcash.Hinoki.Composition.valid_pallasGrind
+assert_axioms PQZcash.Hinoki.Composition.valid_pallasConstrain
+assert_axioms PQZcash.Hinoki.Composition.valid_pallasMessage
+assert_axioms PQZcash.Hinoki.Composition.valid_pallasMul
+assert_axioms PQZcash.Hinoki.Composition.valid_pallasReduce
 
 -- What the circuit transcript records of the third stage
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasStage.lean`): two accepted masked
@@ -2578,3 +2591,4 @@ assert_axioms PQZcash.Hinoki.Composition.batch_eq_of_blocks
 assert_axioms PQZcash.Hinoki.Composition.transcript_batch
 assert_axioms PQZcash.Hinoki.Composition.blocks_eq_of_prefixes
 assert_axioms PQZcash.Hinoki.Composition.pallasReduction_recorded
+assert_axioms PQZcash.Hinoki.Composition.valid_of_pallasReduction
