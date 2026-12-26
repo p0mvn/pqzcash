@@ -2221,7 +2221,12 @@ assert_axioms PQZcash.Hinoki.Beep.Analysis.shape_of_folds
 assert_axioms PQZcash.Hinoki.Beep.Analysis.getD_foldSamples
 assert_axioms PQZcash.Hinoki.Beep.Analysis.shape_of_exchange
 
--- The sets of the opening's challenges (`PQZcash/Hinoki/Soundness/Beep/Analysis.lean`).
+-- The round-by-round soundness of the opening (`PQZcash/Hinoki/Soundness/Beep/Analysis.lean`).
+-- The sets of the challenges of the verifier's exchange are functions of what is fixed when
+-- each challenge is sampled, and have the sizes of `Round.setSize`. An accepted exchange has
+-- the packed claim hold of a candidate, or a challenge in its set. So `Beep.RoundByRound`
+-- holds of every policy of a key: it is no longer a hypothesis. Nothing here is a
+-- probability.
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.valid
 assert_axioms PQZcash.Hinoki.Beep.Analysis.ranges_of_ofFrame?
 assert_axioms PQZcash.Hinoki.Beep.Analysis.interleavedOf_le
@@ -2236,3 +2241,21 @@ assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.first_words
 assert_axioms PQZcash.Hinoki.Beep.Analysis.secondLog_le
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.encard_listOf_le
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.sets_bounded
+assert_axioms PQZcash.Hinoki.Beep.Analysis.length_addPositions
+assert_axioms PQZcash.Hinoki.Beep.Analysis.length_joinWeights
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.length_firstStart
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.length_firstEnd
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.length_secondStart
+assert_axioms PQZcash.Hinoki.Beep.Analysis.weights_secondEnd
+assert_axioms PQZcash.Hinoki.Beep.Analysis.claim_secondEnd
+assert_axioms PQZcash.Hinoki.Beep.Analysis.word_firstEnd
+assert_axioms PQZcash.Hinoki.Beep.Analysis.word_secondEnd
+assert_axioms PQZcash.Hinoki.Beep.Analysis.elements_fold
+assert_axioms PQZcash.Hinoki.Beep.Analysis.fold_mem_rounds
+assert_axioms PQZcash.Hinoki.Beep.Analysis.hit_of_mem
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.hit_of_fold
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.start_alive_or_hit
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.holds_or_hit
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.roundByRound
+assert_axioms PQZcash.Hinoki.Beep.Analysis.roundByRound_of_ofFrame?
+assert_axioms PQZcash.Hinoki.Beep.Analysis.roundByRound_of_policy?
