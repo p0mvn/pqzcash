@@ -1268,3 +1268,6 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.sum_grid
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.dataAt_eq_sum
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.dataAt_eq_eval
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.TerminalHolds.eval_extension
+-- The sum over the bits of the grid of the same bits of the data, each with the weight that the
+-- verifier computes at its vertex, gives the mixed claim of the bridge.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.mixedHolds_of_data

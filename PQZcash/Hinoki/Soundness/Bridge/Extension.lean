@@ -23,6 +23,9 @@ which is the value of the extension of the table of those bits (`dataAt_eq_eval`
 Proved: for a point with a coordinate for each of the grid's `logBits`, and no more active
 columns than the grid has, `dataAt` is the value of the multilinear extension of `dataTable`.
 So a terminal that holds of the message holds with that value (`TerminalHolds.eval_extension`).
+The sum over the bits of the grid of the same bits of the data, each with the weight that the
+verifier computes at its vertex, gives the mixed claim of the bridge (`mixedHolds_of_data`), so
+the two ends of the rounds of the bit sumcheck are stated over one table.
 
 Not proved: that the terminal's point has that many coordinates. It is a hypothesis here, and
 it is for the exchange of the bit sumcheck to give.
@@ -32,7 +35,12 @@ namespace PQZcash.Hinoki.Bitz.Bridge
 
 open Finset PQZcash.Fields.Fp64
 open PQZcash.Hinoki.BitWeights (Coordinates)
+open PQZcash.Hinoki.BitSumcheck (dot)
 open PQZcash.Polynomial (extension vertexPolynomial)
+open CompElliptic.Fields.Pasta (PallasBaseField)
+
+/-- The Pallas base field. -/
+local notation "Fp" => PallasBaseField
 
 set_option quotPrecheck false in
 /-- The coordinates of zero. -/
@@ -247,5 +255,30 @@ theorem TerminalHolds.eval_extension {layout : BitzLayout} {bit : ℕ → Bool}
           * (((hiddenColumn layout bit columns k : ℕ) : Fq2) - ((columns.getD k 0 : ℕ) : Fq2)) := by
   rw [← dataAt_eq_eval layout bit t.point hpoint hactive]
   exact h
+
+/-! ## The sum over the bits of the data -/
+
+/-- **The sum over the bits of the data gives the mixed claim.** For 25 mixes, and slots that
+are among the bits of the data in the active columns: if the columns that the pads hide, each
+times its mix, add up to the sum over the bits of the grid of the bit of the data (`dataBit`)
+times the weight that the verifier computes at the bit's vertex, then the mixed claim of the
+bridge holds of the committed message. The bits are those of `dataTable`, whose extension the
+terminal is about. -/
+theorem mixedHolds_of_data (r : Relation) (words : Array Fp) (layout : BitzLayout)
+    (bit : ℕ → Bool) (columns : List ℕ) (mixes : List Fq2)
+    (hslots : SlotsCounted r layout.grid.logBits fun a =>
+      a < layout.firstBit ∧ a / layout.grid.rows < layout.activeColumns)
+    (hmixes : mixes.length = 25)
+    (h : dot mixes ((List.range 25).map fun k => ((hiddenColumn layout bit columns k : ℕ) : Fq2))
+      = ∑ p ∈ range (2 ^ layout.grid.logBits),
+        dot mixes ((BitWeights.weightColumns r words (vertex layout.grid.logBits p)).toList.map
+            (·.toField))
+          * dataBit layout bit p) :
+    MixedHolds r words layout bit columns mixes := by
+  refine mixedHolds_of_vertices r words layout bit columns mixes layout.grid.logBits
+    (fun a => a < layout.firstBit ∧ a / layout.grid.rows < layout.activeColumns) hslots hmixes
+    (h.trans (Finset.sum_congr rfl fun p _ => ?_))
+  rw [dataBit]
+  simp only [and_assoc]
 
 end PQZcash.Hinoki.Bitz.Bridge
