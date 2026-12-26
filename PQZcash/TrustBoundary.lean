@@ -67,6 +67,7 @@ import PQZcash.Hinoki.Soundness.Join.Bitz.Ends
 import PQZcash.Hinoki.Soundness.Join.Bitz.Leaves
 import PQZcash.Hinoki.Soundness.Join.Bitz.Pallas
 import PQZcash.Hinoki.Soundness.Join.Bitz.Runs
+import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bits
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -1844,3 +1845,14 @@ assert_axioms PQZcash.Hinoki.Bitz.Join.holds_iff_pallasHolds
 -- elements. `Bitz.TakesOnlyPrimes` and `Bridge.SlotsCounted` are hypotheses.
 assert_axioms PQZcash.Hinoki.Bitz.Join.bitSumcheckClaim_or_mem
 assert_axioms PQZcash.Hinoki.Bitz.Join.pallasClaim_or_mem
+
+/-! ## The join of the ring switch to the stages before it (`Hinoki/Soundness/Join/RingSwitch/`) -/
+
+-- The bits of the witness in a committed message, read as Booleans. The bit that the ring
+-- switch reads as an element of the field is 1 or 0 with the Boolean, and both are zero past
+-- the words of the witness: the first two hypotheses of `ProductTree.products_of_gridSum`. What
+-- the sixth stage takes from a key has the grid and the witness words of the key's layout.
+assert_computable PQZcash.Hinoki.RingSwitch.Join.bitOf
+assert_axioms PQZcash.Hinoki.RingSwitch.Join.bitsOf_eq_ite
+assert_axioms PQZcash.Hinoki.RingSwitch.Join.bitsOf_eq_zero
+assert_axioms PQZcash.Hinoki.RingSwitch.Join.setup_of_bitz?
