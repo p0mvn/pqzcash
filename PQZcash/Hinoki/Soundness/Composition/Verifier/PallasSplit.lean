@@ -15,6 +15,9 @@ each kind is tied apart.
   challenge of the kind is in its set, for the slots and the pads that the committed message
   of the run gives.
 * `pallasRestTies` builds the ties of the exchange's classes from the ties of the five kinds.
+* `batchMixClasses`, `batchRoundClasses` and `batchSacrificeClasses` are the three classes of
+  the check of the products in one batch, with `batchMixWrongOf`, `batchRoundWrongOf` and
+  `batchSacrificeWrongOf`, and `batchTies` builds the ties of the check from theirs.
 
 ## What is proved, and what is not
 
@@ -108,5 +111,53 @@ noncomputable def pallasRestTies (P : KeyParts key)
     StageTies key A (pallasRestClasses P.counts) (pallasRestWrongOf key A P) :=
   (gate.append (own.append (projection.append (batch.append forms)))).ofImp
     (pallasRestClasses_eq P.counts) fun _ _ h => h
+
+/-! ## The check of the products in one batch, class by class -/
+
+/-- The class of the coordinates of the mix of the batch of the products. -/
+def batchMixClasses (c : Counts) : List Class := [⟨c.batchRounds, Term.pallas 1⟩]
+
+/-- The class of the rounds of the sumcheck of the batch of the products. -/
+def batchRoundClasses (c : Counts) : List Class := [⟨c.batchRounds, Term.pallas 2⟩]
+
+/-- The class of the sacrifice of the last product of the batch. -/
+def batchSacrificeClasses (c : Counts) : List Class :=
+  [⟨if c.batched then 1 else 0, Term.pallas 1⟩]
+
+/-- The classes of the check of the products in one batch are its three, in order. -/
+theorem batchClasses_eq (c : Counts) :
+    batchClasses c = batchMixClasses c ++ (batchRoundClasses c ++ batchSacrificeClasses c) :=
+  rfl
+
+/-- A coordinate of the mix of the batch of the products is in its set, for the pads that the
+committed message of the run gives. -/
+noncomputable def batchMixWrongOf (key : Key) (A : Adversary) (P : KeyParts key)
+    (O : blake3.Tables) (s : Stages) : Prop :=
+  BatchMixWrong key O (A.runTables O).1 s.proof s.start s.pallas
+    (Bitz.Bridge.pallasPad P.layout (bitsOfMessage P (messageOfRun key A O)))
+
+/-- The challenge of a round of the sumcheck of the batch of the products is in its set, for
+the pads that the committed message of the run gives. -/
+noncomputable def batchRoundWrongOf (key : Key) (A : Adversary) (P : KeyParts key)
+    (O : blake3.Tables) (s : Stages) : Prop :=
+  BatchRoundWrong key O (A.runTables O).1 s.proof s.start s.pallas
+    (Bitz.Bridge.pallasPad P.layout (bitsOfMessage P (messageOfRun key A O)))
+
+/-- The challenge of the sacrifice of the last product of the batch is in its set, for the
+pads that the committed message of the run gives. -/
+noncomputable def batchSacrificeWrongOf (key : Key) (A : Adversary) (P : KeyParts key)
+    (O : blake3.Tables) (s : Stages) : Prop :=
+  BatchSacrificeWrong key O (A.runTables O).1 s.proof s.start s.pallas
+    (Bitz.Bridge.pallasPad P.layout (bitsOfMessage P (messageOfRun key A O)))
+
+/-- **The ties of the check of the products in one batch, from those of its three classes**,
+in the order of the stage's classes. -/
+noncomputable def batchTies (P : KeyParts key)
+    (mix : StageTies key A (batchMixClasses P.counts) (batchMixWrongOf key A P))
+    (rounds : StageTies key A (batchRoundClasses P.counts) (batchRoundWrongOf key A P))
+    (sacrifice : StageTies key A (batchSacrificeClasses P.counts)
+      (batchSacrificeWrongOf key A P)) :
+    StageTies key A (batchClasses P.counts) (batchWrongOf key A P) :=
+  (mix.append (rounds.append sacrifice)).ofImp (batchClasses_eq P.counts) fun _ _ h => h
 
 end PQZcash.Hinoki.Composition

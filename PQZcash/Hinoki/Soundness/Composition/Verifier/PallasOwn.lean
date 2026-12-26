@@ -21,7 +21,7 @@ asks for the binding points first.
 The class of the products' own sacrifices is tied for every key whose domain is shorter than
 `2 ^ 64` bytes, every adversary and all oracles, and it adds no event of two queries. The set
 of a sacrifice does not depend on the state that its challenge is sampled from, so no datum of
-the state is needed. Nothing here is about the check of the products in one batch.
+the state is needed. The check of the products in one batch is tied in `PallasBatch.lean`.
 -/
 
 namespace PQZcash.Hinoki.Composition

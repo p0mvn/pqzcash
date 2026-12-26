@@ -17,15 +17,13 @@ challenge as one that the exchange sampled.
   is in the set of the product's sacrifice. It holds of a multiplication (`Sacrificed.of_mul`),
   of the terminal products of the gate sumcheck (`sacrificed_of_gateProducts`), and of the gate
   sumcheck (`sacrificed_of_gateRounds`).
-* `gate_claim_or_round_of_reduce` is `Pallas.gate_claim_or_mem_of_reduce` with the round of
-  the gate sumcheck as one that the exchange ran, and the challenge of a product's own
-  sacrifice as one that the exchange sampled.
 
 ## What is proved, and what is not
 
 Proved: the products' own sacrifices, with the set of a sacrifice fixed by the pads and the
-product, and its challenge sampled from a state of the gate sumcheck. Not here: the challenges
-of the check of the products in one batch, which stay the witnesses of `Pallas.TripleChecks`.
+product, and its challenge sampled from a state of the gate sumcheck. Not here: the check of
+the products in one batch, and the lemma of `Pallas.reduce` with these challenges, which are
+in `PallasBatched.lean`.
 -/
 
 namespace PQZcash.Hinoki.Composition
@@ -105,6 +103,7 @@ theorem Sacrificed.of_same {e s : Exchange} {queries : List blake3.Query}
   holds := hholds
   sound := fun _ _ _ j hfirst hlast => absurd hlast (by omega)
 
+/-- A state leaves itself. -/
 theorem Sacrificed.refl (e : Exchange) (queries : List blake3.Query) :
     Sacrificed O e e queries :=
   .of_same rfl rfl ⟨rfl, List.prefix_refl _⟩ fun _ h => h
@@ -117,6 +116,7 @@ theorem Sacrificed.of_reads {e s : Exchange} {queries : List blake3.Query}
   .of_same hreads.layout hreads.products hgrows fun pads hs check hcheck =>
     hs check (by rw [hreads.checks]; exact hcheck)
 
+/-- What the sacrifices leave, with more queries. -/
 theorem Sacrificed.mono {e s : Exchange} {queries queries' : List blake3.Query}
     (h : Sacrificed O e s queries) (hqueries : ∀ q ∈ queries, q ∈ queries') :
     Sacrificed O e s queries' where
@@ -129,6 +129,8 @@ theorem Sacrificed.mono {e s : Exchange} {queries queries' : List blake3.Query}
     (h.sound hbatched pads hs j hfirst hlast).imp id fun ⟨tau, hsampled, hmem⟩ =>
       ⟨tau, hsampled.mono rfl (List.prefix_refl _) (List.prefix_refl _) hqueries, hmem⟩
 
+/-- What the sacrifices leave from a first state to a second and from the second to a third,
+they leave from the first to the third. -/
 theorem Sacrificed.trans {a b c : Exchange} {queries : List blake3.Query}
     (hab : Sacrificed O a b queries) (hbc : Sacrificed O b c queries) :
     Sacrificed O a c queries where
@@ -269,146 +271,5 @@ theorem sacrificed_of_gateRounds {r : Relation} {claim : Affine} {e last : Excha
   exact (Sacrificed.of_reads (of_gateRoundsBefore hbefore).2
       ((recorded_gateRoundsBefore r claim _).grows O e _ middle hbefore)).trans
     ((sacrificed_of_gateProducts hterminal).mono fun q hq => mem_asked_bind_right hbefore hq)
-
-/-! ## The reduction, with the round and the sacrifice as what the exchange ran -/
-
-open Pallas in
-/-- **`reduce` is sound for the gate's tables, with the round of the gate sumcheck and the
-sacrifice of a product as what the exchange ran.** It is `Pallas.gate_claim_or_mem_of_reduce`,
-but for two of its alternatives. There the masked coefficients of the rounds and the
-challenges of the products' own sacrifices are witnesses. Here the round is one that the
-exchange ran (`GateRoundRan`): the claim before it, the challenges before it and its masked
-coefficients are what the part of the gate sumcheck before the round's challenge returned, and
-the challenge is the one that the state after that part gives. Without a batch, the challenge
-of a product's sacrifice is one that the gate sumcheck sampled (`SampledBetween`). With a
-batch, the challenges of the check of the products stay witnesses (`TripleChecks.Lucky`). -/
-theorem gate_claim_or_round_of_reduce {O : blake3.Tables} {r : Relation} {batch batch' : Batch}
-    {e last : Exchange} {claim : Claim}
-    (h : (reduce r batch).result O e = .ok ((claim, batch'), last))
-    (hforms : ProductsHaveForms r) :
-    ∃ (linear : Affine) (point : List Fp) (factors : Array Affine) (eta : Fp)
-      (checks : TripleChecks) (final : Fp) (before e1 e2 e3 : Exchange),
-      batch' = (project r point eta batch factors linear).1
-        ∧ point.length = r.gateRounds
-        ∧ factors.size = r.gateDegrees.sum
-        ∧ checks.Sized e.layout e.products
-        ∧ grind.result O before = .ok (final, last)
-        ∧ message.result O e = .ok (linear, e1)
-        ∧ (gateRounds r ((Affine.public (-batch.constant)).addScaled linear (-1))).result O e1
-          = .ok ((point, factors), e2)
-        ∧ grind.result O e2 = .ok (eta, e3)
-        ∧ before.checks.size = e.checks.size
-          + (if e.layout.batched then 2 else 5) * (e.layout.products - e.products) + 1
-          + (if e.layout.batched then 6 else 0)
-        ∧ ∀ (tables : Relation.Selection → SelectionTables) (slots pads : ℕ → Fp),
-          (∀ i, batch.words.size ≤ i → slots i = 0) →
-          (∀ selection ∈ r.selections.toList,
-            (tables selection).Fit selection batch r.gateRounds slots) →
-          claim.eval pads = wordsValue batch'.words slots →
-            -batch.constant - wordsValue batch.words slots
-                = (tablesSumcheck r.gateRounds r.gateDegree
-                  (gateTables r batch.equations tables slots)
-                  (length_le_gateDegree r batch.equations tables slots)).claim []
-              ∨ (∃ i < r.gateRounds, ∃ (state : Affine × Array Fp) (masked : Array Affine)
-                  (x : Fp),
-                GateRoundRan r ((Affine.public (-batch.constant)).addScaled linear (-1)) O e1 e2
-                    (asked (gateRounds r
-                      ((Affine.public (-batch.constant)).addScaled linear (-1))) O e1)
-                    i state masked x
-                  ∧ x ∈ gateRoundSetAt r batch tables slots pads state.1 state.2.toList masked)
-              ∨ (e.layout.batched = false ∧ ∃ j, e.products ≤ j ∧ j < e.layout.products
-                ∧ ∃ tau : Fp,
-                  SampledBetween O e1 e2 (asked (gateRounds r
-                    ((Affine.public (-batch.constant)).addScaled linear (-1))) O e1) tau
-                  ∧ tau ∈ sacrificeSet pads (e.layout.productStart j))
-              ∨ (e.layout.batched = true ∧ checks.Lucky e.layout e.products pads)
-              ∨ eta ∈ projectionSet (linear.eval pads)
-                (sentValues factors pads r.gateDegrees.sum) (wordsValue batch.words slots)
-                (tableValues r batch.equations tables slots point)
-              ∨ final ∈ batchSet pads (wordsValue batch'.words slots)
-                (project r point eta batch factors linear).2 before.checks.toList := by
-  obtain ⟨linear, point, factors, eta, e1, e2, e3, hmessage, hgate, hgrind, hfinish, hbatch⟩ :=
-    of_reduce h
-  subst hbatch
-  have hr1 := reads_of_message hmessage
-  have hr3 := reads_of_grind hgrind
-  have hcut := hgate
-  rw [gateRounds_eq] at hcut
-  obtain ⟨found, middle, hbefore, hterminal⟩ := Step.of_result_bind hcut
-  obtain ⟨hfoundSize, hreads⟩ := of_gateRoundsBefore hbefore
-  obtain ⟨terminal, groups, between, hpointEq, hflat, hlengths, -, hchecks, hproducts, -,
-    hvalue⟩ := of_gateProducts hterminal
-  obtain ⟨hlayout2, -, hcount⟩ := size_checks_of_gateRounds hgate
-  obtain ⟨checks, checked, final, hsized, hfinal, ⟨added, hadded, haddedSize⟩, hbatchSound,
-    htriples⟩ := triplesAt_or_lucky hgate hr3 hfinish
-  obtain ⟨-, hall, -⟩ := of_finish hfinish
-  rw [hr1.layout, hr1.products] at hsized htriples
-  rw [map_gateDegrees r hforms] at hlengths
-  have hpoint : point.length = r.gateRounds := by
-    rw [hpointEq, Array.length_toList, hfoundSize]
-  have hfactors : factors.size = r.gateDegrees.sum := by
-    rw [← Array.length_toList, hflat, List.length_flatten, hlengths]
-  have hproducts2 : e2.products = e.layout.products := by
-    rw [← hr3.products, hall, hr3.layout, hlayout2, hr1.layout]
-  have hsacrificed := sacrificed_of_gateRounds hgate
-  refine ⟨linear, point, factors, eta, checks, final, checked, e1, e2, e3, rfl, hpoint,
-    hfactors, hsized, hfinal, hmessage, hgate, hgrind, ?_, ?_⟩
-  · rw [hadded, Array.size_append, haddedSize, hcount, hr1.checks, hr1.layout, hr1.products,
-      hproducts2]
-  · intro tables slots pads hslots hfit hclaim
-    rcases hbatchSound pads _ hclaim with ⟨hprojected, hholds⟩ | hmem
-    · have hchecked : (e2.Holds pads ∧ TriplesAt e.layout pads e.products e2.products)
-          ∨ (e.layout.batched = false ∧ ∃ j, e.products ≤ j ∧ j < e.layout.products
-            ∧ ∃ tau : Fp,
-              SampledBetween O e1 e2 (asked (gateRounds r
-                ((Affine.public (-batch.constant)).addScaled linear (-1))) O e1) tau
-              ∧ tau ∈ sacrificeSet pads (e.layout.productStart j))
-          ∨ (e.layout.batched = true ∧ checks.Lucky e.layout e.products pads) := by
-        rcases Bool.eq_false_or_eq_true e.layout.batched with hbatched | hbatched
-        · exact (htriples pads hholds).imp id fun hlucky => .inr ⟨hbatched, hlucky⟩
-        · have hholds2 : e2.Holds pads := fun check hcheck =>
-            hholds check (by rw [hadded]; exact Array.mem_append_left _ hcheck)
-          by_cases hown : ∃ j, e.products ≤ j ∧ j < e.layout.products ∧ ∃ tau : Fp,
-              SampledBetween O e1 e2 (asked (gateRounds r
-                ((Affine.public (-batch.constant)).addScaled linear (-1))) O e1) tau
-              ∧ tau ∈ sacrificeSet pads (e.layout.productStart j)
-          · exact .inr (.inl ⟨hbatched, hown⟩)
-          · refine .inl ⟨hholds2, fun j hfirst hlast => ?_⟩
-            rcases hsacrificed.sound (by rw [hr1.layout]; exact hbatched) pads hholds2 j
-                (by rw [hr1.products]; exact hfirst) hlast with htriple | ⟨tau, hsampled, hmem⟩
-            · rwa [hr1.layout] at htriple
-            · rw [hr1.layout] at hmem
-              exact absurd ⟨j, hfirst, by rw [← hproducts2]; exact hlast, tau, hsampled, hmem⟩
-                hown
-      rcases hchecked with ⟨hholds2, htriple⟩ | hown | hlucky
-      · rcases eq_or_mem_of_project r point eta batch factors linear tables pads hslots hpoint
-          hforms hfit hprojected with ⟨hlinear, hvalues⟩ | heta
-        · have hbetween : between.Holds pads := fun check hcheck =>
-            hholds2 check (by rw [hchecks]; exact Array.mem_push_of_mem _ hcheck)
-          have hzero := hholds2 _ (by rw [hchecks]; exact Array.mem_push_self)
-          have hsum := hvalue pads hbetween (by
-            rw [hreads.layout, hreads.products, hr1.layout, hr1.products, ← hproducts]
-            exact htriple)
-          rw [Affine.eval_addScaled, hsum,
-            sum_prod_eq_claim r batch.equations tables slots pads hflat hlengths hpoint hvalues,
-            hpointEq] at hzero
-          rcases gateRoundsBefore_sound
-              (tablesSumcheck r.gateRounds r.gateDegree
-                (gateTables r batch.equations tables slots)
-                (length_le_gateDegree r batch.equations tables slots))
-              (isSum_tablesSumcheck _ _ _ _) pads (le_of_eq rfl) hbefore
-              (by linear_combination (-1 : Fp) * hzero) with
-            hfirst | ⟨i, hi, state, masked, x, hran, hx⟩
-          · refine .inl (Eq.trans ?_ hfirst)
-            rw [Affine.eval_addScaled, Affine.eval_public, hlinear]
-            ring
-          · refine .inr (.inl ⟨i, hi, state, masked, x, hran.mono ?_ fun q hq => ?_, hx⟩)
-            · exact ((recorded_gateProducts r found).grows O middle _ e2 hterminal).2
-            · rw [gateRounds_eq]
-              exact mem_asked_bind_left hq
-        · exact .inr (.inr (.inr (.inr (.inl heta))))
-      · exact .inr (.inr (.inl hown))
-      · exact .inr (.inr (.inr (.inl hlucky)))
-    · exact .inr (.inr (.inr (.inr (.inr hmem))))
 
 end PQZcash.Hinoki.Composition

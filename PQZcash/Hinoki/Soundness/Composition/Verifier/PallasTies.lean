@@ -1,25 +1,28 @@
-import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasOwn
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPoint
 
 /-!
-# The ties of the third stage, with what is tied
+# The ties of the third stage
 
-The third stage has eight classes of challenges. This file puts the ties that are proved
-together, and takes the rest.
+The third stage has eight classes of challenges: the point that batches the equations, the
+rounds of the gate sumcheck, the products' own sacrifices, the projection, the mix, the rounds
+and the sacrifice of the check of the products in one batch, and the batch of the forms. Each
+is tied in its own file. This file puts the ties together.
 
-* `pallasTiesOfBatch` is the stage's `StageTies`, from the ties of the check of the products
-  in one batch. The point that batches the equations (`point_breaks`), the rounds of the gate
-  sumcheck (`gateTies`), the products' own sacrifices (`ownTies`), the projection
-  (`projectionTies`) and the batch of the forms (`formsTies`) are proved.
-* `verify_soundness_tied_exchange_prob_le` is the verifier's theorem with those ties.
+* `pallasExchangeTies` is the `StageTies` of the seven classes of the exchange, from
+  `gateTies`, `ownTies`, `projectionTies`, `batchMixTies`, `batchRoundTies`,
+  `batchSacrificeTies` and `formsTies`.
+* `pallasStageTies` is the stage's `StageTies`: those and the point's (`pallasTies`). It adds
+  no event of two queries (`length_extra_pallasStageTies`).
+* `verify_soundness_tied_pallas_prob_le` is the verifier's theorem with the ties of the third
+  and of the fourth stage.
 
 ## What is proved, and what is not
 
-Proved: five of the stage's eight classes are tied, and they add no event of two queries. Not
-proved: the ties of the check of the products in one batch, which stay a hypothesis: its mix,
-its rounds and its sacrifice (`batchClasses`, `batchWrongOf`). The stage's lemma names their
-challenges as witnesses (`Pallas.TripleChecks`), and not as what the exchange sampled, so
-their sets cannot yet be shown to be fixed by a state.
+Proved: the third stage's ties, for every key whose domain is shorter than `2 ^ 64` bytes,
+every adversary and all oracles, with no hypothesis about a class. Not proved here: the ties
+of the fifth, the sixth and the seventh stage, which stay hypotheses of the verifier's theorem,
+and a bound on the queries of the game.
 -/
 
 namespace PQZcash.Hinoki.Composition
@@ -30,38 +33,35 @@ open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
 
 variable {key : Key} {A : Adversary}
 
-/-- **The ties of the third stage, from those of the check of the products in one batch.** The
-ties of the point that batches the equations, of the rounds of the gate sumcheck, of the
-products' own sacrifices, of the projection and of the batch of the forms are proved. Those of
-the check of the products in one batch are taken. -/
-noncomputable def pallasTiesOfBatch (P : KeyParts key)
-    (hdomain : key.header.domain.length < 2 ^ 64)
-    (batch : StageTies key A (batchClasses P.counts) (batchWrongOf key A P)) :
+/-- **The ties of the third stage's exchange**: the `StageTies` of its seven classes, for a
+key whose domain is shorter than `2 ^ 64` bytes. -/
+noncomputable def pallasExchangeTies (P : KeyParts key)
+    (hdomain : key.header.domain.length < 2 ^ 64) :
+    StageTies key A (pallasRestClasses P.counts) (pallasRestWrongOf key A P) :=
+  pallasRestTies P (gateTies P hdomain) (ownTies P hdomain) (projectionTies P hdomain)
+    (batchTies P (batchMixTies P hdomain) (batchRoundTies P hdomain)
+      (batchSacrificeTies P hdomain))
+    (formsTies P hdomain)
+
+/-- **The ties of the third stage**: the `StageTies` of its eight classes, for a key whose
+domain is shorter than `2 ^ 64` bytes. No hypothesis about a class is left. -/
+noncomputable def pallasStageTies (P : KeyParts key)
+    (hdomain : key.header.domain.length < 2 ^ 64) :
     StageTies key A P.counts.pallas (pallasWrongOf key A P) :=
-  pallasTies P hdomain
-    (pallasRestTies P (gateTies P hdomain) (ownTies P hdomain) (projectionTies P hdomain) batch
-      (formsTies P hdomain))
+  pallasTies P hdomain (pallasExchangeTies P hdomain)
 
-/-- The events of two queries that the stage's ties add are those that the ties of the check
-of the products in one batch add. -/
-theorem length_extra_pallasTiesOfBatch (P : KeyParts key)
-    (hdomain : key.header.domain.length < 2 ^ 64)
-    (batch : StageTies key A (batchClasses P.counts) (batchWrongOf key A P)) :
-    (pallasTiesOfBatch P hdomain batch).extra.length = batch.extra.length := by
-  change (pallasRestTies P (gateTies P hdomain) (ownTies P hdomain) (projectionTies P hdomain)
-    batch (formsTies P hdomain)).extra.length = _
-  rw [length_extra_pallasRestTies]
-  change 0 + (0 + (0 + (batch.extra.length + 0))) = _
-  omega
+/-- The third stage's ties add no event of two queries. -/
+theorem length_extra_pallasStageTies (P : KeyParts key)
+    (hdomain : key.header.domain.length < 2 ^ 64) :
+    (pallasStageTies (A := A) P hdomain).extra.length = 0 :=
+  rfl
 
-/-- **Soundness of Hinoki's verifier, with the ties of the fourth stage and of the third
-stage but for its batch of products proved.** As `verify_soundness_prob_le`, for a key whose
-domain is shorter than `2 ^ 64` bytes. The hypotheses about the ties are those of the check of
-the products in one batch in the third stage, and of the fifth, the sixth and the seventh
+/-- **Soundness of Hinoki's verifier, with the ties of the third and of the fourth stage
+proved.** As `verify_soundness_prob_le`, for a key whose domain is shorter than `2 ^ 64`
+bytes. The hypotheses about the ties are those of the fifth, the sixth and the seventh
 stage. -/
-theorem verify_soundness_tied_exchange_prob_le (P : KeyParts key)
+theorem verify_soundness_tied_pallas_prob_le (P : KeyParts key)
     (hdomain : key.header.domain.length < 2 ^ 64)
-    (batch : StageTies key A (batchClasses P.counts) (batchWrongOf key A P))
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
     (opening : StageTies key A P.counts.opening (openingWrongOf key A))
@@ -70,10 +70,9 @@ theorem verify_soundness_tied_exchange_prob_le (P : KeyParts key)
     ((game key A).runRandom []).toOuterMeasure
         {y | y.1.accepted = true ∧ ¬∃ message, relationOf key P y.1.statement message}
       ≤ bound (epsilon ((∑ i, q i) + 2 * q .transcript) (terms key)
-        (pairs + (batch.extra.length + bitz.extra.length + ringSwitch.extra.length
-          + opening.extra.length))) := by
-  have h := verify_soundness_tied_bits_prob_le P hdomain (pallasTiesOfBatch P hdomain batch)
-    bitz ringSwitch opening hkey hrange htest hq
-  rwa [length_extra_pallasTiesOfBatch] at h
+        (pairs + (bitz.extra.length + ringSwitch.extra.length + opening.extra.length))) := by
+  have h := verify_soundness_tied_bits_prob_le P hdomain (pallasStageTies P hdomain) bitz
+    ringSwitch opening hkey hrange htest hq
+  rwa [length_extra_pallasStageTies, Nat.zero_add] at h
 
 end PQZcash.Hinoki.Composition

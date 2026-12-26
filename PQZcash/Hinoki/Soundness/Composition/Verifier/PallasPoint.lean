@@ -21,7 +21,7 @@ built from the ties of the exchange's classes alone.
 Proved: the point's part of the third stage. Not here: the ties of the exchange's classes,
 which are a hypothesis of this file: the rounds of the gate sumcheck, the sacrifices, the
 projection, the mix and the rounds of the batch of products, and the batch of the forms. Each
-kind has a file that ties it, or says why it stays a hypothesis.
+kind has a file that ties it, and `PallasTies.lean` puts them together.
 -/
 
 namespace PQZcash.Hinoki.Composition

@@ -23,8 +23,8 @@ game that asks for the binding points first.
 
 The class of the rounds of the gate sumcheck is tied for every key whose domain is shorter
 than `2 ^ 64` bytes, every adversary and all oracles, and it adds no event of two queries. The
-term has no factor for the proof of work. Nothing here is about the checks of the products'
-triples.
+term has no factor for the proof of work. The checks of the products' triples are tied in
+`PallasOwn.lean` and `PallasBatch.lean`.
 -/
 
 namespace PQZcash.Hinoki.Composition
