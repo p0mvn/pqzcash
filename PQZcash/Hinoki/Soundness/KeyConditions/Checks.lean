@@ -3,10 +3,10 @@ import PQZcash.Hinoki.Key
 /-!
 # The conditions on a key, as checks
 
-The soundness lemmas of three stages each take a property of the key as a hypothesis. halo2's
-compiler builds compiled circuits that have them, and neither `Relation.parse` nor the verifier
-checks them. The functions here check them. Each reads the part of the key that it is about
-once, so it runs in time linear in that part.
+The soundness lemmas of the third and of the fourth stage take three properties of the key as
+hypotheses. A compiled circuit of halo2's compiler is meant to have them, and neither
+`Relation.parse` nor the verifier checks them. The functions here check them. Each reads the
+part of the key that it is about once, so it runs in time linear in that part.
 
 | Here | Whether | The hypothesis |
 | --- | --- | --- |
@@ -54,8 +54,7 @@ def BitzLayout.countedBits (l : BitzLayout) : ℕ :=
 
 /-- Whether every bit of every slot is among the bits that the bit sumcheck takes from the
 witness (`BitzLayout.countedBits`): a slot with a bit ends at or before the last of them. The
-bridge reads a slot's value from those bits alone, so a slot with a bit elsewhere would have a
-value that the committed message does not fix. -/
+bit sumcheck sums over those bits alone, so it says nothing of a slot's bit elsewhere. -/
 def Relation.slotsCounted (r : Relation) (layout : BitzLayout) : Bool :=
   let counted := layout.countedBits
   r.slots.all fun slot => slot.width == 0 || slot.bit + slot.width ≤ counted
@@ -63,7 +62,8 @@ def Relation.slotsCounted (r : Relation) (layout : BitzLayout) : Bool :=
 namespace Key
 
 /-- Whether the bit sumcheck counts every bit of every slot, for the layout of the key
-(`Key.bitz?`). A key without a layout passes: the verifier accepts no proof for it. -/
+(`Key.bitz?`). A key without a layout passes: its BitZ reduction leaves no claim, whatever the
+proof (`Key.bitzReductionUsing`). -/
 def slotsCounted (key : Key) : Bool := key.bitz?.all key.relation.slotsCounted
 
 /-- **Whether a key meets the conditions that the soundness lemmas take of it**: every product

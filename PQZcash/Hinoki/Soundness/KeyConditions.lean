@@ -36,8 +36,9 @@ Not proved: that a key meets the conditions. A compiled circuit that `Relation.p
 need not. The small cases of `Checks.lean` have one whose product has no form and one with a
 query on an odd equation, and `Relation.parse` compares no slot with a layout. What it does
 give is in `PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`: without factored gates, every
-product has a form. For a given key the checks are computed, and that is a computation and not
-a theorem.
+product has a form. For a given key the checks are computed, as
+`PQZcash/Hinoki/Fixtures/KeyCheck.lean` computes them for the Recovery key, and that is a
+computation and not a theorem.
 -/
 
 namespace PQZcash.Hinoki
