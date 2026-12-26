@@ -3159,14 +3159,16 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.batched_of_reduces
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bad_of_switchHit
 
 -- The ties of the sixth stage, in the form that the composition's theorem for `Key.verify`
--- takes (`StageTies`). The ties of the stage are built from the ties of the binary circuit's
--- classes, which are a hypothesis and are not built, and the ties of the ring switch's three
--- classes. Those are built from `SwitchHypotheses`, which is named and not proved: the state
--- fixes the set of each family, the transcript that the stage starts with is valid, and the
--- reading is right where a block after the first part is first touched, or one of the eight
--- events of two queries happened. An accepted stage has one list of steps, so the steps that
--- the join names ask queries of the stage.
+-- takes (`StageTies`). They are built from the ties of the binary circuit's classes and those
+-- of the ring switch's three classes. The first are built around the tie of the weights of the
+-- bound bits, which is taken and not built. Both take hypotheses that are named and not proved
+-- (`BinaryHypotheses`, `SwitchHypotheses`): the state fixes the set of each family, the
+-- transcript that the stage starts with is valid, and the reading is right where a block is
+-- first touched, or one of the eight events of two queries happened. An accepted stage has one
+-- list of steps, so the steps that the join names ask queries of the stage.
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.sixthTies
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.ringSwitchTies
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.binaryTies
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.switchTies
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.asks_of_ran
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.steps_eq_of_ran

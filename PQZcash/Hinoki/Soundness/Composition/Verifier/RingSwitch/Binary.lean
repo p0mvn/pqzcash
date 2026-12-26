@@ -356,9 +356,9 @@ steps of an accepted stage for a key with a binary circuit, whose queries are qu
 computation `G`, from a transcript that is valid, and a reading of the message that is right
 where a block of the stage is first touched. If a challenge of the sumcheck over the products
 is in its set (`Gates.Hit`), then *either* the log of `G` is bad in the class of the point that
-batches the gates, of a round, of the sacrifice, of the join or of the block of four, *or* the
-weights of the bound bits are in their hyperplane, *or* a work in the log was asked before its
-digest, *or* two digests in it agree in their first 32 bytes. -/
+batches the gates, which then has a coordinate, of a round, of the sacrifice, of the join or of
+the block of four, *or* the weights of the bound bits are in their hyperplane, *or* a work in
+the log was asked before its digest, *or* two digests in it agree in their first 32 bytes. -/
 theorem bad_of_gatesHit {G : Blake3Comp α} {setup : Setup} {arithmetic : Bitz.SumClaim}
     {first : Bitz.Exchange} {output : Output} {steps : Steps}
     (hasks : Asks O Q setup arithmetic first output steps) (hQ : ∀ x ∈ Q, x ∈ G.queries O)
@@ -368,8 +368,9 @@ theorem bad_of_gatesHit {G : Blake3Comp α} {setup : Setup} {arithmetic : Bitz.S
     (hb : steps.binary = some b)
     (hhit : Gates.Hit b.circuit (bitsOf setup.masks.witnessWords (wordOf message))
       (binaryMasks setup message) b.messages b.weights) :
-    ((gatesBlocks setup b.circuit).workWay reading (arity b.circuit.gates)
-          (arity b.circuit.gates)).Bad (G.logFrom O [])
+    (arity b.circuit.gates ≠ 0
+        ∧ ((gatesBlocks setup b.circuit).workWay reading (arity b.circuit.gates)
+          (arity b.circuit.gates)).Bad (G.logFrom O []))
       ∨ (∃ j < arity b.circuit.products,
         ((productBlocks setup b.circuit j).workWay reading 1 2).Bad (G.logFrom O []))
       ∨ ((tauBlocks setup b.circuit).workWay reading 1 1).Bad (G.logFrom O [])
@@ -418,7 +419,7 @@ theorem bad_of_gatesHit {G : Blake3Comp α} {setup : Setup} {arithmetic : Bitz.S
         (fun nonce after x before' hlog htouch => hreads.work tagged.transcript nonce _
           hkept.context hkept.history after x before' hlog htouch) with
         hbad | hguess | hcollision
-      · exact Or.inl hbad
+      · exact Or.inl ⟨hzero, hbad⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hguess))))))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hcollision))))))
   | round h =>
