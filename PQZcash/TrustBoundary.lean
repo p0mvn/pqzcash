@@ -73,6 +73,7 @@ import PQZcash.Hinoki.Soundness.ProductTree.Root
 import PQZcash.Hinoki.Soundness.ProductTree.Round
 import PQZcash.Hinoki.Soundness.ProductTree.Weights
 import PQZcash.Hinoki.Soundness.RingSwitch.Batch
+import PQZcash.Hinoki.Soundness.RingSwitch.Sumcheck
 import PQZcash.Hinoki.Soundness.RingSwitch.Table
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
@@ -1418,6 +1419,19 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Packing.claims_of_batch
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.card_batchSet_le
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.claimGap_batch
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.valueAt_batch
+
+-- The opening's sumcheck, for a fixed committed message: if what the rounds end with holds of
+-- the message, then the claim that went into them holds, or the challenge of a round is in its
+-- set, which has two elements at most (`Gates.card_roundSet_le`). The value of a claim's weights
+-- where the rounds end is that of the table of the bits' weights, for every claim of the stage.
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.claim_of_terminal
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.claim_of_claimAfter
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.wsum_sumcheckWeights
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.isTable_of_binary_none
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.isTable_batch
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.isTable_binaryClaim
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.valueAt_eqTable
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.claimHolds_ofArithmetic_iff
 
 -- Sums with the weights of an array: the verifier's sum of products is one.
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.dot_eq_wsum
