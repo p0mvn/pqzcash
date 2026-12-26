@@ -75,6 +75,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
@@ -2525,3 +2526,20 @@ assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
 -- round-by-round soundness of the opening, that the dual basis is dual, that the test of
 -- primality takes only primes, and three conditions on the key.
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_prob_le
+
+-- What the circuit transcript records of the masked Pallas exchange
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasRecorded.lean`): the third stage's
+-- steps that read the stream and sample, through `Recorded.lean`. A read, a challenge, a
+-- challenge behind a proof of work, the adding of a form, a masked message, a product of two
+-- masked forms and a message of the gate sumcheck are recorded. The steps that are built from
+-- them, and so the stage, are not shown to be.
+assert_computable PQZcash.Hinoki.Composition.challengeOfBytes +choice
+assert_axioms PQZcash.Hinoki.Composition.of_pallasRead
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasRead
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasMaskAt
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasMessage
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasChallenge
+assert_axioms PQZcash.Hinoki.Composition.of_pallasGrind
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasGrind
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasConstrain
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasMaskedProduct
