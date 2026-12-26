@@ -69,6 +69,8 @@ import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
@@ -132,6 +134,7 @@ import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
 import PQZcash.Meta.AxiomCheck
 import PQZcash.Oracle.Breaks
+import PQZcash.Oracle.Intercept
 import PQZcash.Oracle.Potential
 import PQZcash.Oracle.Preimage
 import PQZcash.Oracle.Soundness
@@ -2341,3 +2344,66 @@ assert_axioms PQZcash.Hinoki.Composition.pointData_eq
 assert_axioms PQZcash.Hinoki.Composition.ncard_pointSets_le
 assert_axioms PQZcash.Hinoki.Composition.pointWay_le
 assert_axioms PQZcash.Hinoki.Composition.pointWay_bad
+assert_axioms PQZcash.Hinoki.Composition.mem_queries_game
+
+-- A computation that asks more before each of its queries (`PQZcash/Oracle/Intercept.lean`).
+-- Against fixed functions it has the result of the computation without, its queries each come
+-- after what is asked before them, and its budget is the computation's with what is asked.
+-- The log of a run is the log of its queries, and in it what is asked before a query has its
+-- entries before the query's. Against random oracles the result has the distribution that it
+-- has without: an answer that is drawn early is the answer that would be drawn late.
+assert_computable PQZcash.Oracle.MultiOracleComp.intercept
+assert_computable PQZcash.Oracle.MultiOracleComp.record
+assert_axioms PQZcash.Oracle.MultiOracleComp.runTables_intercept
+assert_axioms PQZcash.Oracle.MultiOracleComp.queries_intercept
+assert_axioms PQZcash.Oracle.MultiOracleComp.QueryBound.intercept
+assert_axioms PQZcash.Oracle.MultiOracleComp.logFrom_eq_record
+assert_axioms PQZcash.Oracle.MultiOracleComp.mem_keys_record
+assert_axioms PQZcash.Oracle.MultiOracleComp.record_split
+assert_axioms PQZcash.Oracle.MultiOracleComp.pre_subset_of_flatMap
+assert_axioms PQZcash.Oracle.MultiOracleComp.pre_mem_keys_of_intercept
+assert_axioms PQZcash.Oracle.MultiOracleComp.runRandom_bind
+assert_axioms PQZcash.Oracle.MultiOracleComp.outcome_congr
+assert_axioms PQZcash.Oracle.MultiOracleComp.outcome_presample
+assert_axioms PQZcash.Oracle.MultiOracleComp.outcome_after
+assert_axioms PQZcash.Oracle.MultiOracleComp.outcome_intercept
+assert_axioms PQZcash.Oracle.MultiOracleComp.intercept_prob_eq
+
+-- The commitment that a transcript holds
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Commitment.lean`): the root, the seed and the
+-- binding evaluations are read from a state of a transcript by its context, and a state whose
+-- history starts with the header of the circuit transcript, of the reduction's, of the ring
+-- switch's or of the opening's holds those of the proof or the claim that the header is of.
+-- `stateOf?` chooses the valid state that a query samples from, and is not computable.
+assert_computable PQZcash.Hinoki.Composition.digest?
+assert_computable PQZcash.Hinoki.Composition.commitmentOf
+assert_computable PQZcash.Hinoki.Composition.circuitCommitment?
+assert_computable PQZcash.Hinoki.Composition.commitment?
+assert_axioms PQZcash.Hinoki.Composition.digest?_toList
+assert_axioms PQZcash.Hinoki.Composition.commitmentOf_absorbed
+assert_axioms PQZcash.Hinoki.Composition.commitment?_witnessBinding
+assert_axioms PQZcash.Hinoki.Composition.commitment?_circuit
+assert_axioms PQZcash.Hinoki.Composition.commitment?_bitz
+assert_axioms PQZcash.Hinoki.Composition.commitment?_opening
+assert_axioms PQZcash.Hinoki.Composition.stateOf?_sampleQuery
+
+-- The game that asks for the binding points first
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Game.lean`). Before a sample from a state
+-- that holds a commitment, the two queries of the binding points of its root and seed are
+-- asked. The game with those queries has the result of the game, at most three times its
+-- queries to the transcript oracle, and in its log the binding points come before the sample.
+-- `ReductionsAsking` is `Reductions` with the log and the chances of a game that asks more,
+-- and its bound is for the game itself. `bindingPre` and `pointsFirst` are not computable:
+-- they choose the state of a query.
+assert_axioms PQZcash.Hinoki.Composition.queryBound_sample
+assert_axioms PQZcash.Hinoki.Composition.queryBound_samplePoints
+assert_axioms PQZcash.Hinoki.Composition.context_of_mem_queries_samplePoints
+assert_axioms PQZcash.Hinoki.Composition.bindingPre_sampleQuery
+assert_axioms PQZcash.Hinoki.Composition.queryBound_bindingPre
+assert_axioms PQZcash.Hinoki.Composition.witnessBinding_of_mem_queries_bindingPre
+assert_axioms PQZcash.Hinoki.Composition.mem_queries_pointsFirst
+assert_axioms PQZcash.Hinoki.Composition.queryBound_pointsFirst
+assert_axioms PQZcash.Hinoki.Composition.sum_pointsFirst_budget
+assert_axioms PQZcash.Hinoki.Composition.bindingPoints_before
+assert_axioms PQZcash.Hinoki.Composition.ReductionsAsking.breaks_of_accepts
+assert_axioms PQZcash.Hinoki.Composition.ReductionsAsking.soundness_prob_le

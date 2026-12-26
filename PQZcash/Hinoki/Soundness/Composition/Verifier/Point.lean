@@ -25,15 +25,20 @@ and the coordinates before fix. This file ties that class to the log of the game
   that `table` gives from the log before the query, the state and the public inputs.
   `ncard_pointSets_le`: it has at most one element. `pointWay key table i` is the class, and
   `pointWay_le` bounds its chance by the number of queries times `Term.pallas 1`.
-* `pointWay_bad` is the tie for one coordinate, and `zero_or_bad_of_batch` is the lemma of the
-  batch for the game: if the batch of `values` is zero in an accepted run, then every
-  equation's value is zero, or the log of the game is bad in the class of a coordinate.
+* `pointWay_bad` is the tie for one coordinate: in an accepted run, a coordinate in its set,
+  for the values that `table` gives from the log before the coordinate's query, makes the log
+  bad in the class of the coordinate. The log is that of any computation that asks the
+  verifier's queries, as the game does (`mem_queries_game`) and the game that asks for the
+  binding points first.
+* `zero_or_mem_of_sampled_batch` is the lemma of the batch at the sampled point: if the batch
+  of `values` is zero, then every equation's value is zero, or a coordinate that the answer to
+  its sample gives is in its set.
 
 ## What is proved, and what is not
 
-The tie holds for every key whose domain is shorter than `2 ^ 64` bytes, every adversary and
-every function `table`. Its hypothesis `hvalues` is that `table` gives `values` for the log
-before each of the coordinates' queries. Here `values` are any values. That they are the
+The tie holds for every key whose domain is shorter than `2 ^ 64` bytes, every computation
+that asks the verifier's queries and every function `table`. Its hypothesis `hvalues` is that
+`table` gives `values` for the log before each of the coordinates' queries. Here `values` are any values. That they are the
 values of the equations at a committed message, and that a message read from the log before a
 query is that message, is not proved here: the composition has to supply a `table` that reads
 the message from the log, and prove that hypothesis for it.
@@ -317,46 +322,56 @@ theorem pointWay_le {α : Type} (key : Key)
 
 /-! ## The tie -/
 
-/-- **A coordinate in its set makes the log of the game bad.** In an accepted run of the
-game, suppose that coordinate `i` of the point that batches the equations is in the set of the
-lemma, for the values that `table` gives from the log before the coordinate's query. Then the
-log of the game is bad in the class of the coordinate. -/
-theorem pointWay_bad {key : Key} {A : Adversary} {O : blake3.Tables} {s : Stages}
-    (hdomain : key.header.domain.length < 2 ^ 64)
-    (hrun : s.Run O key (A.runTables O).1 (A.runTables O).2)
+/-- **A coordinate in its set makes the log bad.** Take the stages of an accepted run of the
+verifier, and a computation `G` that asks the verifier's queries, as the game does. Suppose
+that coordinate `i` of the point that batches the equations is in the set of the lemma, for the
+values that `table` gives from the log of `G` before the coordinate's query. Then the log of
+`G` is bad in the class of the coordinate. -/
+theorem pointWay_bad {α : Type} {key : Key} (G : Blake3Comp α) {O : blake3.Tables}
+    {publicInputs : List (List Fp)} {bytes : List UInt8} {s : Stages}
+    (hdomain : key.header.domain.length < 2 ^ 64) (hrun : s.Run O key publicInputs bytes)
+    (hqueries : ∀ x ∈ (key.verify publicInputs bytes).queries O, x ∈ G.queries O)
     (table : blake3.Log → Transcript → List (List Fp) → ℕ → Fp) {i : ℕ}
     (hi : i < arity key.relation.equations.size)
     (hmem : ∀ after before : blake3.Log,
-      (game key A).logFrom O [] = after
+      G.logFrom O [] = after
           ++ ⟨⟨.transcript, (pointState O s.start i).sampleQuery 64⟩,
             O .transcript ((pointState O s.start i).sampleQuery 64)⟩ :: before →
         pallasOfBlock (O .transcript ((pointState O s.start i).sampleQuery 64))
           ∈ foldSet (arity key.relation.equations.size - i - 1)
             (tableAt ((challengeBlocks O s.start i).map pallasOfBlock)
-              (table before (pointState O s.start i) (A.runTables O).1))) :
-    (pointWay key table i).Bad ((game key A).logFrom O []) := by
+              (table before (pointState O s.start i) publicInputs))) :
+    (pointWay key table i).Bad (G.logFrom O []) := by
   obtain ⟨seed, hstart⟩ := start_eq_startState hrun.starts
   have hvalid : (pointState O s.start i).Valid :=
     valid_afterChallenges (Verifier.valid_of_start hdomain hrun.starts) _
   -- The coordinate's query is a query of the batch, of the reduction, of the verifier and of
-  -- the game.
+  -- the computation.
   have hquery : (⟨.transcript, (pointState O s.start i).sampleQuery 64⟩ : blake3.Query)
-      ∈ (game key A).queries O := by
-    have hbatch := (batch_of_challengeBlocks O key.relation (A.runTables O).1 s.start).2 _
+      ∈ G.queries O := by
+    have hbatch := (batch_of_challengeBlocks O key.relation publicInputs s.start).2 _
       (mem_challengeQueries O _ s.start i hi)
     have hreduction : (⟨.transcript, (pointState O s.start i).sampleQuery 64⟩ : blake3.Query)
-        ∈ (key.pallasReduction (A.runTables O).1 s.proof s.start).queries O := by
+        ∈ (key.pallasReduction publicInputs s.proof s.start).queries O := by
       unfold Key.pallasReduction
       rw [queries_bind]
       exact List.mem_append_left _ hbatch
-    rw [game, queries_soundnessGame, hrun.queries_verify]
+    refine hqueries _ ?_
+    rw [hrun.queries_verify]
     simp only [List.mem_append]
-    exact Or.inr (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hreduction)))))
-  refine Way.ofStates_bad (game key A) O hvalid hquery fun after before hlog => ?_
-  refine ⟨⟨(A.runTables O).1, s.proof, seed, challengeBlocks O s.start i⟩,
+    exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hreduction))))
+  refine Way.ofStates_bad G O hvalid hquery fun after before hlog => ?_
+  refine ⟨⟨publicInputs, s.proof, seed, challengeBlocks O s.start i⟩,
     ⟨length_challengeBlocks O s.start i, ?_⟩, hmem after before hlog⟩
-  change afterChallenges (startState key.header (A.runTables O).1 s.proof seed) _ = _
+  change afterChallenges (startState key.header publicInputs s.proof seed) _ = _
   rw [← hstart]
   rfl
+
+/-- The verifier's queries are queries of the game. -/
+theorem mem_queries_game (key : Key) (A : Adversary) (O : blake3.Tables) {x : blake3.Query}
+    (hx : x ∈ (key.verify (A.runTables O).1 (A.runTables O).2).queries O) :
+    x ∈ (game key A).queries O := by
+  rw [game, queries_soundnessGame]
+  exact List.mem_append_right _ hx
 
 end PQZcash.Hinoki.Composition
