@@ -22,11 +22,11 @@ challenge:
 
 | Round | Set over space | Work | At the Recovery key |
 |---|---|---|---|
-| the binding points | `L₁² (2 ^ 15 - 1)² / (2 F²)` | none | below `1 / 2 ^ 202` |
+| the binding points | `L₁² (2 ^ 15 - 1)² / (2 F²)` | none | at most `1 / 2 ^ 202` |
 | a batch, the join | `L / F` | `⌈log₂ L⌉` bits | `4780 / 2 ^ 141`, `430 / 2 ^ 137` |
-| a fold's points | `(F L)³ ((2 ^ h - 1) / F) ^ m / (b + 1)²` | none | below `1 / 2 ^ 192` |
+| a fold's points | `(F L)³ ((2 ^ h - 1) / F) ^ m / (b + 1)²` | none | at most `1 / 2 ^ 192` |
 | a fold's challenge | `c / F` | `⌈log₂ c⌉` bits | `124241 / 2 ^ 145`, `62237 / 2 ^ 144` |
-| the pin points | `L₂² ((2 ^ 11 - 1) / F)² / 2` | none | below `1 / 2 ^ 217` |
+| the pin points | `L₂² ((2 ^ 11 - 1) / F)² / 2` | none | at most `1 / 2 ^ 217` |
 
 A batch is the first batch or the batch of a fold, and the join is the batch between the
 levels. A fold samples `m` points for a message of `2 ^ h` words.
