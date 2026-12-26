@@ -62,6 +62,7 @@ import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Johnson
+import PQZcash.Hinoki.Soundness.Join.Bitz.Ends
 import PQZcash.Hinoki.Soundness.Join.Bitz.Leaves
 import PQZcash.Hinoki.Soundness.Join.Bitz.Runs
 import PQZcash.Hinoki.Soundness.Lookup
@@ -1809,3 +1810,17 @@ assert_axioms PQZcash.Hinoki.Bitz.Join.facts_of_exchange
 assert_axioms PQZcash.Hinoki.Bitz.Join.length_point_of_bitSumcheckWithin
 assert_axioms PQZcash.Hinoki.Bitz.Join.claim?_of_pallasReduction
 assert_axioms PQZcash.Hinoki.Bitz.Join.sized_of_runs
+
+-- The two ends of the bit sumcheck (`Ends.lean`). What the bridge proves of the terminal is
+-- what the bit sumcheck's lemma takes: the two write the same table of bits, the same pads of
+-- the rounds and the same hidden columns. The claim that the rounds start from is the mixed
+-- claim of the bridge, for slots that are among the bits that the sumcheck counts.
+assert_axioms PQZcash.Hinoki.Bitz.Join.dataTable_eq
+assert_axioms PQZcash.Hinoki.Bitz.Join.clearColumns_eq
+assert_axioms PQZcash.Hinoki.Bitz.Join.columnValues_eq
+assert_axioms PQZcash.Hinoki.Bitz.Join.differences_eq
+assert_axioms PQZcash.Hinoki.Bitz.Join.dot_map_range
+assert_axioms PQZcash.Hinoki.Bitz.Join.dot_roundPads
+assert_axioms PQZcash.Hinoki.Bitz.Join.holds_of_terminalHolds
+assert_axioms PQZcash.Hinoki.Bitz.Join.sum_of_batched
+assert_axioms PQZcash.Hinoki.Bitz.Join.mixedHolds_of_batched
