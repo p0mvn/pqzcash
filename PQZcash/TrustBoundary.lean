@@ -92,6 +92,8 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Rounds
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Ties
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Walk
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
@@ -3272,3 +3274,41 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.grown_hashes
 assert_axioms PQZcash.Hinoki.Composition.Opening.startsBlock_of_hashes
 assert_axioms PQZcash.Hinoki.Composition.Opening.grown_fold
 assert_axioms PQZcash.Hinoki.Composition.Opening.grown_folds
+
+-- The state that a round's block is sampled from
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Rounds.lean`): an accepted exchange
+-- runs from station to station, and for the first batch, the challenge and the batch of a
+-- fold and the batch between the levels the run asked for the proof of work and the block
+-- from the round's station, and the block is the round's challenge. `Reads`, that the
+-- transcript at a station fixes what came before the round, is a hypothesis of the ties and
+-- is proved there for the first batch only.
+assert_axioms PQZcash.Hinoki.Composition.Opening.grown_positions
+assert_axioms PQZcash.Hinoki.Composition.Opening.grown_queries
+assert_axioms PQZcash.Hinoki.Composition.Opening.length_blockOf
+assert_axioms PQZcash.Hinoki.Composition.Opening.ran_of_exchange
+assert_axioms PQZcash.Hinoki.Composition.Opening.Ran.grown
+assert_axioms PQZcash.Hinoki.Composition.Opening.worked_of_fold
+assert_axioms PQZcash.Hinoki.Composition.Opening.worked_of_folds
+assert_axioms PQZcash.Hinoki.Composition.Opening.index_lt_of_mem_rounds
+assert_axioms PQZcash.Hinoki.Composition.Opening.getD_foldSamples
+assert_axioms PQZcash.Hinoki.Composition.Opening.worked_of_ran
+assert_axioms PQZcash.Hinoki.Composition.Opening.sampled_pin
+
+-- The ties of the opening's rounds
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Ties.lean`): a round behind a proof
+-- of work, or the points that bind the second level, in its set makes the log of any
+-- computation that asks the exchange's queries bad in the round's class, or gives a pair
+-- event of a proof of work. The ties take `Reads` for the round, and the set of the round at
+-- the log before each query that touches the opening's transcript.
+assert_axioms PQZcash.Hinoki.Composition.Opening.length_le_of_mem_header
+assert_axioms PQZcash.Hinoki.Composition.Opening.valid_header
+assert_axioms PQZcash.Hinoki.Composition.Opening.touches_of_inBlock
+assert_axioms PQZcash.Hinoki.Composition.Opening.touches_of_touchesWork
+assert_axioms PQZcash.Hinoki.Composition.Opening.tiedWay_of_behindWork
+assert_axioms PQZcash.Hinoki.Composition.Opening.tiedWay_pin
+assert_axioms PQZcash.Hinoki.Composition.Opening.term_tiedWay
+assert_axioms PQZcash.Hinoki.Composition.Opening.length_pos_of_behindWork
+assert_axioms PQZcash.Hinoki.Composition.Opening.history_header
+assert_axioms PQZcash.Hinoki.Composition.Opening.station_of_header
+assert_axioms PQZcash.Hinoki.Composition.Opening.tied_bad
+assert_axioms PQZcash.Hinoki.Composition.Opening.pin_bad
