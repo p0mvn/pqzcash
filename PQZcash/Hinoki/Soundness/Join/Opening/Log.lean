@@ -29,11 +29,15 @@ later query changed the word.
 
 Proved: the statement, for every such pair of logs.
 
-Not proved: that the queries of the two Merkle checks are queries of the stage, which
-`unstable_of_broken` asks for. The sets of the exchange are sets for the binding points, and
-the opening's transcript does not absorb those. So a set of the exchange is fixed before its
-challenge only if the two queries of the binding points are in the log before it. Nothing
-makes an adversary ask them first, and this file does not say what follows if it does not.
+Not proved here: the opening's step with the message of the whole log, and that the queries of
+the two Merkle checks are queries of the stage.
+`PQZcash/Hinoki/Soundness/Join/Opening/Queries.lean` proves the second.
+
+Not proved: that the sets of the exchange are fixed before their challenges. They are sets for
+the binding points, and the opening's transcript does not absorb those. So a set of the
+exchange is fixed before its challenge only if the two queries of the binding points are in
+the log before it. Nothing makes an adversary ask them first, and this file does not say what
+follows if it does not.
 -/
 
 namespace PQZcash.Hinoki.Beep.Join

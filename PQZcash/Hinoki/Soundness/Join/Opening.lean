@@ -80,7 +80,8 @@ query above, which logs to take, and the chance of each way of going wrong are t
 composition's. A set is fixed before its challenge only if the words are read from logs that
 hold no query after the challenge. `PQZcash/Hinoki/Soundness/Join/Opening/Log.lean` has the
 theorem for the log of a run, with the message read from the whole log and the sets from the
-queries before the binding points.
+queries before the binding points. `PQZcash/Hinoki/Soundness/Join/Opening/Queries.lean` has it
+for a log that holds the queries of the stage, where a broken check is an unstable extraction.
 -/
 
 namespace PQZcash.Hinoki.Beep.Join

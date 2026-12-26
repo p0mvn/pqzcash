@@ -70,6 +70,7 @@ import PQZcash.Hinoki.Soundness.Join.Bitz.Runs
 import PQZcash.Hinoki.Soundness.Join.Opening
 import PQZcash.Hinoki.Soundness.Join.Opening.Data
 import PQZcash.Hinoki.Soundness.Join.Opening.Log
+import PQZcash.Hinoki.Soundness.Join.Opening.Queries
 import PQZcash.Hinoki.Soundness.Join.Opening.Run
 import PQZcash.Hinoki.Soundness.Join.Opening.Stable
 import PQZcash.Hinoki.Soundness.Join.RingSwitch
@@ -1947,11 +1948,10 @@ assert_axioms PQZcash.Hinoki.Beep.Join.digestAt_append_or_break
 assert_axioms PQZcash.Hinoki.Beep.Join.committedRow_append_or_unstable
 assert_axioms PQZcash.Hinoki.Beep.Join.committedWord_append_or_unstable
 
--- The opening, by the log of a run (`PQZcash/Hinoki/Soundness/Join/Opening/Log.lean`). The
--- message is a function of the whole log and of the proof's root, seed and binding
--- evaluations, and the sets are sets for the word that the queries before the binding points
--- give. The run may then also go wrong by an unstable extraction. That the Merkle checks'
--- queries are queries of the stage is not proved.
+-- The message of the opening, by the log of a run
+-- (`PQZcash/Hinoki/Soundness/Join/Opening/Log.lean`). The message is a function of the whole log
+-- and of the proof's root, seed and binding evaluations. A longer log gives the same message, at
+-- the same binding points, or the extraction is unstable.
 assert_computable PQZcash.Hinoki.Beep.Join.answersFrom
 assert_computable PQZcash.Hinoki.Beep.Join.pointsOf
 assert_axioms PQZcash.Hinoki.Beep.Join.answersFrom_eq
@@ -1960,3 +1960,20 @@ assert_axioms PQZcash.Hinoki.Beep.Join.bindingPoints_seededClaim
 assert_axioms PQZcash.Hinoki.Beep.Join.pointsOf_eq
 assert_axioms PQZcash.Hinoki.Beep.Join.mem_queries_beepOpening
 assert_axioms PQZcash.Hinoki.Beep.Join.messageOf_append_or_unstable
+
+-- The queries that an accepted opening asks
+-- (`PQZcash/Hinoki/Soundness/Join/Opening/Queries.lean`). They hold the queries of its two
+-- Merkle checks. So for a log that holds the stage's queries the run goes wrong only by a
+-- challenge in its set or by an unstable extraction. Which query samples each challenge of
+-- the exchange is not proved, nor that its sets are fixed before those queries.
+assert_computable PQZcash.Hinoki.Beep.Join.asked
+assert_axioms PQZcash.Hinoki.Beep.Join.asked_bind
+assert_axioms PQZcash.Hinoki.Beep.Join.mem_asked_bind_left
+assert_axioms PQZcash.Hinoki.Beep.Join.mem_asked_bind_right
+assert_axioms PQZcash.Hinoki.Beep.Join.asked_lift
+assert_axioms PQZcash.Hinoki.Beep.Join.mem_asked_queries
+assert_axioms PQZcash.Hinoki.Beep.Join.mem_asked_exchange_first
+assert_axioms PQZcash.Hinoki.Beep.Join.mem_asked_exchange_second
+assert_axioms PQZcash.Hinoki.Beep.Join.mem_queries_beepOpening_of_asked
+assert_axioms PQZcash.Hinoki.Beep.Join.mem_queries_of_firstCheck
+assert_axioms PQZcash.Hinoki.Beep.Join.mem_queries_of_secondCheck
