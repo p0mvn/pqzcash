@@ -2273,8 +2273,8 @@ assert_axioms PQZcash.Hinoki.Beep.Analysis.roundByRound_of_policy?
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Terms.lean`): the classes of challenges of
 -- every stage, in the order of the transcript, each with its count from the key and its term,
 -- and the number of pair events. These are definitions, which evaluate. That a class has the
--- chance of its term is not proved there, and three classes of the third stage are not in the
--- list, because no lemma bounds their sets yet.
+-- chance of its term is not proved there. The counts of the third stage's classes are those of
+-- the stage's lemma: its number of forms, of factors, and of challenges of the triples' checks.
 assert_computable PQZcash.Hinoki.Composition.Class.terms
 assert_axioms PQZcash.Hinoki.Composition.Class.sum_error_terms
 assert_computable PQZcash.Hinoki.Composition.Term.block
@@ -2290,6 +2290,8 @@ assert_computable PQZcash.Hinoki.Composition.Counts.classes
 assert_computable PQZcash.Hinoki.Composition.Counts.terms
 assert_computable PQZcash.Hinoki.Composition.terms
 assert_computable PQZcash.Hinoki.Composition.pairs
+assert_axioms PQZcash.Hinoki.Composition.Counts.batched_of_ofKey?
+assert_axioms PQZcash.Hinoki.Composition.Counts.forms_eq_formCount
 
 -- The stages of an accepted verifier
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Stages.lean`): an accepted `Key.verify` is

@@ -1,5 +1,6 @@
 import PQZcash.Hinoki.Soundness.Beep.Rounds
 import PQZcash.Hinoki.Soundness.Composition
+import PQZcash.Hinoki.Soundness.Pallas.Stage
 
 /-!
 # The terms of the verifier's error
@@ -20,7 +21,11 @@ blocks of challenges, with one term. For a grid of `2 ^ r` rows and `2 ^ c` colu
 |---|---|---|---|
 | 3 | a coordinate of the equations' point | `arity equations` | `pallas 1` |
 | 3 | a round of the gate sumcheck | `gateRounds` | `pallas gateDegree` |
-| 3 | a sacrifice | `sacrifices` | `pallas 1` |
+| 3 | the sacrifice of a product | `ownSacrifices` | `pallas 1` |
+| 3 | the projection | 1 | `pallas factors` |
+| 3 | a coordinate of the mix of the batch | `batchRounds` | `pallas 1` |
+| 3 | a round of the batch | `batchRounds` | `pallas 2` |
+| 3 | the sacrifice of the batch | 1 if batched | `pallas 1` |
 | 3 | the batch of the forms | 1 | `pallas forms` |
 | 4 | the mix of a column | 25 | `bytes16 1` |
 | 4 | a round | `r + c` | `bytes16 2` |
@@ -41,7 +46,10 @@ blocks of challenges, with one term. For a grid of `2 ^ r` rows and `2 ^ c` colu
 | 7 | a round of the opening | 1 each | `⟨setSize, space, work⟩` |
 
 The comment at each class, in the definitions below, names the set and the lemma that bounds
-it. For the opening's rounds that is the hypothesis `Beep.RoundByRound`. The classes of the
+it. For the opening's rounds that is the hypothesis `Beep.RoundByRound`. The third stage's
+products are checked in one batch from four of them on (`PallasLayout.batched`): then
+`ownSacrifices` is 0 and `batchRounds` is `arity products`, and without a batch `ownSacrifices`
+is the number of products and `batchRounds` is 0. The classes of the
 binary circuit, from the gates' point to the scalar of the batch, are there for a key with a
 binary circuit, and `n` is `arity gates`. The opening's rounds are `Beep.rounds`, with
 `Beep.Round.setSize`, `Beep.Round.space` and `Beep.Round.work`.
@@ -81,10 +89,9 @@ of classes sum to each class's count times the error of its term.
 Nothing here is a probability. That each class has the chance of its term, and each pair event
 that of `pairError`, is what the ties of the stages prove, class by class.
 
-Three classes of the third stage are not in the list, because no lemma below this file bounds
-their sets: the challenge of the projection onto the slots, and the mix and the rounds of the
-check of the products in one batch, which every key with four products or more has. The list
-has the batch's one sacrifice and the forms that it adds.
+The classes of the third stage are those of its lemma, `equationsHold_or_pallasWrong`
+(`PQZcash/Hinoki/Soundness/Composition/Verifier/Steps.lean`). `Counts.forms_eq_formCount` says
+that the number of forms is the lemma's `Pallas.formCount`.
 -/
 
 namespace PQZcash.Hinoki.Composition
@@ -152,6 +159,9 @@ structure Counts where
   gateDegree : ℕ
   /-- The number of products that are left to check after the gate sumcheck. -/
   products : ℕ
+  /-- The number of factors of the terminal products of the gate sumcheck, which is the number
+  of values that the projection takes. -/
+  factors : ℕ
   /-- The witness grid. -/
   grid : Grid
   /-- The binary circuit, if the key has one. -/
@@ -169,6 +179,7 @@ def Counts.ofKey? (key : Key) : Option Counts :=
         gateRounds := key.relation.gateRounds
         gateDegree := key.relation.gateDegree
         products := key.relation.pallasLayout.products
+        factors := key.relation.gateDegrees.sum
         grid := setup.grid
         binary := setup.circuit.map fun c =>
           { gates := c.gates, products := c.products, placed := c.placement.isSome }
@@ -181,29 +192,49 @@ namespace Counts
 /-- Whether the products that are left are checked in one batch (`PallasLayout.batched`). -/
 def batched (c : Counts) : Bool := 4 ≤ c.products
 
-/-- The number of sacrifices of the third stage: one for each product that is left, or the one
-of the batch. -/
-def sacrifices (c : Counts) : ℕ := if c.batched then 1 else c.products
+/-- The number of products of the third stage that have a sacrifice of their own: every product
+that is left, without a batch, and none with one. -/
+def ownSacrifices (c : Counts) : ℕ := if c.batched then 0 else c.products
 
-/-- The number of forms that the third stage batches at its end. A product adds two for its
-operands, and three more with a sacrifice of its own (`Pallas.size_checks_of_gateRounds`). The
-gate sumcheck adds one. The check in one batch adds a product with its sacrifice, and one. -/
+/-- The number of coordinates of the mix of the third stage's batch of products, which is also
+the number of rounds of its sumcheck: one for each bit of a product's index, and none without a
+batch. -/
+def batchRounds (c : Counts) : ℕ := if c.batched then arity c.products else 0
+
+/-- The number of forms that the third stage batches at its end (`Pallas.formCount`). A
+product adds two for its operands, and three more with a sacrifice of its own. The gate
+sumcheck adds one. The check in one batch adds a product with its sacrifice, and one. -/
 def forms (c : Counts) : ℕ := if c.batched then 2 * c.products + 7 else 5 * c.products + 1
 
 /-- **The classes of the third stage**, the masked Pallas reduction, whose challenges are 64
-bytes modulo the order of the Pallas base field. -/
+bytes modulo the order of the Pallas base field. They are the sets of the stage's lemma,
+`equationsHold_or_pallasWrong`. -/
 def pallas (c : Counts) : List Class :=
   [ -- A coordinate of the point that batches the equations (`Relation.batch`):
     -- `Pallas.foldSet`, of one element at most (`Pallas.card_foldSet_le_one`).
     ⟨arity c.equations, Term.pallas 1⟩,
-    -- A round of the gate sumcheck (`Pallas.gateRounds`): `Pallas.gateRoundSet`, of at most as
-    -- many elements as the degree (`Pallas.card_gateRoundSet_le_gateDegree`).
+    -- A round of the gate sumcheck (`Pallas.gateRounds`): `gateRoundSetAt`, of at most as
+    -- many elements as the degree (`card_gateRoundSetAt_le`).
     ⟨c.gateRounds, Term.pallas c.gateDegree⟩,
-    -- A sacrifice (`Pallas.sacrifice`): `Pallas.sacrificeSet`, of one element
+    -- The sacrifice of a product that has its own (`Pallas.sacrifice`, in `Pallas.mul`):
+    -- `Pallas.sacrificeSet`, of one element (`Pallas.card_sacrificeSet`).
+    ⟨c.ownSacrifices, Term.pallas 1⟩,
+    -- The challenge of the projection onto the slots (`Pallas.project`):
+    -- `Pallas.projectionSet`, of at most as many elements as the terminal products have
+    -- factors (`Pallas.card_projectionSet_le_gateDegrees`).
+    ⟨1, Term.pallas c.factors⟩,
+    -- A coordinate of the mix of the batch of products (`Pallas.checkBatchedProducts`):
+    -- `Pallas.foldSet` of the triples' errors, of one element at most
+    -- (`Pallas.card_foldSet_le_one`).
+    ⟨c.batchRounds, Term.pallas 1⟩,
+    -- A round of the batch's sumcheck: `batchRoundSetAt`, of two elements at most
+    -- (`card_batchRoundSetAt_le`).
+    ⟨c.batchRounds, Term.pallas 2⟩,
+    -- The one sacrifice of the batch: `Pallas.sacrificeSet`, of one element
     -- (`Pallas.card_sacrificeSet`).
-    ⟨c.sacrifices, Term.pallas 1⟩,
+    ⟨if c.batched then 1 else 0, Term.pallas 1⟩,
     -- The batch of the forms (`Pallas.batchChecks`): `Pallas.batchSet`, of at most as many
-    -- elements as there are forms (`Pallas.card_batchSet_le`).
+    -- elements as there are forms (`Pallas.card_batchSet_le_of_size`).
     ⟨1, Term.pallas c.forms⟩ ]
 
 /-- **The classes of the fourth stage**, the fp64 bit sumcheck, whose challenges are 16 bytes
@@ -301,6 +332,27 @@ def terms (c : Counts) : List Term := Class.terms c.classes
 
 end Counts
 
+/-! ## The counts of the third stage are those of its lemma -/
+
+/-- The counts of a key have the products of the key's layout, and say as the layout does
+whether they are checked in one batch. -/
+theorem Counts.batched_of_ofKey? {key : Key} {c : Counts} (h : Counts.ofKey? key = some c) :
+    c.products = key.relation.pallasLayout.products
+      ∧ c.batched = key.relation.pallasLayout.batched := by
+  unfold Counts.ofKey? at h
+  obtain ⟨setup, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨policy, -, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨rfl, rfl⟩
+
+/-- **The forms of the counts are those of the stage's lemma**: `Counts.forms` is
+`Pallas.formCount` of the key's layout, which bounds the set of the batch of the forms. -/
+theorem Counts.forms_eq_formCount {key : Key} {c : Counts} (h : Counts.ofKey? key = some c) :
+    c.forms = Pallas.formCount key.relation.pallasLayout := by
+  obtain ⟨hproducts, hbatched⟩ := Counts.batched_of_ofKey? h
+  unfold Counts.forms Pallas.formCount
+  rw [hbatched, hproducts]
+  cases key.relation.pallasLayout.batched <;> simp
+
 /-! ## The terms and the pair events of the verifier -/
 
 /-- **The terms of the verifier's error for a key**: the terms of the classes of its counts,
@@ -334,14 +386,14 @@ tests (`Beep.testPolicy`). -/
 /-- Counts with the policy of the Rust's tests. -/
 def testCounts : Option Counts :=
   Beep.testPolicy.map fun policy =>
-    { equations := 1000, gateRounds := 10, gateDegree := 3, products := 12
+    { equations := 1000, gateRounds := 10, gateDegree := 3, products := 12, factors := 30
       grid := { logRows := 7, logColumns := 13 }
       binary := some { gates := 300, products := 200, placed := true }
       policy := policy }
 
-/-- At these counts there are 47 classes, of 297 challenges and blocks. -/
+/-- At these counts there are 51 classes, of 306 challenges and blocks. -/
 example :
-    testCounts.map (fun c => (c.classes.length, c.terms.length)) = some (47, 297) := by
+    testCounts.map (fun c => (c.classes.length, c.terms.length)) = some (51, 306) := by
   decide +kernel
 
 end PQZcash.Hinoki.Composition
