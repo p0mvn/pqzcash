@@ -30,6 +30,11 @@ evaluations (`Beep.Join.messageOfLog`), *or* the log is bad (`OpeningBad`):
 * by a challenge that has no tie (`Untied`): the points of a fold, or the positions of a
   level's queries, in their set.
 
+`tiedWay_le` and `bindingWay_le` bound the chance of each class by the number of queries times
+the term that `Counts.opening` has for the round, with its proof of work. The two examples
+check, at the policies of the Rust's tests, what the bounds and the lemma ask of the policy's
+numbers.
+
 ## How it is proved
 
 The opening's step is taken at the whole log, for both words. A Merkle check is then broken
@@ -85,6 +90,52 @@ def PointsFirst (O : blake3.Tables) (p : Policy) (claim : PackedClaim) (log : bl
 /-- **The rounds that have a tie**: those behind a proof of work, and the points that bind the
 second level. -/
 def Tied (round : Round) : Prop := BehindWork round ∨ round = .pin
+
+/-- **The chance of the class of a round that has a tie.** For a round whose proof of work has
+64 bits at most, a computation with `q i` queries to each oracle `i` goes wrong in the round's
+class with probability at most the number of its queries times the round's term, which is the
+term of the round in `Counts.opening`. -/
+theorem tiedWay_le {α : Type} {p : Policy} (hyp : RoundByRound p) (read : Reading p)
+    (parse : Round → List Transcript.Entry → Messages) {round : Round} (htied : Tied round)
+    (hbits : round.work p ≤ 64) {G : Blake3Comp α} {q : Blake3Oracle → ℕ}
+    (hq : G.QueryBound q) :
+    (G.runRandom []).toOuterMeasure {y | (tiedWay hyp read parse round).Bad y.2}
+      ≤ bound ((∑ i, q i : ℕ) * (roundTerm p round).error) := by
+  rcases htied with hwork | rfl
+  · rw [tiedWay_of_behindWork hyp read parse hwork]
+    cases round with
+    | binding => exact absurd hwork id
+    | pin => exact absurd hwork id
+    | queries tier => exact absurd hwork id
+    | batch =>
+      exact workWay_le hyp read _ (count := 2) (m := Tier.first.list p) rfl rfl rfl hbits hq
+    | join =>
+      exact workWay_le hyp read _ (count := Beep.pinSamples p + Tier.first.queries p)
+        (m := Tier.second.list p) (by change 1 + _ + _ = _; omega) rfl rfl hbits hq
+    | fold tier index part =>
+      cases part with
+      | points => exact absurd hwork id
+      | challenge =>
+        exact workWay_le hyp read _ (count := 0) (m := tier.outside p + 1 + 2 * tier.list p)
+          rfl rfl (by rw [pow_zero, Nat.mul_one]; rfl) hbits hq
+      | batch =>
+        exact workWay_le hyp read _ (count := tier.samples p index) (m := tier.list p) rfl rfl
+          rfl hbits hq
+  · rw [tiedWay_pin]
+    exact blockWay_le hyp read _ rfl rfl hq
+
+-- At the two policies of the Rust's tests, every round's proof of work has 64 bits at most, and
+-- there is a point that binds the second level: the hypotheses of `tiedWay_le` and of
+-- `opening_or_bad` on the policy's numbers can be met.
+example : (Beep.testPolicy.map fun p =>
+    decide (0 < Round.length p .pin) && (rounds p).all fun round => decide (round.work p ≤ 64))
+      = some true := by
+  decide +kernel
+
+example : (Beep.testDefaultPolicy.map fun p =>
+    decide (0 < Round.length p .pin) && (rounds p).all fun round => decide (round.work p ≤ 64))
+      = some true := by
+  decide +kernel
 
 /-- **An event of two queries**: one of the eight of the composition, or a Merkle hash that is
 the root at the head of an earlier query from the transcript of the witness binding or from the

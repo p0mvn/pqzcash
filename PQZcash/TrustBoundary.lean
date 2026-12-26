@@ -3338,6 +3338,7 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.binding_bad
 -- `Beep.RoundByRound`, `Reads` for every round, and `PointsFirst` for the log. Two ways of
 -- going wrong stay as they are: an unstable extraction for the second root, and a challenge
 -- with no tie in its set (the points of a fold, the positions of a level's queries).
+assert_axioms PQZcash.Hinoki.Composition.Opening.tiedWay_le
 assert_axioms PQZcash.Hinoki.Composition.Opening.word_eq_or_unstable
 assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_of_unstable
 assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_of_broken
