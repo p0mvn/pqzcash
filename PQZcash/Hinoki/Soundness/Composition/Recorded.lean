@@ -36,7 +36,7 @@ and two prefixes of comparable lists are comparable (`Comparable.of_prefix`).
   it (`Frame.Recorded.of_appended`): an absorb of bytes that were read, a sample, a proof of
   work. This is where `h ++ [x]` comparable with `h ++ [y]` gives `x = y`.
 * A step that first reads the state, and then runs a step that depends only on what agreeing
-  states share, has it (`Frame.Recorded.of_state`).
+  states share, has it (`Frame.Recorded.of_state`, `Frame.Recorded.get_bind`).
 * Two steps that differ in a parameter, as two exchanges on two decoded proofs do, are compared
   by `Frame.Same` with a relation that says which parts of the parameters are equal.
 
@@ -352,6 +352,14 @@ theorem Recorded.of_state {step : Step σ α} (prog : σ → Step σ α) (move :
     obtain ⟨hmoved, hsame⟩ := hagree s s' hstates
     rw [← hsame] at h'
     exact (hprog s).same O O' (move s) (move s') a a' last last' hmoved h h' hc
+
+/-- **A step that reads the state and goes on is recorded**, if what it goes on with is, and is
+the same step for states that agree. -/
+theorem Recorded.get_bind {k : σ → Step σ α} (hagree : ∀ s s', F.Agree s s' → k s = k s')
+    (hk : ∀ s, F.Recorded (k s)) : F.Recorded (get >>= k) :=
+  Recorded.of_state k id
+    (fun O s => by rw [Step.result_bind, Step.result_get]; rfl)
+    (fun _ => rfl) (fun s s' h => ⟨h, hagree s s' h⟩) hk
 
 end Frame
 

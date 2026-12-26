@@ -2482,6 +2482,7 @@ assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.bind
 assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.forIn
 assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.of_appended
 assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.of_state
+assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.get_bind
 
 -- What the transcript of the bit sumcheck records
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/BitRecorded.lean`): the fourth stage's
@@ -2539,9 +2540,9 @@ assert_axioms PQZcash.Hinoki.Composition.verify_soundness_prob_le
 -- What the circuit transcript records of the masked Pallas exchange
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasRecorded.lean`): the third stage's
 -- steps that read the stream and sample, through `Recorded.lean`. A read, a challenge, a
--- challenge behind a proof of work, the adding of a form, a masked message, a product of two
--- masked forms and a message of the gate sumcheck are recorded. The steps that are built from
--- them, and so the stage, are not shown to be.
+-- challenge behind a proof of work and the adding of a form are recorded, and so is every
+-- step that is built from them, up to the whole exchange, `Pallas.reduce`, for any batch.
+-- The stage for a key, with the batch's point and the verifier's start, is not there.
 assert_computable PQZcash.Hinoki.Composition.challengeOfBytes +choice
 assert_axioms PQZcash.Hinoki.Composition.of_pallasRead
 assert_axioms PQZcash.Hinoki.Composition.recorded_pallasRead
@@ -2552,3 +2553,10 @@ assert_axioms PQZcash.Hinoki.Composition.of_pallasGrind
 assert_axioms PQZcash.Hinoki.Composition.recorded_pallasGrind
 assert_axioms PQZcash.Hinoki.Composition.recorded_pallasConstrain
 assert_axioms PQZcash.Hinoki.Composition.recorded_pallasMaskedProduct
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasSacrifice
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasMul
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasGateRounds
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasCheckBatchedProducts
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasBatchChecks
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasFinish
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasReduce

@@ -6,8 +6,9 @@ import PQZcash.Hinoki.Soundness.Pallas
 # What the circuit transcript records of the masked Pallas exchange
 
 The third stage's exchange (`Pallas.reduce`) keeps its stream in its state. This file shows
-that the transcript records the steps that read the stream and sample
-(`PQZcash/Hinoki/Soundness/Composition/Recorded.lean`), as far as it goes.
+that the transcript records it (`PQZcash/Hinoki/Soundness/Composition/Recorded.lean`): two
+accepted runs from states that agree, whose histories at the end are comparable, read and
+sampled the same.
 
 * `pallasFrame` is the frame: two states agree when they have the same transcript, layout,
   counts and forms, whatever is left of their streams.
@@ -18,16 +19,19 @@ that the transcript records the steps that read the stream and sample
   (`of_pallasRead`, `of_pallasGrind`).
 * `recorded_pallasConstrain`: adding a form changes nothing of the transcript, and the forms
   of states that agree stay the same.
-* `recorded_pallasMaskAt`, `recorded_pallasMaskedProduct` and `recorded_pallasMessage`: steps
-  that are built from those. The last reads the count of the messages from the state.
+* The steps that are built from those by `>>=`, loops and reads of the state:
+  `recorded_pallasMaskAt`, `recorded_pallasMaskedProduct`, `recorded_pallasMessage`,
+  `recorded_pallasSacrifice`, `recorded_pallasMul`, `recorded_pallasGateRounds`,
+  `recorded_pallasCheckBatchedProducts`, `recorded_pallasBatchChecks`,
+  `recorded_pallasFinish`, and `recorded_pallasReduce` for the whole exchange. The tactic
+  `pallas_recorded` takes a step apart into steps that are known to be recorded
+  (`pallas_step`).
 
 ## What is proved, and what is not
 
-Proved: the seven steps above. Not proved: the same of `Pallas.sacrifice`, `Pallas.mul`,
-`Pallas.gateRounds`, `Pallas.checkBatchedProducts`, `Pallas.finish` and `Pallas.reduce`, which
-are built from these steps by `>>=`, loops and reads of the state, and so of the stage. Until
-then no set of the third stage, and none of the fourth, which takes the weights that the third
-left, is shown to be fixed by the state of its challenge.
+Proved: every step of the exchange is recorded, and so is `Pallas.reduce`, for any batch. Not
+here: the same of the stage for a key, `Key.pallasReduction`, which samples the point of the
+batch before the exchange and starts from the transcript of the verifier's start.
 -/
 
 namespace PQZcash.Hinoki.Composition
@@ -227,5 +231,133 @@ theorem recorded_pallasMaskedProduct (left right : Pallas.Affine) (start : ℕ) 
   recorded_pallasRead.bind fun _ => recorded_pallasRead.bind fun _ =>
     (recorded_pallasConstrain _).bind fun _ => (recorded_pallasConstrain _).bind fun _ =>
       Frame.Recorded.pure _
+
+/-! ## The steps that are built from those -/
+
+/-- A step of the masked Pallas exchange that is known to be recorded. -/
+syntax "pallas_step" : tactic
+
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact Frame.Recorded.pure _)
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact Frame.Recorded.refuse)
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasRead)
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasChallenge)
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasGrind)
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasMessage)
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasMaskAt _)
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasConstrain _)
+macro_rules
+  | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasMaskedProduct _ _ _)
+
+/-- Take a step of the masked Pallas exchange apart into steps that are recorded: through
+`>>=`, loops, and the cases of a condition. -/
+macro "pallas_recorded" : tactic => `(tactic|
+  repeat (first
+    | pallas_step
+    | with_reducible (refine Frame.Recorded.forIn _ (fun _ _ => ?_) _)
+    | with_reducible (refine Frame.Recorded.bind ?_ (fun _ => ?_))
+    | split
+    | (dsimp only)))
+
+/-- **A sacrifice is recorded.** -/
+theorem recorded_pallasSacrifice (start : ℕ) : pallasFrame.Recorded (Pallas.sacrifice start) := by
+  unfold Pallas.sacrifice
+  pallas_recorded
+
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasSacrifice _)
+
+/-- **A product with the next triple is recorded.** It reads the count of the products and the
+layout from the state, which states that agree share. -/
+theorem recorded_pallasMul (left right : Pallas.Affine) :
+    pallasFrame.Recorded (Pallas.mul left right) := by
+  refine Frame.Recorded.of_state
+    (fun e => if e.products = e.layout.products then Step.refuse
+      else Pallas.maskedProduct left right (e.layout.productStart e.products) >>= fun product =>
+        if (!e.layout.batched) = true then
+          Pallas.sacrifice (e.layout.productStart e.products) >>= fun _ => Pure.pure product
+        else Pure.pure product)
+    (fun e => if e.products = e.layout.products then e
+      else { e with products := e.products + 1 }) ?_ ?_ ?_ ?_
+  · intro O e
+    unfold Pallas.mul
+    rw [Step.result_bind, Step.result_get]
+    dsimp only
+    by_cases hfull : e.products = e.layout.products
+    · simp only [hfull, ↓reduceIte]
+      rw [Step.result_bind, Step.result_refuse, Step.result_refuse]
+    · simp only [hfull, ↓reduceIte]
+      rw [Step.result_bind, Pallas.result_set]
+  · intro e
+    change (ite _ _ _ : Exchange).transcript = _
+    split <;> rfl
+  · rintro e e' ⟨ht, hl, hm, hp, hc⟩
+    have hcond : (e.products = e.layout.products) ↔ (e'.products = e'.layout.products) := by
+      rw [hp, hl]
+    refine ⟨?_, by simp only [hp, hl]⟩
+    by_cases hfull : e.products = e.layout.products
+    · simp only [hfull, hcond.mp hfull, ↓reduceIte]
+      exact ⟨ht, hl, hm, hp, hc⟩
+    · simp only [hfull, mt hcond.mpr hfull, ↓reduceIte]
+      exact ⟨ht, hl, hm, congrArg (· + 1) hp, hc⟩
+  · intro e
+    pallas_recorded
+
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasMul _ _)
+
+/-- **The rounds of the gate sumcheck are recorded.** -/
+theorem recorded_pallasGateRounds (r : Relation) (claim : Pallas.Affine) :
+    pallasFrame.Recorded (Pallas.gateRounds r claim) := by
+  unfold Pallas.gateRounds
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one]
+  pallas_recorded
+
+/-- **The check of the products in one batch is recorded.** It reads the layout from the
+state. -/
+theorem recorded_pallasCheckBatchedProducts :
+    pallasFrame.Recorded Pallas.checkBatchedProducts := by
+  unfold Pallas.checkBatchedProducts
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one]
+  refine Frame.Recorded.get_bind ?_ fun e => ?_
+  · rintro e e' ⟨-, hl, -, -, -⟩
+    simp only [hl]
+  · pallas_recorded
+
+/-- **The last challenge and its claim are recorded.** The claim reads the forms from the
+state, which states that agree share. -/
+theorem recorded_pallasBatchChecks (value : Pallas.Affine) (words : ℕ) :
+    pallasFrame.Recorded (Pallas.batchChecks value words) := by
+  unfold Pallas.batchChecks
+  refine Frame.Recorded.bind recorded_pallasGrind fun eta => ?_
+  refine Frame.Recorded.get_bind ?_ fun e => ?_
+  · rintro e e' ⟨-, -, -, -, hc⟩
+    simp only [hc]
+  · pallas_recorded
+
+macro_rules
+  | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasCheckBatchedProducts)
+macro_rules
+  | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasBatchChecks _ _)
+
+/-- **The end of the exchange is recorded.** -/
+theorem recorded_pallasFinish (value : Pallas.Affine) :
+    pallasFrame.Recorded (Pallas.finish value) := by
+  unfold Pallas.finish
+  refine Frame.Recorded.get_bind ?_ fun e => ?_
+  · rintro e e' ⟨-, hl, hm, hp, -⟩
+    simp only [hl, hm, hp]
+  · pallas_recorded
+
+macro_rules
+  | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasGateRounds _ _)
+macro_rules | `(tactic| pallas_step) => `(tactic| with_reducible exact recorded_pallasFinish _)
+
+/-- **The masked reduction is recorded**: two accepted runs of `Pallas.reduce` on one batch,
+from states that agree, whose histories at the end are comparable, leave the same claim and
+the same batch, and states that agree. -/
+theorem recorded_pallasReduce (r : Relation) (batch : Pallas.Batch) :
+    pallasFrame.Recorded (Pallas.reduce r batch) := by
+  unfold Pallas.reduce
+  pallas_recorded
 
 end PQZcash.Hinoki.Composition
