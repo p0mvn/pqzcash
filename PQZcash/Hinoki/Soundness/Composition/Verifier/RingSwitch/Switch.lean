@@ -114,8 +114,8 @@ theorem batched_of_reduces {setup : Setup} {arithmetic : Bitz.SumClaim}
 behind a proof of work of that transcript, and before the first query of a block with no proof
 of work from it. A tie takes this for the transcript that its blocks come after. The
 composition has to supply the reading and prove this. -/
-structure Reads (G : Blake3Comp α) (O : blake3.Tables) (reading : blake3.Log → Transcript → Reading)
-    (start : Transcript) (r : Reading) : Prop where
+structure Reads {ρ : Type} (G : Blake3Comp α) (O : blake3.Tables)
+    (reading : blake3.Log → Transcript → ρ) (start : Transcript) (r : ρ) : Prop where
   /-- Before a block behind a proof of work is touched. -/
   work : ∀ (t : Transcript) (nonce : UInt64) (count : ℕ), t.context = start.context →
     start.history <+: t.history →
