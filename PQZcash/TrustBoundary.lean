@@ -108,6 +108,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Switch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Composition.Verifier.States
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Steps
@@ -3135,3 +3136,23 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.of_traceExchange
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.keeps_challenge
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.keeps_binaryExchange
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.keeps_traceValues
+
+-- The classes of the ring switch, the second part of the sixth stage: a round of the opening's
+-- sumcheck, the 128 weights of the trace packing, and its last scalar. Each is a family of
+-- blocks behind a proof of work, with sets of two elements, of density `128 / 2 ^ 128`, and of
+-- one element, and has the chance of its term if the state fixes the set (`Blocks.Fixed`, a
+-- hypothesis). The lemma of the second part is tied to the log of a run: if the packed claim
+-- holds of the message, the claim that went into the opening's sumcheck holds, or the log is
+-- bad in one of the three classes, or one of the two pair events holds. The reading of what the
+-- transcript does not hold is a parameter (`Reads`, a hypothesis), and the dual basis is
+-- assumed dual.
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.batchedOf
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.roundWay_le
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.deltaWay_le
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.etaWay_le
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_roundBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_deltaBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_etaBlocks
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_chain
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.exists_of_roundHit
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.batched_of_reduces

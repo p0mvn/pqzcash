@@ -216,8 +216,9 @@ theorem keeps_bindingStep (c : Circuit) : Keeps (bindingStep c) := by
   unfold bindingStep
   split
   · exact Keeps.bind
-      (Keeps.bind (keeps_absorb (by decide +kernel)) fun _ => Keeps.bind keeps_sampleContext fun _ =>
-        Keeps.bind (Keeps.lift _) fun _ => Keeps.pure _) fun _ => Keeps.pure _
+      (Keeps.bind (keeps_absorb (by decide +kernel)) fun _ =>
+        Keeps.bind keeps_sampleContext fun _ => Keeps.bind (Keeps.lift _) fun _ => Keeps.pure _)
+      fun _ => Keeps.pure _
   · exact Keeps.pure _
 
 /-- The bytes of a field element are 16. -/
