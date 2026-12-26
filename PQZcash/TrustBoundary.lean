@@ -72,6 +72,7 @@ import PQZcash.Hinoki.Soundness.ProductTree.Replay
 import PQZcash.Hinoki.Soundness.ProductTree.Root
 import PQZcash.Hinoki.Soundness.ProductTree.Round
 import PQZcash.Hinoki.Soundness.ProductTree.Weights
+import PQZcash.Hinoki.Soundness.RingSwitch
 import PQZcash.Hinoki.Soundness.RingSwitch.Batch
 import PQZcash.Hinoki.Soundness.RingSwitch.Bits
 import PQZcash.Hinoki.Soundness.RingSwitch.Packing
@@ -1411,6 +1412,14 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.holds_of_sum
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_of_gridSum
 
 /-! ## The soundness of the ring switch (`PQZcash/Hinoki/Soundness/RingSwitch/`) -/
+
+-- The second part of the sixth stage, for a fixed committed message and a dual basis that is dual
+-- (`IsDual`, a hypothesis). If the packed claim holds of the message, then the claim that went into
+-- the opening's sumcheck holds of the bits and the masks of the message, or a challenge of that
+-- sumcheck or of the trace packing is in its set, for a setup that fits. What the stage takes from
+-- a key fits.
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.claim_of_packed
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.fits_of_ringSwitchSetup?
 
 -- The batch of the claim of the BitZ reduction with the claim of the binary circuit, for a
 -- fixed committed message: if the batched claim holds of the message, then both claims hold, or
