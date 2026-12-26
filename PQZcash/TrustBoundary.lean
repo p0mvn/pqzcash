@@ -76,6 +76,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
+import PQZcash.Hinoki.Soundness.Composition.Positions
 import PQZcash.Hinoki.Soundness.Composition.Recorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
@@ -149,6 +150,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Terms
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Tied
 import PQZcash.Hinoki.Soundness.Composition.Work
+import PQZcash.Hinoki.Soundness.Composition.WorkTest
 import PQZcash.Hinoki.Soundness.Johnson
 import PQZcash.Hinoki.Soundness.Join.Bitz
 import PQZcash.Hinoki.Soundness.Join.Bitz.Ends
@@ -3829,3 +3831,57 @@ assert_axioms PQZcash.Hinoki.Key.opensOf_honest
 assert_axioms PQZcash.Hinoki.Beep.bindingClaims_bindingBytes
 assert_axioms PQZcash.Hinoki.Beep.caseHonest_folded
 assert_axioms PQZcash.Hinoki.Beep.Case.opens_caseHonest
+
+/-! ## The positions of a level's queries (`…/Composition/Positions.lean`, `…/Opening/`) -/
+
+-- A test behind a proof of work (`PQZcash/Hinoki/Soundness/Composition/WorkTest.lean`): the
+-- product of `Work.lean`, for any test whose queries are samples from the state after the
+-- nonce, in place of the test of a block. A computation ends with a passed work and a test
+-- that passes behind it with probability at most `2 ^ -bits` times the chance of the test
+-- against fresh answers for each of its queries, unless two digests agree in their first 32
+-- bytes. A run that asks the work and the queries of the test gives the event, unless a work
+-- was asked before its digest came out. The chance of a test is a hypothesis there.
+assert_computable PQZcash.Hinoki.Composition.workThen
+assert_axioms PQZcash.Hinoki.Composition.chance_workThenTail_le
+assert_axioms PQZcash.Hinoki.Composition.chance_workThen_le
+assert_axioms PQZcash.Hinoki.Composition.runTables_workThen
+assert_axioms PQZcash.Hinoki.Composition.mem_queries_workThen
+assert_axioms PQZcash.Hinoki.Composition.workTestHit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.workTestHit_logFrom
+
+-- The positions of a level's queries (`PQZcash/Hinoki/Soundness/Composition/Positions.lean`):
+-- the verifier samples positions until enough are distinct, a number of samples that the
+-- answers decide, and the test is that sampling. Against fresh answers it finds `count`
+-- distinct positions that are all in a set of `a` positions at most with probability at most
+-- `a.descFactorial count / modulus.descFactorial count`, for a modulus that divides `2 ^ 128`
+-- and whatever the bound on the samples. `Way.ofWorkPositions` is the class behind a proof of
+-- work, with that term and the work. That a run of the verifier is the test is not proved
+-- there.
+assert_axioms PQZcash.Hinoki.Composition.mem_insertPosition
+assert_axioms PQZcash.Hinoki.Composition.insertPosition_of_mem
+assert_axioms PQZcash.Hinoki.Composition.length_insertPosition_of_notMem
+assert_axioms PQZcash.Hinoki.Composition.pairwise_insertPosition
+assert_axioms PQZcash.Hinoki.Composition.lt_of_mem_insertPosition
+assert_axioms PQZcash.Hinoki.Composition.length_le_of_pairwise
+assert_axioms PQZcash.Hinoki.Composition.length_lt_of_pairwise
+assert_computable PQZcash.Hinoki.Composition.positionOf
+assert_axioms PQZcash.Hinoki.Composition.positionOf_eq
+assert_axioms PQZcash.Hinoki.Composition.positionOf_lt
+assert_axioms PQZcash.Hinoki.Composition.uniform_positionOf_le
+assert_computable PQZcash.Hinoki.Composition.positionsTest
+assert_axioms PQZcash.Hinoki.Composition.positionsTest_of_le
+assert_axioms PQZcash.Hinoki.Composition.positionsTest_zero_of_lt
+assert_axioms PQZcash.Hinoki.Composition.positionsTest_succ_of_lt
+assert_axioms PQZcash.Hinoki.Composition.inBlock_of_reaches_positionsTest
+assert_axioms PQZcash.Hinoki.Composition.runTables_positionsTest_of_lt
+assert_axioms PQZcash.Hinoki.Composition.chance_positionsTest_fresh
+assert_axioms PQZcash.Hinoki.Composition.descFactorial_succ_eq
+assert_axioms PQZcash.Hinoki.Composition.positionsWeight_of_subset
+assert_axioms PQZcash.Hinoki.Composition.positionsWeight_of_not
+assert_axioms PQZcash.Hinoki.Composition.sampleWeight_of_mem
+assert_axioms PQZcash.Hinoki.Composition.sampleWeight_of_notMem
+assert_axioms PQZcash.Hinoki.Composition.sum_sampleWeight_le
+assert_axioms PQZcash.Hinoki.Composition.chance_mul_le_sampleWeight
+assert_axioms PQZcash.Hinoki.Composition.chance_positionsTest_mul_le
+assert_axioms PQZcash.Hinoki.Composition.chance_positionsTest_le
+assert_axioms PQZcash.Hinoki.Composition.Way.ofWorkPositions_le
