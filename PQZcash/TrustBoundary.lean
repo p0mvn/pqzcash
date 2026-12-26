@@ -69,7 +69,9 @@ import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
+import PQZcash.Hinoki.Soundness.Composition.Verifier.States
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Terms
 import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Johnson
@@ -2293,3 +2295,23 @@ assert_computable PQZcash.Hinoki.Composition.pairs
 -- taken apart into the accepted run of each stage, on what the stage before it left, in the
 -- form that the stages' lemmas take, and these are the stages of `Key.Accepted`.
 assert_axioms PQZcash.Hinoki.Composition.stages_of_verify
+
+-- A challenge and the state that it is sampled from
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/States.lean`): a class of single challenges
+-- whose sets are given for the transcript state that a challenge is sampled from and the log
+-- before its query. A query samples from one valid state at most, so the class has the chance
+-- of one set for each query, and a challenge of a run that is in the set of its state makes the
+-- log of the run bad in the class. Which state a challenge of the verifier is sampled from is
+-- said class by class.
+assert_axioms PQZcash.Hinoki.Composition.uniform_stateTargets_le
+assert_axioms PQZcash.Hinoki.Composition.Way.ofStates_le
+assert_axioms PQZcash.Hinoki.Composition.Way.ofStates_bad
+assert_axioms PQZcash.Hinoki.Composition.Way.ofPallasStates_le
+assert_axioms PQZcash.Hinoki.Composition.Way.ofFq2States_le
+assert_axioms PQZcash.Hinoki.Composition.ncard_setOf_exists_le
+
+-- The queries of an accepted verifier
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Queries.lean`): they are the queries of its
+-- stages in order, each stage on what the stage before it left, so a query of a stage is a
+-- query of the game.
+assert_axioms PQZcash.Hinoki.Composition.Stages.Run.queries_verify
