@@ -76,6 +76,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
@@ -2560,3 +2561,20 @@ assert_axioms PQZcash.Hinoki.Composition.recorded_pallasCheckBatchedProducts
 assert_axioms PQZcash.Hinoki.Composition.recorded_pallasBatchChecks
 assert_axioms PQZcash.Hinoki.Composition.recorded_pallasFinish
 assert_axioms PQZcash.Hinoki.Composition.recorded_pallasReduce
+
+-- What the circuit transcript records of the third stage
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasStage.lean`): two accepted masked
+-- Pallas reductions of one key, each from an accepted start, against any oracles, whose
+-- histories are prefixes of one list, are of the same public inputs and left the same claim,
+-- the same batch and the same transcript. The public inputs are read from the header, the
+-- batch is a function of the answers to the samples of its point, and the exchange is
+-- recorded. The states inside the stage are not treated there.
+assert_computable PQZcash.Hinoki.Composition.columnMessages +choice
+assert_axioms PQZcash.Hinoki.Composition.cells_of_header
+assert_axioms PQZcash.Hinoki.Composition.publicInputs_eq_of_prefixes
+assert_axioms PQZcash.Hinoki.Composition.start_eq_of_prefixes
+assert_axioms PQZcash.Hinoki.Composition.runTables_forIn_congr
+assert_axioms PQZcash.Hinoki.Composition.batch_eq_of_blocks
+assert_axioms PQZcash.Hinoki.Composition.transcript_batch
+assert_axioms PQZcash.Hinoki.Composition.blocks_eq_of_prefixes
+assert_axioms PQZcash.Hinoki.Composition.pallasReduction_recorded
