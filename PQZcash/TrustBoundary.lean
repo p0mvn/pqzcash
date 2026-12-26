@@ -3221,9 +3221,9 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.breaks_mono
 -- batches the gates, a round over the products, the sacrifice, the join, the block of four,
 -- and the scalar of the batch. Each is a family of blocks with thin sets. A challenge of the
 -- sumcheck over the products in its set makes the log of a run bad in one of the first five,
--- or it is the weights of the bound bits that are in their hyperplane, which is not tied, or
--- one of the two pair events holds. The scalar of the batch in its set makes the log bad in
--- its class.
+-- or it is the weights of the bound bits that are in their hyperplane, which
+-- `RingSwitchTie.weightsTies` ties, or one of the two pair events holds. The scalar of the batch in
+-- its set makes the log bad in its class.
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bad_of_gatesHit
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bad_of_batchHit
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.parts_of_binaryExchange

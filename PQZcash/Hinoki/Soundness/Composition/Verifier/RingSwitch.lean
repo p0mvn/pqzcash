@@ -239,8 +239,9 @@ noncomputable def ringSwitchTies (P : KeyParts key)
 
 /-! ## The ties of the ring switch -/
 
-/-- **What the ties of the ring switch take, and is not proved**, for a reading of what the
-transcript does not hold, and a list of events beyond the eight of two queries. -/
+/-- **What the ties of the ring switch take**, for a reading of what the transcript does not hold,
+and a list of events beyond the eight of two queries. `sixthTies` proves it for the reading
+`sixthReading` (`reads_sixthReading`). -/
 structure SwitchHypotheses (key : Key) (A : Adversary) (P : KeyParts key)
     (reading : blake3.Log → Transcript → Blake3Comp Reading)
     (extra : List (blake3.Log → Prop)) : Prop where
@@ -402,9 +403,10 @@ noncomputable def weightsTies (P : KeyParts key) :
       simp [hplaced]
     · exact Or.inr ⟨B, List.mem_append_left _ hB, hevent⟩
 
-/-- **What the ties of the binary circuit take, and is not proved**, for a reading of the
-message, a reading of what else the transcript does not hold, and a list of events beyond the
-eight of two queries. -/
+/-- **What the ties of the binary circuit take**, for a reading of the message, a reading of what
+else the transcript does not hold, and a list of events beyond the eight of two queries. `sixthTies`
+proves it for the readings `messageAt key` and `sixthReading` (`reads_message`,
+`reads_sixthReading`). -/
 structure BinaryHypotheses (key : Key) (A : Adversary) (P : KeyParts key)
     (message : blake3.Log → Transcript → Blake3Comp (List F128))
     (reading : blake3.Log → Transcript → Blake3Comp Reading)
