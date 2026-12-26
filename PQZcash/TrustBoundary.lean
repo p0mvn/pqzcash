@@ -74,6 +74,10 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitStates
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitSumcheck
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Density
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Exchange
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Steps
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Trace
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
@@ -2862,3 +2866,61 @@ assert_axioms PQZcash.Hinoki.Composition.batchSacrifice_breaks
 assert_axioms PQZcash.Hinoki.Composition.pallasStageTies
 assert_axioms PQZcash.Hinoki.Composition.length_extra_pallasStageTies
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_pallas_prob_le
+
+/-! ## Composition: the ties of the fifth stage (`Soundness/Composition/Verifier/Bitz/`) -/
+
+-- A block whose coordinates have sets of their own (`Density.lean`): if every set has at most
+-- `n` elements, the blocks of `k` coordinates with a coordinate in its set have density at most
+-- `k * n / 2 ^ 128`.
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.hits_of_getD
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_hits_mul_le
+
+-- The steps of the BitZ reduction with their queries (`Steps.lean`). A message that is read is
+-- absorbed and asks nothing. A block of challenges was sampled behind its proof of work from
+-- the transcript of the exchange: the run asked for the digest, for the hash of the work, which
+-- passes, and for the samples, and the block is the one that the answers give.
+assert_computable PQZcash.Hinoki.Composition.BitzTie.stepQueries
+assert_computable PQZcash.Hinoki.Composition.BitzTie.sampledBytes
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.stepQueries_bind
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Runs.of_bind
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.of_read
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.of_field
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.of_integer
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockOf_eq_map
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.history_afterBlock
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.stepQueries_fields
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.of_challenge
+
+-- What the product tree's exchange leaves in the transcript (`Trace.lean`): each round and each
+-- layer went through its items, a message or a block behind its proof of work, and is what the
+-- bytes spell. The entries of rounds and of layers determine them.
+assert_computable PQZcash.Hinoki.Composition.BitzTie.Item.entries
+assert_computable PQZcash.Hinoki.Composition.BitzTie.after
+assert_computable PQZcash.Hinoki.Composition.BitzTie.RawRound.round
+assert_computable PQZcash.Hinoki.Composition.BitzTie.RawLayer.layer
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.itemsRan_append
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ItemsRan.sampled_of_append
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.valid_after
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Ran.trans
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ran_field
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ran_challenge
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ran_scalar
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ran_round
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ran_rounds
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ran_layer
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ran_layers
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.flatMap_entries_layers
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.rounds_eq_of_entries
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.layer_eq_of_entries
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.layers_eq_of_entries
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.length_flatMap_layers
+
+-- What an accepted exchange went through (`Exchange.lean`): before the product tree, steps
+-- whose absorbed messages spell the folds, the quotient of the bridge, the primes and the five
+-- quotients, and then the items of the product tree, each block sampled behind its proof of
+-- work.
+assert_computable PQZcash.Hinoki.Composition.BitzTie.absorbedOf
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.grew_integers
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.grew_prime
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.grew_primes
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ran_exchange
