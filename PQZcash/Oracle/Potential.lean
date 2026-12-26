@@ -156,6 +156,21 @@ theorem chance_query (i : ι) (t : spec.domain i) (k : spec.range i → MultiOra
     rw [PMF.toOuterMeasure_bind_apply, tsum_fintype]
     rfl
 
+/-- The chance of a test whose first query the log has: the chance of what follows its
+answer. -/
+theorem chance_query_of_some {i : ι} {t : spec.domain i}
+    (k : spec.range i → MultiOracleComp spec Bool) {log : spec.Log} {r : spec.range i}
+    (h : log.dlookup ⟨i, t⟩ = some r) : chance (.query i t k) log = chance (k r) log := by
+  rw [chance_query, h]
+
+/-- The chance of a test whose first query is new: the average over its answer. -/
+theorem chance_query_of_none {i : ι} {t : spec.domain i}
+    (k : spec.range i → MultiOracleComp spec Bool) {log : spec.Log}
+    (h : log.dlookup ⟨i, t⟩ = none) :
+    chance (.query i t k) log
+      = ∑ r, uniform (spec.range i) r * chance (k r) (⟨⟨i, t⟩, r⟩ :: log) := by
+  rw [chance_query, h]
+
 /-- The chance of a test depends on the log only through the answers that it has. -/
 theorem chance_congr (C : MultiOracleComp spec Bool) {log log' : spec.Log}
     (h : ∀ x, log.dlookup x = log'.dlookup x) : chance C log = chance C log' := by

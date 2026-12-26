@@ -60,6 +60,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
+import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Johnson
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
@@ -1734,10 +1735,10 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.tests_prob_le
 
 -- A block of challenges (`PQZcash/Hinoki/Soundness/Composition/Blocks.lean`): the verifier
 -- samples a block with one query for each element, and a reduction bounds the density of a set
--- of whole blocks. A computation ends with a block in its set with probability at most the
--- density for each of its queries, in whatever order it asks the queries of the block. The
--- proof of work in front of a block is not used. The last four are the general lemmas that
--- this needed, in `PQZcash/Oracle/Potential.lean`.
+-- of whole blocks. The test of a block passes with probability at most the density, in whatever
+-- order the queries of the block are asked, and a run that asks them ends with a block in its set
+-- in its log. The proof of work in front of a block is not used. The last four are the general
+-- lemmas that this needed, in `PQZcash/Oracle/Potential.lean`.
 assert_computable PQZcash.Hinoki.Composition.afterSample
 assert_computable PQZcash.Hinoki.Composition.blockTest
 assert_computable PQZcash.Hinoki.Composition.blockQueries
@@ -1754,3 +1755,27 @@ assert_axioms PQZcash.Oracle.sum_uniform_comp_le
 assert_axioms PQZcash.Oracle.MultiOracleComp.not_reaches_pure
 assert_axioms PQZcash.Oracle.MultiOracleComp.reaches_query_iff
 assert_axioms PQZcash.Oracle.MultiOracleComp.mem_startedBy_append
+
+-- A block behind a proof of work (`PQZcash/Hinoki/Soundness/Composition/Work.lean`): the
+-- verifier asks the digest of the transcript, hashes its first 32 bytes with a nonce, and
+-- samples the block only if the hash has enough leading zeros. A computation ends with a passed
+-- work and the block behind it in its set with probability at most `2 ^ -bits` times the density
+-- of the set for each of its queries, unless two digests agree in their first 32 bytes. That a
+-- run of the verifier gives the event is not proved there. The last two are in
+-- `PQZcash/Oracle/Potential.lean`.
+assert_computable PQZcash.Hinoki.Composition.afterWork
+assert_computable PQZcash.Hinoki.Composition.workTest
+assert_axioms PQZcash.Hinoki.Composition.afterWork_inj
+assert_axioms PQZcash.Hinoki.Composition.workQuery_inj
+assert_axioms PQZcash.Hinoki.Composition.not_inBlock_workQuery
+assert_axioms PQZcash.Hinoki.Composition.not_inBlock_digestQuery
+assert_axioms PQZcash.Hinoki.Composition.chance_workTail_le
+assert_axioms PQZcash.Hinoki.Composition.chance_workTest_le
+assert_axioms PQZcash.Hinoki.Composition.runTables_workTest
+assert_axioms PQZcash.Hinoki.Composition.mem_queries_workTest
+assert_axioms PQZcash.Hinoki.Composition.eq_of_touchesWork
+assert_axioms PQZcash.Hinoki.Composition.mem_workStarts
+assert_axioms PQZcash.Hinoki.Composition.workHit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.halfCollision_prob_le
+assert_axioms PQZcash.Oracle.MultiOracleComp.chance_query_of_some
+assert_axioms PQZcash.Oracle.MultiOracleComp.chance_query_of_none
