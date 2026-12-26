@@ -85,6 +85,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSplit
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStates
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasTies
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
@@ -2761,3 +2762,12 @@ assert_axioms PQZcash.Hinoki.Composition.PallasRan.mem_asked_gate
 assert_axioms PQZcash.Hinoki.Composition.PallasRan.prefix_afterGate
 assert_axioms PQZcash.Hinoki.Composition.ncard_gateSets_le
 assert_axioms PQZcash.Hinoki.Composition.gate_breaks
+
+-- The ties of the third stage, with what is tied
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasTies.lean`): the stage's ties from
+-- those of the checks of the products' triples, which stay hypotheses. The ties of the point
+-- that batches the equations, of the rounds of the gate sumcheck, of the projection and of
+-- the batch of the forms are proved, and add no event of two queries. The verifier's theorem
+-- is restated with them.
+assert_axioms PQZcash.Hinoki.Composition.length_extra_pallasTiesOfTriples
+assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_exchange_prob_le

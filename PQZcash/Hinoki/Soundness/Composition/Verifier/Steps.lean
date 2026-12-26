@@ -185,7 +185,7 @@ def FormsWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp)) (
 /-- **A challenge of the third stage's exchange is in its set**, for the values of the slots
 and the pads, in the order of the stage's classes: a round of the gate sumcheck, a product's
 own sacrifice, the projection, the check of the products in one batch, or the batch of the
-forms. They are the alternatives of `Pallas.gate_claim_or_mem_of_reduce`. -/
+forms. They are the alternatives of `gate_claim_or_round_of_reduce`. -/
 def PallasRestWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp))
     (proof : Proof) (t : Transcript) (output : Pallas.Output) (slots pads : ℕ → Fp) : Prop :=
   GateWrong key O publicInputs proof t output slots pads
