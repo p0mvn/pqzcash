@@ -32,6 +32,7 @@ import PQZcash.Hinoki.RingSwitch
 import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
+import PQZcash.Hinoki.Soundness.BitSumcheck
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
@@ -763,7 +764,7 @@ assert_axioms PQZcash.Hinoki.Capture.accepted_beepRun
 -- from an earlier run. The run is still the verifier's.
 assert_axioms PQZcash.Hinoki.Capture.beepRunUsing_answerWith
 
-/-! ## The soundness of the sumchecks (`PQZcash/Polynomial/Sumcheck.lean`) -/
+/-! ## The soundness of the sumchecks (`Polynomial/Sumcheck.lean`, `Hinoki/Soundness/`) -/
 
 -- The sumcheck, round by round. If the claim after a round is true, the claim before it is true
 -- or the challenge is where the prover's polynomial agrees with the honest one without being
@@ -773,7 +774,9 @@ assert_axioms PQZcash.Polynomial.mem_agreeSet
 assert_axioms PQZcash.Polynomial.card_agreeSet_le
 assert_axioms PQZcash.Polynomial.Sumcheck.round
 assert_axioms PQZcash.Polynomial.Sumcheck.round_of_sum
+assert_axioms PQZcash.Polynomial.claimAfter_take_left
 assert_axioms PQZcash.Polynomial.Sumcheck.card_roundSet_le
+assert_axioms PQZcash.Polynomial.Sumcheck.roundSet_take
 assert_axioms PQZcash.Polynomial.Sumcheck.claim_eq_or_mem
 assert_axioms PQZcash.Polynomial.Sumcheck.claim_eq_or_mem_of_sum
 assert_axioms PQZcash.Polynomial.eval_quadraticRound
@@ -788,7 +791,34 @@ assert_axioms PQZcash.Polynomial.natDegree_roundPolynomial_le
 assert_axioms PQZcash.Polynomial.partialSum_eq_eval
 assert_axioms PQZcash.Polynomial.Sumcheck.isSum_ofMvPolynomial
 assert_axioms PQZcash.Polynomial.sum_eq_or_mem_of_claimAfter
--- The verifier's sumchecks are of products of multilinear extensions of tables.
+-- The verifier's sumchecks are of products of multilinear extensions of tables, and a
+-- polynomial of degree at most 1 in each variable is the extension of its values on the cube.
 assert_axioms PQZcash.Polynomial.degreeOf_extension_mul_le
 assert_axioms PQZcash.Polynomial.sum_extension_mul
+assert_axioms PQZcash.Polynomial.exists_vertex_eq
+assert_axioms PQZcash.Polynomial.eq_extension_of_degreeOf_le
 assert_axioms PQZcash.Polynomial.dot_eq_or_mem_of_claimAfter
+
+-- The fp64 bit sumcheck (`PQZcash/Hinoki/Soundness/BitSumcheck.lean`). The verifier's rounds
+-- are a sumcheck's, and the pads move its last claim by what the terminal's weights give them.
+-- The weight of the terminal is the extension of the bits' weights: the loops that compute it
+-- give polynomials of degree at most 1 in each coordinate of the point. So for a fixed
+-- committed message, if the terminal holds of it, the claim that the rounds took holds of it or
+-- the challenge of some round is in a set of at most 2 elements.
+assert_axioms PQZcash.Hinoki.BitSumcheck.take_clearRounds
+assert_axioms PQZcash.Hinoki.BitSumcheck.claimAfter_clearRounds
+assert_axioms PQZcash.Hinoki.BitSumcheck.card_roundSetOf_le
+assert_axioms PQZcash.Hinoki.BitSumcheck.dot_eq_or_mem
+assert_axioms PQZcash.Hinoki.BitSumcheck.bitWeight_eq_dot
+assert_axioms PQZcash.Hinoki.BitSumcheck.inWindow_eqTable
+assert_axioms PQZcash.Hinoki.BitSumcheck.tableIn_weightColumns
+assert_axioms PQZcash.Hinoki.BitSumcheck.exists_eval_weightAt
+assert_axioms PQZcash.Hinoki.BitSumcheck.weightAt_eq_extension
+assert_axioms PQZcash.Hinoki.BitSumcheck.card_roundSet_le
+assert_axioms PQZcash.Hinoki.BitSumcheck.roundSet_take
+assert_axioms PQZcash.Hinoki.BitSumcheck.batched_or_mem
+assert_axioms PQZcash.Hinoki.BitSumcheck.length_rounds_of_exchange
+assert_axioms PQZcash.Hinoki.Key.exchange_of_bitSumcheckWithin
+assert_axioms PQZcash.Hinoki.Key.batched_or_mem_of_bitSumcheckWithin
+assert_axioms PQZcash.Hinoki.Key.batched_or_mem_of_bitSumcheck
+assert_axioms PQZcash.Hinoki.Key.logBits_of_bitz?

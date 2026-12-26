@@ -1,4 +1,5 @@
 import Mathlib.Algebra.MvPolynomial.Equiv
+import Mathlib.Combinatorics.Nullstellensatz
 import PQZcash.Polynomial.Agreement
 import PQZcash.Polynomial.SchwartzZippel
 
@@ -185,6 +186,16 @@ theorem claimAfter_take_succ (round : F → α → Polynomial F) (c : F) (ms : L
           List.take_succ_cons, claimAfter]
         simp
 
+/-- The claim after the rounds takes a message for each challenge, and no more. -/
+theorem claimAfter_take_left (round : F → α → Polynomial F) (c : F) (ms : List α) (xs : List F) :
+    claimAfter round c (ms.take xs.length) xs = claimAfter round c ms xs := by
+  induction ms generalizing c xs with
+  | nil => simp
+  | cons m ms ih =>
+    cases xs with
+    | nil => simp
+    | cons x xs => rw [List.length_cons, List.take_succ_cons, claimAfter, claimAfter, ih]
+
 /-- **The polynomial of a round that sends two coefficients**: the constant coefficient `m.1`
 and the quadratic one `m.2`, with the linear coefficient that makes the values at `0` and `1`
 add up to the claim `c`. -/
@@ -241,6 +252,17 @@ theorem card_roundSet_le (S : Sumcheck F d) {round : F → α → Polynomial F}
       lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hm).1 hms
     exact card_agreeSet_le (hdegree _ _) (S.natDegree_poly rs hrs)
   · simp
+
+/-- **The set of a round takes the messages up to its own.** It is the same for any messages
+that begin with those of the rounds before and of the round itself, so it is fixed when the
+round's message is sent. -/
+theorem roundSet_take (S : Sumcheck F d) (round : F → α → Polynomial F) (c : F) (ms : List α)
+    (rs : List F) :
+    S.roundSet round c (ms.take (rs.length + 1)) rs = S.roundSet round c ms rs := by
+  have hclaim : claimAfter round c (ms.take (rs.length + 1)) rs = claimAfter round c ms rs := by
+    rw [← claimAfter_take_left round c (ms.take (rs.length + 1)) rs, List.take_take,
+      min_eq_left (Nat.le_succ _), claimAfter_take_left]
+  rw [roundSet, roundSet, hclaim, List.getElem?_take_of_lt (Nat.lt_succ_self _)]
 
 /-- **All the rounds, for any check of a round.** If the claim after the last round is the true
 one, then *either* the first claim is the true one *or* the challenge of some round is in that
@@ -526,6 +548,30 @@ two tables' entries. -/
 theorem sum_extension_mul (p q : CMlPolynomialEval F n) :
     ∑ i, eval (vertex i) (extension p * extension q) = ∑ i, p.get i * q.get i :=
   sum_congr rfl fun i _ => by rw [map_mul, eval_vertex, eval_vertex]
+
+/-- A point of the Boolean cube is a vertex. -/
+theorem exists_vertex_eq (x : Fin n → F) (h : ∀ j, x j = 0 ∨ x j = 1) :
+    ∃ i : Fin (2 ^ n), vertex i = x := by
+  classical
+  refine ⟨⟨Nat.ofBits fun j => decide (x j = 1), Nat.ofBits_lt_two_pow _⟩, funext fun j => ?_⟩
+  rw [vertex, Nat.testBit_ofBits_lt _ _ j.isLt]
+  rcases h j with h0 | h1
+  · simp [h0]
+  · simp [h1]
+
+/-- **A polynomial of degree at most 1 in each variable is the multilinear extension of its
+values on the Boolean cube.** -/
+theorem eq_extension_of_degreeOf_le (Q : MvPolynomial (Fin n) F) (h : ∀ j, Q.degreeOf j ≤ 1) :
+    Q = extension (Vector.ofFn fun i => eval (vertex i) Q) := by
+  classical
+  rw [← sub_eq_zero]
+  refine eq_zero_of_eval_zero_at_prod_finset _ (fun _ => {0, 1}) (fun j => ?_) fun x hx => ?_
+  · refine lt_of_le_of_lt
+      ((degreeOf_sub_le j _ _).trans (max_le (h j) (degreeOf_extension_le _ j))) ?_
+    rw [card_pair zero_ne_one]
+    norm_num
+  · obtain ⟨i, rfl⟩ := exists_vertex_eq x fun j => by simpa using hx j
+    rw [map_sub, eval_vertex, Vector.get_ofFn, sub_self]
 
 /-! ### Soundness -/
 
