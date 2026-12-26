@@ -22,16 +22,18 @@ round's block is sampled from (`…/Opening/Rounds.lean`).
 ## The hypotheses
 
 The ties take `Reads p round parse`: the transcript at the round's station fixes what the
-exchange read before the round. It is not proved here. They also take `SecondRootAt p offset`: the
-messages that the opening's transcript holds when it comes to the root of the second level have
-`offset - 9` bytes. That number is fixed by the policy. It is computed, and the hypothesis proved
-for it, in `PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/SecondRoot.lean`.
+exchange read before the round. It is not proved here:
+`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Later.lean` proves it for every round.
+They also take `SecondRootAt p offset`: the messages that the opening's transcript holds when it
+comes to the root of the second level have `offset - 9` bytes. That number is fixed by the
+policy. It is computed, and the hypothesis proved for it, in
+`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/SecondRoot.lean`.
 
 ## What is proved, and what is not
 
-Proved: the two ties, for every computation `G` and every reading of the log. Not proved:
-`Reads`, and that the set of the round at the log before a touching query is the set of the
-opening's step. The points of a fold have their tie in
+Proved: the two ties, for every computation `G` and every reading of the log. Not proved
+here: the two hypotheses, and that the set of the round at the log before a touching query is
+the set of the opening's step. The points of a fold have their tie in
 `PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/FoldPoints.lean`. The positions of a
 level's queries have none.
 -/

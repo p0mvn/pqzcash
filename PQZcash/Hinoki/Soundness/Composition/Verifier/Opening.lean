@@ -55,17 +55,19 @@ level's at the place `offset`, for a round that comes after that root.
   before the round, for an exchange that starts from the opening's header.
 * `SecondRootAt`: the number of bytes of the opening's messages before its second root.
 * `PointsFirst`: at every cut of the log at a query that touches the opening's transcript, the
-  log before has the two queries of the binding points. A game that asks for the binding points
-  before every sample gives this for a cut at a sample. A block behind a proof of work may be
-  first touched by its work, and then the log before has the digest of the transcript: so the
-  game has to ask for the points before the query of a digest too.
+  log before has the two queries of the binding points. A block behind a proof of work may be
+  first touched by its work, and then the log before has the digest of the transcript. So a
+  game gives this if it asks for the binding points before a sample and before the query of a
+  digest.
 * One point that binds the second level at least.
 
 ## What is proved, and what is not
 
 Proved: the lemma, under these hypotheses. Not proved here: the hypotheses, and a tie for the last
-way. The positions of a level's queries are sampled until enough are distinct, so they are not a
-block that the classes of the composition cover.
+way. The hypotheses are proved in other files, for a key's policy and the game that asks for the
+binding points first: `PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Final.lean` lists them.
+The last way has no tie: the positions of a level's queries are sampled until enough are distinct,
+so they are not a block that the classes of the composition cover.
 -/
 
 namespace PQZcash.Hinoki.Composition.Opening

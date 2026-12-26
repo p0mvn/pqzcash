@@ -3384,7 +3384,7 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.opening_or_bad
 -- It is built from hypotheses that are named and not proved there: `Beep.RoundByRound`,
 -- `Reads`, `SecondRootAt`, `PointsFirst` for the game that asks for the binding points first,
 -- two conditions on the policy's numbers, and `UntiedTies` for the positions of a level's
--- queries.
+-- queries. All but the last are proved in the files of the next section.
 assert_axioms PQZcash.Hinoki.Composition.Opening.terms_opening
 assert_axioms PQZcash.Hinoki.Composition.Opening.queries_mem_rounds
 assert_axioms PQZcash.Hinoki.Composition.Opening.wayOf_of_hasTie
@@ -3518,10 +3518,6 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.new?_of_policy?
 assert_axioms PQZcash.Hinoki.Composition.Opening.work_le_of_policy?
 assert_axioms PQZcash.Hinoki.Composition.Opening.pin_pos_of_policy?
 
--- The ties of the opening, with what is proved taken out of their hypotheses
--- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Final.lean`).
-assert_axioms PQZcash.Hinoki.Composition.Opening.openingTiesOf
-
 -- The opening's transcript records the steps of its exchange
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Recorded.lean`): a proof of work, a
 -- block of samples, the reading of field elements and of hashes, a fold and the folds of a
@@ -3644,3 +3640,10 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.size_fold
 assert_axioms PQZcash.Hinoki.Composition.Opening.size_folds
 assert_axioms PQZcash.Hinoki.Composition.Opening.length_encode_header
 assert_axioms PQZcash.Hinoki.Composition.Opening.secondRootAt
+
+-- The ties of the opening, with what is proved taken out of their hypotheses
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Final.lean`): the `StageTies` of the
+-- opening for a key's parts and an adversary, from `UntiedTies` alone. That is a class and a
+-- tie for the positions of the queries of the two levels, which are sampled until enough are
+-- distinct, and it is not proved.
+assert_axioms PQZcash.Hinoki.Composition.Opening.openingTiesOf

@@ -42,10 +42,10 @@ in a query of the witness binding or the opening's second root.
 
 ## What is proved, and what is not
 
-Proved: the structure, from these hypotheses. None of them is proved here. The first four
-are proved in the files beside this one, and
+Proved: the structure, from these hypotheses. None of them is proved here. All but
+`UntiedTies` are proved in other files, and
 `PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Final.lean` gives the structure from
-`SecondRootAt` and `UntiedTies`.
+`UntiedTies` alone.
 -/
 
 namespace PQZcash.Hinoki.Composition.Opening
