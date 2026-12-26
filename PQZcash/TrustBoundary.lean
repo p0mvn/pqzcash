@@ -1371,3 +1371,8 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_sound
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Shape.of_exchange
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.shape_of_bitzReductionWithin
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Fits.of_read
+
+-- The witness's leaves in the lane of a fold, as leaves of a tree, have the values that the
+-- lanes of the first block hold. This is what lets the products be stated for the leaves of
+-- each fold by its index.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.prod_witnessFactors

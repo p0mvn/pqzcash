@@ -276,24 +276,23 @@ theorem Fits.of_read {p : Powers} {layout : BitzLayout} {x : Inputs} {m : Messag
   grid := hgrid
   pads := hpads
 
-/-- **The products of the leaves are what the verifier takes them to be.** For each fold and
-each column that the folds are over, the product of the witness's leaves times the product of
-the leaves of the fold's mask is the image of the fold that the prover sent masked. And the
-product of the leaves of each congruence is 1. -/
+/-- **The products of the leaves are what the verifier takes them to be.** In the lane of each
+fold, the witness's leaves (`witnessFactors`) and the leaves of the fold's mask
+(`Bitz.maskLeaves`) multiply to the image of the fold that the prover sent masked. And the
+leaves of each of the congruences (`Bitz.fingerprints`, `Bitz.fp64Congruences`) multiply to
+1. -/
 structure Products (p : Powers) (layout : BitzLayout) (x : Inputs) (m : Messages)
     (bit : ℕ → Bool) : Prop where
   /-- The lane of a fold: the witness's leaves, and the leaves of the fold's mask. -/
-  folds : ∀ fold < 2, ∀ column < layout.activeColumns,
-    (∏ row ∈ Finset.range layout.grid.rows, witnessLeaf p layout x bit fold column row)
-        * ((maskLeaves (· * ·) p 1
-            (layout.firstBit + 128 * (fold * layout.activeColumns + column)) layout.foldBits
-            (m.folds.getD (fold * layout.activeColumns + column) 0)).toList.map
-          (·.value bit)).prod
-      = p.power (· * ·) (m.folds.getD (fold * layout.activeColumns + column) 0)
+  folds : ∀ index < m.folds.length,
+    ((witnessFactors p layout x index).toList.map (·.value bit)).prod
+        * ((maskLeaves (· * ·) p 1 (layout.firstBit + 128 * index) layout.foldBits
+          (m.folds.getD index 0)).toList.map (·.value bit)).prod
+      = p.power (· * ·) (m.folds.getD index 0)
   /-- The lane of a congruence: its leaves. -/
-  congruences : ∀ factors ∈ fingerprints (· * ·) p layout x m
+  congruences : ∀ leaves ∈ fingerprints (· * ·) p layout x m
       ++ fp64Congruences (· * ·) p layout x m,
-    (factors.toList.map (·.value bit)).prod = 1
+    (leaves.toList.map (·.value bit)).prod = 1
 
 /-- **The product tree, for the leaves of a committed message.** Take messages with the shape
 of an accepted exchange and a layout that the tree fits, and let what `Bitz.tree` leaves,
@@ -323,12 +322,22 @@ theorem products_of_tree {p : Powers} {layout : BitzLayout} {x : Inputs} {m : Me
       (by rw [hlayers, hshape.batch]) hclaim with hall | hhit
   · left
     rw [hlanes, hrows] at hall
-    refine ⟨fun fold hfold column hcolumn => ?_, fun factors hmem => ?_⟩
-    · have hlane := hall (fold * layout.grid.columns + column) (by
-        have := lt_of_lt_of_le hcolumn hfits.active
-        interval_cases fold <;> omega)
-      rwa [prod_leafTable_fold p layout x m bit hfold hcolumn hfits.active hfits.foldBits,
-        laneValue_fold p layout m hfold hcolumn hfits.active] at hlane
+    refine ⟨fun index hindex => ?_, fun factors hmem => ?_⟩
+    · rw [hfits.folds] at hindex
+      have hcolumn : index % layout.activeColumns < layout.activeColumns :=
+        Nat.mod_lt _ (by omega)
+      have hfold : index / layout.activeColumns < 2 := Nat.div_lt_of_lt_mul hindex
+      have hsplit : index / layout.activeColumns * layout.activeColumns
+          + index % layout.activeColumns = index := Nat.div_add_mod' index _
+      have hlane := hall (index / layout.activeColumns * layout.grid.columns
+          + index % layout.activeColumns) (by
+        have hmul := Nat.mul_le_mul_right layout.grid.columns (Nat.le_of_lt_succ hfold)
+        have hle := hfits.active
+        omega)
+      rw [prod_leafTable_fold p layout x m bit hfold hcolumn hfits.active hfits.foldBits,
+        laneValue_fold p layout m hfold hcolumn hfits.active, hsplit] at hlane
+      rw [prod_witnessFactors p layout x bit hcolumn]
+      exact hlane
     · obtain ⟨index, hindex, rfl⟩ := Array.mem_iff_getElem.mp hmem
       have hlt : index < 2 * layout.grid.columns := lt_of_lt_of_le hindex hfits.lanes
       have hget : (congruences p layout x m).getD index #[]

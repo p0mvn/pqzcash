@@ -13,7 +13,7 @@ a block has a leaf for each row. The leaf at lane `λ`, block `β` and row `k` i
 * **The witness.** The lane `fold * 2 ^ c + column` of the first block, for `fold` 0 or 1 and a
   column that the folds are over, has the leaves of the witness's bits in that column
   (`witnessLeaf`): the image of the row's weight if the bit is set, and 1 if not. A bit of the
-  pads has the leaf 1.
+  pads has the leaf 1. They are the values of the leaves `witnessFactors`.
 * **The folds.** The same lane of the second block has the leaves of the fold's mask
   (`foldFactors`, which are `Bitz.maskLeaves`).
 * **The congruences.** The lane `2 * 2 ^ c + index` of the first block has the first leaves of
@@ -86,6 +86,43 @@ def witnessLeaf (p : Powers) (layout : BitzLayout) (x : Inputs) (bit : ℕ → B
       ∧ bit (column * layout.grid.rows + row) = true then
     p.word (· * ·) (if fold = 0 then x.rowsConstant.getD row 0 else x.rowsRoot.getD row 0)
   else 1
+
+/-- **The leaves of the witness in the lane of the fold `index`**, as leaves: for each row, the
+leaf of the bit of the row in the fold's column, which is the image of the row's weight if the
+bit is set and 1 if not. From `firstBit` on the grid holds pads, and the leaf of such a row is
+the constant 1. The fold `index` is over the column `index % activeColumns`, with the first
+coordinate of the rows' weights for the first `activeColumns` folds and the second for the
+rest. -/
+def witnessFactors (p : Powers) (layout : BitzLayout) (x : Inputs) (index : ℕ) : Array Factor :=
+  (Array.range layout.grid.rows).map fun row =>
+    if index % layout.activeColumns * layout.grid.rows + row < layout.firstBit then
+      Factor.ofBit (index % layout.activeColumns * layout.grid.rows + row)
+        (p.word (· * ·)
+          (if index / layout.activeColumns = 0 then x.rowsConstant.getD row 0
+            else x.rowsRoot.getD row 0))
+    else Factor.constant 1
+
+/-- The product of the values of a function at the numbers below `n`. -/
+theorem prod_map_range (g : ℕ → F128) :
+    ∀ n : ℕ, ((List.range n).map g).prod = ∏ i ∈ Finset.range n, g i
+  | 0 => rfl
+  | n + 1 => by rw [List.prod_range_succ, Finset.prod_range_succ, prod_map_range g n]
+
+/-- The leaves of the witness in the lane of a fold have the values of `witnessLeaf`. -/
+theorem prod_witnessFactors (p : Powers) (layout : BitzLayout) (x : Inputs) (bit : ℕ → Bool)
+    {index : ℕ} (hindex : index % layout.activeColumns < layout.activeColumns) :
+    ((witnessFactors p layout x index).toList.map (·.value bit)).prod
+      = ∏ row ∈ Finset.range layout.grid.rows,
+        witnessLeaf p layout x bit (index / layout.activeColumns)
+          (index % layout.activeColumns) row := by
+  rw [witnessFactors, Array.toList_map, Array.toList_range, List.map_map, prod_map_range]
+  refine Finset.prod_congr rfl fun row _ => ?_
+  simp only [Function.comp_apply, witnessLeaf, hindex, true_and]
+  by_cases haddress : index % layout.activeColumns * layout.grid.rows + row < layout.firstBit
+  · simp only [haddress, ↓reduceIte, true_and]
+    rw [Factor.value_ofBit]
+  · simp only [haddress, ↓reduceIte, false_and]
+    rfl
 
 /-- **The leaves of the mask of the fold `index`**, as `Bitz.trees` has them. -/
 def foldFactors (p : Powers) (layout : BitzLayout) (m : Messages) (index : ℕ) : Array Factor :=
