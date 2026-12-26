@@ -72,6 +72,7 @@ import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.Recorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
+import PQZcash.Hinoki.Soundness.Composition.Verifier.BitStates
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
@@ -2592,3 +2593,21 @@ assert_axioms PQZcash.Hinoki.Composition.transcript_batch
 assert_axioms PQZcash.Hinoki.Composition.blocks_eq_of_prefixes
 assert_axioms PQZcash.Hinoki.Composition.pallasReduction_recorded
 assert_axioms PQZcash.Hinoki.Composition.valid_of_pallasReduction
+
+-- The states that the challenges of the bit sumcheck are sampled from
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/BitStates.lean`): an accepted exchange of
+-- the fourth stage, cut at each of its challenges. For mix `j` and for the challenge of round
+-- `i`: the run before it as a run of its own, the state of its sample, the challenge as the
+-- element that the answer gives, the query among the exchange's, and the state's history as a
+-- start of the history that the exchange leaves. The exchange keeps the transcript valid, and
+-- two runs of the part before a challenge with comparable histories sampled and read the same.
+assert_axioms PQZcash.Hinoki.Composition.valid_exchange
+assert_axioms PQZcash.Hinoki.Composition.of_exchange
+assert_axioms PQZcash.Hinoki.Composition.challenge_state
+assert_axioms PQZcash.Hinoki.Composition.exchange_eq_of_accepted
+assert_axioms PQZcash.Hinoki.Composition.challenge_at
+assert_axioms PQZcash.Hinoki.Composition.round_at
+assert_axioms PQZcash.Hinoki.Composition.mix_state
+assert_axioms PQZcash.Hinoki.Composition.round_state
+assert_axioms PQZcash.Hinoki.Composition.same_mixPrefix
+assert_axioms PQZcash.Hinoki.Composition.same_roundPrefix
