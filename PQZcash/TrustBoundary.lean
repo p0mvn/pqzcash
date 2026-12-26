@@ -82,6 +82,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Primes
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.PrimesTie
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Run
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Sets
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Stage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ties
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Trace
@@ -3046,12 +3047,22 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesClass_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_fin_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_of_exchange
 
--- The lemma of the fifth stage for a run, with every class tied
--- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Bitz.lean`): if the claim of the BitZ
--- reduction holds of the committed message, what it establishes about the bit sumcheck holds,
--- or the log is bad in a class of `bitzWays`, or a work was asked before its digest, or two
--- digests agree in 32 bytes. The chance of each class is at most the number of queries times
--- its term. The readings (`ReadsAt`, `ReadsPrimesAt`) and the test of primality
--- (`Bitz.TakesOnlyPrimes`) are hypotheses.
+-- The classes of the fifth stage for a run, and the tie of the primes
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Bitz.lean`): for an accepted BitZ reduction of a
+-- key, if each of the three primes is in the set of the residual of the bridge, the log is bad in
+-- the class of the primes. The chance of each class of `bitzWays` is at most the number of queries
+-- times its term. The reading of the log before the primes are first touched (`ReadsPrimesAt`) is a
+-- hypothesis.
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_bad_of_bitzReduction
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzWays_le
+
+-- The ties of the fifth stage, for the verifier's theorem (`Stage.lean`): the terms of the
+-- classes of the stage are the terms of `Counts.bitz`, and `bitzTies` fills
+-- `StageTies key A P.counts.bitz (bitzWrongOf key A P)` with every class tied, under the
+-- hypothesis `BitzReads`: the reading gives the committed message of the run and the inputs of
+-- the reduction wherever a block of the stage or its primes are first touched, or an event of
+-- two queries holds of the log.
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.scalars_terms
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.map_term_bitzWays
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.grid_counts
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzTies
