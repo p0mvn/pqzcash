@@ -73,6 +73,8 @@ import PQZcash.Hinoki.Soundness.ProductTree.Root
 import PQZcash.Hinoki.Soundness.ProductTree.Round
 import PQZcash.Hinoki.Soundness.ProductTree.Weights
 import PQZcash.Hinoki.Soundness.RingSwitch.Batch
+import PQZcash.Hinoki.Soundness.RingSwitch.Bits
+import PQZcash.Hinoki.Soundness.RingSwitch.Packing
 import PQZcash.Hinoki.Soundness.RingSwitch.Sumcheck
 import PQZcash.Hinoki.Soundness.RingSwitch.Table
 import PQZcash.Hinoki.Step
@@ -1432,6 +1434,25 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Packing.isTable_batch
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.isTable_binaryClaim
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.valueAt_eqTable
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.claimHolds_ofArithmetic_iff
+
+-- The trace packing, for a fixed committed message and a basis that is dual under the trace
+-- (`IsDual`, a hypothesis: that the verifier's basis is dual is not proved). If the packed claim
+-- holds of the message, then what the opening's sumcheck ended with holds of its bits and
+-- masks, or one of the 128 batch weights or the last scalar is in its set. Each set has one
+-- element at most. The packed claim holds exactly if its gap is zero.
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.terminal_of_packed
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.card_weightSet_le
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.card_scalarSet_le
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.packedHolds_iff_gap
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.trace_laneGap
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.beepDot_eq_wsum
+
+-- The bits of a word: a word is the sum of the basis elements at its set bits, the trace of a
+-- word times an element of a dual basis is a bit of the word, and the verifier's map of 128
+-- coefficients takes a word to the sum of the coefficients at its set bits.
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.eq_sum_bits
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.trace_dual_mul
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.at_new
 
 -- Sums with the weights of an array: the verifier's sum of products is one.
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.dot_eq_wsum
