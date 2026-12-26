@@ -109,22 +109,22 @@ theorem batched_of_reduces {setup : Setup} {arithmetic : Bitz.SumClaim}
     rw [hran.batched]
     simp [batchedOf, hran.circuit, weightsOf, BinarySteps.claim]
 
-/-- **The reading is right where a block is first touched.** For every transcript that extends
-`start`: `reading` gives `r` for the log of `G` before the first entry that touches a block
-behind a proof of work of that transcript, and before the first query of a block with no proof
-of work from it. A tie takes this for the transcript that its blocks come after. The
+/-- **The reading is right where a block is first touched.** For every valid transcript that
+extends `start`: `reading` gives `r` for the log of `G` before the first entry that touches a
+block behind a proof of work of that transcript, and before the first query of a block with no
+proof of work from it. A tie takes this for the transcript that its blocks come after. The
 composition has to supply the reading and prove this. -/
 structure Reads {ρ : Type} (G : Blake3Comp α) (O : blake3.Tables)
     (reading : blake3.Log → Transcript → ρ) (start : Transcript) (r : ρ) : Prop where
   /-- Before a block behind a proof of work is touched. -/
-  work : ∀ (t : Transcript) (nonce : UInt64) (count : ℕ), t.context = start.context →
-    start.history <+: t.history →
+  work : ∀ (t : Transcript) (nonce : UInt64) (count : ℕ), t.Valid →
+    t.context = start.context → start.history <+: t.history →
     ∀ (after : blake3.Log) (x : Σ x : blake3.Query, blake3.range x.1) (before : blake3.Log),
       G.logFrom O [] = after ++ x :: before →
       TouchesWork (arity (3 * count)) count before (t, nonce) x.1 →
         reading before (afterWork t nonce) = r
   /-- Before the first query of a block with no proof of work. -/
-  plain : ∀ (s : Transcript) (count : ℕ), s.context = start.context →
+  plain : ∀ (s : Transcript) (count : ℕ), s.Valid → s.context = start.context →
     start.history <+: s.history →
     ∀ (after : blake3.Log) (x : Σ x : blake3.Query, blake3.range x.1) (before : blake3.Log),
       G.logFrom O [] = after ++ x :: before → InBlock count s x.1 → reading before s = r
@@ -445,6 +445,7 @@ theorem bad_of_switchHit {G : Blake3Comp α} {setup : Setup} {arithmetic : Bitz.
       reading G hreach (hblock.mono hQ) (hkept.valid hvalid)
       (by rw [hkept.context]; exact hcontext) hmem'
       (fun nonce after x before' hlog htouch => hreads.work before.transcript nonce 1
+        (hkept.valid hvalid)
         hsince.context hsince.history after x before' hlog htouch) with hbad | hguess | hcollision
     · exact Or.inl ⟨j, hj, hbad⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inl hguess)))
@@ -474,7 +475,8 @@ theorem bad_of_switchHit {G : Blake3Comp α} {setup : Setup} {arithmetic : Bitz.
         reading G hreach (hdelta.mono hQ) (hkept.valid hvalid)
         (by rw [hkept.context]; exact hcontext) hmem'
         (fun nonce after x before' hlog htouch => hreads.work valued.transcript nonce 128
-          hvalued.context hvalued.history after x before' hlog htouch) with
+        (hkept.valid hvalid)
+        hvalued.context hvalued.history after x before' hlog htouch) with
         hbad | hguess | hcollision
       · exact Or.inr (Or.inl hbad)
       · exact Or.inr (Or.inr (Or.inr (Or.inl hguess)))
@@ -504,7 +506,8 @@ theorem bad_of_switchHit {G : Blake3Comp α} {setup : Setup} {arithmetic : Bitz.
         hreach (hblock.mono hQ) (hkept.valid hvalid) (by rw [hkept.context]; exact hcontext)
         hmem'
         (fun nonce after x before' hlog htouch => hreads.work blinded.transcript nonce 1
-          hsince.context hsince.history after x before' hlog htouch) with
+        (hkept.valid hvalid)
+        hsince.context hsince.history after x before' hlog htouch) with
         hbad | hguess | hcollision
       · exact Or.inr (Or.inr (Or.inl hbad))
       · exact Or.inr (Or.inr (Or.inr (Or.inl hguess)))

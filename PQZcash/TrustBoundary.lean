@@ -122,6 +122,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Binary
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Fixed
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Message
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Start
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Switch
@@ -3451,3 +3452,15 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.valid_start
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.work_of_ringSwitchSetup?
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.gates_lt_of_read?
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.wordAt_lt
+
+-- The reading of the committed message, where a block of the sixth stage is first touched, in
+-- the game that asks for the binding points first: it is the message of the run, or one of the
+-- eight events of two queries happened. A block is first touched by one of its samples, or by
+-- the query of its proof of work for a digest that the log has, and the game asks for the
+-- binding points before that digest. An unstable extraction is one of the events at any cut
+-- that a query which holds the root is before.
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.reads_message
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.message_or_pair_of_touchesWork
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.message_or_pair_of_inBlock
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.events_of_unstable_of_held
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.holdsProof_of_start
