@@ -35,6 +35,7 @@ import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
 import PQZcash.Hinoki.Soundness.Beep
+import PQZcash.Hinoki.Soundness.Beep.Binding
 import PQZcash.Hinoki.Soundness.Beep.Committed
 import PQZcash.Hinoki.Soundness.Beep.Rounds
 import PQZcash.Hinoki.Soundness.BinaryGates
@@ -1613,8 +1614,8 @@ assert_computable PQZcash.Hinoki.Beep.totalError +choice
 -- The opening, with the round-by-round soundness of the BEEP paper as the named hypothesis
 -- `RoundByRound` (`PQZcash/Hinoki/Soundness/Beep.lean`). An accepted Merkle check opens rows of
 -- the word that the root commits to, or there is a break. Outside the set of the binding points,
--- one message at most of the word's list has the binding evaluations, and under the hypothesis
--- the packed claim holds of it, or a challenge is in its set. The hypothesis is not proved.
+-- one message at most of the word's list has the binding evaluations. In an accepted exchange the
+-- last claim holds of the final message. The hypothesis is not proved.
 assert_computable PQZcash.Hinoki.Beep.committedWord +choice
 assert_axioms PQZcash.Hinoki.Beep.length_committedWord
 assert_axioms PQZcash.Hinoki.Beep.opensWord_committedWord
@@ -1622,3 +1623,12 @@ assert_axioms PQZcash.Hinoki.Beep.opensWord_or_break
 assert_axioms PQZcash.Hinoki.Beep.subsingleton_candidates
 assert_axioms PQZcash.Hinoki.Beep.committed_eq_some
 assert_axioms PQZcash.Hinoki.Beep.holdsOf_final
+
+-- The round of the binding points (`PQZcash/Hinoki/Soundness/Beep/Binding.lean`). From the zero
+-- evader's error, which is a field of the hypothesis, and the list bound of the first level, the
+-- set of the binding points of a word has no more pairs of points than the round's error allows.
+assert_axioms PQZcash.Hinoki.Beep.dot_zipWith_sub
+assert_axioms PQZcash.Hinoki.Beep.exists_ne_zero_of_ne
+assert_axioms PQZcash.Hinoki.Beep.encard_sameSums_le
+assert_axioms PQZcash.Hinoki.Beep.encard_bindingSet_le
+assert_axioms PQZcash.Hinoki.Beep.RoundByRound.encard_bindingSet_le

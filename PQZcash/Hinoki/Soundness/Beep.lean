@@ -27,8 +27,9 @@ there can be more than one.
 The proof's header has two binding evaluations, of the committed message at two points that the
 transcript of the witness binding gives for the root. `candidates p word points values` is the
 messages of the list with those evaluations at those points, and `bindingSet p word` is the
-pairs of points at which two messages of the list have the same evaluations. For points outside
-that set there is one candidate at most (`subsingleton_candidates`), and `committed` is that
+pairs of points at which two messages of the list have the same evaluations. The set is small
+(`encard_bindingSet_le` in `PQZcash/Hinoki/Soundness/Beep/Binding.lean`). For points outside
+it there is one candidate at most (`subsingleton_candidates`), and `committed` is that
 message. So the committed message is fixed when the word, the points and the evaluations are:
 by the prover's queries before the root is hashed, the root, and the header of the proof. The
 circuit's challenges come after all three.
@@ -76,10 +77,9 @@ that the last claim holds of the final message (`holdsOf_final`).
 Not proved: `RoundByRound`, in both fields. The paper's theorem is about its Construction 4.5,
 and the opening differs from it in the three ways that
 `PQZcash/Hinoki/Soundness/Beep/Rounds.lean` lists, so `sound` also assumes that the paper's
-analysis carries over to them. Not proved either: the bound on `bindingSet`, which follows from
-`evader` and the list bound, and anything about chance. How a challenge is read from an oracle's
-answer, what a proof of work costs, and how the positions of the queries are sampled belong to
-the composition of the stages.
+analysis carries over to them. Nothing here is about chance: how a challenge is read from an
+oracle's answer, what a proof of work costs, and how the positions of the queries are sampled
+belong to the composition of the stages.
 -/
 
 namespace PQZcash.Hinoki.Beep
