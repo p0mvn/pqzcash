@@ -2623,11 +2623,12 @@ assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
 -- one bound for `Key.verify`, under named hypotheses. The chance that an adversary gets a
 -- statement accepted that holds of no message is at most the formula at the terms of the key,
 -- the eight events of two queries and those that the ties add, with the budget of the game and
--- two more queries for each of its queries to the transcript oracle. Not proved, and
--- hypotheses of the theorem: the ties of the challenges to the log, one structure for each of
--- the five stages (`StageTies`), and that the test of primality takes only primes. The
--- conditions on the key are a check that is computed for a key. That the dual basis is dual
--- and the round-by-round soundness of the opening are proved below this file.
+-- two more queries for each of its queries to the transcript oracle. Hypotheses of the theorem: the
+-- ties of the challenges to the log, one structure for each of the five stages (`StageTies`), which
+-- the sections below build and `verify_soundness_tied_prob_le` puts in, and that the test of
+-- primality takes only primes, which is not proved. The conditions on the key are a check that is
+-- computed for a key. That the dual basis is dual and the round-by-round soundness of the opening
+-- are proved below this file.
 assert_computable PQZcash.Hinoki.Composition.KeyParts.counts
 assert_computable PQZcash.Hinoki.Composition.sixthClasses
 assert_axioms PQZcash.Hinoki.Composition.KeyParts.ofKey?_eq

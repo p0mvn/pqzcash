@@ -45,6 +45,9 @@ so at most three times the number of the queries. That costs one bit: the level 
 * `Recovery.verify_soundness_prob_le_of_check`
   (`PQZcash/Hinoki/Soundness/Bound/Verifier.lean`) is the bound as a probability for Hinoki's
   verifier, with a budget of at most `2 ^ bits`: at most `1 / 2 ^ (119 - bits)`.
+  `Recovery.verify_soundness_prob_le_of_queries` is the bound for the number of queries: with at
+  most `2 ^ bits` queries in all, for `bits` up to 118, the chance is at most
+  `1 / 2 ^ (118 - bits)`.
 
 ## Where the level comes from
 

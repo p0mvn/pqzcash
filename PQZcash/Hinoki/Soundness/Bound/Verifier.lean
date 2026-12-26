@@ -19,8 +19,9 @@ counted three times. Under the hypotheses of `verify_soundness_tied_prob_le`, th
 accepts public inputs for which the statement holds of no message with probability at most
 `1 / 2 ^ (119 - bits)` (`verify_soundness_prob_le_of_check`).
 
-So 119 is the level for a unit of the budget, not for a query. With at most `2 ^ bits` queries
-in all the budget is at most three times that.
+So 119 is the level for a unit of the budget, not for a query. With at most `2 ^ bits` queries in
+all the budget is at most three times that, and the probability is at most `1 / 2 ^ (118 - bits)`,
+for `bits` up to 118 (`verify_soundness_prob_le_of_queries`).
 
 ## What it rests on
 
@@ -40,7 +41,8 @@ open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
 of at most `2 ^ bits`, for `bits` up to 119, the adversary gets the verifier to accept public
 inputs for which the statement holds of no message with probability at most
 `1 / 2 ^ (119 - bits)`. The budget is the number of queries, with each query to the transcript
-counted three times.
+counted three times: `verify_soundness_prob_le_of_queries` is the statement for the number of
+queries.
 
 The hypotheses are what is not proved: those of `verify_soundness_tied_prob_le`, and that the
 key passes the comparison with the numbers (`hcheck`). -/
