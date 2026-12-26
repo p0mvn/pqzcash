@@ -1380,11 +1380,20 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.prod_witnessFactors
 
 -- The soundness of the product tree for a BitZ reduction that accepts with the layout of a
 -- key. The layout of a key fits its grid, the claim of the stage is the claim of `Bitz.claim`
--- with the product of the field, and the tree of a fold has leaves in the bits of the fold's
--- word of the pads. What is left of the fit is a hypothesis, `PadLeaves`: that the leaves of
--- the five congruences are linear in bits of the pads.
+-- with the product of the field, and every leaf that is linear in a bit is linear in a bit of
+-- the pads: the loops of `Bitz.pallasBridge`, `Bitz.fp64Equation` and `CoordinateTerms.append`
+-- are followed as folds, for the bits of their terms. What is left is a hypothesis, `Sized`:
+-- that the claims of the two stages before have no more weights than the layout has pads for,
+-- which holds of claims as those stages make them.
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.pads_of_padLeaves
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.append_eq
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.terms_fp64Equation
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.termsIn_fp64Equation
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.terms_pallasBridge
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.bits_pallasBridge
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.padLeaves_of_lengths
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.layout_of_bitz?
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.claim_of_bitzReductionWithin
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Sized.of_claims
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Fits.of_bitzReductionWithin
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_of_bitzReductionWithin

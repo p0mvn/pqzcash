@@ -15,8 +15,8 @@ leaves of that message.
   *either* the products of the leaves are what the verifier takes them to be (`Products`),
   *or* a challenge is in its set (`forestSets`).
 * `products_of_bitzReductionWithin`: the same for a BitZ reduction that accepts with the layout
-  of a key. The shape and the fit are then proved, but for one part of the fit, which is a
-  hypothesis (`PadLeaves`).
+  of a key. The shape and the fit are then proved, from the lengths of the weights in the
+  claims that the two stages before it left (`Sized`).
 * `holds_iff_leaves`: the claim of `Bitz.claim` holds of the committed message exactly if what
   `Bitz.tree` leaves has the value of the extension of the message's leaves at the tree's
   point.
@@ -35,10 +35,11 @@ claim about the leaves (`Linear.lean`), and the bits of the trees' leaves (`Pads
 
 The messages of an accepted exchange have the shape (`Shape.of_exchange`,
 `shape_of_bitzReductionWithin`), and an accepted reduction with the layout of a key has the fit
-(`Fits.of_bitzReductionWithin`), but for one part. That part is a hypothesis: a leaf of a
-congruence which is linear in a bit is linear in a bit of the pads (`PadLeaves`). It is about
-the terms of the equations of the bridge, and it is not proved. What the products of the leaves
-say about the integers of the reduction is not in this file, and no chance is bounded here.
+(`Fits.of_bitzReductionWithin`). The fit takes one hypothesis, `Sized`: the claims that the
+masked Pallas reduction and the bit sumcheck left have no more weights than the layout has pads
+for. Claims as those stages make them are so (`Sized.of_claims`). That the claims which the
+stage is run on are so made is not proved here. What the products of the leaves say about the
+integers of the reduction is not in this file, and no chance is bounded here.
 -/
 
 namespace PQZcash.Hinoki.Bitz.ProductTree
@@ -415,13 +416,14 @@ theorem products_sound {p : Powers} {layout : BitzLayout} {x : Inputs} {m : Mess
 
 /-! ## An accepted reduction -/
 
-/-- A layout that the widening of a grid gives fits its grid, and the grid is one that key
-generation takes if the first one is. -/
+/-- A layout that the widening of a grid gives fits its grid, the grid is one that key
+generation takes if the first one is, and a column of the bridge has the bits that were
+given. -/
 theorem of_widen {witnessBits : ℕ} {pallas : PallasLayout} {columnBits : ℕ}
     {arithmeticBits : Option ℕ} :
     ∀ (fuel : ℕ) {grid : Grid} {layout : BitzLayout}, grid.valid = true →
       BitzLayout.widen witnessBits pallas columnBits arithmeticBits fuel grid = some layout →
-      layout.grid.valid = true ∧ layout.fits = true
+      layout.grid.valid = true ∧ layout.fits = true ∧ layout.columnBits = columnBits
   | 0, _, _, _, h => by
     unfold BitzLayout.widen at h
     exact absurd h (by simp)
@@ -432,17 +434,18 @@ theorem of_widen {witnessBits : ℕ} {pallas : PallasLayout} {columnBits : ℕ}
     · rename_i hfits
       rw [Option.some.injEq] at h
       rw [← h]
-      exact ⟨hvalid, hfits⟩
+      exact ⟨hvalid, hfits, rfl⟩
     · split at h
       · rename_i hwider
         exact of_widen fuel hwider h
       · exact absurd h (by simp)
 
 /-- **What the layout of a key has**, of what the product tree takes: a grid that key
-generation takes, which the layout fits, and folds over no more columns than the grid has. -/
+generation takes, which the layout fits, folds over no more columns than the grid has, and at
+most 63 bits for a column of the bridge. -/
 theorem layout_of_bitz? {key : Key} {layout : BitzLayout} (h : key.bitz? = some layout) :
     layout.grid.valid = true ∧ layout.fits = true
-      ∧ layout.activeColumns ≤ layout.grid.columns := by
+      ∧ layout.activeColumns ≤ layout.grid.columns ∧ layout.columnBits ≤ 63 := by
   unfold Key.bitz? at h
   dsimp only at h
   split at h
@@ -459,9 +462,9 @@ theorem layout_of_bitz? {key : Key} {layout : BitzLayout} (h : key.bitz? = some 
         rw [← hgrid]
         exact hfirst.2
       · exact absurd hgrid (by simp)
-    obtain ⟨hlayout, hfits⟩ := of_widen 26 hvalid hwiden
+    obtain ⟨hlayout, hfits, hcolumn⟩ := of_widen 26 hvalid hwiden
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hfilter
-    exact ⟨hlayout, hfits, hfilter.1.1.1.1⟩
+    exact ⟨hlayout, hfits, hfilter.1.1.1.1, hcolumn ▸ hfilter.1.1.2⟩
   · exact absurd h (by simp)
 
 /-- **The claim of an accepted BitZ reduction is the claim of `Bitz.claim`**, with the product
@@ -488,19 +491,75 @@ theorem claim_of_bitzReductionWithin {O : blake3.Tables} {key : Key} {attempts :
     rw [← h]
     exact claimOf_eq _ _ _
 
-/-- **The product tree fits the layout of a key, for an accepted BitZ reduction**, if the
-leaves of the congruences are linear in bits of the pads (`PadLeaves`). -/
+/-- **What the stage takes of the claims that the two stages before it left.** The terminal of
+the bit sumcheck has a weight for no more coefficients of rounds than the layout has words for,
+which is two for each coordinate of a bit address. The Pallas claim has a weight for no more
+pads than the layout has Pallas pads. Claims as the two stages make them have exactly as many
+(`Sized.of_claims`). That the claims which the stage is run on are so made is not proved
+here. -/
+structure Sized (layout : BitzLayout) (pallas : Pallas.Claim) (terminal : BitSumcheck.Terminal) :
+    Prop where
+  /-- The weights of the coefficients of the rounds of the bit sumcheck. -/
+  rounds : terminal.roundWeights.length ≤ layout.grid.logBits * 2
+  /-- The weights of the Pallas pads. -/
+  weights : pallas.weights.size ≤ layout.pallas.words
+
+/-- The coefficients of the rounds have two weights for each challenge of the point. -/
+theorem length_roundWeights :
+    ∀ point, (BitSumcheck.roundWeights point).length = 2 * point.length
+  | [] => rfl
+  | _ :: point => by
+    rw [BitSumcheck.roundWeights, List.length_cons, List.length_cons, List.length_cons,
+      length_roundWeights point]
+    omega
+
+/-- Changing the entries of an array one after the other keeps its size. -/
+theorem size_foldl_modify {α β : Type*} (index : β → ℕ) (f : β → α → α) :
+    ∀ (terms : List β) (weights : Array α),
+      (terms.foldl (fun weights term => weights.modify (index term) (f term)) weights).size
+        = weights.size
+  | [], _ => rfl
+  | term :: terms, weights => by
+    rw [List.foldl_cons, size_foldl_modify index f terms, Array.size_modify]
+
+/-- A claim that a form of the masked Pallas reduction is has a weight for each of the pads. -/
+theorem size_weights_of_claim? {form : Pallas.Affine} {words : ℕ} {claim : Pallas.Claim}
+    (h : form.claim? words = some claim) : claim.weights.size = words := by
+  unfold Pallas.Affine.claim? at h
+  split at h
+  · rw [Option.some.injEq] at h
+    rw [← h, ← Array.foldl_toList,
+      size_foldl_modify (fun term : Pallas.PadTerm => term.pad) (fun term x => x + term.weight),
+      Array.size_replicate]
+  · exact absurd h (by simp)
+
+/-- **Claims as the two stages make them have no more weights than the layout has pads for**:
+a Pallas claim that a form is for the Pallas pads of the layout, and the terminal of a bit
+sumcheck with a challenge for each coordinate of a bit address. -/
+theorem Sized.of_claims {layout : BitzLayout} {form : Pallas.Affine} {pallas : Pallas.Claim}
+    (r : Relation) (words : Array CompElliptic.Fields.Pasta.PallasBaseField)
+    (proof : BitSumcheckProof) {c : BitSumcheck.Challenges}
+    (hclaim : form.claim? layout.pallas.words = some pallas)
+    (hpoint : c.point.length = layout.grid.logBits) :
+    Sized layout pallas (BitSumcheck.terminal r words proof c) where
+  rounds := by
+    show (BitSumcheck.roundWeights c.point).length ≤ _
+    rw [length_roundWeights, hpoint]
+    omega
+  weights := le_of_eq (size_weights_of_claim? hclaim)
+
+/-- **The product tree fits the layout of a key, for an accepted BitZ reduction** whose claims
+of the stages before have no more weights than the layout has pads for (`Sized`). -/
 theorem Fits.of_bitzReductionWithin {O : blake3.Tables} {key : Key} {attempts : ℕ}
     {pallas : Pallas.Claim} {terminal : BitSumcheck.Terminal} {proof : Proof}
     {circuit : Transcript} {layout : BitzLayout} {reduction : Reduction} (p : Powers)
     (hlayout : key.bitz? = some layout)
     (h : (key.bitzReductionWithin attempts pallas terminal proof circuit).runTables O
       = some (.ok reduction))
-    (hpads : PadLeaves p layout (Inputs.of layout.grid pallas terminal proof.bits)
-      reduction.exchange.messages) :
+    (hsized : Sized layout pallas terminal) :
     Fits p layout (Inputs.of layout.grid pallas terminal proof.bits)
       reduction.exchange.messages := by
-  obtain ⟨hvalid, hfits, hactive⟩ := layout_of_bitz? hlayout
+  obtain ⟨hvalid, hfits, hactive, hcolumnBits⟩ := layout_of_bitz? hlayout
   obtain ⟨hread, hleaves⟩ := Key.of_bitzReductionWithin hlayout h
   simp only [Grid.valid, Bool.and_eq_true, decide_eq_true_eq] at hvalid
   simp only [BitzLayout.fits, Bool.and_eq_true, decide_eq_true_eq] at hfits
@@ -519,27 +578,32 @@ theorem Fits.of_bitzReductionWithin {O : blake3.Tables} {key : Key} {attempts : 
     unfold Grid.rows Grid.columns
     rw [← Nat.pow_add, hlog, Nat.pow_add]
     exact Nat.mul_le_mul_right _ hend
+  have hfoldBits : layout.foldBits ≤ 128 := by
+    unfold Grid.logBits at hbits
+    unfold BitzLayout.foldBits
+    omega
   refine Fits.of_read hread hactive hfold (by omega) (hleaves (· * ·) p) hgrid
-    (pads_of_padLeaves hread.folds_length ?_ hpads)
-  unfold BitzLayout.foldBits Grid.logBits at *
-  omega
+    (pads_of_padLeaves hread.folds_length hfoldBits
+      (padLeaves_of_lengths p (le_of_eq hread.folds_length) hfoldBits (by omega)
+        (le_of_eq hread.primes_length) ?_ ?_ ?_))
+  · simp [Inputs.of]
+  · simpa [Inputs.of] using hsized.rounds
+  · simpa [Inputs.of] using hsized.weights
 
 /-- **The soundness of the product tree, for an accepted BitZ reduction.** Fix the committed
 message: its bits, and the words of its masks of the product tree. Suppose that the BitZ
-reduction accepts, with the layout of the key, and that the leaves of the congruences are
-linear in bits of the pads (`PadLeaves`). If the claim that the reduction leaves holds of the
-committed message, then *either* the products of the leaves that the reduction computes for the
-message are what the verifier takes them to be, *or* a challenge of the product tree is in its
-set. -/
+reduction accepts, with the layout of the key, on claims of the stages before with no more
+weights than the layout has pads for (`Sized`). If the claim that the reduction leaves holds of
+the committed message, then *either* the products of the leaves that the reduction computes for
+the message are what the verifier takes them to be, *or* a challenge of the product tree is in
+its set. -/
 theorem products_of_bitzReductionWithin {O : blake3.Tables} {key : Key} {attempts : ℕ}
     {pallas : Pallas.Claim} {terminal : BitSumcheck.Terminal} {proof : Proof}
     {circuit : Transcript} {layout : BitzLayout} {reduction : Reduction}
     (hlayout : key.bitz? = some layout)
     (h : (key.bitzReductionWithin attempts pallas terminal proof circuit).runTables O
       = some (.ok reduction))
-    (bit : ℕ → Bool) (masks : ℕ → F128)
-    (hpads : PadLeaves (Powers.new (· * ·)) layout
-      (Inputs.of layout.grid pallas terminal proof.bits) reduction.exchange.messages)
+    (bit : ℕ → Bool) (masks : ℕ → F128) (hsized : Sized layout pallas terminal)
     (hclaim : Holds reduction.claim layout.grid.rows (layout.endWord * 128) bit masks) :
     Products (Powers.new (· * ·)) layout (Inputs.of layout.grid pallas terminal proof.bits)
         reduction.exchange.messages bit
@@ -549,6 +613,6 @@ theorem products_of_bitzReductionWithin {O : blake3.Tables} {key : Key} {attempt
           bit)) := by
   rw [claim_of_bitzReductionWithin hlayout h] at hclaim
   exact products_sound bit masks (shape_of_bitzReductionWithin hlayout h)
-    (Fits.of_bitzReductionWithin _ hlayout h hpads) hclaim
+    (Fits.of_bitzReductionWithin _ hlayout h hsized) hclaim
 
 end PQZcash.Hinoki.Bitz.ProductTree
