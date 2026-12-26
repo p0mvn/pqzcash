@@ -71,6 +71,7 @@ import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
@@ -135,6 +136,7 @@ import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
 import PQZcash.Meta.AxiomCheck
 import PQZcash.Oracle.Breaks
+import PQZcash.Oracle.Guess
 import PQZcash.Oracle.Intercept
 import PQZcash.Oracle.Potential
 import PQZcash.Oracle.Preimage
@@ -2421,3 +2423,33 @@ assert_axioms PQZcash.Hinoki.Composition.messageAt_eq
 assert_axioms PQZcash.Hinoki.Composition.holdsProof_circuit
 assert_axioms PQZcash.Hinoki.Composition.holdsProof_bitz
 assert_axioms PQZcash.Hinoki.Composition.messageAt_eq_or_unstable
+
+-- An answer that an earlier query fixed (`PQZcash/Oracle/Guess.lean`): the chance of a bad
+-- answer when the set of bad answers grows with the whole log, and not with the queries of
+-- one oracle. With at most one bad value for each earlier query, among `m`, it is
+-- `C(Q, 2) / m` for `Q` queries in all.
+assert_axioms PQZcash.Oracle.MultiOracleComp.sum_update_succ
+assert_axioms PQZcash.Oracle.MultiOracleComp.hits_prob_le_of_length
+assert_axioms PQZcash.Oracle.MultiOracleComp.guess_prob_le
+
+-- The events of two queries (`PQZcash/Hinoki/Soundness/Composition/Verifier/Pairs.lean`): the
+-- eight events that the verifier's bound counts, as properties of a log, each with chance at
+-- most `C(budget, 2) / 2 ^ 256` for a computation of at most `budget` queries. A Merkle hash
+-- that is a digest which an earlier query fixed is bounded for any reading of one digest from
+-- a query. An unstable Merkle extraction for the root that a sample's state holds is one of
+-- five of the events. The opening's second root needs one more event, which is not listed.
+-- `rootOf` and `pairEvents` are not computable: they choose the state of a query.
+assert_computable PQZcash.Hinoki.Composition.guessTargets
+assert_computable PQZcash.Hinoki.Composition.leftOf
+assert_computable PQZcash.Hinoki.Composition.rightOf
+assert_computable PQZcash.Hinoki.Composition.seedOf
+assert_axioms PQZcash.Hinoki.Composition.card_digest
+assert_axioms PQZcash.Hinoki.Composition.uniform_mem_list_le
+assert_axioms PQZcash.Hinoki.Composition.digestGuess_prob_le
+assert_axioms PQZcash.Hinoki.Composition.rootOf_sampleQuery
+assert_axioms PQZcash.Hinoki.Composition.seedGuess_prob_le
+assert_axioms PQZcash.Hinoki.Composition.length_pairEvents
+assert_axioms PQZcash.Hinoki.Composition.digestCollision_prob_le
+assert_axioms PQZcash.Hinoki.Composition.pairEvents_le
+assert_axioms PQZcash.Hinoki.Composition.hasCollision_of_collision
+assert_axioms PQZcash.Hinoki.Composition.events_of_unstable

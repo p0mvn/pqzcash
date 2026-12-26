@@ -373,8 +373,10 @@ chance `pairError budget` at most:
 8. a transcript samples, as the seed of the weights of the bound bits, a seed that the keyed
    oracle was asked for before.
 
-The first two are proved, for any log. The other six are counted here for the opening and for
-the bound bits, and are not yet stated as events of a log. -/
+Each is a property of a log, and its chance is bounded for any computation with a budget
+(`pairEvents`, `pairEvents_le` in `PQZcash/Hinoki/Soundness/Composition/Verifier/Pairs.lean`).
+The opening's second root is not among them: a Merkle hash that is that root is one more
+event. -/
 def pairs : ℕ := 8
 
 /-! ## The terms at some counts
