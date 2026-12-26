@@ -95,6 +95,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Rounds
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Stage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Ties
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Walk
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
@@ -3358,3 +3359,13 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.holds_of_touches
 assert_axioms PQZcash.Hinoki.Composition.Opening.holds_of_inBlock_binding
 assert_axioms PQZcash.Hinoki.Composition.Opening.root_before
 assert_axioms PQZcash.Hinoki.Composition.Opening.opening_or_bad
+
+-- The ties of the opening, as the verifier's theorem takes them
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Stage.lean`): the `StageTies` of the
+-- opening, with a class and its term for each round and two events for the opening's roots.
+-- It is built from hypotheses that are named and not proved there: `Beep.RoundByRound`,
+-- `Reads`, `SecondRootAt`, `PointsFirst` for the game that asks for the binding points first,
+-- two conditions on the policy's numbers, and `UntiedTies` for the points of a fold and the
+-- positions of a level's queries.
+assert_axioms PQZcash.Hinoki.Composition.Opening.terms_opening
+assert_axioms PQZcash.Hinoki.Composition.Opening.openingTies
