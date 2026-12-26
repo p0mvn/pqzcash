@@ -62,6 +62,9 @@ import PQZcash.Hinoki.Soundness.Pallas.Project
 import PQZcash.Hinoki.Soundness.Pallas.Reduce
 import PQZcash.Hinoki.Soundness.Pallas.Selections
 import PQZcash.Hinoki.Soundness.Pallas.Stage
+import PQZcash.Hinoki.Soundness.ProductTree.Extension
+import PQZcash.Hinoki.Soundness.ProductTree.Layers
+import PQZcash.Hinoki.Soundness.ProductTree.Round
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
@@ -1271,3 +1274,34 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.TerminalHolds.eval_extension
 -- The sum over the bits of the grid of the same bits of the data, each with the weight that the
 -- verifier computes at its vertex, gives the mixed claim of the bridge.
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.mixedHolds_of_data
+
+/-! ## The soundness of the GKR product tree (`PQZcash/Hinoki/Soundness/ProductTree/`) -/
+
+-- Tables and their extensions at a point, and the polynomial of a round: its value at a
+-- challenge is the weighted sum of the two tables with a coordinate bound, and its degree is at
+-- most 2. A node of a product tree is the product of the leaves below it.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.extension_cons
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.weighted_eq_extension
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.eval_roundSum
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.natDegree_roundSum_le
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.subtree_eq_prod
+
+-- The steps of the product tree of the BitZ reduction. Each has a set of challenges that is
+-- fixed before the challenge is sampled, and a bound on its size: two for a round, one for the
+-- challenge that joins the two children, and one for each challenge of the last block. The
+-- sacrifice is that of the binary circuit's sumcheck, above.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.eval_roundClaim
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.ncard_roundBad_le
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.round_sound
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.ncard_joinBad_le
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.children_of_join
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.ncard_batchBad_le
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.batch_sound
+
+-- The layers, one after the other: if the claim after them is the extension of a table of
+-- leaves, and the forms that they say are zero are zero, then the claim before them is the
+-- extension of the table of the nodes of the product tree over the leaves, or a challenge of a
+-- layer is in its set, which has at most two elements.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.rounds_sound
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.layer_sound
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.layers_sound
