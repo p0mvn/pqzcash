@@ -78,6 +78,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Data
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Density
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Exchange
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Primes
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Run
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Sets
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Steps
@@ -3000,9 +3001,30 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.valid_startOf
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.runs_of_bitzReduction
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.tree_bad_of_bitzReduction
 
--- The fifth stage for a run (`PQZcash/Hinoki/Soundness/Composition/Verifier/Bitz.lean`): for
--- the stages of an accepted verifier, if the claim of the BitZ reduction holds of the
--- committed message, what the reduction establishes about the bit sumcheck holds of it, or the
--- log is bad in a class of the stage. The reading (`ReadsAt`) and the test of primality
--- (`Bitz.TakesOnlyPrimes`) are hypotheses.
+-- The queries of the fifth stage (`PQZcash/Hinoki/Soundness/Composition/Verifier/Bitz.lean`): the
+-- queries of the BitZ reduction of an accepted verifier are queries of the verifier.
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.mem_queries_verify_of_bitz
+
+-- The three primes, together (`Primes.lean`). A candidate is 8 sampled bytes with two bits
+-- set, so a uniform answer gives a candidate in a set of `n` with probability at most
+-- `n / 2 ^ 62`. The test of the primes samples three primes as the verifier does and stops at
+-- one that is not accepted. Against fresh answers it passes with probability at most the
+-- product, over the primes, of the number of candidates times the accepted integers that are
+-- left, over `2 ^ 62`. With at most four accepted integers and the verifier's bound on the
+-- candidates that is the error of `Term.primes`, and the class of the primes has that chance
+-- for each query.
+assert_computable PQZcash.Hinoki.Composition.BitzTie.candidateOfBlock
+assert_computable PQZcash.Hinoki.Composition.BitzTie.primesTest
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.eq_of_candidate_eq
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_candidate_fibre_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.uniform_candidate_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.later_of_reaches_primeTest
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.later_of_reaches_primesTest
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Later.ne_first
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.chance_primeTest_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.chance_primesTest_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.eq_of_later
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.mem_primesStarts
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesHit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesBound_eq
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesWay_le
