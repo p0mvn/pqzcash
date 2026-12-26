@@ -46,6 +46,28 @@ open scoped ENNReal
 
 variable {ι : Type*} {spec : OracleSpec ι}
 
+/-- The average, over a uniform `a`, of a function of `f a` is at most `c` times the sum of the
+function, if each value of `f` has probability at most `c`. -/
+theorem sum_uniform_comp_le {α β : Type*} [Fintype α] [Nonempty α] [Fintype β] [DecidableEq β]
+    (f : α → β) (G : β → ℝ≥0∞) {c : ℝ≥0∞}
+    (hf : ∀ b, (uniform α).toOuterMeasure {a | f a = b} ≤ c) :
+    ∑ a, uniform α a * G (f a) ≤ c * ∑ b, G b := by
+  calc ∑ a, uniform α a * G (f a)
+      = ∑ b, ∑ a with f a = b, uniform α a * G (f a) := (Finset.sum_fiberwise _ _ _).symm
+    _ = ∑ b, (∑ a with f a = b, uniform α a) * G b := by
+        refine Finset.sum_congr rfl fun b _ => ?_
+        rw [Finset.sum_mul]
+        exact Finset.sum_congr rfl fun a ha => by rw [(Finset.mem_filter.mp ha).2]
+    _ ≤ ∑ b, c * G b := by
+        refine Finset.sum_le_sum fun b _ => ?_
+        gcongr
+        refine le_trans (le_of_eq ?_) (hf b)
+        rw [← PMF.toOuterMeasure_apply_finset]
+        congr 1
+        ext a
+        simp
+    _ = c * ∑ b, G b := (Finset.mul_sum _ _ _).symm
+
 namespace MultiOracleComp
 
 variable [DecidableEq ι] [∀ i, DecidableEq (spec.domain i)]
@@ -219,6 +241,30 @@ inductive Reaches : MultiOracleComp spec α → spec.Query → Prop
 
 omit [DecidableEq ι] [∀ i, DecidableEq (spec.domain i)] [∀ i, Fintype (spec.range i)]
   [∀ i, Nonempty (spec.range i)] in
+/-- A computation that asks nothing makes no query. -/
+theorem not_reaches_pure (a : α) (x : spec.Query) :
+    ¬(MultiOracleComp.pure a : MultiOracleComp spec α).Reaches x := by
+  intro h
+  cases h
+
+omit [DecidableEq ι] [∀ i, DecidableEq (spec.domain i)] [∀ i, Fintype (spec.range i)]
+  [∀ i, Nonempty (spec.range i)] in
+/-- A computation that starts with a query makes that query, and the queries that it makes after
+some answer to it. -/
+theorem reaches_query_iff {i : ι} {t : spec.domain i}
+    {k : spec.range i → MultiOracleComp spec α} {x : spec.Query} :
+    (MultiOracleComp.query i t k).Reaches x ↔ x = ⟨i, t⟩ ∨ ∃ r, (k r).Reaches x := by
+  constructor
+  · intro h
+    cases h with
+    | here => exact Or.inl rfl
+    | later r h => exact Or.inr ⟨r, h⟩
+  · rintro (rfl | ⟨r, h⟩)
+    · exact .here i t k
+    · exact .later r h
+
+omit [DecidableEq ι] [∀ i, DecidableEq (spec.domain i)] [∀ i, Fintype (spec.range i)]
+  [∀ i, Nonempty (spec.range i)] in
 /-- A query of a run against fixed functions is one that the computation makes on some path. -/
 theorem reaches_of_mem_queries (C : MultiOracleComp spec α) (O : spec.Tables) {x : spec.Query}
     (hx : x ∈ C.queries O) : C.Reaches x := by
@@ -256,6 +302,16 @@ def startedBy {Start : Type*} (newStarts : spec.Log → spec.Query → List Star
     spec.Log → List Start
   | [] => []
   | e :: log => newStarts log e.1 ++ startedBy newStarts log
+
+omit [DecidableEq ι] [∀ i, DecidableEq (spec.domain i)] [∀ i, Fintype (spec.range i)]
+  [∀ i, Nonempty (spec.range i)] in
+/-- A test that a query starts stays started when the log grows. -/
+theorem mem_startedBy_append {Start : Type*} (newStarts : spec.Log → spec.Query → List Start)
+    (after : spec.Log) (e : Σ x : spec.Query, spec.range x.1) (before : spec.Log) {s : Start}
+    (hs : s ∈ newStarts before e.1) : s ∈ startedBy newStarts (after ++ e :: before) := by
+  induction after with
+  | nil => exact List.mem_append_left _ hs
+  | cons e' after ih => exact List.mem_append_right _ ih
 
 /-- The average of a sum over a list is the sum of the averages. -/
 theorem sum_mul_list_sum {β γ : Type*} [Fintype β] (u : β → ℝ≥0∞) (f : β → γ → ℝ≥0∞)

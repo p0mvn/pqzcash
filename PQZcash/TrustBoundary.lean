@@ -58,6 +58,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Primes
 import PQZcash.Hinoki.Soundness.Bridge.Terminal
 import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Composition
+import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Johnson
 import PQZcash.Hinoki.Soundness.Lookup
@@ -1730,3 +1731,26 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.chance_of_agrees
 assert_axioms PQZcash.Oracle.MultiOracleComp.reaches_of_mem_queries
 assert_axioms PQZcash.Oracle.MultiOracleComp.chance_of_untouched
 assert_axioms PQZcash.Oracle.MultiOracleComp.tests_prob_le
+
+-- A block of challenges (`PQZcash/Hinoki/Soundness/Composition/Blocks.lean`): the verifier
+-- samples a block with one query for each element, and a reduction bounds the density of a set
+-- of whole blocks. A computation ends with a block in its set with probability at most the
+-- density for each of its queries, in whatever order it asks the queries of the block. The
+-- proof of work in front of a block is not used. The last four are the general lemmas that
+-- this needed, in `PQZcash/Oracle/Potential.lean`.
+assert_computable PQZcash.Hinoki.Composition.afterSample
+assert_computable PQZcash.Hinoki.Composition.blockTest
+assert_computable PQZcash.Hinoki.Composition.blockQueries
+assert_axioms PQZcash.Hinoki.Composition.runTables_blockTest
+assert_axioms PQZcash.Hinoki.Composition.queries_blockTest
+assert_axioms PQZcash.Hinoki.Composition.inBlock_of_reaches
+assert_axioms PQZcash.Hinoki.Composition.eq_of_inBlock
+assert_axioms PQZcash.Hinoki.Composition.ncard_accepted_succ
+assert_axioms PQZcash.Hinoki.Composition.chance_blockTest_le
+assert_axioms PQZcash.Hinoki.Composition.chance_blockTest_le_of_density
+assert_axioms PQZcash.Hinoki.Composition.mem_blockStarts
+assert_axioms PQZcash.Hinoki.Composition.blockHit_logFrom
+assert_axioms PQZcash.Oracle.sum_uniform_comp_le
+assert_axioms PQZcash.Oracle.MultiOracleComp.not_reaches_pure
+assert_axioms PQZcash.Oracle.MultiOracleComp.reaches_query_iff
+assert_axioms PQZcash.Oracle.MultiOracleComp.mem_startedBy_append
