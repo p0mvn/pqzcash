@@ -30,7 +30,9 @@ messages that the opening's transcript holds when it comes to the root of the se
 
 Proved: the two ties, for every computation `G` and every reading of the log. Not proved:
 `Reads`, and that the set of the round at the log before a touching query is the set of the
-opening's step. The points of a fold and the positions of a level's queries have no tie here.
+opening's step. The points of a fold have their tie in
+`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/FoldPoints.lean`. The positions of a
+level's queries have none.
 -/
 
 namespace PQZcash.Hinoki.Composition.Opening

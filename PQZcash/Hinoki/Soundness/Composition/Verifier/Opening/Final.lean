@@ -23,8 +23,7 @@ hypotheses that are proved since taken out.
 ## What it still takes
 
 * `SecondRootAt`: the number of bytes of the opening's messages before its second root.
-* `UntiedTies`: a class and a tie for the points of a fold and for the positions of a level's
-  queries.
+* `UntiedTies`: a class and a tie for the positions of a level's queries.
 
 ## What is proved, and what is not
 

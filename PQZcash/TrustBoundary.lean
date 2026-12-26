@@ -97,6 +97,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Binding
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Final
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.FoldPoints
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Later
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Level
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
@@ -3356,11 +3357,11 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.binding_bad
 -- The opening, for the log of a run
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening.lean`). When the opening accepts,
 -- the packed claim holds of the message that the log of a computation gives the proof, or
--- the log is bad in the class of the binding points or of a round that has a tie, or it has
--- an event of two queries. Four hypotheses are named and not proved there:
--- `Beep.RoundByRound`, `Reads` for every round, `SecondRootAt` for the place of the second
--- root, and `PointsFirst` for the log. One way of going wrong stays as it is: a challenge
--- with no tie in its set (the points of a fold, the positions of a level's queries).
+-- the log is bad in the class of the binding points, of a round that has a tie or of the
+-- points of a fold, or it has an event of two queries. Four hypotheses are named and not
+-- proved there: `Beep.RoundByRound`, `Reads` for every round, `SecondRootAt` for the place of
+-- the second root, and `PointsFirst` for the log. One way of going wrong stays as it is: the
+-- positions of a level's queries in their set.
 assert_axioms PQZcash.Hinoki.Composition.Opening.tiedWay_le
 assert_axioms PQZcash.Hinoki.Composition.Opening.word_eq_or_unstable
 assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_leaf
@@ -3381,9 +3382,11 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.opening_or_bad
 -- opening, with a class and its term for each round and one event for the opening's roots.
 -- It is built from hypotheses that are named and not proved there: `Beep.RoundByRound`,
 -- `Reads`, `SecondRootAt`, `PointsFirst` for the game that asks for the binding points first,
--- two conditions on the policy's numbers, and `UntiedTies` for the points of a fold and the
--- positions of a level's queries.
+-- two conditions on the policy's numbers, and `UntiedTies` for the positions of a level's
+-- queries.
 assert_axioms PQZcash.Hinoki.Composition.Opening.terms_opening
+assert_axioms PQZcash.Hinoki.Composition.Opening.queries_mem_rounds
+assert_axioms PQZcash.Hinoki.Composition.Opening.wayOf_of_hasTie
 assert_axioms PQZcash.Hinoki.Composition.Opening.openingTies
 
 /-! ## Composition: the reading of the fifth stage (`Soundness/Composition/Verifier/Bitz/`) -/
@@ -3602,3 +3605,23 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.fixes_secondFold
 assert_axioms PQZcash.Hinoki.Composition.Opening.fixes_secondQueries
 assert_axioms PQZcash.Hinoki.Composition.Opening.fixes
 assert_axioms PQZcash.Hinoki.Composition.Opening.reads_parseOf
+
+-- The points of a fold, as the tail of the block of the batch before them
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/FoldPoints.lean`). Nothing is
+-- absorbed between a batch and the points of the fold after it, so the class is one of the
+-- whole block, counted from the state after the batch's proof of work, with no work in its
+-- term: each batch has `Round.setSize` points at most, and the quotient is the round's error.
+-- The points of a fold in their set make the log of any computation that asks the exchange's
+-- queries bad in the class.
+assert_axioms PQZcash.Hinoki.Composition.Opening.fieldBytes_fieldOfBytes
+assert_axioms PQZcash.Hinoki.Composition.Opening.afterBlock_eq_sampledWith
+assert_axioms PQZcash.Hinoki.Composition.Opening.blockOf_add
+assert_axioms PQZcash.Hinoki.Composition.Opening.blockQueries_add
+assert_axioms PQZcash.Hinoki.Composition.Opening.ncard_tailAccept_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.tailWay_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.fold_ends
+assert_axioms PQZcash.Hinoki.Composition.Opening.points_of_folds
+assert_axioms PQZcash.Hinoki.Composition.Opening.behindWork_batchBefore
+assert_axioms PQZcash.Hinoki.Composition.Opening.tail_of_ran
+assert_axioms PQZcash.Hinoki.Composition.Opening.pointsWay_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.foldPoints_bad

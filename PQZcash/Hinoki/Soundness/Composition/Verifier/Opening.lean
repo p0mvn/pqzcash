@@ -1,4 +1,5 @@
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Binding
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.FoldPoints
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Ties
 import PQZcash.Hinoki.Soundness.Join.Opening.Verify
@@ -27,13 +28,14 @@ evaluations (`Beep.Join.messageOfLog`), *or* the log is bad (`OpeningBad`):
   Merkle hash that is a root which an earlier query of the opening's own transcripts holds
   (`DigestGuess (ownRootOf offset)`): the proof's root in a query of the witness binding, or
   the second level's root in a query of the opening's transcript;
-* by a challenge that has no tie (`Untied`): the points of a fold, or the positions of a
-  level's queries, in their set.
+* in the class of the points of a fold (`pointsWay`), which are the tail of the block of the
+  batch before them;
+* by a challenge that has no tie (`Untied`): the positions of a level's queries, in their set.
 
-`tiedWay_le` and `bindingWay_le` bound the chance of each class by the number of queries times
-the term that `Counts.opening` has for the round, with its proof of work. The two examples
-check, at the policies of the Rust's tests, what the bounds and the lemma ask of the policy's
-numbers.
+`tiedWay_le`, `pointsWay_le` and `bindingWay_le` bound the chance of each class by the number
+of queries times the term that `Counts.opening` has for the round, with its proof of work. The
+two examples check, at the policies of the Rust's tests, what the bounds and the lemma ask of
+the policy's numbers.
 
 ## How it is proved
 
@@ -61,10 +63,9 @@ level's at the place `offset`, for a round that comes after that root.
 
 ## What is proved, and what is not
 
-Proved: the lemma, under these hypotheses. Not proved: the hypotheses, and a tie for the last way.
-The points of a fold follow the batch before them with no message in between, and the positions of a
-level's queries are sampled until enough are distinct, so neither is a block that the classes of the
-composition cover.
+Proved: the lemma, under these hypotheses. Not proved here: the hypotheses, and a tie for the last
+way. The positions of a level's queries are sampled until enough are distinct, so they are not a
+block that the classes of the composition cover.
 -/
 
 namespace PQZcash.Hinoki.Composition.Opening
@@ -88,8 +89,8 @@ def PointsFirst (O : blake3.Tables) (p : Policy) (claim : PackedClaim) (log : bl
     Touches p claim (extendedOf p claim) before entry.1 →
     ∀ x ∈ (bindingPoints p claim).queries O, x ∈ before.keys
 
-/-- **The rounds that have a tie**: those behind a proof of work, and the points that bind the
-second level. -/
+/-- **The rounds whose class is `tiedWay`**: those behind a proof of work, and the points that
+bind the second level. -/
 def HasTie (round : Round) : Prop := BehindWork round ∨ round = .pin
 
 /-- **The chance of the class of a round that has a tie.** For a round whose proof of work has
@@ -144,25 +145,25 @@ query of the witness binding, or the opening's second root, at the place `offset
 def PairBad (offset : ℕ) (log : blake3.Log) : Prop :=
   (∃ B ∈ pairEvents, B log) ∨ DigestGuess (ownRootOf offset) log
 
-/-- **A challenge that has no tie is in its set**: the points of a fold, or all the positions
-of a level's queries. -/
+/-- **The positions of a level's queries are in their set**, all of them, for what the exchange
+read before them. This way of going wrong has no class here. -/
 def Untied {p : Policy} (sets : Sets p)
     (second : Fin (Beep.Johnson.secondCode p).positions → List F128) (m : Messages) : Prop :=
-  (∃ tier index challenge, m.challenge (.fold tier index .points) = some challenge
-      ∧ challenge ∈ sets.elements (.fold tier index .points)
-        (seenAt p (.fold tier index .points) second m))
-    ∨ ∃ tier, ∀ opened ∈ m.rows tier,
-      opened.position ∈ sets.positions tier (seenAt p (.queries tier) second m)
+  ∃ tier, ∀ opened ∈ m.rows tier,
+    opened.position ∈ sets.positions tier (seenAt p (.queries tier) second m)
 
 /-- **The opening went wrong, as a log has it**: the log is bad in the class of the binding
-points or of a round that has a tie, or it has an event of two queries, or a challenge with no
-tie is in its set, for the words that the log gives the two roots. -/
+points or of a round that has a tie, or it has an event of two queries, or it is bad in the
+class of the points of a fold, or the positions of a level's queries are in their set, for the
+words that the log gives the two roots. -/
 def OpeningBad {p : Policy} (hyp : RoundByRound p)
     (parse : Round → List Transcript.Entry → Messages) (offset : ℕ) (claim : PackedClaim)
     (m : Messages) (points : List F128) (log : blake3.Log) : Prop :=
   (bindingWay p (Reading.ofLog p)).Bad log
     ∨ (∃ round ∈ rounds p, HasTie round ∧ (tiedWay hyp (Reading.ofLog p) parse round).Bad log)
     ∨ PairBad offset log
+    ∨ (∃ tier index, Round.fold tier index .points ∈ rounds p
+      ∧ (pointsWay hyp (Reading.ofLog p) parse tier index).Bad log)
     ∨ Untied (setsOf hyp (committedWord log claim.root (Beep.Johnson.firstCode p)) claim.root
         claim.bindingValues claim.target (extendedOf p claim) points)
       (committedWord log m.folded.root (Beep.Johnson.secondCode p)) m
@@ -394,8 +395,19 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
         ((word_eq_or_unstable hL' claim.root _).resolve_left hne)))))
   · -- A challenge of the exchange is in its set.
     rcases h with ⟨round, hround, challenge, hchallenge, hmem⟩ | hpositions
-    · by_cases htied : HasTie round
-      · -- The set of a tied round, at a cut at a query that touches the opening's transcript.
+    · have htied : HasTie round ∨ ∃ tier index, round = .fold tier index .points := by
+        cases round with
+        | binding => exact absurd hchallenge (by simp [Messages.challenge])
+        | queries tier => exact absurd hchallenge (by simp [Messages.challenge])
+        | batch => exact .inl (.inl trivial)
+        | join => exact .inl (.inl trivial)
+        | pin => exact .inl (.inr rfl)
+        | fold tier index part =>
+          cases part with
+          | points => exact .inr ⟨tier, index, rfl⟩
+          | challenge => exact .inl (.inl trivial)
+          | batch => exact .inl (.inl trivial)
+      · -- The set of the round, at a cut at a query that touches the opening's transcript.
         by_cases hstable : ∀ after entry before, G.logFrom O [] = after ++ entry :: before →
             Touches policy claim extended.toList before entry.1 →
             committedWord before claim.root (Beep.Johnson.firstCode policy)
@@ -436,7 +448,7 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
               have hgoal := hmem
               rw [← hseen, ← hpts, ← hstable after entry before hlog htouch] at hgoal
               exact hgoal
-            rcases htied with hwork | rfl
+            rcases htied with (hwork | rfl) | ⟨tier, index, rfl⟩
             · rcases tied_bad hyp (Reading.ofLog policy) (hreads round) hoffset G O rfl rfl rfl
                   rfl (Beep.Join.length_toList_of_extend hextend) hpointsLength hexchange hasked
                   hround hwork hchallenge hset with hbad | hguess | hcollision
@@ -451,6 +463,10 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
                   (Beep.Join.length_toList_of_extend hextend) hpointsLength hexchange hasked
                   hpin fun after entry before hlog htouch hholds =>
                     hset after entry before hlog htouch fun _ => hholds⟩))
+            · exact .inr (.inr (.inr (.inr (.inl ⟨tier, index, hround,
+                foldPoints_bad hyp (Reading.ofLog policy) (hreads _) hoffset G O rfl rfl rfl rfl
+                  (Beep.Join.length_toList_of_extend hextend) hpointsLength hexchange hasked
+                  hround hchallenge hset⟩))))
           · have hcut : ∃ after entry before, G.logFrom O [] = after ++ entry :: before
                 ∧ Touches policy claim extended.toList before entry.1
                 ∧ HoldsSecond offset output.messages.folded.root before entry
@@ -479,19 +495,6 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
           obtain ⟨he, hroot⟩ := holds_of_touches htouch
           exact .inr (.inr (.inr (.inl (pairBad_of_unstable he hroot hL'
             ((word_eq_or_unstable hL' claim.root _).resolve_left hne)))))
-      · -- A round with no tie: the points of a fold. The others have no challenge.
-        refine .inr (.inr (.inr (.inr (.inl ?_))))
-        cases round with
-        | binding => exact absurd hchallenge (by simp [Messages.challenge])
-        | queries tier => exact absurd hchallenge (by simp [Messages.challenge])
-        | batch => exact absurd (.inl trivial) htied
-        | join => exact absurd (.inl trivial) htied
-        | pin => exact absurd (.inr rfl) htied
-        | fold tier index part =>
-          cases part with
-          | points => exact ⟨tier, index, challenge, hchallenge, hmem⟩
-          | challenge => exact absurd (.inl trivial) htied
-          | batch => exact absurd (.inl trivial) htied
     · exact .inr (.inr (.inr (.inr (.inr hpositions))))
   · -- The first Merkle check is broken: the log has its queries, so two of them collide.
     exact .inr (.inr (.inr (.inl (pairBad_of_broken hL
