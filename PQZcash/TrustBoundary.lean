@@ -69,6 +69,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Composition.Verifier.States
@@ -2315,3 +2316,26 @@ assert_axioms PQZcash.Hinoki.Composition.ncard_setOf_exists_le
 -- stages in order, each stage on what the stage before it left, so a query of a stage is a
 -- query of the game.
 assert_axioms PQZcash.Hinoki.Composition.Stages.Run.queries_verify
+
+-- The tie of the point that batches the equations
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Point.lean`), the first class of the third
+-- stage. The state that a coordinate is sampled from holds the public inputs and the
+-- coordinates before, so a coordinate has one set, of at most one element, and the class has
+-- the term of one Pallas challenge. In an accepted run of the game, a batch of values that is
+-- zero has every equation's value zero, or the log is bad in the class of a coordinate. The
+-- values are any that a function gives from the log before each coordinate's query: that they
+-- are the values at a committed message is a hypothesis.
+assert_computable PQZcash.Hinoki.Composition.afterChallenges
+assert_computable PQZcash.Hinoki.Composition.challengeBlocks
+assert_computable PQZcash.Hinoki.Composition.challengeQueries
+assert_computable PQZcash.Hinoki.Composition.pointState
+assert_computable PQZcash.Hinoki.Composition.startState +choice
+assert_axioms PQZcash.Hinoki.Composition.getElem?_challengeBlocks
+assert_axioms PQZcash.Hinoki.Composition.mem_challengeQueries
+assert_axioms PQZcash.Hinoki.Composition.sampleLoop
+assert_axioms PQZcash.Hinoki.Composition.batch_of_challengeBlocks
+assert_axioms PQZcash.Hinoki.Composition.start_eq_startState
+assert_axioms PQZcash.Hinoki.Composition.pointData_eq
+assert_axioms PQZcash.Hinoki.Composition.ncard_pointSets_le
+assert_axioms PQZcash.Hinoki.Composition.pointWay_le
+assert_axioms PQZcash.Hinoki.Composition.pointWay_bad
