@@ -67,6 +67,7 @@ import PQZcash.Hinoki.Soundness.ProductTree.Extension
 import PQZcash.Hinoki.Soundness.ProductTree.Layers
 import PQZcash.Hinoki.Soundness.ProductTree.Leaves
 import PQZcash.Hinoki.Soundness.ProductTree.Linear
+import PQZcash.Hinoki.Soundness.ProductTree.Pads
 import PQZcash.Hinoki.Soundness.ProductTree.Replay
 import PQZcash.Hinoki.Soundness.ProductTree.Root
 import PQZcash.Hinoki.Soundness.ProductTree.Round
@@ -1376,3 +1377,14 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Fits.of_read
 -- lanes of the first block hold. This is what lets the products be stated for the leaves of
 -- each fold by its index.
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.prod_witnessFactors
+
+-- The soundness of the product tree for a BitZ reduction that accepts with the layout of a
+-- key. The layout of a key fits its grid, the claim of the stage is the claim of `Bitz.claim`
+-- with the product of the field, and the tree of a fold has leaves in the bits of the fold's
+-- word of the pads. What is left of the fit is a hypothesis, `PadLeaves`: that the leaves of
+-- the five congruences are linear in bits of the pads.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.pads_of_padLeaves
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.layout_of_bitz?
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.claim_of_bitzReductionWithin
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Fits.of_bitzReductionWithin
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_of_bitzReductionWithin
