@@ -66,7 +66,8 @@ the formula gives between `1 / 2 ^ 56` and `1 / 2 ^ 55`.
 The bound is the value of the formula. That the verifier's soundness error is at most the
 formula is the composition's theorem for the verifier, `verify_soundness_tied_prob_le`
 (`PQZcash/Hinoki/Soundness/Composition/Verifier/Tied.lean`), from the hypotheses that it
-names. `Recovery.verify_soundness_prob_le_of_check` puts it together with the level.
+names, none of them about a challenge. `Recovery.verify_soundness_prob_le_of_check` puts it
+together with the level.
 
 The terms are what the lemmas of the stages bound. For the opening's rounds, the sets are no
 larger than `Beep.Round.setSize`, which is proved for every policy of a key
@@ -74,9 +75,9 @@ larger than `Beep.Round.setSize`, which is proved for every policy of a key
 
 ## What the terms leave out
 
-* `pairs` counts 8 pair events. The ties of the fifth stage and of the opening add one each,
-  and the hypotheses about the sixth stage may name more. Up to `2 ^ 10` of them cost less than
-  one term (`Recovery.query_error_bound_of_pairs`).
+* `pairs` counts 8 pair events. The ties of the fifth stage, of the sixth and of the opening
+  add one each. Up to `2 ^ 10` of them cost less than one term
+  (`Recovery.query_error_bound_of_pairs`).
 * The terms of the third and of the fourth stage count no proof of work, though the verifier
   asks for 10 bits in front of each round of the fp64 bit sumcheck
   (`Transcript.checkCircuitWork`). `Recovery.sum_error_withWork_lt`: with those bits the sum
