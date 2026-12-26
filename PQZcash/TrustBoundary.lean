@@ -3741,9 +3741,9 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.largest_mem
 -- Johnson analysis in their sets, 4,780 and 430, and the term of each round. For every policy
 -- the work of a batch and of a fold's challenge covers its set, so the term is `1 / 2 ^ 128` at
 -- most. At the Recovery key the largest term of a round is `62237 / 2 ^ 144`, and with no proof
--- of work the errors of the rounds would sum to between `1 / 2 ^ 109` and `1 / 2 ^ 108`. That
--- the sets of the rounds are no larger is the hypothesis `Beep.RoundByRound`, which these
--- numbers assume.
+-- of work the errors of the rounds would sum to between `1 / 2 ^ 109` and `1 / 2 ^ 108`. That the
+-- sets of the rounds are no larger is `Beep.RoundByRound`, which is proved for every policy of a
+-- key (`Beep.Analysis.roundByRound_of_policy?`).
 assert_computable PQZcash.Hinoki.Composition.roundTerm
 assert_axioms PQZcash.Hinoki.Composition.tier_security_eq
 assert_axioms PQZcash.Hinoki.Composition.error_le_of_le_two_pow
