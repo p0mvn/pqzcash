@@ -42,6 +42,7 @@ import PQZcash.Hinoki.Soundness.Pallas.Equations
 import PQZcash.Hinoki.Soundness.Pallas.Gate
 import PQZcash.Hinoki.Soundness.Pallas.Products
 import PQZcash.Hinoki.Soundness.Pallas.Reduce
+import PQZcash.Hinoki.Soundness.Pallas.Selections
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
@@ -988,10 +989,9 @@ assert_axioms PQZcash.Hinoki.Pallas.sum_zip_equations
 -- honest for the sum over the groups of the products of the tables of a group's forms. The
 -- gate groups take the products of the relation in order, so the sum of the gate's tables over
 -- the cube is the products' part of the batch of the equations. With the constant and the
--- weights of the batch it is the sum of the equations' values with the equations' weights: if
--- the gate claim is the sum of the gate's tables, the equations hold of the slots' values, or a
--- coordinate of the batch's point is in a set of at most one element. That every product has a
--- form, and what the tables of a point selection are, are named hypotheses.
+-- weights of the batch it is the sum of the equations' values with the equations' weights. That
+-- every product has a form is a named hypothesis. What is taken of the tables of a point selection
+-- is named too (`SelectionTables.Fit`), and proved for the split lookup's tables below.
 assert_axioms PQZcash.Hinoki.Pallas.isSum_tablesSumcheck
 assert_axioms PQZcash.Hinoki.Pallas.claim_tablesSumcheck_nil
 assert_axioms PQZcash.Hinoki.Pallas.claim_tablesSumcheck_all
@@ -1009,3 +1009,13 @@ assert_axioms PQZcash.Hinoki.Pallas.length_le_gateDegree
 assert_axioms PQZcash.Hinoki.Pallas.sum_groupTablesFrom
 assert_axioms PQZcash.Hinoki.Pallas.sum_gateTables
 assert_axioms PQZcash.Hinoki.Pallas.gate_claim_eq_batch
+
+-- The tables of a point selection (`PQZcash/Hinoki/Soundness/Pallas/Selections.lean`). What a
+-- point selection adds to an equation is the reading of the split lookup, and its three tables
+-- are the split lookup's. Their products add up to what the selection adds to the batched
+-- equations, and `projectSelection` adds the weights of their values at the point. This takes
+-- of the relation that its indices are in range, which `Relation.parse` checks, and that the
+-- first equation of each query is even, which is a hypothesis.
+assert_axioms PQZcash.Hinoki.Pallas.tableAt_zero
+assert_axioms PQZcash.Hinoki.Pallas.fit_selectionTables
+assert_axioms PQZcash.Hinoki.Pallas.fit_of_batch

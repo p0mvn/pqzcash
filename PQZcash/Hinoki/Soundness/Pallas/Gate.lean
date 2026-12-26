@@ -26,10 +26,10 @@ the products make.
 * `gate_claim_eq_batch` joins it with the constant and the weights of the batch: together they
   are the sum of the equations' values with the equations' weights.
 
-Two things are assumed and named. `ProductsHaveForms` says that every product of the relation
-has a form. `SelectionTables.Fit` says what the tables of a point selection are for the
-selection's equations and for `projectSelection`: it is left for the lookups' result, and with
-no point selection it asks nothing.
+Two things are named. `ProductsHaveForms` says that every product of the relation has a form: it
+is assumed. `SelectionTables.Fit` says what the tables of a point selection are for the
+selection's equations and for `projectSelection`: the split lookup's result gives it for its
+tables (`fit_selectionTables` in `Selections.lean`).
 -/
 
 namespace PQZcash.Hinoki.Pallas
@@ -702,24 +702,19 @@ theorem length_le_gateDegree (r : Relation) (equations : Array Fp)
 
 /-- **What is taken of a point selection**, for the tables of its three factors. The sum over
 the cube of the products of the three tables is what the selection adds to the equations, with
-the equations' weights. And `projectSelection` keeps the number of the slots' weights, and adds
-to them the weights of the three tables' values at the point: for slots' values that are zero
-past the weights, the sum of the slots' values with the weights grows by the three values, each
-with the weight of its factor. This is not proved here: it is what the lookups' result is to
-give. -/
+the equations' weights. And `projectSelection` adds to the weights of the slots the weights of
+the three tables' values at the point: the sum of the slots' values with the weights grows by
+the three values, each with the weight of its factor. The split lookup's result gives both for
+its tables (`fit_selectionTables`). -/
 structure SelectionTables.Fit (tables : SelectionTables) (selection : Relation.Selection)
     (batch : Batch) (bits : ℕ) (slots : ℕ → Fp) : Prop where
   /-- The products of the three tables add up to what the selection adds to the equations. -/
   sum : ∑ x ∈ Finset.range (2 ^ bits), tables.low x * tables.middle x * tables.high x
     = ∑ i ∈ Finset.range batch.equations.size,
       batch.equations.getD i 0 * selectionValue selection slots i
-  /-- `projectSelection` keeps the number of the weights. -/
-  size : ∀ (point : List Fp) (a b c : Fp) (words : Array Fp),
-    (projectSelection selection point a b c { batch with words := words }).words.size
-      = words.size
   /-- `projectSelection` adds the weights of the three tables' values at the point. -/
   words : ∀ (point : List Fp) (a b c : Fp) (words : Array Fp), point.length = bits →
-    (∀ i, words.size ≤ i → slots i = 0) →
+    words.size = batch.words.size →
     wordsValue (projectSelection selection point a b c { batch with words := words }).words
         slots
       = wordsValue words slots + a * tableAt point tables.low 0

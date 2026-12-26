@@ -1,4 +1,4 @@
-import Mathlib.Data.Nat.Digits.Defs
+import PQZcash.Hinoki.Soundness.Lookup.Projection
 import PQZcash.Hinoki.Soundness.Pallas.Batch
 
 /-!
@@ -13,8 +13,9 @@ of the equations is for the slots.
   `circuit/relation/mod.rs`: an equation's constant and linear form, less its public cells,
   plus its products, its bit products less their output slots, and what the point selections
   add to it.
-* `selectionValue` is the one place that says what a point selection adds to an equation. It
-  follows `SplitSelection::evaluate` in `circuit/relation/split_lookup.rs`.
+* `selectionValue` is the one place that says what a point selection adds to an equation. It is
+  the reading of the split lookup, `Lookup.added`: each query adds what it selects of the first
+  coordinate of its point to its own equation, and of the second to the next one.
 * `wordsValue` is the sum of the slots' values with the weights of a batch, and
   `wordsValue_foldl_modify` is what a loop of changes of the weights does to it.
 * `constant_add_wordsValue_of_batch` is what `Relation.batch` computes: its constant plus the
@@ -47,45 +48,13 @@ forms. -/
 def productValue (slots : ℕ → Fp) (product : Relation.Product) : Fp :=
   product.coefficient * (product.forms.map (linearValue · slots)).prod
 
-/-- The value of the slot of a subset of index bits, and zero where there is no slot. -/
-def slotValue (slots : ℕ → Fp) : Option ℕ → Fp
-  | some slot => slots slot
-  | none => 0
-
-/-- The number of bits of a number that are set (`count_ones`). -/
-def countOnes (n : ℕ) : ℕ := (Nat.digits 2 n).sum
-
-/-- Whether the bits of a group are those of `mask`, as a linear form in the slots of the
-products of the group's subsets of bits (`indicator` in `SplitSelection::evaluate`): the slots
-of the subsets that hold `mask`, each with the sign of the number of its other bits. -/
-def subsetIndicator (slots : ℕ → Fp) (mask : ℕ) (subsets : List (Option ℕ)) : Fp :=
-  (subsets.zipIdx.map fun (slot, superset) =>
-    if mask &&& superset = mask then
-      (if countOnes (superset ^^^ mask) % 2 = 0 then slotValue slots slot
-        else -slotValue slots slot)
-    else 0).sum
-
-/-- What a query of a point selection adds to the equation of a coordinate of its point
-(`SplitSelection::evaluate`). For each of the 64 pairs of values of the low and the middle
-index bits: whether the bits are the pair's, times the coordinate of the pair's 16 points as a
-linear form in the slots of the subsets of the high bits. -/
-def selectionRowValue (selection : Relation.Selection) (slots : ℕ → Fp)
-    (row : Relation.SelectionRow) (coordinate : ℕ) : Fp :=
-  ((List.range 64).map fun pair =>
-    subsetIndicator slots (pair % 8) row.low * subsetIndicator slots (pair / 8) row.middle
-      * (List.zipWith (fun coefficient slot => coefficient * slotValue slots slot)
-          (monomialCoefficients
-            ((List.range 16).map fun i =>
-              selection.coefficients.getD (32 * pair + 16 * coordinate + i) 0).toArray 4).toList
-          row.high).sum).sum
-
-/-- **What a point selection adds to an equation** (`SplitSelection::evaluate`): each query
-adds to its equation for the first coordinate and to the next one for the second. This is the
-one place that says what a selection means. -/
+/-- **What a point selection adds to an equation**: the reading of the split lookup,
+`Lookup.added`. Each query adds what it selects of the first coordinate of its point to its own
+equation, and of the second to the next one. It is the sum that `SplitSelection::evaluate` in
+`circuit/relation/split_lookup.rs` computes, written with the indicators of the three groups of
+index bits. This is the one place that says what a selection means. -/
 def selectionValue (selection : Relation.Selection) (slots : ℕ → Fp) (equation : ℕ) : Fp :=
-  (selection.rows.map fun row =>
-    (if row.equation = equation then selectionRowValue selection slots row 0 else 0)
-      + (if row.equation + 1 = equation then selectionRowValue selection slots row 1 else 0)).sum
+  Lookup.added selection slots equation
 
 /-- **The value of an equation of the relation** at the slots' values and the public inputs
 (`failing` in the tests of `circuit/relation/mod.rs`, the check of a witness that the Rust
@@ -104,10 +73,12 @@ def equationValue (r : Relation) (publicInputs : List (List Fp)) (slots : ℕ �
 
 /-- **The equations of the relation hold of the slots' values and the public inputs**: the value
 of every equation is zero. This is what the verifier is for. It follows `failing` in the tests of
-`circuit/relation/mod.rs`, which is the Rust's own check that values satisfy a relation, and
-for the point selections `SplitSelection::evaluate` in `split_lookup.rs`. It was not compared
-with the Rust how the key's bytes become the `Relation` here, nor what a slot's value is for
-the committed bits. -/
+`circuit/relation/mod.rs`, which is the Rust's own check that values satisfy a relation. For the
+point selections it has the reading of the split lookup (`Lookup.added`). That reading is the
+sum of `SplitSelection::evaluate` in `split_lookup.rs` with the high group of index bits
+written with its indicators, where the Rust has the monomial coefficients of the points: that
+the two forms agree is not proved here. It was not compared with the Rust how the key's bytes
+become the `Relation` here, nor what a slot's value is for the committed bits. -/
 def EquationsHold (r : Relation) (publicInputs : List (List Fp)) (slots : ℕ → Fp) : Prop :=
   ∀ i < r.equations.size, equationValue r publicInputs slots i = 0
 
