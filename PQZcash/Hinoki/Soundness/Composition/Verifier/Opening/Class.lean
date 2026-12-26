@@ -23,9 +23,10 @@ The set of a round depends on six things, apart from the round.
   the exchange read and sampled before the round.
 
 `Gives p parse d s` says that the state `s` is the opening's header for `d`, with weights for
-the whole committed message, followed by entries from which `parse` reads what the exchange
-read before. A state gives one `d` at most (`Gives.eq`): the header is read back message by
-message, and `parse` is a function. So the set of a state is one set (`roundSet`), and it has
+the whole committed message, followed by more entries, and that `parse` reads from the history
+of `s` what the exchange read before. A state gives one `d` at most (`Gives.eq`): the header is
+read back message by message, and `parse` is a function. So the set of a state is one set
+(`roundSet`), and it has
 at most `Round.setSize` blocks (`ncard_roundAccept_le`), by `Beep.Join.setsOf_bounded`, which
 is all that is known of the sets.
 
@@ -114,12 +115,12 @@ def openingState (p : Policy) (d : Fixed) (context : Vector UInt8 32)
   ⟨.opening, (header p (d.claim context) d.extended).map .absorbed ++ trail⟩
 
 /-- **A state gives what it fixes**: the state is the opening's header for `d`, with weights
-for the whole committed message, followed by entries from which `parse` reads what the
-exchange read before. -/
+for the whole committed message, followed by more entries, and `parse` reads from its history
+what the exchange read before. -/
 def Gives (p : Policy) (parse : List Transcript.Entry → Messages) (d : Fixed)
     (s : Transcript) : Prop :=
   d.extended.length = 2 ^ p.packedLog
-    ∧ ∃ context trail, s = openingState p d context trail ∧ d.before = parse trail
+    ∧ (∃ context trail, s = openingState p d context trail) ∧ d.before = parse s.history
 
 /-- The 16 bytes of an element determine it. -/
 theorem fieldBytes_injective : Function.Injective fieldBytes :=
@@ -131,12 +132,12 @@ theorem Gives.eq {p : Policy} {parse : List Transcript.Entry → Messages} {d d'
     {s : Transcript} (h : Gives p parse d s) (h' : Gives p parse d' s) : d = d' := by
   obtain ⟨root, seed, values, target, extended, before⟩ := d
   obtain ⟨root', seed', values', target', extended', before'⟩ := d'
-  obtain ⟨hlength, context, trail, hs, hbefore⟩ := h
-  obtain ⟨hlength', context', trail', hs', hbefore'⟩ := h'
+  obtain ⟨hlength, ⟨context, trail, hs⟩, hbefore⟩ := h
+  obtain ⟨hlength', ⟨context', trail', hs'⟩, hbefore'⟩ := h'
   dsimp only at hlength hlength' hbefore hbefore'
   have hhistory := congrArg Transcript.history (hs.symm.trans hs')
   simp only [openingState, Fixed.claim] at hhistory
-  obtain ⟨hheader, htrail⟩ := List.append_inj hhistory (by
+  obtain ⟨hheader, -⟩ := List.append_inj hhistory (by
     simp [header, policyHeader, hlength, hlength'])
   have hmessages := List.map_injective_iff.mpr
     (fun (a b : List UInt8) (hab : Transcript.Entry.absorbed a = .absorbed b) => by
@@ -152,7 +153,7 @@ theorem Gives.eq {p : Policy} {parse : List Transcript.Entry → Messages} {d d'
   obtain rfl := Vector.toList_inj.mp hvalues
   obtain rfl := fieldBytes_injective htarget
   obtain rfl := List.map_injective_iff.mpr fieldBytes_injective hextended
-  rw [hbefore, hbefore', htrail]
+  rw [hbefore, hbefore']
 
 /-! ## The set of a round -/
 

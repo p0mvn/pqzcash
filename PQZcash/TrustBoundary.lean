@@ -3282,13 +3282,15 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.grown_folds
 -- runs from station to station, and for the first batch, the challenge and the batch of a
 -- fold and the batch between the levels the run asked for the proof of work and the block
 -- from the round's station, and the block is the round's challenge. `Reads`, that the
--- transcript at a station fixes what came before the round, is a hypothesis of the ties and
--- is proved there for the first batch only.
+-- transcript at a station fixes what came before the round, is a hypothesis of the ties.
 assert_axioms PQZcash.Hinoki.Composition.Opening.grown_positions
 assert_axioms PQZcash.Hinoki.Composition.Opening.grown_queries
 assert_axioms PQZcash.Hinoki.Composition.Opening.length_blockOf
 assert_axioms PQZcash.Hinoki.Composition.Opening.ran_of_exchange
 assert_axioms PQZcash.Hinoki.Composition.Opening.Ran.grown
+assert_axioms PQZcash.Hinoki.Composition.Opening.toList_digestOf
+assert_axioms PQZcash.Hinoki.Composition.Opening.Ran.history_rooted
+assert_axioms PQZcash.Hinoki.Composition.Opening.Ran.grown_rooted
 assert_axioms PQZcash.Hinoki.Composition.Opening.worked_of_fold
 assert_axioms PQZcash.Hinoki.Composition.Opening.worked_of_folds
 assert_axioms PQZcash.Hinoki.Composition.Opening.index_lt_of_mem_rounds
@@ -3300,8 +3302,9 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.sampled_pin
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Ties.lean`): a round behind a proof
 -- of work, or the points that bind the second level, in its set makes the log of any
 -- computation that asks the exchange's queries bad in the round's class, or gives a pair
--- event of a proof of work. The ties take `Reads` for the round, and the set of the round at
--- the log before each query that touches the opening's transcript.
+-- event of a proof of work. The ties take `Reads` for the round, `SecondRootAt` for the place
+-- of the second root, and the set of the round at the log before each query that touches the
+-- opening's transcript.
 assert_axioms PQZcash.Hinoki.Composition.Opening.length_le_of_mem_header
 assert_axioms PQZcash.Hinoki.Composition.Opening.valid_header
 assert_axioms PQZcash.Hinoki.Composition.Opening.touches_of_inBlock
@@ -3312,6 +3315,8 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.term_tiedWay
 assert_axioms PQZcash.Hinoki.Composition.Opening.length_pos_of_behindWork
 assert_axioms PQZcash.Hinoki.Composition.Opening.history_header
 assert_axioms PQZcash.Hinoki.Composition.Opening.station_of_header
+assert_axioms PQZcash.Hinoki.Composition.Opening.holdsSecond_of_touchesWork
+assert_axioms PQZcash.Hinoki.Composition.Opening.holdsSecond_of_inBlock
 assert_axioms PQZcash.Hinoki.Composition.Opening.tied_bad
 assert_axioms PQZcash.Hinoki.Composition.Opening.pin_bad
 
@@ -3334,13 +3339,18 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.binding_bad
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening.lean`). When the opening accepts,
 -- the packed claim holds of the message that the log of a computation gives the proof, or
 -- the log is bad in the class of the binding points or of a round that has a tie, or it has
--- an event of two queries. Three hypotheses are named and not proved there:
--- `Beep.RoundByRound`, `Reads` for every round, and `PointsFirst` for the log. Two ways of
--- going wrong stay as they are: an unstable extraction for the second root, and a challenge
+-- an event of two queries. Four hypotheses are named and not proved there:
+-- `Beep.RoundByRound`, `Reads` for every round, `SecondRootAt` for the place of the second
+-- root, and `PointsFirst` for the log. One way of going wrong stays as it is: a challenge
 -- with no tie in its set (the points of a fold, the positions of a level's queries).
 assert_axioms PQZcash.Hinoki.Composition.Opening.tiedWay_le
 assert_axioms PQZcash.Hinoki.Composition.Opening.word_eq_or_unstable
+assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_leaf
+assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_node
+assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_left
+assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_right
 assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_of_unstable
+assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_of_unstable_second
 assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_of_broken
 assert_axioms PQZcash.Hinoki.Composition.Opening.headRootOf_sample
 assert_axioms PQZcash.Hinoki.Composition.Opening.headRootOf_digest

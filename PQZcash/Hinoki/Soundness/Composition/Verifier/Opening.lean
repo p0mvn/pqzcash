@@ -20,13 +20,13 @@ packed claim holds of the message that the log of `G` gives the claim's root, se
 evaluations (`Beep.Join.messageOfLog`), *or* the log is bad (`OpeningBad`):
 
 * in the class of the binding points (`bindingWay`);
-* in the class of a round that has a tie (`Tied`, `tiedWay`): the first batch, the challenge and
-  the batch of a fold, the batch between the levels, and the points that bind the second level;
+* in the class of a round that has a tie (`HasTie`, `tiedWay`): the first batch, the challenge
+  and the batch of a fold, the batch between the levels, and the points that bind the second
+  level;
 * by an event of two queries (`PairBad`): one of the composition's eight (`pairEvents`), or a
-  Merkle hash that is the root at the head of an earlier transcript query
-  (`DigestGuess headRootOf`);
-* by an unstable extraction for the root of the second level, at a cut of the log
-  (`UnstableAt`);
+  Merkle hash that is a root which an earlier query of the opening's transcripts holds: the
+  proof's, at the head (`DigestGuess headRootOf`), or the second level's
+  (`DigestGuess (secondRootOf offset)`);
 * by a challenge that has no tie (`Untied`): the points of a fold, or the positions of a
   level's queries, in their set.
 
@@ -42,14 +42,16 @@ only by a collision in the log, since the log has the check's queries. A class r
 a round at the log before a query that touches the round's block. There the reading is the
 whole log's, or the extraction is unstable from that cut: the word of a root is the same by
 both logs, or `Beep.Join.Unstable`, and the binding points are the run's, by `PointsFirst`. An
-unstable extraction for the proof's root is an event of two queries, because the query of the
-cut, or the query of a digest before it, holds the root at its head.
+unstable extraction is an event of two queries, because the query of the cut, or the query of
+a digest before it, holds the root: the proof's at its head, and the second level's at the
+place `offset`, for a round that comes after that root.
 
 ## What the lemma takes
 
 * `Beep.RoundByRound` of the key's policy, as before.
 * `Reads`, for every round: the transcript at a round's station fixes what the exchange read
-  before the round.
+  before the round, for an exchange that starts from the opening's header.
+* `SecondRootAt`: the number of bytes of the opening's messages before its second root.
 * `PointsFirst`: at every cut of the log at a query that touches the opening's transcript, the
   log before has the two queries of the binding points. A game that asks for the binding points
   before every sample gives this for a cut at a sample. A block behind a proof of work may be
@@ -59,11 +61,10 @@ cut, or the query of a digest before it, holds the root at its head.
 
 ## What is proved, and what is not
 
-Proved: the lemma, under these hypotheses. Not proved: the hypotheses, and what the last two ways
-need. The second root is held by the opening's transcript at a place that depends on the policy
-(`secondRootOf`), and that place is not computed here. The points of a fold follow the batch before
-them with no message in between, and the positions of a level's queries are sampled until enough are
-distinct, so neither is a block that the classes of the composition cover.
+Proved: the lemma, under these hypotheses. Not proved: the hypotheses, and a tie for the last way.
+The points of a fold follow the batch before them with no message in between, and the positions of a
+level's queries are sampled until enough are distinct, so neither is a block that the classes of the
+composition cover.
 -/
 
 namespace PQZcash.Hinoki.Composition.Opening
@@ -89,14 +90,14 @@ def PointsFirst (O : blake3.Tables) (p : Policy) (claim : PackedClaim) (log : bl
 
 /-- **The rounds that have a tie**: those behind a proof of work, and the points that bind the
 second level. -/
-def Tied (round : Round) : Prop := BehindWork round ∨ round = .pin
+def HasTie (round : Round) : Prop := BehindWork round ∨ round = .pin
 
 /-- **The chance of the class of a round that has a tie.** For a round whose proof of work has
 64 bits at most, a computation with `q i` queries to each oracle `i` goes wrong in the round's
 class with probability at most the number of its queries times the round's term, which is the
 term of the round in `Counts.opening`. -/
 theorem tiedWay_le {α : Type} {p : Policy} (hyp : RoundByRound p) (read : Reading p)
-    (parse : Round → List Transcript.Entry → Messages) {round : Round} (htied : Tied round)
+    (parse : Round → List Transcript.Entry → Messages) {round : Round} (htied : HasTie round)
     (hbits : round.work p ≤ 64) {G : Blake3Comp α} {q : Blake3Oracle → ℕ}
     (hq : G.QueryBound q) :
     (G.runRandom []).toOuterMeasure {y | (tiedWay hyp read parse round).Bad y.2}
@@ -138,15 +139,11 @@ example : (Beep.testDefaultPolicy.map fun p =>
   decide +kernel
 
 /-- **An event of two queries**: one of the eight of the composition, or a Merkle hash that is
-the root at the head of an earlier query from the transcript of the witness binding or from the
-opening's. -/
-def PairBad (log : blake3.Log) : Prop :=
+a root which an earlier query holds: the root at the head of a query from the transcript of the
+witness binding or from the opening's, or the opening's second root, at the place `offset`. -/
+def PairBad (offset : ℕ) (log : blake3.Log) : Prop :=
   (∃ B ∈ pairEvents, B log) ∨ DigestGuess headRootOf log
-
-/-- **The extraction for a root is unstable at a cut of the log.** -/
-def UnstableAt (O : blake3.Tables) (log : blake3.Log) (root : Digest) : Prop :=
-  ∃ after entry before, log = after ++ entry :: before
-    ∧ Unstable O before (after ++ [entry]) root
+    ∨ DigestGuess (secondRootOf offset) log
 
 /-- **A challenge that has no tie is in its set**: the points of a fold, or all the positions
 of a level's queries. -/
@@ -159,16 +156,14 @@ def Untied {p : Policy} (sets : Sets p)
       opened.position ∈ sets.positions tier (seenAt p (.queries tier) second m)
 
 /-- **The opening went wrong, as a log has it**: the log is bad in the class of the binding
-points or of a round that has a tie, or it has an event of two queries, or the extraction for
-the second root is unstable at a cut, or a challenge with no tie is in its set, for the words
-that the log gives the two roots. -/
+points or of a round that has a tie, or it has an event of two queries, or a challenge with no
+tie is in its set, for the words that the log gives the two roots. -/
 def OpeningBad {p : Policy} (hyp : RoundByRound p)
-    (parse : Round → List Transcript.Entry → Messages) (O : blake3.Tables) (claim : PackedClaim)
+    (parse : Round → List Transcript.Entry → Messages) (offset : ℕ) (claim : PackedClaim)
     (m : Messages) (points : List F128) (log : blake3.Log) : Prop :=
   (bindingWay p (Reading.ofLog p)).Bad log
-    ∨ (∃ round ∈ rounds p, Tied round ∧ (tiedWay hyp (Reading.ofLog p) parse round).Bad log)
-    ∨ PairBad log
-    ∨ UnstableAt O log m.folded.root
+    ∨ (∃ round ∈ rounds p, HasTie round ∧ (tiedWay hyp (Reading.ofLog p) parse round).Bad log)
+    ∨ PairBad offset log
     ∨ Untied (setsOf hyp (committedWord log claim.root (Beep.Johnson.firstCode p)) claim.root
         claim.bindingValues claim.target (extendedOf p claim) points)
       (committedWord log m.folded.root (Beep.Johnson.secondCode p)) m
@@ -190,39 +185,73 @@ theorem word_eq_or_unstable {O : blake3.Tables} {after before : blake3.Log}
     (fun e he => hlog e (List.mem_append_right _ he))
     (fun e he => hlog e (List.mem_append_left _ he)) root code).imp Eq.symm id
 
-/-- **An unstable extraction is an event of two queries**, at a cut at a query to the
-transcript oracle, if that query or one before it holds the root at its head. -/
-theorem pairBad_of_unstable {O : blake3.Tables} {before after : blake3.Log}
+/-- A collision of the salted leaf oracle is an event of two queries. -/
+theorem pairBad_leaf {offset : ℕ} {log : blake3.Log} (h : log.HasCollision .merkleSaltedLeaf) :
+    PairBad offset log :=
+  .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), h⟩
+
+/-- A collision of the node oracle is an event of two queries. -/
+theorem pairBad_node {offset : ℕ} {log : blake3.Log} (h : log.HasCollision .merkleNode) :
+    PairBad offset log :=
+  .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+    List.mem_cons_self)), h⟩
+
+/-- A Merkle hash that is the left half of an earlier node is an event of two queries. -/
+theorem pairBad_left {offset : ℕ} {log : blake3.Log} (h : DigestGuess leftOf log) :
+    PairBad offset log :=
+  .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))), h⟩
+
+/-- A Merkle hash that is the right half of an earlier node is an event of two queries. -/
+theorem pairBad_right {offset : ℕ} {log : blake3.Log} (h : DigestGuess rightOf log) :
+    PairBad offset log :=
+  .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      List.mem_cons_self))))), h⟩
+
+/-- **An unstable extraction for the proof's root is an event of two queries**, at a cut at a
+query to the transcript oracle, if that query or one before it holds the root at its head. -/
+theorem pairBad_of_unstable {O : blake3.Tables} {offset : ℕ} {before after : blake3.Log}
     {entry : Σ x : blake3.Query, blake3.range x.1} {root : Digest}
     (he : entry.1.1 = .transcript)
     (hroot : ∃ e' ∈ entry :: before, headRootOf e'.1 = some root)
     (hlog : ∀ e' ∈ after ++ entry :: before, O e'.1.1 e'.1.2 = e'.2)
-    (h : Unstable O before (after ++ [entry]) root) : PairBad (after ++ entry :: before) := by
+    (h : Unstable O before (after ++ [entry]) root) :
+    PairBad offset (after ++ entry :: before) := by
   rcases events_of_unstable_at headRootOf he hroot hlog h with h | h | h | h | h
-  · exact .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), h⟩
-  · exact .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      List.mem_cons_self)), h⟩
-  · exact .inr h
-  · exact .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))), h⟩
-  · exact .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-        List.mem_cons_self))))), h⟩
+  · exact pairBad_leaf h
+  · exact pairBad_node h
+  · exact .inr (.inl h)
+  · exact pairBad_left h
+  · exact pairBad_right h
+
+/-- **An unstable extraction for the second root is an event of two queries**, at a cut at a
+query to the transcript oracle, if that query or one before it holds the root at `offset`. -/
+theorem pairBad_of_unstable_second {O : blake3.Tables} {offset : ℕ}
+    {before after : blake3.Log} {entry : Σ x : blake3.Query, blake3.range x.1} {root : Digest}
+    (he : entry.1.1 = .transcript) (hroot : HoldsSecond offset root before entry)
+    (hlog : ∀ e' ∈ after ++ entry :: before, O e'.1.1 e'.1.2 = e'.2)
+    (h : Unstable O before (after ++ [entry]) root) :
+    PairBad offset (after ++ entry :: before) := by
+  rcases events_of_unstable_at (secondRootOf offset) he hroot hlog h with h | h | h | h | h
+  · exact pairBad_leaf h
+  · exact pairBad_node h
+  · exact .inr (.inr h)
+  · exact pairBad_left h
+  · exact pairBad_right h
 
 /-- **A broken Merkle check is a collision**, for a log that has the check's queries. -/
-theorem pairBad_of_broken {O : blake3.Tables} {log : blake3.Log}
+theorem pairBad_of_broken {O : blake3.Tables} {offset : ℕ} {log : blake3.Log}
     (hlog : ∀ e ∈ log, O e.1.1 e.1.2 = e.2) {root : Digest} {code : Beep.Code}
     {opening : Merkle.Opening}
     (hcheck : ∀ x ∈ (opening.verify root code.positions.log2).queries O, x ∈ log.keys)
-    (h : Broken O log root code opening) : PairBad log := by
+    (h : Broken O log root code opening) : PairBad offset log := by
   have hsub : log.keys ++ (opening.verify root code.positions.log2).queries O ⊆ log.keys :=
     fun x hx => (List.mem_append.mp hx).elim id (hcheck x)
   obtain ⟨hbreak⟩ := h
   rcases hbreak with collision | collision | hit
-  · exact .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self),
-      hasCollision_of_collision hlog hsub collision⟩
-  · exact .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      List.mem_cons_self)), hasCollision_of_collision hlog hsub collision⟩
+  · exact pairBad_leaf (hasCollision_of_collision hlog hsub collision)
+  · exact pairBad_node (hasCollision_of_collision hlog hsub collision)
   · exact absurd (hcheck _ hit.mem) hit.fresh
 
 /-! ## The root at the head of a query -/
@@ -296,20 +325,22 @@ theorem root_before (m : Messages) {round : Round} (h : round.afterRoot = true) 
 policy has the round-by-round soundness and one point that binds the second level at least, an
 accepted run of its opening on a claim, and a computation `G` that asks the queries of the
 stage, in whose log the binding points come first. Suppose that the transcript at each round's
-station fixes what the exchange read before. Then *either* the packed claim holds of the
-message that the log of `G` gives the claim's root, seed and binding evaluations, *or* the
-opening went wrong, as the log has it (`OpeningBad`). -/
+station fixes what the exchange read before, and that the opening's second root is at
+`offset`. Then *either* the packed claim holds of the message that the log of `G` gives the
+claim's root, seed and binding evaluations, *or* the opening went wrong, as the log has it
+(`OpeningBad`). -/
 theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByRound policy)
     (hpolicy : key.policy? = some policy) (hpin : 0 < Round.length policy .pin)
     {parse : Round → List Transcript.Entry → Messages}
-    (hreads : ∀ round, Reads policy round (parse round)) (G : Blake3Comp α)
-    (O : blake3.Tables) {claim : PackedClaim} {stream : List UInt8} {output : Beep.Output}
+    (hreads : ∀ round, Reads policy round (parse round)) {offset : ℕ}
+    (hoffset : SecondRootAt policy offset) (G : Blake3Comp α) (O : blake3.Tables)
+    {claim : PackedClaim} {stream : List UInt8} {output : Beep.Output}
     (hrun : (key.beepOpening claim stream).runTables O = some (.ok output))
     (hqueries : ∀ x ∈ (key.beepOpening claim stream).queries O, x ∈ G.queries O)
     (hfirst : PointsFirst O policy claim (G.logFrom O [])) :
     PackedHolds claim.weights claim.target
         (messageOfLog policy (G.logFrom O []) claim.root claim.mixerSeed claim.bindingValues)
-      ∨ OpeningBad hyp parse O claim output.messages output.binding.points
+      ∨ OpeningBad hyp parse offset claim output.messages output.binding.points
         (G.logFrom O []) := by
   have hL : ∀ e ∈ G.logFrom O [], O e.1.1 e.1.2 = e.2 :=
     (G.logFrom_spec O (log := []) fun _ he => by cases he).2.2
@@ -372,7 +403,7 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
         ((word_eq_or_unstable hL' claim.root _).resolve_left hne)))))
   · -- A challenge of the exchange is in its set.
     rcases h with ⟨round, hround, challenge, hchallenge, hmem⟩ | hpositions
-    · by_cases htied : Tied round
+    · by_cases htied : HasTie round
       · -- The set of a tied round, at a cut at a query that touches the opening's transcript.
         by_cases hstable : ∀ after entry before, G.logFrom O [] = after ++ entry :: before →
             Touches policy claim extended.toList before entry.1 →
@@ -380,14 +411,17 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
               = committedWord (G.logFrom O []) claim.root (Beep.Johnson.firstCode policy)
         · by_cases hstable' : ∀ after entry before, G.logFrom O [] = after ++ entry :: before →
               Touches policy claim extended.toList before entry.1 →
+              HoldsSecond offset output.messages.folded.root before entry →
               committedWord before output.messages.folded.root (Beep.Johnson.secondCode policy)
                 = committedWord (G.logFrom O []) output.messages.folded.root
                   (Beep.Johnson.secondCode policy)
           · have hset : ∀ after entry before, G.logFrom O [] = after ++ entry :: before →
                 Touches policy claim extended.toList before entry.1 →
+                (round.afterRoot = true →
+                  HoldsSecond offset output.messages.folded.root before entry) →
                 challenge ∈ roundSet hyp (Reading.ofLog policy) round before
                   (fixedOf claim extended.toList (output.messages.before round)) := by
-              intro after entry before hlog htouch
+              intro after entry before hlog htouch hholds
               have hbefore : ∀ e ∈ before, O e.1.1 e.1.2 = e.2 := fun e he =>
                 hL e (hlog ▸ List.mem_append_right _ (List.mem_cons_of_mem _ he))
               have hpts : pointsOf policy before claim.root claim.mixerSeed
@@ -407,13 +441,13 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
                 | false => rfl
                 | true =>
                   rw [root_before output.messages hafter,
-                    hstable' after entry before hlog htouch]
+                    hstable' after entry before hlog htouch (hholds hafter)]
               have hgoal := hmem
               rw [← hseen, ← hpts, ← hstable after entry before hlog htouch] at hgoal
               exact hgoal
             rcases htied with hwork | rfl
-            · rcases tied_bad hyp (Reading.ofLog policy) (hreads round) G O rfl
-                  (Beep.Join.length_toList_of_extend hextend) hpointsLength hexchange hasked
+            · rcases tied_bad hyp (Reading.ofLog policy) (hreads round) hoffset G O rfl rfl rfl
+                  rfl (Beep.Join.length_toList_of_extend hextend) hpointsLength hexchange hasked
                   hround hwork hchallenge hset with hbad | hguess | hcollision
               · exact .inr (.inr (.inl ⟨round, hround, .inl hwork, hbad⟩))
               · exact .inr (.inr (.inr (.inl (.inl ⟨_, List.mem_cons_of_mem _
@@ -422,22 +456,25 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
             · obtain rfl : output.messages.folded.pinPoints = challenge :=
                 Option.some.inj hchallenge
               exact .inr (.inr (.inl ⟨.pin, hround, .inr rfl,
-                pin_bad hyp (Reading.ofLog policy) (hreads .pin) G O rfl
+                pin_bad hyp (Reading.ofLog policy) (hreads .pin) hoffset G O rfl rfl rfl rfl
                   (Beep.Join.length_toList_of_extend hextend) hpointsLength hexchange hasked
-                  hpin hset⟩))
+                  hpin fun after entry before hlog htouch hholds =>
+                    hset after entry before hlog htouch fun _ => hholds⟩))
           · have hcut : ∃ after entry before, G.logFrom O [] = after ++ entry :: before
+                ∧ Touches policy claim extended.toList before entry.1
+                ∧ HoldsSecond offset output.messages.folded.root before entry
                 ∧ committedWord before output.messages.folded.root
                     (Beep.Johnson.secondCode policy)
                   ≠ committedWord (G.logFrom O []) output.messages.folded.root
                     (Beep.Johnson.secondCode policy) := by
               by_contra hnone
-              exact hstable' fun after entry before hlog _ =>
-                by_contra fun hne => hnone ⟨after, entry, before, hlog, hne⟩
-            obtain ⟨after, entry, before, hlog, hne⟩ := hcut
+              exact hstable' fun after entry before hlog htouch hholds =>
+                by_contra fun hne => hnone ⟨after, entry, before, hlog, htouch, hholds, hne⟩
+            obtain ⟨after, entry, before, hlog, htouch, hholds, hne⟩ := hcut
             have hL' : ∀ e ∈ after ++ entry :: before, O e.1.1 e.1.2 = e.2 := hlog ▸ hL
-            refine .inr (.inr (.inr (.inr (.inl ⟨after, entry, before, hlog, ?_⟩))))
-            rw [hlog] at hne
-            exact (word_eq_or_unstable hL' _ _).resolve_left hne
+            rw [hlog] at hne ⊢
+            exact .inr (.inr (.inr (.inl (pairBad_of_unstable_second (holds_of_touches htouch).1
+              hholds hL' ((word_eq_or_unstable hL' _ _).resolve_left hne)))))
         · have hcut : ∃ after entry before, G.logFrom O [] = after ++ entry :: before
               ∧ Touches policy claim extended.toList before entry.1
               ∧ committedWord before claim.root (Beep.Johnson.firstCode policy)
@@ -452,7 +489,7 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
           exact .inr (.inr (.inr (.inl (pairBad_of_unstable he hroot hL'
             ((word_eq_or_unstable hL' claim.root _).resolve_left hne)))))
       · -- A round with no tie: the points of a fold. The others have no challenge.
-        refine .inr (.inr (.inr (.inr (.inr (.inl ?_)))))
+        refine .inr (.inr (.inr (.inr (.inl ?_))))
         cases round with
         | binding => exact absurd hchallenge (by simp [Messages.challenge])
         | queries tier => exact absurd hchallenge (by simp [Messages.challenge])
@@ -464,7 +501,7 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
           | points => exact ⟨tier, index, challenge, hchallenge, hmem⟩
           | challenge => exact absurd (.inl trivial) htied
           | batch => exact absurd (.inl trivial) htied
-    · exact .inr (.inr (.inr (.inr (.inr (.inr hpositions)))))
+    · exact .inr (.inr (.inr (.inr (.inr hpositions))))
   · -- The first Merkle check is broken: the log has its queries, so two of them collide.
     exact .inr (.inr (.inr (.inl (pairBad_of_broken hL
       (fun x hx => hkeys x (Beep.Join.mem_queries_of_firstCheck hpolicy hrun hx)) h))))

@@ -1,3 +1,4 @@
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Walk
 
 /-!
@@ -33,10 +34,12 @@ has the context of the opening.
 
 ## The hypothesis that the ties take
 
-`Reads p round parse`: `parse` reads what the exchange read and sampled before the round from
-the entries that the transcript has at the round's station, after those that it started with.
-It says that the state of the transcript fixes what came before the round, by a function.
-`reads_batch` is the one case that is immediate: nothing comes before the first batch.
+`Reads p round parse`: for an exchange that starts from the opening's header, `parse` reads
+what the exchange read and sampled before the round from the history of the transcript at the
+round's station. It says that the state of the transcript fixes what came before the round, by
+a function. The start is fixed, with weights for the whole committed message and nothing
+recorded yet, so that two runs which come to one state started from the same transcript: this
+is the form that `Composition.Frame.Same.of_prefixes` gives, for steps that are recorded.
 
 ## What is proved, and what is not
 
@@ -54,7 +57,7 @@ open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
 open RingSwitch (PackedClaim)
 open Beep (Exchange Fold Folded Messages Policy Security Round Tier Part points work fields
   hashes fold folds positions exchange foldSamples foldPoint firstClaim cut rounds
-  foldRounds pinSamples result_refuseFor result_lift noRows)
+  foldRounds pinSamples result_refuseFor result_lift noRows header)
 
 /-! ## The queries of a level grow the transcript -/
 
@@ -262,6 +265,50 @@ theorem Ran.grown {O : blake3.Tables} {known : List blake3.Query} {attempts : �
   have h₈ := h₇.trans (grown_work h.joinWork.result)
   exact ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₈.trans (grown_points h.join.result)⟩
 
+/-- The digest that 32 bytes are has those bytes. -/
+theorem toList_digestOf {piece : List UInt8} (h : piece.length = 32) :
+    (Beep.digestOf piece).toList = piece := by
+  have hlist : (⟨piece.toArray, by simpa using h⟩ : Digest).toList = piece := by simp
+  have hroot := digestOf_append (⟨piece.toArray, by simpa using h⟩ : Digest) []
+  rw [List.append_nil, hlist] at hroot
+  rw [hroot, hlist]
+
+/-- **The root of the second level is the message that the transcript absorbs after the folds
+of the first level.** -/
+theorem Ran.history_rooted {O : blake3.Tables} {known : List blake3.Query} {attempts : ℕ}
+    {p : Policy} {first second : Security} {claim : PackedClaim} {bindingPoints : List F128}
+    {e : Exchange} {m : Messages} {st : Stations}
+    (h : Ran O known attempts p first second claim bindingPoints e m st) :
+    st.rooted.transcript.history
+      = st.folded.transcript.history ++ [.absorbed m.folded.root.toList] := by
+  obtain ⟨roots, hroot, hm⟩ := h.root
+  have hresult := hroot.result
+  unfold hashes at hresult
+  obtain ⟨read, state, hread, hresult⟩ := Step.of_result_bind hresult
+  rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at hresult
+  obtain ⟨hstate, hlength, hpieces⟩ := walk_pieces hread
+  obtain ⟨piece, rfl⟩ : ∃ piece, read = [piece] := List.length_eq_one_iff.mp hlength
+  rw [hm, ← hresult.1, ← hresult.2, hstate]
+  change _ ++ [Transcript.Entry.absorbed piece]
+    = _ ++ [Transcript.Entry.absorbed (Beep.digestOf piece).toList]
+  rw [toList_digestOf (hpieces piece List.mem_cons_self)]
+
+/-- **The stations after the root grew from the station of the root**: the one after the
+queries of the first level, and the one after the batch between the levels. -/
+theorem Ran.grown_rooted {O : blake3.Tables} {known : List blake3.Query} {attempts : ℕ}
+    {p : Policy} {first second : Security} {claim : PackedClaim} {bindingPoints : List F128}
+    {e : Exchange} {m : Messages} {st : Stations}
+    (h : Ran O known attempts p first second claim bindingPoints e m st) :
+    Grown st.rooted st.queried ∧ Grown st.rooted st.joined := by
+  have h₅ := grown_points h.pin.result
+  have h₆ := h₅.trans (grown_fields h.pinClaims.result)
+  have h₇ := h₆.trans (grown_queries (fun indices s a s' hrows => by
+    obtain ⟨values, state, hvalues, hrows⟩ := Step.of_result_bind hrows
+    rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at hrows
+    rw [← hrows.2]
+    exact grown_fields hvalues) h.firstQueries.result)
+  exact ⟨h₇, (h₇.trans (grown_work h.joinWork.result)).trans (grown_points h.join.result)⟩
+
 /-! ## The stations of the folds -/
 
 /-- **The state before a fold**: the folds of a level, run from `e` with the result `fs`, come
@@ -390,19 +437,21 @@ def Station (O : blake3.Tables) (p : Policy) (e : Exchange) (m : Messages) (st :
   | .queries .second, s => s = st.final
 
 /-- **`parse` reads what the exchange read before a round.** Take an accepted exchange with two
-binding points, from any state `e`, and the station `s` of the round. Then what the exchange
-read and sampled before the round is `parse` of the entries that the transcript of `s` has
-after those of `e`. So the state of the transcript at a round fixes what came before the
-round. -/
+binding points, from a state whose transcript is the opening's header for a claim, with weights
+for the whole committed message, and which has recorded no level, no check and no refusal.
+Take the station `s` of the round. Then what the exchange read and sampled before the round is
+`parse` of the history of the transcript of `s`. So the state of the transcript at a round
+fixes what came before the round. -/
 def Reads (p : Policy) (round : Round) (parse : List Transcript.Entry → Messages) : Prop :=
   ∀ (O : blake3.Tables) (known : List blake3.Query) (attempts : ℕ) (claim : PackedClaim)
-    (bindingPoints : List F128) (e : Exchange) (m : Messages) (st : Stations) (s : Exchange)
-    (trail : List Transcript.Entry),
-    bindingPoints.length = 2 →
+    (extended bindingPoints : List F128) (e : Exchange) (m : Messages) (st : Stations)
+    (s : Exchange),
+    bindingPoints.length = 2 → extended.length = 2 ^ p.packedLog →
+    e.transcript = (Transcript.new .opening).absorbAll (header p claim extended) →
+    e.levels = [] → e.checks = [] → e.reason = none →
     Ran O known attempts p p.firstSecurity p.secondSecurity claim bindingPoints e m st →
     Station O p e m st round s →
-    s.transcript.history = e.transcript.history ++ trail →
-    m.before round = parse trail
+    m.before round = parse s.transcript.history
 
 /-! ## The blocks of the rounds -/
 
@@ -432,7 +481,8 @@ theorem getD_foldSamples (security : Security) (log lanesLog : ℕ) {index : ℕ
 points, and a round whose block is behind a proof of work, with its challenge. Then the round
 has a station whose transcript grew from the start's, and the run asked for the digest of that
 transcript and for the work, which passed, and for the queries of the block, which is the
-challenge. -/
+challenge. The station of a round that comes after the root of the second level grew from the
+station of that root. -/
 theorem worked_of_ran {O : blake3.Tables} {known : List blake3.Query} {attempts : ℕ}
     {p : Policy} {claim : PackedClaim} {extended bindingPoints : List F128} {e last : Exchange}
     {m : Messages} {st : Stations} (hpoints : bindingPoints.length = 2)
@@ -442,8 +492,10 @@ theorem worked_of_ran {O : blake3.Tables} {known : List blake3.Query} {attempts 
     {round : Round} (hround : round ∈ rounds p) (hwork : BehindWork round)
     {challenge : List F128} (hchallenge : m.challenge round = some challenge) :
     ∃ s nonce, Station O p e m st round s ∧ Grown e s
-      ∧ Worked O known (round.work p) (round.length p) s.transcript nonce challenge := by
+      ∧ Worked O known (round.work p) (round.length p) s.transcript nonce challenge
+      ∧ (round.afterRoot = true → Grown st.rooted s) := by
   obtain ⟨hread, -⟩ := Beep.of_exchange hrun
+  obtain ⟨hrootedQueried, hrootedJoined⟩ := hran.grown_rooted
   obtain ⟨hworked, hbatched, hfolded, hrooted, hpinned, hclaimed, hqueried, hjoining, hjoined⟩ :=
     hran.grown
   cases round with
@@ -454,7 +506,7 @@ theorem worked_of_ran {O : blake3.Tables} {known : List blake3.Query} {attempts 
     obtain ⟨nonce, hblock⟩ := worked_of_stepped hran.firstWork hran.batch
     rw [hpoints] at hblock
     obtain rfl := Option.some.inj hchallenge
-    exact ⟨e, nonce, rfl, Grown.of_eq rfl, hblock⟩
+    exact ⟨e, nonce, rfl, Grown.of_eq rfl, hblock, fun h => absurd h (by decide)⟩
   | join =>
     obtain ⟨nonce, hblock⟩ := worked_of_stepped hran.joinWork hran.join
     obtain rfl := Option.some.inj hchallenge
@@ -464,7 +516,7 @@ theorem worked_of_ran {O : blake3.Tables} {known : List blake3.Query} {attempts 
       rw [Beep.of_fields hran.pinClaims.result, ← hresult.1, length_blockOf]
       rfl
     rw [hpin, hread.first_queries] at hblock
-    exact ⟨st.queried, nonce, rfl, hqueried, hblock⟩
+    exact ⟨st.queried, nonce, rfl, hqueried, hblock, fun _ => hrootedQueried⟩
   | fold tier index part =>
     have hindex := index_lt_of_mem_rounds hround
     cases tier with
@@ -482,11 +534,13 @@ theorem worked_of_ran {O : blake3.Tables} {known : List blake3.Query} {attempts 
       | points => exact absurd hwork id
       | challenge =>
         rw [hfold]
-        exact ⟨t, nonce, ⟨s, hat, hstation⟩, hbatched.trans (hgrown.trans hgrown'), hblock⟩
+        exact ⟨t, nonce, ⟨s, hat, hstation⟩, hbatched.trans (hgrown.trans hgrown'), hblock,
+          fun h => absurd h (by simp [Round.afterRoot])⟩
       | batch =>
         rw [hfold]
         rw [getD_foldSamples p.firstSecurity p.packedLog p.first.lanesLog hindex] at hblock'
-        exact ⟨t', nonce', ⟨s, hat, hstation'⟩, hbatched.trans (hgrown.trans hgrown''), hblock'⟩
+        exact ⟨t', nonce', ⟨s, hat, hstation'⟩, hbatched.trans (hgrown.trans hgrown''), hblock',
+          fun h => absurd h (by simp [Round.afterRoot])⟩
     | second =>
       have hlength : index
           < (foldSamples p.secondSecurity p.secondLog p.second.lanesLog).length := by
@@ -502,11 +556,13 @@ theorem worked_of_ran {O : blake3.Tables} {known : List blake3.Query} {attempts 
       | points => exact absurd hwork id
       | challenge =>
         rw [hfold]
-        exact ⟨t, nonce, ⟨s, hat, hstation⟩, hjoined.trans (hgrown.trans hgrown'), hblock⟩
+        exact ⟨t, nonce, ⟨s, hat, hstation⟩, hjoined.trans (hgrown.trans hgrown'), hblock,
+          fun _ => hrootedJoined.trans (hgrown.trans hgrown')⟩
       | batch =>
         rw [hfold]
         rw [getD_foldSamples p.secondSecurity p.secondLog p.second.lanesLog hindex] at hblock'
-        exact ⟨t', nonce', ⟨s, hat, hstation'⟩, hjoined.trans (hgrown.trans hgrown''), hblock'⟩
+        exact ⟨t', nonce', ⟨s, hat, hstation'⟩, hjoined.trans (hgrown.trans hgrown''), hblock',
+          fun _ => hrootedJoined.trans (hgrown.trans hgrown'')⟩
 
 /-- **The block of the points that bind the second level.** They are sampled from the station
 after the root of the second level, whose transcript grew from the start's and ends with a
