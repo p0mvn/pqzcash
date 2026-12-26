@@ -355,7 +355,12 @@ circuit ([`../Relation/Bytes.lean`](../Relation/Bytes.lean)) into a key
   fails too with a term more in the claim of the binary circuit, with one more in a number of
   weights that it compares, with a byte more in the ring switch's stream, and on a capture
   whose stages say that the run did not get past the stage, or that it was accepted where the
-  stage refused.
+  stage refused. It fails as well on a capture that leaves out a part that the stage has: the
+  weights of a term's columns, the stream of the binding weights, either claim, or the packed
+  claim. So it does with a start of that stream that is no hexadecimal, with a claim or binding
+  weights recorded that a refused stage did not get to, with stages that say that the run got
+  to the stage where the verifier did not, and with a value less of the rows' weights than the
+  batched claim has terms.
 
 So `capture_proofDecodes`, which decodes each proof at the pinned shape, is about the shape that
 the key fixes, and `capture_instance`, which the kernel checks for each fixture against the
