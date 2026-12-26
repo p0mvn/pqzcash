@@ -41,8 +41,8 @@ that asks the verifier's queries and every function `table`. Its hypothesis `hme
 coordinate is in the set for the values that `table` gives from the log before its query. The
 lemma of the batch is for any `values`. That they are the values of the equations at a
 committed message, and that a message read from the log before a query is that message, is not
-proved here: the composition has to supply a `table` that reads the message from the log, and
-prove that it gives those values.
+proved here: `PQZcash/Hinoki/Soundness/Composition/Verifier/PallasPoint.lean` supplies the `table`
+that reads the message from the log (`equationsAt`), and proves the tie for it (`point_breaks`).
 -/
 
 namespace PQZcash.Hinoki.Composition

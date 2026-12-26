@@ -1168,8 +1168,9 @@ assert_axioms PQZcash.Hinoki.Pallas.eq_or_mem_of_project
 -- that the gate sumcheck ended with is the value of its table at the point, the terminal products
 -- add up to the claim of the gate's tables after all the challenges. The forms that `finish`
 -- batches are counted, and their number bounds the set of the batch's challenge. That every product
--- has a form is a hypothesis. The stage as one lemma is not there, no challenge is sampled, and no
--- probability is said.
+-- has a form is a hypothesis. The stage as one lemma is not there: it is
+-- `Composition.equationsHold_or_pallasWrong`. No challenge is sampled there, and no probability is
+-- said.
 assert_axioms PQZcash.Hinoki.Pallas.sentValues_size
 assert_axioms PQZcash.Hinoki.Pallas.map_gateDegrees
 assert_axioms PQZcash.Hinoki.Pallas.sum_prod_eq_claim
@@ -1773,8 +1774,9 @@ assert_axioms PQZcash.Hinoki.Composition.uniform_half_le
 -- The composition (`PQZcash/Hinoki/Soundness/Composition.lean`). The formula for the error is
 -- a rational number that evaluates, from the budget, the terms of the classes of challenges and
 -- the number of events of two answers that agree. The game, the ways for a run to go wrong and
--- the chance of a class of single challenges are there. No lemma of a reduction is proved
--- there, and no bound on the chance that the verifier accepts a false statement.
+-- the chance of a class of single challenges are there. No lemma of a reduction is proved there,
+-- and no bound on the chance that the verifier accepts a false statement:
+-- `PQZcash/Hinoki/Soundness/Composition/Verifier.lean` has both for Hinoki's verifier.
 assert_computable PQZcash.Hinoki.Composition.Term.error +choice
 assert_computable PQZcash.Hinoki.Composition.epsilon +choice
 assert_axioms PQZcash.Hinoki.Composition.bound_mono

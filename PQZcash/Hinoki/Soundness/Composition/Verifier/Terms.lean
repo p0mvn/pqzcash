@@ -46,13 +46,13 @@ blocks of challenges, with one term. For a grid of `2 ^ r` rows and `2 ^ c` colu
 | 7 | a round of the opening | 1 each | `⟨setSize, space, work⟩` |
 
 The comment at each class, in the definitions below, names the set and the lemma that bounds
-it. For the opening's rounds that is the hypothesis `Beep.RoundByRound`. The third stage's
-products are checked in one batch from four of them on (`PallasLayout.batched`): then
-`ownSacrifices` is 0 and `batchRounds` is `arity products`, and without a batch `ownSacrifices`
-is the number of products and `batchRounds` is 0. The classes of the
-binary circuit, from the gates' point to the scalar of the batch, are there for a key with a
-binary circuit, and `n` is `arity gates`. The opening's rounds are `Beep.rounds`, with
-`Beep.Round.setSize`, `Beep.Round.space` and `Beep.Round.work`.
+it. For the opening's rounds that is `Beep.RoundByRound`, which
+`Beep.Analysis.roundByRound_of_policy?` proves for the policy of a key. The third stage's products
+are checked in one batch from four of them on (`PallasLayout.batched`): then `ownSacrifices` is 0
+and `batchRounds` is `arity products`, and without a batch `ownSacrifices` is the number of products
+and `batchRounds` is 0. The classes of the binary circuit, from the gates' point to the scalar of
+the batch, are there for a key with a binary circuit, and `n` is `arity gates`. The opening's rounds
+are `Beep.rounds`, with `Beep.Round.setSize`, `Beep.Round.space` and `Beep.Round.work`.
 
 ## How a term is taken
 
@@ -321,8 +321,8 @@ def ringSwitch (c : Counts) : List Class :=
     ⟨1, Term.block 1 1⟩ ]
 
 /-- **The classes of the opening**: one for each round of `Beep.rounds`, with the two numbers of
-the round's error and its work. That the sets are no larger is the hypothesis
-`Beep.RoundByRound`. -/
+the round's error and its work. That the sets are no larger is `Beep.RoundByRound`, which
+`Beep.Analysis.roundByRound_of_policy?` proves for the policy of a key. -/
 def opening (c : Counts) : List Class :=
   (Beep.rounds c.policy).map fun round =>
     ⟨1, ⟨round.setSize c.policy, round.space c.policy, round.work c.policy⟩⟩

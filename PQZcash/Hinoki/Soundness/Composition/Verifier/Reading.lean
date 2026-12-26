@@ -39,9 +39,10 @@ points of the two readings are the same because the game asked for them before t
 (`bindingPoints_before`), and the words are the same unless the extraction is unstable
 (`Beep.Join.messageOf_append_or_unstable`).
 
-Not proved here: the chance of an unstable extraction, and that a state which a stage samples
-a challenge from is one of the states above. The second is said by the tie of each class, which
-names its state.
+Not proved here: the chance of an unstable extraction, which `events_of_unstable_entry` and
+`pairEvents_le` bound (`PQZcash/Hinoki/Soundness/Composition/Verifier/Pairs.lean`), and that a state
+which a stage samples a challenge from is one of the states above. The second is said by the tie of
+each class, which names its state.
 -/
 
 namespace PQZcash.Hinoki.Composition
