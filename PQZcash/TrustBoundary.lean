@@ -35,6 +35,7 @@ import PQZcash.Hinoki.RingSwitch.Trace
 import PQZcash.Hinoki.Soundness.BitSumcheck
 import PQZcash.Hinoki.Soundness.Pallas
 import PQZcash.Hinoki.Soundness.Pallas.Batch
+import PQZcash.Hinoki.Soundness.Pallas.Reduce
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
@@ -878,3 +879,12 @@ assert_axioms PQZcash.Hinoki.Pallas.zeroBelow_or_mem_foldSet
 assert_axioms PQZcash.Hinoki.Pallas.zeroBelow_or_mem_of_batch
 assert_axioms PQZcash.Hinoki.Pallas.runTables_forIn
 assert_axioms PQZcash.Hinoki.Pallas.equations_of_batch
+
+-- The masked Pallas reduction from its challenges' lemmas
+-- (`PQZcash/Hinoki/Soundness/Pallas/Reduce.lean`). An accepted reduction of a key is `reduce`
+-- from the exchange that the stage starts in. When `reduce` does not refuse, it reads the masked
+-- sum of the slots, runs the gate sumcheck on what the batch of the equations leaves, samples the
+-- challenge of the projection, and ends the exchange with the projected claim. The projection is
+-- not proved.
+assert_axioms PQZcash.Hinoki.Pallas.of_reduce
+assert_axioms PQZcash.Hinoki.Pallas.reduce_of_pallasReduction
