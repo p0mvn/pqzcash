@@ -18,11 +18,10 @@ built from the ties of the exchange's classes alone.
 
 ## What is proved, and what is not
 
-Proved: the point's part of the third stage. Not proved: the ties of the exchange's classes,
-which stay a hypothesis: the rounds of the gate sumcheck, the sacrifices, the projection, the
-mix and the rounds of the batch of products, and the batch of the forms. The stage's lemma
-names its rounds and the challenges of the triples' checks as witnesses only, and not as what
-the exchange read, so their sets cannot yet be shown to be fixed by a state.
+Proved: the point's part of the third stage. Not here: the ties of the exchange's classes,
+which are a hypothesis of this file: the rounds of the gate sumcheck, the sacrifices, the
+projection, the mix and the rounds of the batch of products, and the batch of the forms. Each
+kind has a file that ties it, or says why it stays a hypothesis.
 -/
 
 namespace PQZcash.Hinoki.Composition

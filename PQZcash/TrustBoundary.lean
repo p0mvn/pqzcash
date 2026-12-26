@@ -78,6 +78,8 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasEnds
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasGate
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasNamed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPoint
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSplit
@@ -2665,15 +2667,11 @@ assert_axioms PQZcash.Hinoki.Composition.point_breaks
 
 -- The states of the third stage's exchange
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasStates.lean`): what the classes of the
--- exchange's challenges share. A challenge, without and with a proof of work, is the element
--- that the answer to a sample at a state gives, and the sample's query is one of the game's.
--- A state has one datum of a part of the exchange that the transcript records: the batch of
--- the equations, what the part returned, and its forms. So the set of a state is one set, and
--- a challenge in the set of its datum, for the committed message of the run, makes the log
--- bad in the class, or one of the eight events of two queries happened.
-assert_axioms PQZcash.Hinoki.Composition.asked_get_bind
-assert_axioms PQZcash.Hinoki.Composition.pallasChallenge_state
-assert_axioms PQZcash.Hinoki.Composition.pallasGrind_state
+-- exchange's challenges share. A query of the exchange of an accepted run is one of the
+-- game's. A state has one datum of a part of the exchange that the transcript records: the
+-- batch of the equations, what the part returned, and its forms. So the set of a state is one
+-- set, and a challenge in the set of its datum, for the committed message of the run, makes
+-- the log bad in the class, or one of the eight events of two queries happened.
 assert_axioms PQZcash.Hinoki.Composition.mem_queries_pallasReduction_of_asked
 assert_axioms PQZcash.Hinoki.Composition.mem_queries_game_of_reduce
 assert_axioms PQZcash.Hinoki.Composition.grows_startOf
@@ -2717,3 +2715,49 @@ assert_axioms PQZcash.Hinoki.Composition.ncard_projectionSets_le
 assert_axioms PQZcash.Hinoki.Composition.ncard_formsSets_le
 assert_axioms PQZcash.Hinoki.Composition.projection_breaks
 assert_axioms PQZcash.Hinoki.Composition.forms_breaks
+
+-- The third stage's exchange, with its challenges as what it sampled
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasNamed.lean`). A challenge, without and
+-- with a proof of work, is the element that the answer to a sample at a state gives, and the
+-- sample's query is one of the step's. The gate sumcheck is its rounds and then its terminal
+-- products, and the rounds are sound with the round that went wrong as what the exchange ran:
+-- the claim before it, the challenges before it and its masked coefficients are what the part
+-- of the exchange before the round's challenge returned. `gate_claim_or_round_of_reduce` is
+-- the stage's lemma for `Pallas.reduce` with that round in place of a witness.
+assert_axioms PQZcash.Hinoki.Composition.result_forIn_cut
+assert_axioms PQZcash.Hinoki.Composition.asked_get_bind
+assert_axioms PQZcash.Hinoki.Composition.pallasChallenge_state
+assert_axioms PQZcash.Hinoki.Composition.pallasGrind_state
+assert_computable PQZcash.Hinoki.Composition.gateMessages +choice
+assert_computable PQZcash.Hinoki.Composition.gateRound +choice
+assert_computable PQZcash.Hinoki.Composition.gateRoundsBefore +choice
+assert_computable PQZcash.Hinoki.Composition.gateProducts +choice
+assert_computable PQZcash.Hinoki.Composition.gateRoundPrefix +choice
+assert_axioms PQZcash.Hinoki.Composition.gateRounds_eq
+assert_axioms PQZcash.Hinoki.Composition.recorded_gateMessages
+assert_axioms PQZcash.Hinoki.Composition.recorded_gateRound
+assert_axioms PQZcash.Hinoki.Composition.recorded_gateRoundsBefore
+assert_axioms PQZcash.Hinoki.Composition.recorded_gateRoundPrefix
+assert_axioms PQZcash.Hinoki.Composition.recorded_gateProducts
+assert_axioms PQZcash.Hinoki.Composition.of_gateMessages
+assert_axioms PQZcash.Hinoki.Composition.of_gateRound
+assert_axioms PQZcash.Hinoki.Composition.of_gateRoundsBefore
+assert_axioms PQZcash.Hinoki.Composition.GateRoundRan.mono
+assert_axioms PQZcash.Hinoki.Composition.gateRoundsBefore_sound
+assert_axioms PQZcash.Hinoki.Composition.of_gateProducts
+assert_axioms PQZcash.Hinoki.Composition.card_gateRoundSetAt_le
+assert_axioms PQZcash.Hinoki.Composition.gate_claim_or_round_of_reduce
+
+-- The ties of the rounds of the gate sumcheck
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasGate.lean`): the part of the exchange
+-- before the challenge of a round is recorded, so a state has one datum, and the set of the
+-- stage's lemma has at most as many elements as the degree of the gate sumcheck. The challenge
+-- of a round in its set, for the committed message of the run, makes the log bad in the
+-- round's class, or one of the eight events of two queries happened.
+assert_computable PQZcash.Hinoki.Composition.gatePrefix +choice
+assert_axioms PQZcash.Hinoki.Composition.recorded_gatePrefix
+assert_axioms PQZcash.Hinoki.Composition.PallasRan.result_gatePrefix
+assert_axioms PQZcash.Hinoki.Composition.PallasRan.mem_asked_gate
+assert_axioms PQZcash.Hinoki.Composition.PallasRan.prefix_afterGate
+assert_axioms PQZcash.Hinoki.Composition.ncard_gateSets_le
+assert_axioms PQZcash.Hinoki.Composition.gate_breaks

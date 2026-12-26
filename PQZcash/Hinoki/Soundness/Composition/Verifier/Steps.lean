@@ -1,4 +1,4 @@
-import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasNamed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Join.Bitz
@@ -45,6 +45,7 @@ namespace PQZcash.Hinoki.Composition
 open CompElliptic.Fields.Pasta
 open PQZcash.Fields PQZcash.Fields.Fp64
 open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
+open Beep.Join (asked)
 
 /-! ## The third stage -/
 
@@ -114,18 +115,26 @@ structure PallasRan (key : Key) (O : blake3.Tables) (publicInputs : List (List F
   forms : n.before.checks.size = formCount key.relation.pallasLayout
 
 open Pallas in
-/-- The challenge of a round of the gate sumcheck is in its set. The masked coefficients of
-the rounds are a witness of the stage's lemma, and not yet what the exchange read. -/
+/-- The challenge of a round of the gate sumcheck is in its set. The round is one that the
+exchange ran (`GateRoundRan`), from the state after the first message: the claim before the
+round, the challenges before it and its masked coefficients are what the exchange had and read,
+and the challenge is the one that the state after them gives. -/
 def GateWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp)) (proof : Proof)
     (t : Transcript) (output : Pallas.Output) (slots pads : ℕ → Fp) : Prop :=
-  ∃ (n : PallasNames) (rounds : List (Array Affine)),
-    PallasRan key O publicInputs proof t output n
-      ∧ rounds.length = key.relation.gateRounds ∧ n.point.length = key.relation.gateRounds
-      ∧ (∀ masked ∈ rounds, masked.size = key.relation.gateDegree)
-      ∧ ∃ (i : ℕ) (hi : i < n.point.length), n.point[i] ∈ gateTablesRoundSet key.relation
-        ((key.relation.batch publicInputs t).runTables O).1
-        (selectionTables ((key.relation.batch publicInputs t).runTables O).1 slots)
-        slots pads n.linear rounds (n.point.take i)
+  ∃ n : PallasNames, PallasRan key O publicInputs proof t output n
+    ∧ ∃ i < key.relation.gateRounds, ∃ (state : Affine × Array Fp) (masked : Array Affine)
+        (x : Fp),
+      GateRoundRan key.relation
+          ((Affine.public (-((key.relation.batch publicInputs t).runTables O).1.constant)).addScaled
+            n.linear (-1))
+          O n.afterMessage n.afterGate
+          (asked (gateRounds key.relation ((Affine.public
+            (-((key.relation.batch publicInputs t).runTables O).1.constant)).addScaled n.linear
+            (-1))) O n.afterMessage)
+          i state masked x
+        ∧ x ∈ gateRoundSetAt key.relation ((key.relation.batch publicInputs t).runTables O).1
+          (selectionTables ((key.relation.batch publicInputs t).runTables O).1 slots)
+          slots pads state.1 state.2.toList masked
 
 open Pallas in
 /-- The challenge of a product's own sacrifice is in its set, for a layout without a batch of
@@ -210,9 +219,9 @@ theorem equationsHold_or_pallasWrong {O : blake3.Tables} {key : Key}
     EquationsHold key.relation publicInputs slots
       ∨ PallasWrong key O publicInputs proof t output slots pads := by
   obtain ⟨last, hreduce, -, htranscript⟩ := reduce_of_pallasReduction h
-  obtain ⟨linear, point, factors, eta, rounds, checks, final, before, hbatch, hrounds, hpoint,
-    hsize, hfactors, hsized, hfinal, ⟨e1, e2, e3, hmessage, hgate, hgrind⟩, hcount, hsound⟩ :=
-    gate_claim_or_mem_of_reduce hreduce hforms
+  obtain ⟨linear, point, factors, eta, checks, final, before, e1, e2, e3, hbatch, hpoint,
+    hfactors, hsized, hfinal, hmessage, hgate, hgrind, hcount, hsound⟩ :=
+    gate_claim_or_round_of_reduce hreduce hforms
   -- The end of the exchange, cut before its last challenge.
   obtain ⟨linear', point', factors', eta', e1', e2', e3', hmessage', hgate', hgrind', hfinish,
     -⟩ := of_reduce hreduce
@@ -248,7 +257,7 @@ theorem equationsHold_or_pallasWrong {O : blake3.Tables} {key : Key}
           ring) with hall | hmem
     · exact .inl hall
     · exact .inr (.inl hmem)
-  · exact .inr (.inr (.inl ⟨_, rounds, hran, hrounds, hpoint, hsize, hround⟩))
+  · exact .inr (.inr (.inl ⟨_, hran, hround⟩))
   · cases hbatched : key.relation.pallasLayout.batched with
     | false => exact .inr (.inr (.inr (.inl ⟨_, checks, hran, hsized, hbatched, hlucky⟩)))
     | true =>

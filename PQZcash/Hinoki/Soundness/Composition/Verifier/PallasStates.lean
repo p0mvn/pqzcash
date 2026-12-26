@@ -3,13 +3,10 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.BitSumcheck
 /-!
 # The states of the third stage's exchange
 
-A challenge of the masked Pallas exchange is sampled from a state of the circuit transcript.
-This file has what the classes of the exchange's challenges share: the state of a challenge,
-with its query, and the datum that the state fixes.
+A challenge of the masked Pallas exchange is sampled from a state of the circuit transcript
+(`pallasChallenge_state`, `pallasGrind_state`). This file has what the classes of the
+exchange's challenges share: the queries of the exchange, and the datum that a state fixes.
 
-* `pallasChallenge_state` and `pallasGrind_state`: the state that a challenge is sampled
-  from, without and with a proof of work, the challenge as the element that the answer to the
-  sample gives, and the sample's query among the step's.
 * `mem_queries_game_of_reduce`: a query of the exchange of an accepted run is a query of the
   game.
 * `pallasStart_recorded`: the transcript that the exchange starts with fixes the public inputs,
@@ -43,95 +40,6 @@ open PQZcash.Fields PQZcash.Fields.Fp64
 open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
 open Beep.Join (asked mem_asked_bind_left mem_asked_bind_right)
 open Pallas (Exchange)
-
-/-! ## The state of a challenge -/
-
-/-- A step that reads the state asks what the step for that state asks. -/
-theorem asked_get_bind {σ α : Type} (k : σ → Hinoki.Step σ α) (O : blake3.Tables) (s : σ) :
-    asked (get >>= k) O s = asked (k s) O s := by
-  rw [Beep.Join.asked_bind, Step.result_get]
-  rfl
-
-/-- **The state that a challenge is sampled from, with its query.** A challenge of the
-exchange is the element that the answer to the sample at the exchange's transcript gives, the
-transcript's history is a start of the history that the challenge leaves, and the sample's
-query is the one that the challenge asks. -/
-theorem pallasChallenge_state (O : blake3.Tables) {e last : Exchange} {x : Fp}
-    (h : Pallas.challenge.result O e = .ok (x, last)) :
-    x = pallasOfBlock (O .transcript (e.transcript.sampleQuery 64))
-      ∧ e.transcript.history <+: last.transcript.history
-      ∧ (⟨.transcript, e.transcript.sampleQuery 64⟩ : blake3.Query)
-        ∈ asked Pallas.challenge O e := by
-  rw [result_challenge, Except.ok.injEq, Prod.mk.injEq] at h
-  refine ⟨h.1.symm, ?_, ?_⟩
-  · rw [← h.2]
-    exact List.prefix_append _ _
-  · change _ ∈ [(⟨.transcript, e.transcript.sampleQuery 64⟩ : blake3.Query)]
-    exact List.mem_singleton_self _
-
-/-- **The state that a challenge behind a proof of work is sampled from, with its query.**
-There is a state `t`, which is the exchange's transcript with the two entries of the work,
-the sampled seed and the nonce, such that the challenge is the element that the answer to the
-sample at `t` gives. The history of `t` is a start of the history that the step leaves, and
-the sample's query is one of the step's. -/
-theorem pallasGrind_state {O : blake3.Tables} {e last : Exchange} {x : Fp}
-    (h : Pallas.grind.result O e = .ok (x, last)) :
-    ∃ (entries : List Transcript.Entry) (t : Transcript), entries.length = 2
-      ∧ t = ⟨e.transcript.context, e.transcript.history ++ entries⟩
-      ∧ x = pallasOfBlock (O .transcript (t.sampleQuery 64))
-      ∧ t.history <+: last.transcript.history
-      ∧ (⟨.transcript, t.sampleQuery 64⟩ : blake3.Query) ∈ asked Pallas.grind O e := by
-  have hasked : ∀ (nonce rest : List UInt8) (transcript : Transcript) (state : Exchange),
-      readBytes 8 e.bytes = some (nonce, rest) →
-      (liftM (e.transcript.checkCircuitWork (UInt64.ofNat (ofListLE nonce)))
-        : Pallas.Step (Option Transcript)).result O e = .ok (some transcript, e) →
-      (set { e with bytes := rest, transcript := transcript } : Pallas.Step PUnit).result O e
-        = .ok (PUnit.unit, state) →
-      ∀ x ∈ asked Pallas.challenge O state, x ∈ asked Pallas.grind O e := by
-    intro nonce rest transcript state hread hlift hset x hx
-    unfold Pallas.grind
-    rw [asked_get_bind]
-    simp only [hread]
-    exact mem_asked_bind_right hlift (mem_asked_bind_right hset hx)
-  unfold Pallas.grind at h
-  rw [Step.result_bind, Step.result_get] at h
-  dsimp only at h
-  split at h
-  · rename_i nonce rest hread
-    obtain ⟨checked, state, hlift, h⟩ := Step.of_result_bind h
-    have hlift' : (Except.ok ((e.transcript.checkCircuitWork
-        (UInt64.ofNat (ofListLE nonce))).runTables O, e)
-        : Except Exchange (Option Transcript × Exchange)) = .ok (checked, state) := by
-      rw [← hlift]
-      exact (Pallas.result_lift (O := O) _ e).symm
-    rw [Except.ok.injEq, Prod.mk.injEq] at hlift'
-    obtain ⟨hchecked, rfl⟩ := hlift'
-    cases checked with
-    | some transcript =>
-      obtain ⟨_, state, hset, hchallenge⟩ := Step.of_result_bind h
-      have hset' := hset
-      rw [Pallas.result_set, Except.ok.injEq, Prod.mk.injEq] at hset'
-      obtain ⟨hx, hgrows, hquery⟩ := pallasChallenge_state O hchallenge
-      obtain ⟨ht, -, -⟩ := Transcript.of_checkCircuitWork hchecked
-      refine ⟨[.sampled ((e.transcript.sample 32).runTables O).1.toList,
-        .absorbed (encodeU64 (UInt64.ofNat (ofListLE nonce)).toNat)], transcript, rfl, ?_, ?_,
-        ?_, ?_⟩
-      · rw [ht]
-        change (⟨_, _ ++ [_] ++ [_]⟩ : Transcript) = _
-        rw [List.append_assoc]
-        rfl
-      · rw [hx, ← hset'.2]
-      · rw [← hset'.2] at hgrows
-        exact hgrows
-      · have hmem := hasked nonce rest transcript state hread hlift hset _ hquery
-        rw [← hset'.2] at hmem
-        exact hmem
-    | none =>
-      obtain ⟨sampled, state', -, hthrow⟩ := Step.of_result_bind h
-      rw [Pallas.result_throw] at hthrow
-      exact absurd hthrow (by simp)
-  · rw [Step.result_refuse] at h
-    exact absurd h (by simp)
 
 /-! ## The queries of the exchange -/
 
