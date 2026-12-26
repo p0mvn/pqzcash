@@ -30,13 +30,15 @@ so at most three times the number of the queries. That costs one bit: the level 
 
 * `Recovery.epsilon_error_bound`: for every budget, the formula is at most
   `budget / 2 ^ 119 + pairs * pairError budget`.
-* `Recovery.level_error_bound`: with at most `2 ^ q` queries, for `q` up to 119, the formula is
-  at most `1 / 2 ^ (119 - q)`, the 8 pair events included. So it is at most `1 / 2 ^ 55` with
-  `2 ^ 64` queries, and `1 / 2 ^ 39` with `2 ^ 80` (`Recovery.level_error_bound_64`,
-  `Recovery.level_error_bound_80`). With exactly `2 ^ q` queries it is more than
-  `1 / 2 ^ (120 - q)` (`Recovery.lt_epsilon`).
-* `Recovery.key_error_bound` and `Recovery.key_level_error_bound` are the same for every key
-  whose counts are these: `Counts.ofKey? key = some Recovery.counts`.
+* `Recovery.query_error_bound`: for every budget up to `2 ^ 119`, the formula is at most
+  `budget / 2 ^ 119`, the 8 pair events included.
+* `Recovery.level_error_bound`: so with at most `2 ^ q` queries, for `q` up to 119, the formula
+  is at most `1 / 2 ^ (119 - q)`. It is at most `1 / 2 ^ 55` with `2 ^ 64` queries, and
+  `1 / 2 ^ 39` with `2 ^ 80` (`Recovery.level_error_bound_64`, `Recovery.level_error_bound_80`).
+  With exactly `2 ^ q` queries it is more than `1 / 2 ^ (120 - q)` (`Recovery.lt_epsilon`).
+* `Recovery.key_error_bound`, `Recovery.key_query_error_bound` and
+  `Recovery.key_level_error_bound` are the same for every key whose counts are these:
+  `Counts.ofKey? key = some Recovery.counts`.
 * `Recovery.soundness_prob_le` is the bound as a probability, from the composition's theorem.
 
 ## Where the level comes from

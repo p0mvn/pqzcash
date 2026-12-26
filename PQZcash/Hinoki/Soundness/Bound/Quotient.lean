@@ -21,8 +21,8 @@ the kernel checks by arithmetic.
 * `Term.error_le` is the same for one term, and `Class.mem_terms` says which terms a list of
   classes has.
 * `Term.error_pallas_le`: a Pallas challenge with sets of `n` elements has `n / 2 ^ 254` at most.
-* `pairError_le`: with at most `2 ^ q` queries, an event of two queries has
-  `2 ^ (2 * q) / (2 * 2 ^ 256)` at most.
+* `pairError_le`: with at most `bound` queries, an event of two queries has
+  `budget * bound / (2 * 2 ^ 256)` at most.
 
 Nothing here is about a key, and nothing is a probability.
 -/
@@ -223,21 +223,19 @@ theorem Counts.sum_error_terms (c : Counts) :
 
 /-! ## The pair events -/
 
-/-- **An event of two queries, with at most `2 ^ q` queries**: its chance in the formula,
-`C(budget, 2) / 2 ^ 256`, is `2 ^ (2 * q) / (2 * 2 ^ 256)` at most. -/
-theorem pairError_le {budget q : ℕ} (h : budget ≤ 2 ^ q) :
-    pairError budget ≤ (2 : ℚ≥0) ^ (2 * q) / (2 * 2 ^ 256) := by
-  have hchoose : budget.choose 2 * 2 ≤ 2 ^ (2 * q) := by
+/-- **An event of two queries, with at most `bound` queries**: its chance in the formula,
+`C(budget, 2) / 2 ^ 256`, is `budget * bound / (2 * 2 ^ 256)` at most. -/
+theorem pairError_le {budget bound : ℕ} (h : budget ≤ bound) :
+    pairError budget ≤ (budget : ℚ≥0) * bound / (2 * 2 ^ 256) := by
+  have hchoose : budget.choose 2 * 2 ≤ budget * bound := by
     rw [Nat.choose_two_right]
-    calc budget * (budget - 1) / 2 * 2 ≤ budget * (budget - 1) := Nat.div_mul_le_self _ _
-      _ ≤ 2 ^ q * 2 ^ q := Nat.mul_le_mul h ((Nat.sub_le _ _).trans h)
-      _ = 2 ^ (2 * q) := by rw [← Nat.pow_add, Nat.two_mul]
+    exact (Nat.div_mul_le_self _ _).trans (Nat.mul_le_mul_left _ ((Nat.sub_le _ _).trans h))
   rw [pairError, div_le_div_iff₀ (by positivity) (by positivity)]
-  have hcast : ((budget.choose 2 * 2 : ℕ) : ℚ≥0) ≤ ((2 ^ (2 * q) : ℕ) : ℚ≥0) :=
+  have hcast : ((budget.choose 2 * 2 : ℕ) : ℚ≥0) ≤ ((budget * bound : ℕ) : ℚ≥0) :=
     Nat.cast_le.mpr hchoose
   push_cast at hcast ⊢
   calc (budget.choose 2 : ℚ≥0) * (2 * 2 ^ 256) = (budget.choose 2 : ℚ≥0) * 2 * 2 ^ 256 :=
         (mul_assoc _ _ _).symm
-    _ ≤ 2 ^ (2 * q) * 2 ^ 256 := mul_le_mul_of_nonneg_right hcast (by positivity)
+    _ ≤ budget * bound * 2 ^ 256 := mul_le_mul_of_nonneg_right hcast (by positivity)
 
 end PQZcash.Hinoki.Composition

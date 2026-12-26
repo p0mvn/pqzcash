@@ -3676,7 +3676,7 @@ assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_prob_le
 -- (`PQZcash/Hinoki/Soundness/Bound/Quotient.lean`): the errors of the terms of a list of
 -- classes, added one fraction at a time with none reduced, so that comparing the sum with
 -- `a / 2 ^ k` is an inequality of natural numbers. It also has the bound of a Pallas
--- challenge's term and of a pair event with at most `2 ^ q` queries. Nothing there is about a
+-- challenge's term and of a pair event for a bound on the queries. Nothing there is about a
 -- key.
 assert_axioms PQZcash.Hinoki.Composition.Class.terms_append
 assert_axioms PQZcash.Hinoki.Composition.Class.mem_terms
