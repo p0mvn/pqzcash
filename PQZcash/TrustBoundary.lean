@@ -118,6 +118,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Rounds
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.SecondRoot
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Stage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Ties
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Untied
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Walk
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
@@ -3398,7 +3399,8 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.opening_or_bad
 -- It is built from hypotheses that are named and not proved there: `Beep.RoundByRound`,
 -- `Reads`, `SecondRootAt`, `PointsFirst` for the game that asks for the binding points first,
 -- two conditions on the policy's numbers, and `UntiedTies` for the positions of a level's
--- queries. All but the last are proved in the files of the next section.
+-- queries. All are proved in other files: `UntiedTies` in those of the last section of this
+-- file, and the others in those of the section on what the opening's ties took.
 assert_axioms PQZcash.Hinoki.Composition.Opening.terms_opening
 assert_axioms PQZcash.Hinoki.Composition.Opening.queries_mem_rounds
 assert_axioms PQZcash.Hinoki.Composition.Opening.wayOf_of_hasTie
@@ -3659,7 +3661,7 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.secondRootAt
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Final.lean`): the `StageTies` of the
 -- opening for a key's parts and an adversary, from `UntiedTies` alone. That is a class and a
 -- tie for the positions of the queries of the two levels, which are sampled until enough are
--- distinct, and it is not proved.
+-- distinct. The last section of this file has it, and the structure with no hypothesis.
 assert_axioms PQZcash.Hinoki.Composition.Opening.openingTiesOf
 
 /-! ## Composition: the verifier, with the ties of the five stages -/
@@ -3910,3 +3912,16 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.positioned_of_queries
 assert_axioms PQZcash.Hinoki.Composition.Opening.queried_of_ran
 assert_axioms PQZcash.Hinoki.Composition.Opening.queriesWay_bad
 assert_axioms PQZcash.Hinoki.Composition.Opening.queries_bad
+
+-- The tie of the positions for the game, and the opening's ties with no hypothesis
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Untied.lean` and `Final.lean`):
+-- `untiedTies` is the `UntiedTies` of a key's parts and an adversary, with the round's term
+-- and its proof of work, and `openingStageTies` is the `StageTies` of the opening from it.
+-- That one adds one event of two queries to the eight of `pairEvents`, the one that
+-- `openingTies` adds: the class of the positions adds none. The verifier's theorems of
+-- `Tied.lean` and `Bound/Verifier.lean` are not restated with it: they still take an
+-- `UntiedTies`.
+assert_axioms PQZcash.Hinoki.Composition.Opening.untied_bad
+assert_axioms PQZcash.Hinoki.Composition.Opening.untiedTies
+assert_axioms PQZcash.Hinoki.Composition.Opening.openingStageTies
+assert_axioms PQZcash.Hinoki.Composition.Opening.length_extra_openingStageTies
