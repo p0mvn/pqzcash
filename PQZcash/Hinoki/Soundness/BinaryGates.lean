@@ -465,6 +465,20 @@ theorem sum_weightAt_binaryClaim {setup : Setup} {c : Circuit}
         (hc.cell_lt _ hbound cell width hbits hlt).trans_le hstop,
       Nat.zero_add]
 
+/-- **The value of the claim's weights at a point is that of the table of the bits' weights**:
+the sum, over the bits of the witness grid, of the weight that the claim gives the bit times the
+weight of its place at the point. So what the second part of the stage evaluates at the point
+where its rounds end is the table that `ClaimHolds` sums the bits with. -/
+theorem valueAt_eq_sum_weightAt {setup : Setup} {c : Circuit}
+    (hcircuit : setup.circuit = some c) (hc : WellFormed c)
+    (hstop : c.stop ≤ 2 ^ setup.grid.logBits) (gkrWords : ℕ) (m : BinaryMessages)
+    (constant : F128) (weights rows columns : Array F128) :
+    valueAt setup (binaryClaim (· * ·) c gkrWords m constant weights) rows columns
+      = ∑ address ∈ range (2 ^ setup.grid.logBits),
+        weightAt setup (binaryClaim (· * ·) c gkrWords m constant weights) address
+          * place rows columns address := by
+  rw [valueAt_binaryClaim hcircuit, sum_weightAt_binaryClaim hcircuit hc hstop]
+
 /-- The words of the masks with weights that follow `size` zeros: the words from `size` on. -/
 theorem sum_append_zeros (size : ℕ) (weights : Array F128) (mask : ℕ → F128) :
     ∑ word ∈ range (Array.replicate size (0 : F128) ++ weights).size,
