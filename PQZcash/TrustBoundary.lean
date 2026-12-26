@@ -32,6 +32,7 @@ import PQZcash.Hinoki.RingSwitch
 import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
+import PQZcash.Hinoki.Soundness.BinaryGates.Bindings
 import PQZcash.Hinoki.Soundness.BinaryGates.Circuit
 import PQZcash.Hinoki.Soundness.BinaryGates.Equality
 import PQZcash.Hinoki.Soundness.BinaryGates.Gates
@@ -1102,3 +1103,10 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Gates.pass_eq_sum
 
 -- What the soundness of the stage needs of a circuit, `Circuit.read?` checks.
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.wellFormed_of_read?
+
+-- The two loops over the bound bits of the circuit give the sums that they are for: the
+-- constant of the bindings, and the value of the bound bits' weights at a point.
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.dot_eq_sum
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.length_boundList
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.boundConstant_eq
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.dot_boundSums

@@ -53,7 +53,8 @@ open Finset
 /-! ## The products of a pass, and the gates that it reads -/
 
 /-- A weight times a value, by the product of the field, is the product. -/
-theorem timesValue_mul (weight value : F128) : timesValue (· * ·) weight value = weight * value := by
+theorem timesValue_mul (weight value : F128) :
+    timesValue (· * ·) weight value = weight * value := by
   unfold timesValue
   split
   · rename_i hzero
