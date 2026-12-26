@@ -37,12 +37,11 @@ queries times its term in `Terms.lean`, if the state fixes the set (`Blocks.Fixe
 
 ## The tie
 
-`claim_or_bad`: take the steps of an accepted stage, with their queries among those of a
-computation `G`, and a reading that is right where a block of the stage is first touched
-(`Reads`). If the packed claim holds of the message, then *either* the claim that went into the
-opening's sumcheck holds of the bits and the masks of the message, *or* the log of `G` is bad in
-one of the three classes, *or* a work in it was asked before its digest, *or* two digests in it
-agree in their first 32 bytes.
+`bad_of_switchHit`: take the steps of an accepted stage, with their queries among those of a
+computation `G`, and a reading that is right where a block after the first part of the stage is
+first touched (`Reads`). If a challenge of the second part is in its set (`Packing.SwitchHit`),
+then *either* the log of `G` is bad in one of the three classes, *or* a work in it was asked
+before its digest, *or* two digests in it agree in their first 32 bytes.
 
 ## What is proved, and what is not
 
@@ -110,11 +109,11 @@ theorem batched_of_reduces {setup : Setup} {arithmetic : Bitz.SumClaim}
     rw [hran.batched]
     simp [batchedOf, hran.circuit, weightsOf, BinarySteps.claim]
 
-/-- **The reading is right where a block of the stage is first touched.** For every transcript
-that extends `start`, the transcript that the stage starts with: `reading` gives `r` for the log
-of `G` before the first entry that touches a block behind a proof of work of that transcript,
-and before the first query of a block with no proof of work from it. The composition has to
-supply the reading and prove this. -/
+/-- **The reading is right where a block is first touched.** For every transcript that extends
+`start`: `reading` gives `r` for the log of `G` before the first entry that touches a block
+behind a proof of work of that transcript, and before the first query of a block with no proof
+of work from it. A tie takes this for the transcript that its blocks come after. The
+composition has to supply the reading and prove this. -/
 structure Reads (G : Blake3Comp α) (O : blake3.Tables) (reading : blake3.Log → Transcript → Reading)
     (start : Transcript) (r : Reading) : Prop where
   /-- Before a block behind a proof of work is touched. -/
@@ -390,5 +389,125 @@ theorem etaWay_le {setup : Setup} (hfixed : (etaBlocks setup).Fixed)
   Blocks.workWay_le hfixed (dense_etaBlocks setup) (by decide) reading hq
 
 /-! ## The tie -/
+
+/-- **A challenge of the second part in its set makes the log bad.** Take the steps of an
+accepted stage, whose queries are queries of a computation `G`, from a transcript that is valid,
+and a reading that is right where a block after the first part of the stage is first touched.
+If a challenge of the opening's sumcheck or of the trace packing is in its set
+(`Packing.SwitchHit`), then *either* the log of `G` is bad in the class of a round of that
+sumcheck, of the 128 weights of the trace packing, or of its last scalar, *or* a work in the log
+was asked before its digest, *or* two digests in it agree in their first 32 bytes. -/
+theorem bad_of_switchHit {G : Blake3Comp α} {setup : Setup} {arithmetic : Bitz.SumClaim}
+    {first : Bitz.Exchange} {output : Output} {steps : Steps}
+    (hasks : Asks O Q setup arithmetic first output steps) (hQ : ∀ x ∈ Q, x ∈ G.queries O)
+    (hvalid : first.transcript.Valid) (hcontext : first.transcript.context ≠ .openingWork)
+    (reading : blake3.Log → Transcript → Reading) {message : List F128}
+    (hreads : Reads G O reading steps.batched.transcript
+      ⟨message, arithmetic, weightsOf steps.binary⟩)
+    (hhit : SwitchHit (dualBasis (· * ·)) setup output.reduced.batched steps.rounds
+      output.trace message) :
+    (∃ j < setup.grid.logBits,
+        ((roundBlocks setup j).workWay reading 1 2).Bad (G.logFrom O []))
+      ∨ ((deltaBlocks setup).workWay reading 128 128).Bad (G.logFrom O [])
+      ∨ ((etaBlocks setup).workWay reading 1 1).Bad (G.logFrom O [])
+      ∨ WorkGuess (G.logFrom O [])
+      ∨ (G.logFrom O []).HasProjCollision .transcript Transcript.half := by
+  have hran := hasks.ran
+  have hbatched := batched_of_reduces hran.reduces message
+  have hfirst := firstLead_of_reduces hran.reduces
+  cases hhit with
+  | round hround =>
+    -- A round of the opening's sumcheck: the round, what leads to it, and its scalar.
+    obtain ⟨j, round, hget, hmem⟩ := exists_of_roundHit hround
+    have hj : j < setup.grid.logBits := by
+      rw [← length_of_rounds hran.rounds]
+      exact (List.getElem?_eq_some_iff.mp hget).1
+    obtain ⟨round', before, after, hget', hlead, hscalar⟩ :=
+      scalar_of_rounds (Q := Q) ⟨hran.rounds, hasks.rounds⟩ hj
+    rw [hget, Option.some.injEq] at hget'
+    subst hget'
+    have hreach : (openingRoundLead setup j arithmetic).result O first
+        = .ok ((steps.binary.map fun b => (b.messages, b.beta), steps.rounds.take j,
+          round.endpoint, round.high), before) :=
+      (result_bind_of hfirst).trans ((result_bind_of hlead).trans rfl)
+    have hkept := keeps_openingRoundLead setup j arithmetic O first _ before hreach
+    have hsince := keeps_roundLead j O steps.batched _ before hlead
+    rw [Bitz.scalar] at hscalar
+    obtain ⟨block, state, hblock, hpure⟩ := hscalar.of_bind
+    obtain ⟨hhead, -⟩ := hpure.of_pure
+    have hmem' : RoundMem setup j (steps.binary.map fun b => (b.messages, b.beta),
+        steps.rounds.take j, round.endpoint, round.high)
+        ⟨message, arithmetic, weightsOf steps.binary⟩ block := by
+      simp only [RoundMem]
+      rw [← hbatched, hhead, ← length_of_rounds hran.rounds]
+      exact hmem
+    rcases bad_of_challenge (m := 2) one_ne_zero (openingRoundLead setup j) (RoundMem setup j)
+      reading G hreach (hblock.mono hQ) (hkept.valid hvalid)
+      (by rw [hkept.context]; exact hcontext) hmem'
+      (fun nonce after x before' hlog htouch => hreads.work before.transcript nonce 1
+        hsince.context hsince.history after x before' hlog htouch) with hbad | hguess | hcollision
+    · exact Or.inl ⟨j, hj, hbad⟩
+    · exact Or.inr (Or.inr (Or.inr (Or.inl hguess)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr hcollision)))
+  | trace htrace =>
+    obtain ⟨valued, sampled, blinded, hvalues, hdelta, hblinded, heta⟩ :=
+      of_traceExchange (Q := Q) ⟨hran.trace, hasks.trace⟩
+    have hvalued : Kept steps.batched valued :=
+      (keeps_rounds _ O _ _ _ hran.rounds).trans (keeps_traceValues 128 O _ _ _ hvalues)
+    cases htrace with
+    | weight t ht hmem =>
+      -- A weight of the block of 128.
+      have hreach : (deltaLead setup arithmetic).result O first
+          = .ok ((steps.binary.map fun b => (b.messages, b.beta), steps.rounds,
+            output.trace.values), valued) :=
+        (result_bind_of hfirst).trans
+          ((result_bind_of hran.rounds).trans ((result_bind_of hvalues).trans rfl))
+      have hkept := keeps_deltaLead setup arithmetic O first _ valued hreach
+      have hmem' : DeltaMem setup (steps.binary.map fun b => (b.messages, b.beta),
+          steps.rounds, output.trace.values) ⟨message, arithmetic, weightsOf steps.binary⟩
+          output.trace.delta := by
+        refine ⟨t, ht, ?_⟩
+        dsimp only
+        rw [← hbatched]
+        exact hmem
+      rcases bad_of_challenge (m := 128) (by norm_num) (deltaLead setup) (DeltaMem setup)
+        reading G hreach (hdelta.mono hQ) (hkept.valid hvalid)
+        (by rw [hkept.context]; exact hcontext) hmem'
+        (fun nonce after x before' hlog htouch => hreads.work valued.transcript nonce 128
+          hvalued.context hvalued.history after x before' hlog htouch) with
+        hbad | hguess | hcollision
+      · exact Or.inr (Or.inl hbad)
+      · exact Or.inr (Or.inr (Or.inr (Or.inl hguess)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr hcollision)))
+    | scalar hmem =>
+      -- The last scalar.
+      have hreach : (etaLead setup arithmetic).result O first
+          = .ok ((steps.binary.map fun b => (b.messages, b.beta), steps.rounds,
+            output.trace.values, output.trace.delta, output.trace.blinded), blinded) :=
+        (result_bind_of hfirst).trans
+          ((result_bind_of hran.rounds).trans ((result_bind_of hvalues).trans
+            ((result_bind_of hdelta.1).trans ((result_bind_of hblinded).trans rfl))))
+      have hkept := keeps_etaLead setup arithmetic O first _ blinded hreach
+      have hsince : Kept steps.batched blinded :=
+        hvalued.trans ((keeps_challenge 128 O _ _ _ hdelta.1).trans
+          (keeps_field O _ _ _ hblinded))
+      rw [Bitz.scalar] at heta
+      obtain ⟨block, state, hblock, hpure⟩ := heta.of_bind
+      obtain ⟨hhead, -⟩ := hpure.of_pure
+      have hmem' : EtaMem setup (steps.binary.map fun b => (b.messages, b.beta), steps.rounds,
+          output.trace.values, output.trace.delta, output.trace.blinded)
+          ⟨message, arithmetic, weightsOf steps.binary⟩ block := by
+        simp only [EtaMem]
+        rw [← hbatched, hhead]
+        exact hmem
+      rcases bad_of_challenge (m := 1) one_ne_zero (etaLead setup) (EtaMem setup) reading G
+        hreach (hblock.mono hQ) (hkept.valid hvalid) (by rw [hkept.context]; exact hcontext)
+        hmem'
+        (fun nonce after x before' hlog htouch => hreads.work blinded.transcript nonce 1
+          hsince.context hsince.history after x before' hlog htouch) with
+        hbad | hguess | hcollision
+      · exact Or.inr (Or.inr (Or.inl hbad))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl hguess)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr hcollision)))
 
 end PQZcash.Hinoki.Composition.RingSwitchTie

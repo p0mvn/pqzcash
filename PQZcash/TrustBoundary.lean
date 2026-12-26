@@ -106,6 +106,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasTies
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Switch
@@ -3141,11 +3142,9 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.keeps_traceValues
 -- sumcheck, the 128 weights of the trace packing, and its last scalar. Each is a family of
 -- blocks behind a proof of work, with sets of two elements, of density `128 / 2 ^ 128`, and of
 -- one element, and has the chance of its term if the state fixes the set (`Blocks.Fixed`, a
--- hypothesis). The lemma of the second part is tied to the log of a run: if the packed claim
--- holds of the message, the claim that went into the opening's sumcheck holds, or the log is
--- bad in one of the three classes, or one of the two pair events holds. The reading of what the
--- transcript does not hold is a parameter (`Reads`, a hypothesis), and the dual basis is
--- assumed dual.
+-- hypothesis). A challenge of the second part that is in its set is tied to the log of a run: the
+-- log is bad in one of the three classes, or one of the two pair events holds. The reading of what
+-- the transcript does not hold is a parameter (`Reads`, a hypothesis).
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.batchedOf
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.roundWay_le
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.deltaWay_le
@@ -3156,3 +3155,19 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_etaBlocks
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_chain
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.exists_of_roundHit
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.batched_of_reduces
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bad_of_switchHit
+
+-- The ties of the sixth stage, in the form that the composition's theorem for `Key.verify`
+-- takes (`StageTies`). The ties of the stage are built from the ties of the binary circuit's
+-- classes, which are a hypothesis and are not built, and the ties of the ring switch's three
+-- classes. Those are built from `SwitchHypotheses`, which is named and not proved: the state
+-- fixes the set of each family, the transcript that the stage starts with is valid, and the
+-- reading is right where a block after the first part is first touched, or one of the eight
+-- events of two queries happened. An accepted stage has one list of steps, so the steps that
+-- the join names ask queries of the stage.
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.ringSwitchTies
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.switchTies
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.asks_of_ran
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.steps_eq_of_ran
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.reduces_unique
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.breaks_mono
