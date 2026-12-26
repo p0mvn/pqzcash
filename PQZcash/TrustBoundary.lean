@@ -74,10 +74,14 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitStates
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitSumcheck
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Data
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Density
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Exchange
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Sets
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Steps
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ties
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Trace
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ways
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
@@ -2924,3 +2928,61 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.grew_integers
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.grew_prime
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.grew_primes
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ran_exchange
+
+-- The set of each challenge of the product tree, by what comes before it (`Sets.lean`): a
+-- challenge of `forestSets` in its set is a coordinate of the root point, a round, a sacrifice
+-- challenge, a join, or a coordinate of the last block, in a set that is written by the layers
+-- and the rounds before it. Each set has at most two elements.
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_roundSetAt_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.round_of_hit
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.start_foldl_layerStep
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_joinSetAt_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.layer_of_hit
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.position_of_hit
+
+-- What a state of the stage's transcript holds (`Data.lean`): the messages before the product
+-- tree are read from the history at its start, and two data of the same shape with the same
+-- history are the same, so a state fixes what was read and sampled before it and a set that
+-- is written by the data is one set.
+assert_computable PQZcash.Hinoki.Composition.BitzTie.firstOf
+assert_computable PQZcash.Hinoki.Composition.BitzTie.TreeData.history
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.length_header
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.firstOf_append
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.TreeData.eq_of_history
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_dataSet_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.leavesOf_first
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.rootTable_first
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.treeStart_first
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.batchGap_first
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.batchValues_first
+
+-- The classes of the product tree's challenges (`Ways.lean`): the root point, each round,
+-- sacrifice challenge and join of a layer, and the last block, each a block behind its proof
+-- of work with the term `Term.block` that `Verifier/Terms.lean` has for it. The chance of each
+-- is at most the number of queries times its term, for a grid that key generation takes.
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockWay_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockWay_bad
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_rootTargets_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_roundTargets_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_tauTargets_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_joinTargets_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_batchTargets_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.treeWays_le
+
+-- The ties of the product tree's challenges (`Ties.lean`), for any computation whose run has
+-- the queries of the exchange: a challenge of the product tree in its set makes the log bad in
+-- its class, or a work in the log was asked before its digest, or two digests agree in their
+-- first 32 bytes. That the reading gives the committed message wherever a block is first
+-- touched is a hypothesis (`Traced.reading`).
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.bad_of_split
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.root_bad
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.split_layers
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.shape_of_split
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.roundWay_mem
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.endWays_mem
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.round_bad
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.tau_bad
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.join_bad
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.batch_bad
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.tree_bad
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.traced_of_exchange
