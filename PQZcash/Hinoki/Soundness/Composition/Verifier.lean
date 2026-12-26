@@ -278,7 +278,7 @@ To fill it for a stage, supply:
   `KeyParts.counts`.
 * `le`: the chance of each way in the game that asks for the binding points first. A lemma
   for any computation with a budget gives it at `pointsFirst key A`: `Way.ofStates_le` and its
-  three forms, `Way.ofBlocks_le`, `Way.ofWorkBlocks_le`.
+  two forms, `Way.ofWorkBlocks_le`.
 * `extra` and `extra_le`: the events of two queries that the ties need beyond the eight of
   `pairEvents`, each with chance at most `pairError` of the budget. `digestGuess_prob_le` gives
   it for a Merkle hash that is a digest read from an earlier query.
@@ -287,10 +287,12 @@ To fill it for a stage, supply:
   that is stated for any computation `G` and a reading as a parameter gives it at
   `G := pointsFirst key A`, whose queries hold the verifier's (`mem_queries_game`, then
   `mem_queries_pointsFirst`), and at a reading that is a function of `messageAt key before s`.
-  The tie's hypothesis about the reading is `messageAt_eq_or_unstable`, for a state that holds
-  the proof's commitment (`holdsProof_circuit`, `holdsProof_bitz`, `holdsProof_opening`): the
-  reading is that of the committed message, or the extraction is unstable, which is one of
-  the events of `pairEvents` (`events_of_unstable`). -/
+  The tie's hypothesis about the reading is `messageAt_eq_or_unstable_entry`, for a state that
+  holds the proof's commitment (`holdsProof_circuit`, `holdsProof_bitz`) and a cut of the log
+  at a sample from it or at the query for its digest: the reading is that of the committed
+  message, or the extraction is unstable, which is one of the events of `pairEvents`
+  (`events_of_unstable_entry`). The binding points are before such an entry
+  (`bindingPoints_before_entry`). -/
 structure StageTies (key : Key) (A : Adversary) (classes : List Class)
     (Wrong : blake3.Tables → Stages → Prop) where
   /-- The ways of going wrong, one for each term of the stage's classes. -/

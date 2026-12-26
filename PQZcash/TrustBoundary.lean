@@ -2373,6 +2373,8 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.mem_keys_record
 assert_axioms PQZcash.Oracle.MultiOracleComp.record_split
 assert_axioms PQZcash.Oracle.MultiOracleComp.pre_subset_of_flatMap
 assert_axioms PQZcash.Oracle.MultiOracleComp.pre_mem_keys_of_intercept
+assert_axioms PQZcash.Oracle.MultiOracleComp.mem_of_mem_record
+assert_axioms PQZcash.Oracle.MultiOracleComp.mem_queries_of_mem_logFrom_intercept
 assert_axioms PQZcash.Oracle.MultiOracleComp.runRandom_bind
 assert_axioms PQZcash.Oracle.MultiOracleComp.outcome_congr
 assert_axioms PQZcash.Oracle.MultiOracleComp.outcome_presample
@@ -2397,15 +2399,19 @@ assert_axioms PQZcash.Hinoki.Composition.commitment?_circuit
 assert_axioms PQZcash.Hinoki.Composition.commitment?_bitz
 assert_axioms PQZcash.Hinoki.Composition.commitment?_opening
 assert_axioms PQZcash.Hinoki.Composition.stateOf?_sampleQuery
+assert_axioms PQZcash.Hinoki.Composition.digestStateOf?_digestQuery
+assert_axioms PQZcash.Hinoki.Composition.commitment?_append
+assert_axioms PQZcash.Hinoki.Composition.commitmentOfQuery?_sampleQuery
+assert_axioms PQZcash.Hinoki.Composition.commitmentOfQuery?_digestQuery
 
 -- The game that asks for the binding points first
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Game.lean`). Before a sample from a state
 -- that holds a commitment, the two queries of the binding points of its root and seed are
 -- asked. The game with those queries has the result of the game, at most three times its
 -- queries to the transcript oracle, and in its log the binding points come before the sample.
--- `ReductionsAsking` is `Reductions` with the log and the chances of a game that asks more,
--- and its bound is for the game itself. `bindingPre` and `pointsFirst` are not computable:
--- they choose the state of a query.
+-- `ReductionsAsking` is what the composition takes from the lemmas of the reductions, with the
+-- log and the chances of a game that asks more, and its bound is for the game itself.
+-- `bindingPre` and `pointsFirst` are not computable: they choose the state of a query.
 assert_axioms PQZcash.Hinoki.Composition.queryBound_sample
 assert_axioms PQZcash.Hinoki.Composition.queryBound_samplePoints
 assert_axioms PQZcash.Hinoki.Composition.context_of_mem_queries_samplePoints
@@ -2416,21 +2422,26 @@ assert_axioms PQZcash.Hinoki.Composition.mem_queries_pointsFirst
 assert_axioms PQZcash.Hinoki.Composition.queryBound_pointsFirst
 assert_axioms PQZcash.Hinoki.Composition.sum_pointsFirst_budget
 assert_axioms PQZcash.Hinoki.Composition.bindingPoints_before
+assert_axioms PQZcash.Hinoki.Composition.bindingPre_digestQuery
+assert_axioms PQZcash.Hinoki.Composition.bindingPoints_before_digest
+assert_axioms PQZcash.Hinoki.Composition.bindingPoints_before_entry
 assert_axioms PQZcash.Hinoki.Composition.ReductionsAsking.breaks_of_accepts
 assert_axioms PQZcash.Hinoki.Composition.ReductionsAsking.soundness_prob_le
 
 -- The committed message, read before a challenge
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Reading.lean`): the message that the log
--- before a query gives the commitment of the state that the query samples from. The states of
--- the verifier's four transcripts hold the proof's commitment. In the game that asks for the
--- binding points first, the reading before a sample from such a state is the message of the
--- whole log, or the Merkle extraction is unstable from the log before the sample. The chance
--- of an unstable extraction is not bounded there. `messageAt` is not computable: the message
--- of a word is chosen.
+-- before a query gives the commitment of the state that the query samples from. The states of the
+-- circuit transcript, and of the transcripts of the BitZ reduction and of the ring switch, hold the
+-- proof's commitment. In the game that asks for the binding points first, the reading before a
+-- sample from such a state is the message of the whole log, or the Merkle extraction is unstable
+-- from the log before the sample. The chance of an unstable extraction is not bounded there.
+-- `messageAt` is not computable: the message of a word is chosen.
 assert_axioms PQZcash.Hinoki.Composition.messageAt_eq
 assert_axioms PQZcash.Hinoki.Composition.holdsProof_circuit
 assert_axioms PQZcash.Hinoki.Composition.holdsProof_bitz
 assert_axioms PQZcash.Hinoki.Composition.messageAt_eq_or_unstable
+assert_axioms PQZcash.Hinoki.Composition.messageAt_eq_or_unstable_of_points
+assert_axioms PQZcash.Hinoki.Composition.messageAt_eq_or_unstable_entry
 
 -- An answer that an earlier query fixed (`PQZcash/Oracle/Guess.lean`): the chance of a bad
 -- answer when the set of bad answers grows with the whole log, and not with the queries of
@@ -2461,6 +2472,9 @@ assert_axioms PQZcash.Hinoki.Composition.digestCollision_prob_le
 assert_axioms PQZcash.Hinoki.Composition.pairEvents_le
 assert_axioms PQZcash.Hinoki.Composition.hasCollision_of_collision
 assert_axioms PQZcash.Hinoki.Composition.events_of_unstable
+assert_axioms PQZcash.Hinoki.Composition.rootOf_digestQuery
+assert_axioms PQZcash.Hinoki.Composition.events_of_unstable_of_root
+assert_axioms PQZcash.Hinoki.Composition.events_of_unstable_entry
 
 -- What a transcript records (`PQZcash/Hinoki/Soundness/Composition/Recorded.lean`): the
 -- property of a step that its result, and the state that it leaves but for the unread bytes,

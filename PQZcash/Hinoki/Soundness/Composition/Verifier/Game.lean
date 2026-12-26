@@ -15,19 +15,27 @@ challenge's query.
 This file bounds the chance in a game that asks for the points first.
 
 * `bindingPre key` is what is asked before a query: before a sample from a valid state of a
-  transcript that holds a commitment (`commitment?`), the two queries of the binding points of
-  that root and seed, for the key's policy. Before any other query, nothing.
+  transcript that holds a commitment (`commitment?`), and before the query for the digest of
+  such a state, the two queries of the binding points of that root and seed, for the key's
+  policy. Before any other query, nothing. The digest is there because a block behind a proof
+  of work can be first touched by the work's query, which holds the digest and no header: the
+  query for the digest is then the first that holds the state.
 * `pointsFirst key A` is the game of soundness with those queries
   (`MultiOracleComp.intercept`). Against fixed oracles it has the result of the game
-  (`runTables_pointsFirst`) and the game's queries (`mem_queries_pointsFirst`). It asks at most
-  three times as many queries to the transcript oracle, and as many to the others
+  (`MultiOracleComp.runTables_intercept`) and the game's queries (`mem_queries_pointsFirst`). It
+  asks at most three times as many queries to the transcript oracle, and as many to the others
   (`queryBound_pointsFirst`).
-* `bindingPoints_before`: in its log, the two queries of the binding points come before the
-  entry of a sample from a state that holds their root and seed.
-* `ReductionsAsking pre key A budget Message` is `Reductions` with the log and the chances of
-  the game that asks `pre` before each query, for any `pre`. Its lemmas are about the verifier's
-  run in the game, as before. `ReductionsAsking.soundness_prob_le` is the bound, for the game
-  itself: the chance that the adversary gets a false statement accepted is at most `epsilon`.
+* `bindingPoints_before`, `bindingPoints_before_digest` and `bindingPoints_before_entry`: in
+  its log, the two queries of the binding points come before the entry of a sample from a
+  state that holds their root and seed, and before the entry of the query for that state's
+  digest.
+* `ReductionsAsking pre key A budget Message` is what the composition takes from the lemmas of
+  the reductions, with the log and the chances of the game that asks `pre` before each query,
+  for any `pre`: the committed message as a function of the log, the lemmas of the four
+  reductions and of the opening, and the classes and the events of two answers with their
+  chances. Its lemmas are about the verifier's run in the game.
+  `ReductionsAsking.soundness_prob_le` is the bound, for the game itself: the chance that the
+  adversary gets a false statement accepted is at most `epsilon`.
 
 ## What is proved, and what is not
 
@@ -90,12 +98,14 @@ theorem context_of_mem_queries_samplePoints (O : blake3.Tables) (count : ℕ) (t
 
 /-! ## What is asked before a query -/
 
-/-- **What is asked before a query**, for a key. Before a sample from a valid state of a
-transcript that holds a commitment: the two queries of the binding points of its root and seed,
-for the key's policy. Before any other query, and for a key without a policy: nothing. -/
+/-- **What is asked before a query**, for a key. Before a query to the transcript oracle that
+holds a commitment (`commitmentOfQuery?`), which is a sample from a valid state that holds
+one, or the query for the digest of such a state: the two queries of the binding points of its
+root and seed, for the key's policy. Before any other query, and for a key without a policy:
+nothing. -/
 noncomputable def bindingPre (key : Key) : blake3.Query → Blake3Comp Unit
   | ⟨.transcript, input⟩ =>
-    match key.policy?, (stateOf? input).bind commitment? with
+    match key.policy?, commitmentOfQuery? input with
     | some policy, some c =>
       Beep.bindingPoints policy (Beep.Join.seededClaim c.1 c.2.1) >>= fun _ => Pure.pure ()
     | _, _ => Pure.pure ()
@@ -109,11 +119,25 @@ theorem bindingPre_sampleQuery {key : Key} {policy : Beep.Policy}
     bindingPre key ⟨.transcript, s.sampleQuery len⟩
       = Beep.bindingPoints policy (Beep.Join.seededClaim c.1 c.2.1)
         >>= fun _ => Pure.pure () := by
-  change (match key.policy?, (stateOf? (s.sampleQuery len)).bind commitment? with
+  change (match key.policy?, commitmentOfQuery? (s.sampleQuery len) with
     | some policy, some c =>
       Beep.bindingPoints policy (Beep.Join.seededClaim c.1 c.2.1) >>= fun _ => Pure.pure ()
     | _, _ => (Pure.pure () : Blake3Comp Unit)) = _
-  rw [stateOf?_sampleQuery hs hlen, Option.bind_some, hc, hpolicy]
+  rw [commitmentOfQuery?_sampleQuery hs hlen hc, hpolicy]
+
+/-- Before the query for the digest of a valid state that holds a commitment, the binding
+points of its root and seed are asked for. -/
+theorem bindingPre_digestQuery {key : Key} {policy : Beep.Policy}
+    (hpolicy : key.policy? = some policy) {t : Transcript} (ht : t.Valid)
+    {c : Digest × Digest × Digest} (hc : commitment? t = some c) :
+    bindingPre key ⟨.transcript, t.digestQuery⟩
+      = Beep.bindingPoints policy (Beep.Join.seededClaim c.1 c.2.1)
+        >>= fun _ => Pure.pure () := by
+  change (match key.policy?, commitmentOfQuery? t.digestQuery with
+    | some policy, some c =>
+      Beep.bindingPoints policy (Beep.Join.seededClaim c.1 c.2.1) >>= fun _ => Pure.pure ()
+    | _, _ => (Pure.pure () : Blake3Comp Unit)) = _
+  rw [commitmentOfQuery?_digestQuery ht hc, hpolicy]
 
 /-- What is asked before a query to the transcript oracle is at most two queries to it, and
 before a query to another oracle nothing. -/
@@ -123,7 +147,7 @@ theorem queryBound_bindingPre (key : Key) (x : blake3.Query) :
   obtain ⟨i, input⟩ := x
   cases i
   case transcript =>
-    change (match key.policy?, (stateOf? input).bind commitment? with
+    change (match key.policy?, commitmentOfQuery? input with
       | some policy, some c =>
         Beep.bindingPoints policy (Beep.Join.seededClaim c.1 c.2.1) >>= fun _ => Pure.pure ()
       | _, _ => (Pure.pure () : Blake3Comp Unit)).QueryBound _
@@ -144,7 +168,7 @@ theorem witnessBinding_of_mem_queries_bindingPre (key : Key) (O : blake3.Tables)
   obtain ⟨i, input⟩ := x
   cases i
   case transcript =>
-    change z ∈ (match key.policy?, (stateOf? input).bind commitment? with
+    change z ∈ (match key.policy?, commitmentOfQuery? input with
       | some policy, some c =>
         Beep.bindingPoints policy (Beep.Join.seededClaim c.1 c.2.1) >>= fun _ => Pure.pure ()
       | _, _ => (Pure.pure () : Blake3Comp Unit)).queries O at hz
@@ -223,6 +247,67 @@ theorem bindingPoints_before {key : Key} {A : Adversary} {O : blake3.Tables}
     exact absurd hc (by simp)
   · rw [bindingPre_sampleQuery hpolicy hs hlen hc, queries_bind]
     exact List.mem_append_left _ hz
+
+/-- **The binding points come before a digest too.** Take a query of the game for the digest
+of a valid state that holds a commitment, as a proof of work asks. In the log of the game that
+asks for the binding points first, the two queries of the binding points of that root and seed
+have their entries before the entry of the digest's query. -/
+theorem bindingPoints_before_digest {key : Key} {A : Adversary} {O : blake3.Tables}
+    {policy : Beep.Policy} (hpolicy : key.policy? = some policy) {t : Transcript}
+    (ht : t.Valid) {c : Digest × Digest × Digest} (hc : commitment? t = some c)
+    (hx : (⟨.transcript, t.digestQuery⟩ : blake3.Query) ∈ (game key A).queries O)
+    {after before : blake3.Log} {r : Block}
+    (hlog : (pointsFirst key A).logFrom O []
+      = after ++ ⟨⟨.transcript, t.digestQuery⟩, r⟩ :: before) :
+    ∀ z ∈ (Beep.bindingPoints policy (Beep.Join.seededClaim c.1 c.2.1)).queries O,
+      z ∈ before.keys := by
+  intro z hz
+  refine pre_mem_keys_of_intercept (bindingPre key) (game key A) O hx ?_ hlog z ?_
+  · intro y _ hmem
+    obtain ⟨input, hinput, hcontext⟩ := witnessBinding_of_mem_queries_bindingPre key O y hmem
+    have hquery : t.digestQuery = input := eq_of_heq (Sigma.mk.inj hinput).2
+    have hwitness : t.context = .witnessBinding := by
+      rw [← hcontext, ← hquery]
+      rfl
+    rw [commitment?_witnessBinding hwitness] at hc
+    exact absurd hc (by simp)
+  · rw [bindingPre_digestQuery hpolicy ht hc, queries_bind]
+    exact List.mem_append_left _ hz
+
+/-- **The binding points come before every query that holds their commitment.** In the log of
+the game that asks for the binding points first, against fixed oracles, take an entry whose
+query is a sample from a valid state that holds a commitment, or the query for the digest of
+such a state. The two queries of the binding points of that root and seed have their entries
+before it. The entry is not asked to be of a query of the game: an entry of the log that is no
+query of the game is a query of the binding points, whose states hold no commitment. -/
+theorem bindingPoints_before_entry {key : Key} {A : Adversary} {O : blake3.Tables}
+    {policy : Beep.Policy} (hpolicy : key.policy? = some policy) {t : Transcript}
+    (ht : t.Valid) {c : Digest × Digest × Digest} (hc : commitment? t = some c)
+    {input : Context × List UInt8}
+    (hinput : (∃ len, len < 2 ^ 64 ∧ input = t.sampleQuery len) ∨ input = t.digestQuery)
+    {after before : blake3.Log} {r : Block}
+    (hlog : (pointsFirst key A).logFrom O [] = after ++ ⟨⟨.transcript, input⟩, r⟩ :: before) :
+    ∀ z ∈ (Beep.bindingPoints policy (Beep.Join.seededClaim c.1 c.2.1)).queries O,
+      z ∈ before.keys := by
+  have hcontext : input.1 = t.context := by
+    rcases hinput with ⟨len, -, rfl⟩ | rfl <;> rfl
+  -- The entry is of a query of the game: a query of the binding points holds no commitment.
+  have hgame : (⟨.transcript, input⟩ : blake3.Query) ∈ (game key A).queries O := by
+    have hmem : (⟨⟨.transcript, input⟩, r⟩ : Σ x : blake3.Query, blake3.range x.1)
+        ∈ (pointsFirst key A).logFrom O [] := by
+      rw [hlog]
+      exact List.mem_append_right _ List.mem_cons_self
+    rcases mem_queries_of_mem_logFrom_intercept (bindingPre key) (game key A) O hmem with
+      h | ⟨y, -, h⟩
+    · exact h
+    · obtain ⟨input', hinput', hwitness⟩ := witnessBinding_of_mem_queries_bindingPre key O y h
+      have hsame : input = input' := eq_of_heq (Sigma.mk.inj hinput').2
+      rw [← hsame, hcontext] at hwitness
+      rw [commitment?_witnessBinding hwitness] at hc
+      exact absurd hc (by simp)
+  rcases hinput with ⟨len, hlen, rfl⟩ | rfl
+  · exact bindingPoints_before hpolicy ht hlen hc hgame hlog
+  · exact bindingPoints_before_digest hpolicy ht hc hgame hlog
 
 /-! ## The reductions, in a game that asks more -/
 

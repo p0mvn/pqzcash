@@ -161,6 +161,24 @@ theorem mem_keys_record (O : spec.Tables) {xs : List spec.Query} {log : spec.Log
         · exact .inl h
       · exact .inr (by simp [h])
 
+/-- An entry of the log that a list of queries leaves is of a query of the list, or was in the
+log that the list started from. -/
+theorem mem_of_mem_record (O : spec.Tables) {xs : List spec.Query} {log : spec.Log}
+    {e : Σ x : spec.Query, spec.range x.1} (h : e ∈ record O xs log) : e.1 ∈ xs ∨ e ∈ log := by
+  induction xs generalizing log with
+  | nil => exact .inr h
+  | cons y ys ih =>
+    rw [record] at h
+    split at h
+    · rcases ih h with h | h
+      · exact .inl (List.mem_cons_of_mem _ h)
+      · exact .inr h
+    · rcases ih h with h | h
+      · exact .inl (List.mem_cons_of_mem _ h)
+      · rcases List.mem_cons.mp h with rfl | h
+        · exact .inl List.mem_cons_self
+        · exact .inr h
+
 /-- What is before an entry of the log that a list of queries leaves: the entry was in the log
 that the list started from, or what is before it is the log that the queries before the first
 that asked for it leave. -/
@@ -254,6 +272,21 @@ theorem pre_subset_of_flatMap {P : spec.Query → List spec.Query} {x : spec.Que
       | cons e c =>
         rw [List.cons_append, List.cons.injEq] at hrest
         exact absurd (hPc ▸ List.mem_append_right _ (hrest.1 ▸ List.mem_cons_self)) hPy
+
+/-- An entry of the log of the computation with the queries of `pre` is of a query of `A`, or
+of a query of `pre` of one. -/
+theorem mem_queries_of_mem_logFrom_intercept (pre : spec.Query → MultiOracleComp spec β)
+    (A : MultiOracleComp spec α) (O : spec.Tables) {e : Σ x : spec.Query, spec.range x.1}
+    (h : e ∈ (intercept pre A).logFrom O []) :
+    e.1 ∈ A.queries O ∨ ∃ y ∈ A.queries O, e.1 ∈ (pre y).queries O := by
+  rw [logFrom_eq_record, queries_intercept] at h
+  rcases mem_of_mem_record O h with h | h
+  · obtain ⟨y, hy, hmem⟩ := List.mem_flatMap.mp h
+    rcases List.mem_append.mp hmem with hmem | hmem
+    · exact .inr ⟨y, hy, hmem⟩
+    · rw [List.mem_singleton.mp hmem]
+      exact .inl hy
+  · exact absurd h (by simp)
 
 /-- **The queries of `pre` are before the query.** Take a query `x` of `A` against fixed
 functions that no `pre` of a query of `A` asks. In the log of the computation with the queries

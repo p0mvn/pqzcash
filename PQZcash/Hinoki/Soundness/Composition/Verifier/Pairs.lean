@@ -12,8 +12,9 @@ the chance of each.
 * `DigestGuess targetOf`: an answer of the salted leaf oracle or of the node oracle is the
   digest that `targetOf` reads from an earlier query. `digestGuess_prob_le` bounds its chance
   for any `targetOf`, which gives at most one digest for a query.
-* `rootOf`, `leftOf` and `rightOf` are three such readings: the root that the state of a sample
-  holds (`commitment?`), and the left and the right half of the bytes of a query to the node
+* `rootOf`, `leftOf` and `rightOf` are three such readings: the root that a query to the
+  transcript oracle holds (`commitmentOfQuery?`: of the state that it samples from or whose
+  digest it asks for), and the left and the right half of the bytes of a query to the node
   oracle.
 * `SeedGuess`: an answer of the transcript oracle starts with a seed that the keyed oracle of
   the binding weights was asked for before. `seedGuess_prob_le` bounds its chance.
@@ -25,6 +26,9 @@ the chance of each.
   computation that asks at most `budget` queries in all.
 * `events_of_unstable`: an unstable Merkle extraction (`Beep.Join.Unstable`), at a cut of a log
   at a sample from a state that holds the root, is one of five of these events.
+  `events_of_unstable_entry` is the same for a cut at the query for such a state's digest, and
+  `events_of_unstable_of_root` for a cut at any query of the transcript oracle that holds the
+  root.
 
 ## What is proved, and what is not
 
@@ -103,10 +107,10 @@ theorem digestGuess_prob_le {α : Type} (targetOf : blake3.Query → Option Dige
 
 /-! ## The three readings -/
 
-/-- The root that the state of a sample holds, for a query to the transcript oracle that
-samples from a valid state with a commitment. -/
+/-- The root that a query to the transcript oracle holds: that of the commitment of the valid
+state that it samples from, or whose digest it asks for (`commitmentOfQuery?`). -/
 noncomputable def rootOf : blake3.Query → Option Digest
-  | ⟨.transcript, input⟩ => ((stateOf? input).bind commitment?).map (·.1)
+  | ⟨.transcript, input⟩ => (commitmentOfQuery? input).map (·.1)
   | _ => none
 
 /-- The left half of the bytes of a query to the node oracle. -/
@@ -123,8 +127,15 @@ def rightOf : blake3.Query → Option Digest
 theorem rootOf_sampleQuery {s : Transcript} (hs : s.Valid) {len : ℕ} (hlen : len < 2 ^ 64)
     {c : Digest × Digest × Digest} (hc : commitment? s = some c) :
     rootOf ⟨.transcript, s.sampleQuery len⟩ = some c.1 := by
-  change ((stateOf? (s.sampleQuery len)).bind commitment?).map (·.1) = _
-  rw [stateOf?_sampleQuery hs hlen, Option.bind_some, hc, Option.map_some]
+  change (commitmentOfQuery? (s.sampleQuery len)).map (·.1) = _
+  rw [commitmentOfQuery?_sampleQuery hs hlen hc, Option.map_some]
+
+/-- The root of the query for the digest of a valid state that holds a commitment is the
+commitment's. -/
+theorem rootOf_digestQuery {t : Transcript} (ht : t.Valid) {c : Digest × Digest × Digest}
+    (hc : commitment? t = some c) : rootOf ⟨.transcript, t.digestQuery⟩ = some c.1 := by
+  change (commitmentOfQuery? t.digestQuery).map (·.1) = _
+  rw [commitmentOfQuery?_digestQuery ht hc, Option.map_some]
 
 /-! ## A seed that the keyed oracle was asked for before -/
 
@@ -256,22 +267,22 @@ theorem hasCollision_of_collision {O : blake3.Tables} {log : blake3.Log}
   exact hy
 
 /-- **An unstable extraction is one of the events.** Cut a log, which the oracles answered as
-it says, at the entry of a sample from a valid state that holds a commitment. If the Merkle
-extraction for the commitment's root is unstable from the log before the sample, then the log
-has a collision of the salted leaf oracle or of the node oracle, or a Merkle hash in it is the
-root that the earlier sample holds, or the left or the right half of an earlier query to the
-node oracle: five of the eight events. -/
-theorem events_of_unstable {O : blake3.Tables} {s : Transcript} (hs : s.Valid) {len : ℕ}
-    (hlen : len < 2 ^ 64) {c : Digest × Digest × Digest} (hc : commitment? s = some c)
+it says, at the entry of a query to the transcript oracle that holds a root (`rootOf`). If the
+Merkle extraction for that root is unstable from the log before the entry, then the log has a
+collision of the salted leaf oracle or of the node oracle, or a Merkle hash in it is the root
+that the earlier query holds, or the left or the right half of an earlier query to the node
+oracle: five of the eight events. -/
+theorem events_of_unstable_of_root {O : blake3.Tables} {input : Context × List UInt8}
+    {root : Digest} (hroot : rootOf ⟨.transcript, input⟩ = some root)
     {after before : blake3.Log} {block : Block}
     (hlog : ∀ e ∈ after
-        ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩ : Σ x : blake3.Query, blake3.range x.1)
+        ++ (⟨⟨.transcript, input⟩, block⟩ : Σ x : blake3.Query, blake3.range x.1)
           :: before, O e.1.1 e.1.2 = e.2)
     (h : Beep.Join.Unstable O before
-      (after ++ [(⟨⟨.transcript, s.sampleQuery len⟩, block⟩
-        : Σ x : blake3.Query, blake3.range x.1)]) c.1) :
+      (after ++ [(⟨⟨.transcript, input⟩, block⟩
+        : Σ x : blake3.Query, blake3.range x.1)]) root) :
     ∃ B ∈ pairEvents, B (after
-      ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩ : Σ x : blake3.Query, blake3.range x.1)
+      ++ (⟨⟨.transcript, input⟩, block⟩ : Σ x : blake3.Query, blake3.range x.1)
         :: before) := by
   have hleaf : (fun log : blake3.Log => log.HasCollision .merkleSaltedLeaf) ∈ pairEvents :=
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
@@ -287,9 +298,9 @@ theorem events_of_unstable {O : blake3.Tables} {s : Transcript} (hs : s.Valid) {
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         List.mem_cons_self)))))
-  have hkeys : before.keys ++ (after ++ [(⟨⟨.transcript, s.sampleQuery len⟩, block⟩
+  have hkeys : before.keys ++ (after ++ [(⟨⟨.transcript, input⟩, block⟩
         : Σ x : blake3.Query, blake3.range x.1)]).keys
-      ⊆ (after ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩
+      ⊆ (after ++ (⟨⟨.transcript, input⟩, block⟩
         : Σ x : blake3.Query, blake3.range x.1) :: before).keys := by
     intro x hx
     simp only [List.keys_append, List.keys_cons, List.keys_nil, List.mem_append, List.mem_cons,
@@ -312,31 +323,31 @@ theorem events_of_unstable {O : blake3.Tables} {s : Transcript} (hs : s.Valid) {
     have hanswer : O z.1 z.2 = r :=
       hlog _ (List.mem_append_left _ hr)
     rw [hanswer] at hhit
-    have hwhole : after ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩
+    have hwhole : after ++ (⟨⟨.transcript, input⟩, block⟩
           : Σ x : blake3.Query, blake3.range x.1) :: before
         = first ++ (⟨z, r⟩ : Σ x : blake3.Query, blake3.range x.1)
-          :: (second ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩
+          :: (second ++ (⟨⟨.transcript, input⟩, block⟩
             : Σ x : blake3.Query, blake3.range x.1) :: before) := by
       rw [hsplit, List.append_assoc, List.cons_append]
     -- The digest that it hit is the root, or a half of an earlier query to the node oracle.
-    have hdigest : ∀ digest : Digest, digest ∈ Beep.fixedDigests before c.1 →
+    have hdigest : ∀ digest : Digest, digest ∈ Beep.fixedDigests before root →
         digest ∈ guessTargets rootOf
-            (second ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩
+            (second ++ (⟨⟨.transcript, input⟩, block⟩
               : Σ x : blake3.Query, blake3.range x.1) :: before)
           ∨ digest ∈ guessTargets leftOf
-            (second ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩
+            (second ++ (⟨⟨.transcript, input⟩, block⟩
               : Σ x : blake3.Query, blake3.range x.1) :: before)
           ∨ digest ∈ guessTargets rightOf
-            (second ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩
+            (second ++ (⟨⟨.transcript, input⟩, block⟩
               : Σ x : blake3.Query, blake3.range x.1) :: before) := by
       intro digest hmem
       rcases List.mem_cons.mp hmem with rfl | hmem
       · exact .inl (List.mem_filterMap.mpr ⟨_, List.mem_append_right _ List.mem_cons_self,
-          rootOf_sampleQuery hs hlen hc⟩)
+          hroot⟩)
       · obtain ⟨⟨bytes, parent⟩, hentry, hhalf⟩ := List.mem_flatMap.mp hmem
         have hbefore := Beep.mem_answersOf.mp hentry
         have hin : (⟨⟨.merkleNode, bytes⟩, parent⟩ : Σ x : blake3.Query, blake3.range x.1)
-            ∈ second ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩
+            ∈ second ++ (⟨⟨.transcript, input⟩, block⟩
               : Σ x : blake3.Query, blake3.range x.1) :: before :=
           List.mem_append_right _ (List.mem_cons_of_mem _ hbefore)
         unfold Beep.halvesList at hhalf
@@ -365,5 +376,43 @@ theorem events_of_unstable {O : blake3.Tables} {s : Transcript} (hs : s.Valid) {
       · exact ⟨_, hleft, first, _, r, _, hwhole, h⟩
       · exact ⟨_, hright, first, _, r, _, hwhole, h⟩
     all_goals exact absurd hhit (by simp [Beep.digestTargets])
+
+/-- **An unstable extraction at a sample is one of the events**: `events_of_unstable_of_root`
+for a cut at the entry of a sample from a valid state that holds a commitment, and that
+commitment's root. -/
+theorem events_of_unstable {O : blake3.Tables} {s : Transcript} (hs : s.Valid) {len : ℕ}
+    (hlen : len < 2 ^ 64) {c : Digest × Digest × Digest} (hc : commitment? s = some c)
+    {after before : blake3.Log} {block : Block}
+    (hlog : ∀ e ∈ after
+        ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩ : Σ x : blake3.Query, blake3.range x.1)
+          :: before, O e.1.1 e.1.2 = e.2)
+    (h : Beep.Join.Unstable O before
+      (after ++ [(⟨⟨.transcript, s.sampleQuery len⟩, block⟩
+        : Σ x : blake3.Query, blake3.range x.1)]) c.1) :
+    ∃ B ∈ pairEvents, B (after
+      ++ (⟨⟨.transcript, s.sampleQuery len⟩, block⟩ : Σ x : blake3.Query, blake3.range x.1)
+        :: before) :=
+  events_of_unstable_of_root (rootOf_sampleQuery hs hlen hc) hlog h
+
+/-- **An unstable extraction at any query that holds the commitment is one of the events**:
+for a cut at the entry of a sample from a valid state that holds a commitment, or of the query
+for that state's digest. -/
+theorem events_of_unstable_entry {O : blake3.Tables} {s : Transcript} (hs : s.Valid)
+    {c : Digest × Digest × Digest} (hc : commitment? s = some c)
+    {input : Context × List UInt8}
+    (hinput : (∃ len, len < 2 ^ 64 ∧ input = s.sampleQuery len) ∨ input = s.digestQuery)
+    {after before : blake3.Log} {block : Block}
+    (hlog : ∀ e ∈ after
+        ++ (⟨⟨.transcript, input⟩, block⟩ : Σ x : blake3.Query, blake3.range x.1)
+          :: before, O e.1.1 e.1.2 = e.2)
+    (h : Beep.Join.Unstable O before
+      (after ++ [(⟨⟨.transcript, input⟩, block⟩
+        : Σ x : blake3.Query, blake3.range x.1)]) c.1) :
+    ∃ B ∈ pairEvents, B (after
+      ++ (⟨⟨.transcript, input⟩, block⟩ : Σ x : blake3.Query, blake3.range x.1)
+        :: before) := by
+  rcases hinput with ⟨len, hlen, rfl⟩ | rfl
+  · exact events_of_unstable_of_root (rootOf_sampleQuery hs hlen hc) hlog h
+  · exact events_of_unstable_of_root (rootOf_digestQuery hs hc) hlog h
 
 end PQZcash.Hinoki.Composition

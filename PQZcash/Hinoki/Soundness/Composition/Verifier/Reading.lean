@@ -14,19 +14,23 @@ file relates the two, in the game that asks for the binding points first.
   and the binding evaluations that the state `s` holds (`commitment?`). It is a function of the
   log before a query and of the state that the query samples from, which is what the set of a
   class takes (`Way.ofStates`).
-* `HoldsProof proof s` says that the state `s` holds the commitment of the proof. The states of
-  the verifier's four transcripts do: `holdsProof_circuit` for the circuit transcript after an
-  accepted start, whatever follows, `holdsProof_bitz` for the transcripts of the BitZ reduction
-  and of the ring switch after their header, and `holdsProof_opening` for the opening's after
-  its header, for a claim with the proof's root, seed and evaluations. The headers hold the
-  three themselves, so the chain of contexts is not used.
+* `HoldsProof proof s` says that the state `s` holds the commitment of the proof: its root,
+  its seed and its binding evaluations. `holdsProof_circuit` proves it for the circuit
+  transcript after an accepted start, whatever follows, and `holdsProof_bitz` for the
+  transcripts of the BitZ reduction and of the ring switch after their header. The headers hold
+  the three themselves, so the chain of contexts is not used. The opening's transcript is not
+  here.
 * `messageAt_eq_or_unstable`: take a sample of the game from a valid state that holds the
   proof's commitment, and the log of the game that asks for the binding points first, cut at
   that sample's entry. Then *either* the reading before the sample is the message of the whole
   log, *or* the Merkle extraction is unstable from the log before the sample
   (`Beep.Join.Unstable`). This is the hypothesis `hvalues` of a tie, up to what the tie reads
   from the message.
-* `messageAt_eq_of_stable` is the same for a log with no unstable cut.
+* `messageAt_eq_or_unstable_entry` is the same for a cut at any entry of the log whose query
+  is a sample from such a state or the query for its digest. A block behind a proof of work can
+  be first touched by the work's query, after the digest's: the cut is then at the digest's
+  query. `messageAt_eq_or_unstable_of_points` is the statement for any cut that the binding
+  points are before.
 
 ## What is proved, and what is not
 
@@ -92,7 +96,54 @@ theorem holdsProof_bitz {context : Context}
       ⟨context, (Bitz.header sampled proof grid frame compactWork).map .absorbed ++ rest⟩ :=
   commitment?_bitz hcontext sampled proof grid frame compactWork rest
 
-/-! ## The reading before a sample, and the message of the whole log -/
+/-! ## The reading before a query, and the message of the whole log -/
+
+/-- **The reading before an entry is the message of the whole log, or the extraction is
+unstable**, if the binding points are before the entry. Cut the log of the game that asks for
+the binding points first at any entry, before which the two queries of the binding points of
+the proof's root and seed have their entries. Then for a state that holds the proof's
+commitment, *either* the message that the log before the entry gives the state is the message
+that the whole log gives the bytes, *or* the Merkle extraction is unstable from the log before
+the entry, for the proof's root. -/
+theorem messageAt_eq_or_unstable_of_points {key : Key} {A : Adversary} {O : blake3.Tables}
+    {policy : Beep.Policy} (hpolicy : key.policy? = some policy) {bytes : List UInt8}
+    {proof : Proof} (hdecode : key.decodeProof? bytes = some proof) {s : Transcript}
+    (hholds : HoldsProof proof s) {after before : blake3.Log}
+    {e : Σ x : blake3.Query, blake3.range x.1}
+    (hlog : (pointsFirst key A).logFrom O [] = after ++ e :: before)
+    (hpoints : ∀ z ∈ (Beep.bindingPoints policy
+        (Beep.Join.seededClaim proof.root proof.mixerSeed)).queries O, z ∈ before.keys) :
+    messageAt key before s
+        = Beep.Join.messageOfBytes key ((pointsFirst key A).logFrom O []) bytes
+      ∨ Beep.Join.Unstable O before (after ++ [e]) proof.root := by
+  have hanswers := ((pointsFirst key A).logFrom_spec O (log := []) fun _ he => by cases he).2.2
+  rw [hlog] at hanswers
+  have hold : ∀ e' ∈ before, O e'.1.1 e'.1.2 = e'.2 := fun e' he =>
+    hanswers e' (List.mem_append_right _ (List.mem_cons_of_mem _ he))
+  have hnew : ∀ e' ∈ after ++ [e], O e'.1.1 e'.1.2 = e'.2 := fun e' he => by
+    rcases List.mem_append.mp he with he | he
+    · exact hanswers e' (List.mem_append_left _ he)
+    · rw [List.mem_singleton.mp he]
+      exact hanswers e (List.mem_append_right _ List.mem_cons_self)
+  have hsplit : after ++ e :: before = (after ++ [e]) ++ before := by
+    rw [List.append_assoc, List.singleton_append]
+  -- The binding points are in the log before the entry, so both readings have the run's.
+  have hbefore : Beep.Join.pointsOf policy before proof.root proof.mixerSeed
+      = ((Beep.bindingPoints policy
+        (Beep.Join.seededClaim proof.root proof.mixerSeed)).runTables O).points :=
+    Beep.Join.pointsOf_eq hold policy (Beep.Join.seededClaim proof.root proof.mixerSeed) hpoints
+  have hwhole : Beep.Join.pointsOf policy ((after ++ [e]) ++ before) proof.root
+        proof.mixerSeed
+      = ((Beep.bindingPoints policy
+        (Beep.Join.seededClaim proof.root proof.mixerSeed)).runTables O).points :=
+    Beep.Join.pointsOf_eq (fun e' he => (List.mem_append.mp he).elim (hnew e') (hold e')) policy
+      (Beep.Join.seededClaim proof.root proof.mixerSeed) fun z hz => by
+        rw [List.keys_append]
+        exact List.mem_append_right _ (hpoints z hz)
+  rw [messageAt_eq hpolicy hholds, Beep.Join.messageOfBytes_eq hpolicy hdecode, hlog, hsplit,
+    Beep.Join.messageOfLog, Beep.Join.messageOfLog, hbefore, hwhole]
+  exact (Beep.Join.messageOf_append_or_unstable O hold hnew policy proof.root proof.mixerSeed _
+    proof.bindingValues).imp Eq.symm id
 
 /-- **The reading before a sample is the message of the whole log, or the extraction is
 unstable.** Take a key with a policy, bytes that decode to a proof, and a sample of the game
@@ -113,40 +164,25 @@ theorem messageAt_eq_or_unstable {key : Key} {A : Adversary} {O : blake3.Tables}
         = Beep.Join.messageOfBytes key ((pointsFirst key A).logFrom O []) bytes
       ∨ Beep.Join.Unstable O before
         (after ++ [⟨⟨.transcript, s.sampleQuery len⟩, O .transcript (s.sampleQuery len)⟩])
-        proof.root := by
-  have hanswers := ((pointsFirst key A).logFrom_spec O (log := []) fun _ he => by cases he).2.2
-  rw [hlog] at hanswers
-  have hold : ∀ e ∈ before, O e.1.1 e.1.2 = e.2 := fun e he =>
-    hanswers e (List.mem_append_right _ (List.mem_cons_of_mem _ he))
-  have hnew : ∀ e ∈ after
-      ++ [(⟨⟨.transcript, s.sampleQuery len⟩, O .transcript (s.sampleQuery len)⟩
-        : Σ x : blake3.Query, blake3.range x.1)], O e.1.1 e.1.2 = e.2 := fun e he => by
-    rcases List.mem_append.mp he with he | he
-    · exact hanswers e (List.mem_append_left _ he)
-    · rw [List.mem_singleton.mp he]
-  have hsplit : after ++ ⟨⟨.transcript, s.sampleQuery len⟩, O .transcript (s.sampleQuery len)⟩
-      :: before = (after
-        ++ [(⟨⟨.transcript, s.sampleQuery len⟩, O .transcript (s.sampleQuery len)⟩
-          : Σ x : blake3.Query, blake3.range x.1)]) ++ before := by
-    rw [List.append_assoc, List.singleton_append]
-  -- The binding points are in the log before the sample, so both readings have the run's.
-  have hpoints := bindingPoints_before hpolicy hs hlen hholds hx hlog
-  have hbefore : Beep.Join.pointsOf policy before proof.root proof.mixerSeed
-      = ((Beep.bindingPoints policy
-        (Beep.Join.seededClaim proof.root proof.mixerSeed)).runTables O).points :=
-    Beep.Join.pointsOf_eq hold policy (Beep.Join.seededClaim proof.root proof.mixerSeed) hpoints
-  have hwhole : Beep.Join.pointsOf policy
-        ((after ++ [(⟨⟨.transcript, s.sampleQuery len⟩, O .transcript (s.sampleQuery len)⟩
-          : Σ x : blake3.Query, blake3.range x.1)]) ++ before) proof.root proof.mixerSeed
-      = ((Beep.bindingPoints policy
-        (Beep.Join.seededClaim proof.root proof.mixerSeed)).runTables O).points :=
-    Beep.Join.pointsOf_eq (fun e he => (List.mem_append.mp he).elim (hnew e) (hold e)) policy
-      (Beep.Join.seededClaim proof.root proof.mixerSeed) fun z hz => by
-        rw [List.keys_append]
-        exact List.mem_append_right _ (hpoints z hz)
-  rw [messageAt_eq hpolicy hholds, Beep.Join.messageOfBytes_eq hpolicy hdecode, hlog, hsplit,
-    Beep.Join.messageOfLog, Beep.Join.messageOfLog, hbefore, hwhole]
-  exact (Beep.Join.messageOf_append_or_unstable O hold hnew policy proof.root proof.mixerSeed _
-    proof.bindingValues).imp Eq.symm id
+        proof.root :=
+  messageAt_eq_or_unstable_of_points hpolicy hdecode hholds hlog
+    (bindingPoints_before hpolicy hs hlen hholds hx hlog)
+
+/-- **The reading before any query that holds the commitment is the message of the whole log,
+or the extraction is unstable.** As `messageAt_eq_or_unstable`, for a cut of the log at an
+entry whose query is a sample from a valid state that holds the proof's commitment, or the
+query for the digest of such a state, as a proof of work asks. -/
+theorem messageAt_eq_or_unstable_entry {key : Key} {A : Adversary} {O : blake3.Tables}
+    {policy : Beep.Policy} (hpolicy : key.policy? = some policy) {bytes : List UInt8}
+    {proof : Proof} (hdecode : key.decodeProof? bytes = some proof) {s : Transcript}
+    (hs : s.Valid) (hholds : HoldsProof proof s) {input : Context × List UInt8}
+    (hinput : (∃ len, len < 2 ^ 64 ∧ input = s.sampleQuery len) ∨ input = s.digestQuery)
+    {after before : blake3.Log} {r : Block}
+    (hlog : (pointsFirst key A).logFrom O [] = after ++ ⟨⟨.transcript, input⟩, r⟩ :: before) :
+    messageAt key before s
+        = Beep.Join.messageOfBytes key ((pointsFirst key A).logFrom O []) bytes
+      ∨ Beep.Join.Unstable O before (after ++ [⟨⟨.transcript, input⟩, r⟩]) proof.root :=
+  messageAt_eq_or_unstable_of_points hpolicy hdecode hholds hlog
+    (bindingPoints_before_entry hpolicy hs hholds hinput hlog)
 
 end PQZcash.Hinoki.Composition
