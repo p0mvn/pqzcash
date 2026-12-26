@@ -181,6 +181,9 @@ round, and nothing between two squeezes. The flag is not encoded. -/
 def optSer {M : Type} (ser : M → List UInt8) (m : Option M × Bool) : List UInt8 :=
   m.1.elim [] ser
 
+/-- An encoded message of the game of the squeezes is shorter than `2 ^ 64` bytes when every
+encoded message of the round is: a squeeze encodes to nothing. The length hypothesis of the
+hash chains in `RecoveryRomFullWork.lean`. -/
 theorem length_optSer_lt {M : Type} {ser : M → List UInt8} (h : ∀ m, (ser m).length < 2 ^ 64)
     (m : Option M × Bool) : (optSer ser m).length < 2 ^ 64 := by
   obtain ⟨_ | m, f⟩ := m

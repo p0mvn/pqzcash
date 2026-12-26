@@ -49,6 +49,9 @@ other statements of `KeyProfilesRom.lean` at these keys are statements at the or
 Rust. `saplingRecovery_rustLayoutWords`, `keySwitchKey_rustLayoutWords`: `rustLayoutWords`, the
 transcription of the Rust's `Layout::words`, is 43 and 31.
 
+The three sections of the batched keys are written out in full, one per key, and maintained by
+hand; they differ only in each key's numerals.
+
 ## What is hypothesis, and what is not shown
 
 The hypotheses are those of `KeyProfilesRom.lean`: the facts on the compiled circuit and its
@@ -61,9 +64,10 @@ Not shown: that the Rust prover is the model at `rustOrder`. Three things are re
 Rust at `8fd5d966` and not theorems about it.
 
 * `rustSlots` is the index arithmetic of `masked_pallas.rs`, and `rustArity` and
-  `rustLayoutWords` are the Rust's `arity` and `Layout::words`. Review 10 compared `rustSlots`
-  at every word of the five profiles with an independent transcription, and the other two with
-  the Rust at the five keys and on synthetic profiles, outside the Lean.
+  `rustLayoutWords` are the Rust's `arity` and `Layout::words`. Review 10
+  (`notes/review10.md`) compared `rustSlots` at every word of the five profiles with an
+  independent transcription, and the other two with the Rust at the five keys and on synthetic
+  profiles, outside the Lean.
 * The weight that the Rust has at word `r` is the model's weight of the draw word at slot `r`.
 * `pallas_bridge` lists the terms of the pad words by word index, and leaf `k` of a tree is at
   row `k` of its lane (`pcs/bitz/mod.rs:346-356`, `:303-312`, `:570-583`).

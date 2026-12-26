@@ -278,6 +278,9 @@ theorem typeVal_domRestrict_single_zero (hm : 0 < m)
   rw [LinearMap.domRestrict_apply, typeVal_single]
   simp [xVal]
 
+/-- The row of level 1 at position `j` is the value functional of type `0` at `bitsPoint β j`,
+restricted to `N`. Lets `typeVal_domRestrict_single_zero` evaluate rows, here and in
+`PruneStruct.lean`. -/
 theorem rowAt_eq_typeVal (j : ℕ) :
     rowAt β N j = (typeVal β 0 m (bitsPoint β j)).domRestrict N := by
   rw [typeVal_zero]

@@ -97,6 +97,9 @@ theorem prodLaw_prob_le_mix {α β : Type*} (μ : PMF α) (ν : PMF β) (E : Set
   rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_right, μ.tsum_coe, one_mul,
     PMF.toOuterMeasure_apply]
 
+/-- Arithmetic step: from `d * 2 ^ (c + a) ≤ 2 ^ n` get `d * 2 ^ a ≤ 2 ^ (n - c)`. Turns the
+room hypothesis of all the rounds into the one of the first round
+(`posLaw_not_round_le`), in `posLaw_not_coinFree_le` and `posLaw_not_coinFree_le_of_no_pair`. -/
 theorem le_two_pow_sub {d a c n : ℕ} (hc : c ≤ n) (h : d * 2 ^ (c + a) ≤ 2 ^ n) :
     d * 2 ^ a ≤ 2 ^ (n - c) := by
   refine Nat.le_of_mul_le_mul_right ?_ (Nat.two_pow_pos c)
@@ -110,6 +113,8 @@ section Empty
 
 variable {K M ι : Type*} [Field K] [AddCommGroup M] [Module K M]
 
+/-- The empty set of points has independent weights at every number of lanes. The base case
+of `coinFree_empty` here and in `CoinFreeTier2.lean`. -/
 theorem weightsIndep_empty : ∀ L : ℕ, WeightsIndep (∅ : Set (Point K M L))
   | 0 => trivial
   | L + 1 => by
@@ -144,6 +149,9 @@ section Rounds
 variable {B : Type*} [Field B] [CharP B 2] [Module (ZMod 2) B] (β : ℕ → B) {n : ℕ}
 
 omit [CharP B 2] [Module (ZMod 2) B] in
+/-- The value functional of a shifted point is nonzero: it is `1` on the unit vector at
+coordinate `0`. This is the hypothesis of `GoodProb.ncard_carryFixed_le_half` in
+`posLaw_not_coinFree_le`. -/
 theorem snd_shiftPoint_ne_zero (s L : ℕ) {m : ℕ} (hm : 0 < m) (y : B) :
     (shiftPoint β s L m y).2 ≠ 0 := fun h => by
   have h1 := LinearMap.congr_fun h (Pi.single ⟨0, hm⟩ 1)

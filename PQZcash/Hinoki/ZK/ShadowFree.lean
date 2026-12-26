@@ -90,6 +90,9 @@ with none have this property as long as the chain runs. -/
 def Unstopped {B : Type*} (halt : List B → Bool) (bs : List B) : Prop :=
   ∀ i < bs.length, halt (bs.take i) = false
 
+/-- The empty list of blocks has no proper prefix, so it is `Unstopped` for every stop rule. Every
+chain starts here: the rounds of each stage are run from `[]` (`fsRoundsHalt_post`,
+`ShadowFreeWork.lean`). -/
 theorem unstopped_nil {B : Type*} (halt : List B → Bool) : Unstopped halt [] :=
   fun _ hi => absurd hi (Nat.not_lt_zero _)
 

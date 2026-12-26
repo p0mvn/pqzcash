@@ -50,9 +50,11 @@ section Union
 
 variable {α : Type*} (p : PMF α)
 
+/-- A smaller event has a smaller probability. -/
 theorem prob_mono {s t : Set α} (h : s ⊆ t) : p.toOuterMeasure s ≤ p.toOuterMeasure t :=
   measure_mono h
 
+/-- The union bound for two events. -/
 theorem prob_union_le (s t : Set α) :
     p.toOuterMeasure (s ∪ t) ≤ p.toOuterMeasure s + p.toOuterMeasure t :=
   measure_union_le s t
@@ -79,6 +81,8 @@ theorem prob_iUnion_le_sum {ι : Type*} [Fintype ι] (E : ι → Set α) (b : ι
   rw [Nat.cast_sum, Finset.sum_mul]
   exact Finset.sum_le_sum fun i _ => h i
 
+/-- The union bound for two events, from a bound on each. The form the bad-event sums of the
+`GoodProb*` files use. -/
 theorem prob_union_le_add {s t : Set α} {a b : ℝ≥0∞} (hs : p.toOuterMeasure s ≤ a)
     (ht : p.toOuterMeasure t ≤ b) : p.toOuterMeasure (s ∪ t) ≤ a + b :=
   (prob_union_le p s t).trans (add_le_add hs ht)
@@ -225,6 +229,8 @@ def FreshOff {σ K : Type*} [DecidableEq σ] [Fintype K] (μ : PMF (σ → K)) (
     ∀ d : ℕ, (∀ b, {s : K | R b s}.ncard ≤ d) →
       μ.toOuterMeasure {f | R f (f i)} ≤ d * (Fintype.card K : ℝ≥0∞)⁻¹
 
+/-- The uniform law makes every coordinate fresh, whatever set is called fixed
+(`coord_event_prob_le`). -/
 theorem freshOff_uniform {σ K : Type*} [Fintype σ] [DecidableEq σ] [Fintype K] [Nonempty K]
     (fixed : Set σ) : FreshOff (uniform (σ → K)) fixed :=
   fun i _ R hR d hd => coord_event_prob_le i R hR d hd

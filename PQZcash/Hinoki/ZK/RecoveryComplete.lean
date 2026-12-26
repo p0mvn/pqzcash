@@ -62,9 +62,9 @@ mathematical hypothesis of the theorems that are not named `_struct_`. It says
 `Level.Good` at level 1 that reads no field coin, for the singles that the check keeps, fails
 only at opened positions in one family that is counted, of probability at most
 `825 / 10 ^ 12`. It is a statement about the basis, the placement and the positions. It is
-open. Numerical evidence, which is not a proof (`notes/drafts/coinfree.draft`, section 8): of
-`200000` patterns drawn with a pair of the family `structLow`, which the check without pruning
-rejects, none had a dependent round after pruning.
+open. Numerical evidence, which is not a proof: of `200000` patterns drawn with a pair of the
+family `structLow`, which the check without pruning rejects, none had a dependent round after
+pruning.
 
 ## The other conditions
 

@@ -49,8 +49,8 @@ The statements named `_of_reachable` ask only that the pads absorb the one diffe
 
 Without a late check, coverage is needed at every completed prefix that the simulator can reach. For
 Hinoki's seeded mixer this fails inside an explicit class of public coins: every fold challenge is
-`0` or `1`, and an opened row is at the zero point. The evidence is an experiment
-(`experiments/gate0/RESULTS.md`) and a written analysis (`notes/coverage.md`), not a Lean theorem.
+`0` or `1`, and an opened row is at the zero point. The evidence is an experiment and a written
+analysis (`notes/coverage.md`), not a Lean theorem.
 So for that mixer only the forms with a set `Bad` or with a late check can apply. This file has no
 `OpeningLayout` for Hinoki and estimates neither error term.
 

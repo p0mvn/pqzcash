@@ -42,8 +42,8 @@ coins once, and the Rust searches a nonce before some of them.
 * `coinLaw_prob_le`: an event of the coins has probability at most the probability that the
   positions are in a set `Struct` plus a bound on the event over the field coins that holds for
   all positions outside `Struct`.
-* `structLow`: the pattern that Gate 1 found to make `Level.Good` fail for all the singles
-  (`experiments/gate0/RESULTS-S.md`): position `0` at level 1 with a position in
+* `structLow`: a pattern, found by numerical sampling, that makes `Level.Good` fail for all
+  the singles: position `0` at level 1 with a position in
   `2 .. 2 ^ lanes₁ - 1` at level 0, or position `1` at level 1 with a position in
   `2 ^ lanes₁ .. 2 ^ (lanes₁ + 1) - 1` at level 0. The public check drops a single on each of
   these patterns (`Prune.recovery_structLow_exists_pruned`), so no bound here counts them.
@@ -107,6 +107,8 @@ def withPins (z : Fin G.pins → B) (f : FieldIdx G → B) : FieldIdx G → B
   | .pinPoint i => z i
   | j => f j
 
+/-- `withPins` changes only the binding points: off them it reads the field coins `f`. Used in
+`freshOff_withPins`. -/
 theorem withPins_of_notMem (z : Fin G.pins → B) (f : FieldIdx G → B) {i : FieldIdx G}
     (hi : i ∉ Set.range (FieldIdx.pinPoint (G := G))) : withPins z f i = f i := by
   cases i <;> first | rfl | exact absurd ⟨_, rfl⟩ hi
@@ -139,6 +141,8 @@ theorem freshOff_withPins [Fintype B] [Nonempty B] (z : Fin G.pins → B) :
 /-- The sets of `q` positions among `P`. -/
 abbrev PosSet (P q : ℕ) : Type := {s : Finset (Fin P) // s.card = q}
 
+/-- There is a set of `q` positions among `P` when `q ≤ P`, so the uniform law `posLaw` on
+these sets is defined. -/
 theorem posSet_nonempty {P q : ℕ} (h : q ≤ P) : Nonempty (PosSet P q) := by
   obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset (Fin P)))
     (n := q) (by simpa using h)
@@ -208,13 +212,13 @@ theorem coinLawPins_prob_le (z : Fin G.pins → B) (E : Set (Raw B G))
 
 end Law
 
-/-! ## The structural pattern that Gate 1 found -/
+/-! ## The structural pattern found by sampling -/
 
 section Struct
 
 variable (G) (P₀ P₁ : ℕ)
 
-/-- The positions at which Gate 1 saw `Level.Good` fail for honest coins: position `0` is opened
+/-- The positions at which sampling saw `Level.Good` fail for honest coins: position `0` is opened
 at level 1 and a position in `2 .. 2 ^ lanes₁ - 1` at level 0, or position `1` at level 1 and a
 position in `2 ^ lanes₁ .. 2 ^ (lanes₁ + 1) - 1` at level 0. In both cases the upper functional
 of the row of level 0 at the first round of level 1 is a combination of the lanes of that row

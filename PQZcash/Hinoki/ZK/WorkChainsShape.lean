@@ -140,6 +140,8 @@ structure Valid : Prop where
 /-- The gate of the chain `k`: with `t` steps of the first stage left, the chain has begun. -/
 def gate (k : Context) (t : ℕ) : Bool := decide (L.start k ≤ L.st₁.steps.length - t)
 
+/-- Once a chain has begun it stays begun: its gate is monotone in the number of steps left.
+The hypothesis `GateMono` of `gateCut_take` and of the query lemmas of `WStage`. -/
 theorem gate_mono (k : Context) : GateMono (L.gate k) := by
   intro t t' h ht
   simp only [gate, decide_eq_true_eq] at ht ⊢
@@ -238,6 +240,9 @@ theorem gate_chainAt (hL : L.Valid) (bs : List Block) :
     L.gate (L.chainAt bs) (wrun L.st₁.steps bs).todo.length = true :=
   decide_eq_true (hL.start_le _)
 
+/-- At a round `i` inside the gate of the chain `k`, the first `i` blocks give the same number
+of blocks before the chain as the whole run, and that number is at most `i`. The step shared by
+`pre₁_take` and `post₁_take`. -/
 theorem cut_take_le {k : Context} {b : List Block} {i : ℕ}
     (hgt : L.gate k (wrun L.st₁.steps (b.take i)).todo.length = true) :
     L.cut k (b.take i) = L.cut k b ∧ L.cut k b ≤ i := by
@@ -255,6 +260,8 @@ theorem pre₁_take (msg : List Block → List UInt8) {k : Context} {b : List Bl
   obtain ⟨h₁, h₂⟩ := take_msgs_take msg b hci hi
   rw [pre₁, pre₁, hc, h₁, h₂]
 
+/-- The headers `post` of a chain are the same at every round after the chain began; the
+companion of `pre₁_take`, used together in `q₁_take`. -/
 theorem post₁_take (msg : List Block → List UInt8) {k : Context} {b : List Block} {i : ℕ}
     (hi : i ≤ b.length) (hgt : L.gate k (wrun L.st₁.steps (b.take i)).todo.length = true) :
     L.post₁ k (msgsFrom msg [] (b.take i) ++ [msg (b.take i)]) (b.take i) =
@@ -265,12 +272,18 @@ theorem post₁_take (msg : List Block → List UInt8) {k : Context} {b : List B
 
 /-! ### Short steps -/
 
+/-- What a chain of the first stage absorbs before its rounds (`pre`, the first root, `post`)
+has short steps: the headers are short by `Valid`, and a digest is 32 bytes. The base of the
+`Short` hypotheses of `q₁_sep` and of the separations between stages. -/
 theorem short_base₁ (hL : L.Valid) (k : Context) (r : Digest) (ms : List (List UInt8))
     (bs : List Block) :
     Short (absorbs (L.pre₁ k ms bs) ++ .absorbed r.toList :: absorbs (L.post₁ k ms bs)) :=
   (short_absorbs (hL.pre_lt k _ _)).append
     (Short.cons (short_digest r) (short_absorbs (hL.post_lt k _ _)))
 
+/-- The header of the last chain up to the second root has short steps, when the messages of
+the first stage are shorter than `2 ^ 64` bytes. The base for the queries of the second stage
+in `q₂_sep`, `q₁_ne_q₂` and `q₂_ne_q₃`. -/
 theorem short_base₂ (hL : L.Valid) (r₁ r₂ : Digest) {ms₁ : List (List UInt8)}
     (hms₁ : ∀ a ∈ ms₁, a.length < 2 ^ 64) (bs₁ : List Block) :
     Short (absorbs (L.pre₁ L.last ms₁ bs₁) ++
@@ -280,6 +293,9 @@ theorem short_base₂ (hL : L.Valid) (r₁ r₂ : Digest) {ms₁ : List (List UI
       ((short_crunH hL.frame_lt hL.st₁.len_lt _ hms₁ _).append
         (Short.cons (short_digest r₂) short_nil))))
 
+/-- The header of the last chain up to the first opening has short steps, when the messages of
+the first two stages are shorter than `2 ^ 64` bytes. The base for the queries of the third
+stage; see `short_base₂`. -/
 theorem short_base₃ (hL : L.Valid) (r₁ r₂ : Digest) (o : Merkle.Opening)
     {ms₁ ms₂ : List (List UInt8)} (hms₁ : ∀ a ∈ ms₁, a.length < 2 ^ 64)
     (hms₂ : ∀ a ∈ ms₂, a.length < 2 ^ 64) (bs₁ bs₂ : List Block) :
@@ -309,15 +325,19 @@ theorem rootOf_queryC (hL : L.Valid) (W : WStage) (circ gate : ℕ → Bool) {k 
   rw [rootOf, WStage.queryC_fst _ _ _ hs, ← hL.off_pre k ms' bs']
   exact h₁
 
+/-- A main round of the first stage queries in the context of its chain. With `q₂_fst` and
+`q₃_fst` it lets the separation lemmas compare queries of two rounds by their contexts. -/
 theorem q₁_fst (r : Digest) (ms : List (List UInt8)) {bs : List Block}
     (hs : L.seed₁ bs = none) : (L.q₁ r ms bs).1 = L.chainAt bs :=
   WStage.queryC_fst _ _ _ hs
 
+/-- A main round of the second stage queries in the context of the last chain. -/
 theorem q₂_fst (r₁ r₂ : Digest) (ms₁ : List (List UInt8)) (bs₁ : List Block)
     (ms : List (List UInt8)) {bs : List Block} (hs : L.seed₂ bs = none) :
     (L.q₂ r₁ r₂ ms₁ bs₁ ms bs).1 = L.last :=
   WStage.queryC_fst _ _ _ hs
 
+/-- A main round of the third stage queries in the context of the last chain. -/
 theorem q₃_fst (r₁ r₂ : Digest) (o : Merkle.Opening) (ms₁ : List (List UInt8))
     (bs₁ : List Block) (ms₂ : List (List UInt8)) (bs₂ : List Block) (ms : List (List UInt8))
     {bs : List Block} (hs : L.seed₃ bs = none) :

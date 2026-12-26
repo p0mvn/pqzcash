@@ -266,6 +266,9 @@ theorem le_finrank_lowFinal (S : Placement G) :
   have h2 := hli.fintype_card_le_finrank
   simpa [Fintype.card_sum, add_assoc] using h2
 
+/-- `RoomL` holds for every larger dimension `dimN'`. Moves the room hypothesis, stated with a
+number of words, to the dimension of `lowFinal S` (`le_finrank_lowFinal`), here and in
+`KeyOpeningSwitch.lean`. -/
 theorem RoomL.mono_dim {q dimN dimN' nf : ℕ} (hd : dimN ≤ dimN') :
     ∀ {L : ℕ} {deep : Fin L → ℕ} {nq : ℕ}, RoomL q dimN nf deep nq → RoomL q dimN' nf deep nq
   | 0, _, _, _ => trivial

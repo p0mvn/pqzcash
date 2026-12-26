@@ -25,9 +25,8 @@ It is contained in `GoodProb.coinFreeBad` (`coinFreeBadPruned_subset`).
 
 `CoinFreeIndepPruned β S N₀ N₁ nb` says `coinFreeBadPruned ⊆ extraWide nb`. The family
 `GoodProb.structLow`, on which `CoinFree` fails for all the singles, is not in it. It is not
-proved. The evidence is numerical and is not a proof (`notes/drafts/coinfree.draft`,
-section 8): of `200000` patterns drawn with a pair of `structLow`, none had a dependent round
-after pruning.
+proved. The evidence is numerical and is not a proof: of `200000` sampled patterns with a pair
+of `structLow`, none had a dependent round after pruning.
 
 ## Three numbers, kept apart
 
@@ -121,6 +120,8 @@ variable {B : Type*} [Field B] [DecidableEq B] {G : Geometry}
 def rankCheckPruned (S : Placement G) (κ : Coins B G) (ℓ' : Dual B (Words B G)) : Bool :=
   h2Check S κ && level₁CheckPruned S κ ℓ'
 
+/-- `rankCheckPruned` unfolded: it passes exactly when both the test of `H2` and the pruned test
+of level 1 pass. -/
 theorem rankCheckPruned_eq_and (S : Placement G) (κ : Coins B G) (ℓ' : Dual B (Words B G)) :
     rankCheckPruned S κ ℓ' = (h2Check S κ && level₁CheckPruned S κ ℓ') := rfl
 

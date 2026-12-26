@@ -138,6 +138,8 @@ variable {B : Type} [Field B] [DecidableEq B] {L : ℕ}
 /-- The lane with flat index `i`: bit `b` of the lane is bit `b` of `i`. -/
 def laneAt (L i : ℕ) : Fin L → Fin 2 := fun b => ⟨i / 2 ^ (b : ℕ) % 2, Nat.mod_lt _ Nat.two_pos⟩
 
+/-- Below `2 ^ L`, `laneAt` is the inverse of the bits-to-number equivalence
+`finFunctionFinEquiv`. The bridge between the flat index and Mathlib's sums over lanes. -/
 theorem laneAt_val (i : Fin (2 ^ L)) : laneAt L i = finFunctionFinEquiv.symm i := by
   funext b
   refine Fin.ext ?_
@@ -149,6 +151,7 @@ theorem lanesC_eq_map_range (L : ℕ) : lanesC L = (List.range (2 ^ L)).map (lan
   rw [lanesC, ← List.map_coe_finRange_eq_range, List.map_map]
   exact List.map_congr_left fun i _ => (laneAt_val i).symm
 
+/-- Entry `i` of the lanes in the order of the flat index is the lane of index `i`. -/
 theorem getElem_lanesC {i : ℕ} (h : i < (lanesC L).length) : (lanesC L)[i] = laneAt L i := by
   simp only [lanesC_eq_map_range, List.getElem_map, List.getElem_range]
 
@@ -166,6 +169,7 @@ challenge of that bit is `1`. -/
 def omittedIdx (x : Fin L → B) : ℕ :=
   ((List.finRange L).map fun b => if x b = 1 then 2 ^ (b : ℕ) else 0).sum
 
+/-- `omittedIdx x` is the number whose bits are the omitted lane `omittedC x`. -/
 theorem omittedIdx_eq (x : Fin L → B) :
     omittedIdx x = (finFunctionFinEquiv (omittedC x) : Fin (2 ^ L)) := by
   rw [finFunctionFinEquiv_apply_val, Fin.sum_univ_def, omittedIdx]
@@ -173,6 +177,7 @@ theorem omittedIdx_eq (x : Fin L → B) :
   unfold omittedC
   split_ifs <;> simp
 
+/-- The omitted lane's index is a valid lane index, below `2 ^ L`. -/
 theorem omittedIdx_lt (x : Fin L → B) : omittedIdx x < 2 ^ L := by
   rw [omittedIdx_eq]
   exact Fin.isLt _
@@ -195,6 +200,7 @@ def eqAt (x : Fin L → B) (i : ℕ) : B :=
   ((List.finRange L).map fun b => eqBit (x b) (laneAt L i b)).prod
 
 omit [DecidableEq B] in
+/-- `eqAt x i` is the equality weight `eqTable x` of the lane with flat index `i`. -/
 theorem eqAt_eq (x : Fin L → B) (i : ℕ) : eqAt x i = eqTable x (laneAt L i) := by
   rw [eqAt, eqTable, Fin.prod_univ_def]
 
@@ -261,6 +267,8 @@ theorem ofFn_LmapC_parts :
   simp only [List.map_append, List.append_assoc]
 
 omit [DecidableEq B] in
+/-- The rows before the opened rows of level 0, the rounds of level 0 and the switch pins, are
+`offset₀ G` in number. The offset at which `slice₀_LmapC` cuts. -/
 theorem length_pre₀ :
     ((foldRows (level₀ κ) (weight₀ κ ℓ') ++ switchRows κ).map fun φ => φ word).length =
       offset₀ G := by

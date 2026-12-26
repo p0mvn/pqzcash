@@ -49,8 +49,8 @@ programs them in a published attempt, and they stay in the cache in a discarded 
   `WorkChainLayout.openShape_weave`). The ROM endpoint of Recovery with the 414 searches of a proof
   is `Recovery.recovery_sites_pallas_rom_full_work_plain_rust_run_successOnly_finite_security`
   (`RecoveryAtWorkComplete.lean`).
-* The numbers of bits of the 356 compact searches (`hinokiCompactBits`) are those of
-  `notes/drafts/work-open.draft`. They are not derived from the Rust in Lean.
+* The numbers of bits of the 356 compact searches (`hinokiCompactBits`) are read off the Rust
+  by hand (`pcs/mod.rs:536-569`). They are not derived from the Rust in Lean.
 * The 58 searches without a cap need a cap in the model, since a tape has a length. With a
   model cap `K` at a site of `bits` bits the model differs from the Rust on an event of
   probability `(1 - 2 ^ (-bits)) ^ K`, which `blake2s_workReject_pow_le` bounds. No cap is
@@ -149,7 +149,7 @@ theorem blake2s_workReject_pow_le {bits cap k : ℕ} (hb : bits ≤ 64)
 
 /-- The numbers of bits of the 356 searches of the compact proof, whose nonce is a `u16`
 (`pcs/mod.rs:536-569`): 351 searches with 2 bits and one each with 4, 5, 6, 8 and 9 bits. The
-numbers are those of `notes/drafts/work-open.draft`. -/
+numbers are read off the Rust by hand, not derived from it in Lean. -/
 def hinokiCompactBits : List ℕ := List.replicate 351 2 ++ [4, 5, 6, 8, 9]
 
 end Overflow

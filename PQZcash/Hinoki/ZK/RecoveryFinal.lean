@@ -408,9 +408,9 @@ the Rust for the items on the schedule and on the transcript.
   and for keys with the placement S, and a test of equal binding points in place of the pin
   solve (`notes/rust-placement-s.md`, sections 4 and 9). The model still has no statement
   about a verifier.
-* The reject of a zero coin (the note's H0). The model rejects an attempt in which a fold
-  challenge or a batching scalar of the opening is zero (`CompactS.zeroBad`, `LayoutS.H0`):
-  `94` coins at Recovery, `7` fold challenges and `87` batching scalars
+* The reject of a zero coin (hypothesis H0 of `notes/coverage.md`). The model rejects an attempt
+  in which a fold challenge or a batching scalar of the opening is zero (`CompactS.zeroBad`,
+  `LayoutS.H0`): `94` coins at Recovery, `7` fold challenges and `87` batching scalars
   (`GoodProb.recovery_h0Count`). The DEEP points, the binding points and the positions are not
   tested. The local Rust branch `hinoki-zk-placement-s`, whose changes are not committed,
   rejects the same coins, in its prover and in its verifier (`Transcript::coins`,

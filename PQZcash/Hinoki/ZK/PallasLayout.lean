@@ -235,8 +235,8 @@ theorem runBits_gap {Ad : PadAddresses} (X : Quadratic Fq2 q) (data gap : ℕ �
 /-- The data of the model at the addresses `Ad`: the witness words pack `runBits` with the bits
 `data` of the witness and the bits `padGap` of the pad words; the pads of the fp64 side are at
 the addresses of `Ad`; there are `Ad.pallasWords` pad words, and word `i` is at
-`pallasStart + 256 * i`. The canonical representatives, the limbs and the gate are
-arguments. -/
+`pallasStart + 256 * i` and at place `i` of the Pallas congruence (`padAt` is `id`). The
+canonical representatives, the limbs and the gate are arguments. -/
 def PadAddresses.pallas (Ad : PadAddresses) (p : Profile) (words packingLog : ℕ)
     (basis : Fin p.lanes → F128) (X : Quadratic Fq2 q) (active : ℕ)
     (data : Stmt → Wit → ℕ → Bool) (C : Canon Fp m) (limbBits digits slots : ℕ)
@@ -260,6 +260,9 @@ def PadAddresses.pallas (Ad : PadAddresses) (p : Profile) (words packingLog : �
   gate := gate
   padWords := Ad.pallasWords
   pallasPad := fun i => Ad.pallasStart + 256 * i
+  padAt := id
+  padAt_lt := fun _ h => h
+  padAt_inj := fun _ _ _ _ h => h
 
 /-- **The bridge of the model at the addresses is packed**, for replay data with a trace-dual
 basis of 128 lanes and witness words up to the last pad: its committed bits are `runBits` with

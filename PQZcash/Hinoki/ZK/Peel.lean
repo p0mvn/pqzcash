@@ -55,6 +55,7 @@ tensor of `(1 + x b, x b)` for `b < t`, of `g`, and of `ψ`. -/
 def bracket (F : V →ₗ[B] (Fin 2 → M)) (g : Fin 2 → B) (ψ : Dual B M) : Dual B V :=
   pairDual g ψ ∘ₗ F
 
+/-- `[g; ψ]`, unfolded: `y ↦ g 0 * ψ (F y 0) + g 1 * ψ (F y 1)`. -/
 theorem bracket_apply (F : V →ₗ[B] (Fin 2 → M)) (g : Fin 2 → B) (ψ : Dual B M) (y : V) :
     bracket F g ψ y = g 0 * ψ (F y 0) + g 1 * ψ (F y 1) := rfl
 
@@ -62,6 +63,7 @@ theorem bracket_apply (F : V →ₗ[B] (Fin 2 → M)) (g : Fin 2 → B) (ψ : Du
 def evenSlice (F : V →ₗ[B] (Fin 2 → M)) (Y : Submodule B V) : Submodule B M :=
   Y.map (LinearMap.proj 0 ∘ₗ F)
 
+/-- `u` is in the even slice when it is the even half of the fold of some `y ∈ Y`. -/
 theorem mem_evenSlice {F : V →ₗ[B] (Fin 2 → M)} {Y : Submodule B V} {u : M} :
     u ∈ evenSlice F Y ↔ ∃ y ∈ Y, F y 0 = u := Iff.rfl
 

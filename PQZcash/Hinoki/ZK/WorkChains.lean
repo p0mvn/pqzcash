@@ -98,6 +98,7 @@ theorem take_msgsFrom (msg : List Block → List UInt8) : ∀ (bs pre : List Blo
   | b :: bs, pre, c + 1 => by
     simp only [msgsFrom, List.take_succ_cons, take_msgsFrom msg bs (pre ++ [b]) c]
 
+/-- The prover sends one message per block. -/
 theorem length_msgsFrom (msg : List Block → List UInt8) : ∀ (bs pre : List Block),
     (msgsFrom msg pre bs).length = bs.length
   | [], _ => rfl
@@ -110,6 +111,7 @@ end Machine
 /-- A gate holds from some round on: with fewer steps left it still holds. -/
 def GateMono (gate : ℕ → Bool) : Prop := ∀ t t', t' ≤ t → gate t = true → gate t' = true
 
+/-- The gate that always holds is monotone: the gate of a chain that covers the whole stage. -/
 theorem gateMono_true : GateMono fun _ => true := fun _ _ _ _ => rfl
 
 section Steps
@@ -180,6 +182,8 @@ def chashed (steps : List (WStep Block)) (ms : List (List UInt8)) (bs : List Blo
 
 variable {frame len blk circ gate}
 
+/-- The rounds `cstepH` run the schedule as `WState.step` does: the steps of the chain do not
+feed back into the state. Gives `crunH_fst`. -/
 theorem foldl_cstepH_fst (ms : List (List UInt8)) (bs : List Block)
     (s : WState Block × List Transcript.Entry) :
     (bs.foldl (cstepH frame len blk circ gate ms) s).1 = bs.foldl WState.step s.1 := by
@@ -194,6 +198,7 @@ theorem crunH_fst (steps : List (WStep Block)) (ms : List (List UInt8)) (bs : Li
     (crunH frame len blk circ gate steps ms bs).1 = wrun steps bs :=
   foldl_cstepH_fst ms bs _
 
+/-- The chain after `bs ++ t` is the chain after `bs` with the rounds of `t` run on it. -/
 theorem crunH_append (steps : List (WStep Block)) (ms : List (List UInt8)) (bs t : List Block) :
     crunH frame len blk circ gate steps ms (bs ++ t) =
       t.foldl (cstepH frame len blk circ gate ms) (crunH frame len blk circ gate steps ms bs) := by
@@ -239,6 +244,8 @@ gate. -/
 def cpot (gate : ℕ → Bool) (s : WState Block × List Transcript.Entry) : ℕ :=
   s.2.length + if s.1.search.isSome && gate s.1.todo.length then 1 else 0
 
+/-- Inside the gate, the indicator of being in a search is at most the steps a round adds plus
+the indicator after it: `workAdd_pot` with the gate, which stays open by `GateMono`. -/
 theorem chainAdd_pot (hg : GateMono gate) (s : WState Block) (a : List UInt8) (b : Block) :
     (if s.search.isSome && gate s.todo.length then 1 else 0) ≤
       (chainAdd frame len circ gate s a b).length +
@@ -265,10 +272,13 @@ theorem chainAdd_main (hg : GateMono gate) (s : WState Block) (a : List UInt8) (
   simp only [chainAdd, hgt, hgt', ↓reduceIte, Bool.and_true, List.length_append]
   exact ⟨by omega, fun hd => by have := h₂ hd; omega⟩
 
+/-- A later block of a stream is not inside a search. -/
 theorem search_of_contDue {s : WState Block} (h : contDue blk s = true) : s.search = none := by
   simp only [contDue, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
   exact h.1.1.1.2
 
+/-- One round does not lower the potential `cpot`: a later block of a stream keeps the length
+of the chain (`length_le_extendLast`), and every other round obeys `chainAdd_pot`. -/
 theorem cpot_cstepH_le (hg : GateMono gate) (ms : List (List UInt8))
     (s : WState Block × List Transcript.Entry) (b : Block) :
     cpot gate s ≤ cpot gate (cstepH frame len blk circ gate ms s b) := by
@@ -284,6 +294,8 @@ theorem cpot_cstepH_le (hg : GateMono gate) (ms : List (List UInt8))
     rw [Nat.add_assoc]
     exact Nat.add_le_add_left this _
 
+/-- The potential `cpot` does not drop over any number of rounds. This gives the strict growth
+of `length_chashed_lt`. -/
 theorem cpot_foldl_le (hg : GateMono gate) (ms : List (List UInt8)) (t : List Block)
     (s : WState Block × List Transcript.Entry) :
     cpot gate s ≤ cpot gate (t.foldl (cstepH frame len blk circ gate ms) s) := by
@@ -291,6 +303,7 @@ theorem cpot_foldl_le (hg : GateMono gate) (ms : List (List UInt8)) (t : List Bl
   | nil => exact le_rfl
   | cons b t ih => exact (cpot_cstepH_le hg ms s b).trans (ih _)
 
+/-- The steps of a chain never get shorter over later rounds. -/
 theorem length_foldl_cstepH_le (ms : List (List UInt8)) (t : List Block)
     (s : WState Block × List Transcript.Entry) :
     s.2.length ≤ (t.foldl (cstepH frame len blk circ gate ms) s).2.length := by
@@ -399,6 +412,7 @@ theorem chashed_take_lt_run (hg : GateMono gate) {steps : List (WStep Block)}
 
 /-! ### The steps are short -/
 
+/-- The seed that a search of the circuit format adds is 32 bytes, so it is short. -/
 theorem short_seedAdd (s : WState Block) (b : Block) : Short (seedAdd circ s b) := by
   unfold seedAdd
   split_ifs
@@ -407,6 +421,8 @@ theorem short_seedAdd (s : WState Block) (b : Block) : Short (seedAdd circ s b) 
     omega
   · exact short_nil
 
+/-- The steps a round adds are short when the frame keeps short messages short. A step of
+`short_crunH`. -/
 theorem short_chainAdd (hf : ∀ a, a.length < 2 ^ 64 → ∀ x ∈ frame a, x.length < 2 ^ 64)
     (s : WState Block) {a : List UInt8} (ha : a.length < 2 ^ 64) (b : Block) :
     Short (chainAdd frame len circ gate s a b) := by
@@ -486,6 +502,7 @@ def gateCut (steps : List (WStep Block)) (bs : List Block) : ℕ :=
 
 variable {gate}
 
+/-- The rounds `cutStep` run the schedule as `WState.step` does. -/
 theorem foldl_cutStep_fst (bs : List Block) (s : WState Block × ℕ) :
     (bs.foldl (cutStep gate) s).1 = bs.foldl WState.step s.1 := by
   induction bs generalizing s with
@@ -494,6 +511,7 @@ theorem foldl_cutStep_fst (bs : List Block) (s : WState Block × ℕ) :
     rw [List.foldl_cons, ih, List.foldl_cons]
     rfl
 
+/-- Each block adds at most one to the count of blocks outside the gate. Gives `gateCut_le`. -/
 theorem foldl_cutStep_le (bs : List Block) (s : WState Block × ℕ) :
     (bs.foldl (cutStep gate) s).2 ≤ s.2 + bs.length := by
   induction bs generalizing s with
@@ -510,6 +528,8 @@ theorem gateCut_le (steps : List (WStep Block)) (bs : List Block) :
   have := foldl_cutStep_le (gate := gate) bs (⟨steps, none, false, 0⟩, 0)
   simpa [gateCut] using this
 
+/-- Once the gate holds, later blocks add nothing to the count: by `GateMono` it keeps holding.
+The step of `gateCut_append`. -/
 theorem foldl_cutStep_of_gate (hg : GateMono gate) (t : List Block) (s : WState Block × ℕ)
     (hgt : gate s.1.todo.length = true) : (t.foldl (cutStep gate) s).2 = s.2 := by
   induction t generalizing s with
@@ -543,10 +563,13 @@ end Cut
 format of `grind`, and the nonce in the circuit format. -/
 def searchKind (c : Bool) (bits n : ℕ) : (ℕ × ℕ) ⊕ ℕ := if c then .inr n else .inl (bits, n)
 
+/-- Equal search kinds have equal nonces, whatever the formats. -/
 theorem searchKind_nonce {c c' : Bool} {bits bits' n n' : ℕ}
     (h : searchKind c bits n = searchKind c' bits' n') : n = n' := by
   cases c <;> cases c' <;> simp_all [searchKind]
 
+/-- The kind of a search fits its fields when the bits are below `2 ^ 32` and the nonce below
+`2 ^ 64`. Used by `seedKVal_seedAt`. -/
 theorem workKVal₂_searchKind {c : Bool} {bits n : ℕ} (hb : bits < 2 ^ 32)
     (hn : n < UInt64.size) : WorkKVal₂ (searchKind c bits n) := by
   cases c
@@ -562,6 +585,7 @@ def roundOf : ℕ × SeedKind → ℕ
   | (q, .work (.inl k)) => q + 1 + k.2
   | (q, .work (.inr n)) => q + 1 + n
 
+/-- The answer to nonce `n` of a search seeded at `q` is round `q + 1 + n`, in both formats. -/
 theorem roundOf_searchKind (q : ℕ) (c : Bool) (bits n : ℕ) :
     roundOf (q, .work (searchKind c bits n)) = q + 1 + n := by
   cases c <;> rfl
@@ -623,6 +647,7 @@ def queryC (ctx : Context) (H0 : List Transcript.Entry) (ms : List (List UInt8))
 
 variable {W frame circ gate}
 
+/-- A main round is not inside a search. -/
 theorem search_of_seedC_none {bs : List Block} (h : W.seedC circ bs = none) :
     (wrun W.steps bs).search = none := by
   unfold seedC seedAt at h
@@ -641,18 +666,22 @@ theorem contDue_of_seedC_none {bs : List Block} (h : W.seedC circ bs = none) :
     simp only [hc, ↓reduceIte] at h
     cases h
 
+/-- The sample of a main round has fewer than `2 ^ 64` bytes; a hypothesis that
+`mainQuery_take_ne` discharges with it. -/
 theorem sampleLen_lt (hW : W.Valid) (bs : List Block) : W.sampleLen bs < 2 ^ 64 := by
   unfold sampleLen
   split_ifs
   · norm_num
   · exact hW.len_lt _
 
+/-- The sample of a main round is not empty; the companion of `sampleLen_lt`. -/
 theorem sampleLen_ne (hW : W.Valid) (bs : List Block) : W.sampleLen bs ≠ 0 := by
   unfold sampleLen
   split_ifs
   · norm_num
   · exact hW.len_ne _
 
+/-- A main round asks `mainQuery` of the chain: `queryC` unfolded when `seedC` is `none`. -/
 theorem queryC_main (ctx : Context) (H0 : List Transcript.Entry) (ms : List (List UInt8))
     {bs : List Block} (h : W.seedC circ bs = none) :
     W.queryC frame circ gate ctx H0 ms bs =

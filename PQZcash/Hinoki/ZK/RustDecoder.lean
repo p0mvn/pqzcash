@@ -278,6 +278,9 @@ def grpAt (oc : Fin G.groups → Fin k → Block) (i : ℕ) : Fin k → Block :=
   if h : i < G.groups then oc ⟨i, h⟩ else default
 
 omit [NeZero k] in
+/-- For an index `i` that is a group, `grpAt` is the wide challenge of group `i`; the default is
+never read. Used when the field elements of the opening are read cell by cell
+(`RustDecoderLaw.lean`, `ShadowFreeRust.lean`). -/
 theorem grpAt_of_lt (oc : Fin G.groups → Fin k → Block) {i : ℕ} (h : i < G.groups) :
     grpAt oc i = oc ⟨i, h⟩ := dite_eq_left h
 
@@ -434,9 +437,15 @@ def fields₃ : List ℕ :=
 the cap of the loop of the positions of level 1. -/
 def stage₃ : List ℕ := fields₃ G K₀ K₁ ++ [K₁]
 
+/-- The first stage has `n` rounds for the header and `lanes₀ + 1` for the groups of the opening.
+The ROM games of the full work and `ShadowFreeRust.lean` take this count as the number of rounds of
+the stage. -/
 theorem length_stage₁ (n : ℕ) : (stage₁ G K₀ K₁ n).length = n + (G.lanes₀ + 1) := by
   simp [stage₁]
 
+/-- The third stage has `lanes₁ + 2` rounds: `lanes₁ + 1` groups of field coins and the loop of the
+positions of level 1. The round count of the stage in the ROM games of the full work and
+`ShadowFreeRust.lean`. -/
 theorem length_stage₃ : (stage₃ G K₀ K₁).length = G.lanes₁ + 2 := by
   simp [stage₃, fields₃]
 

@@ -46,6 +46,7 @@ section Converse
 
 variable {B M : Type*} [Field B] [DecidableEq B] [AddCommGroup M] [Module B M]
 
+/-- `nonzeroCheck` passes when the coins satisfy `Level0.Nonzero`. -/
 theorem nonzeroCheck_of_nonzero {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep)
     (h : Level0.Nonzero c) : nonzeroCheck c = true := by
   refine List.all_eq_true.mpr fun k _ => ?_
@@ -68,6 +69,9 @@ theorem deltaCheck_of_forall : ∀ {L : ℕ} {deep : Fin L → ℕ} (c : Coins B
     · intro k t hkt m
       exact h2 k.succ t.succ (Fin.succ_lt_succ_iff.mpr hkt) m
 
+/-- `linkDetCheck` passes when `Level0.LinkDet` holds, the list `en` holds every batched vector,
+and the flags `nf` mark every vector that is not fresh. `rigidCheck_of_linkDet` applies it from
+the second round on. -/
 theorem linkDetCheck_of_linkDet : ∀ {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep)
     (st : Level0.Batch B M L) (en : List st.Q) (nf : st.Q → Bool), (∀ q, q ∈ en) →
     (∀ q, ¬ st.fresh q → nf q = true) → Level0.LinkDet c st → linkDetCheck c st en nf = true
@@ -106,7 +110,8 @@ variable {B : Type*} [Field B]
 def det3 (a₁ b₁ c₁ a₂ b₂ c₂ a₃ b₃ c₃ : B) : B :=
   a₁ * (b₂ * c₃ - b₃ * c₂) - b₁ * (a₂ * c₃ - a₃ * c₂) + c₁ * (a₂ * b₃ - a₃ * b₂)
 
-/-- The note's `θ δ` for the direction `p`, as a function of `y = x² + x`. -/
+/-- The product `θ δ` of `notes/coverage.md` (`Fold.theta`, `Fold.delta`) for the direction `p`,
+as a function of `y = x² + x`. -/
 def linkT (y p : B) : B := p + y * (1 + p) ^ 2
 
 /-- The factor of the last challenge in the determinant of the last round. `p` are the
@@ -132,6 +137,8 @@ def linkE1 (p r : Fin 3 → B) : B :=
   det3 ((1 + p 0) ^ 2) (p 0) ((1 + p 0) ^ 2 * (1 + r 0)) ((1 + p 1) ^ 2) (p 1)
     ((1 + p 1) ^ 2 * (1 + r 1)) ((1 + p 2) ^ 2) (p 2) ((1 + p 2) ^ 2 * (1 + r 2))
 
+/-- `linkD2` is affine in `y`: the constant term is `linkE0` and the factor of `y` is `linkE1`,
+whose roots `GoodProbScalarBound` counts. -/
 theorem linkD2_eq (y : B) (p r : Fin 3 → B) : linkD2 y p r = linkE0 p r + y * linkE1 p r := by
   simp only [linkD2, linkE0, linkE1, det3, linkT]
   generalize p 0 = p0, p 1 = p1, p 2 = p2, r 0 = r0, r 1 = r1, r 2 = r2

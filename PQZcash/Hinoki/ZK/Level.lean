@@ -46,14 +46,20 @@ section Ring
 
 variable {B V M : Type*} [CommRing B] [AddCommGroup V] [Module B V] [AddCommGroup M] [Module B M]
 
+/-- `bracket F g ψ` is additive in the coefficient pair `g`. With `bracket_smul_left` it lets a
+combination of generators be regrouped as one bracket per upper functional in `round_peel`. -/
 theorem bracket_add_left (F : V →ₗ[B] (Fin 2 → M)) (g g' : Fin 2 → B) (ψ : Dual B M) :
     bracket F (g + g') ψ = bracket F g ψ + bracket F g' ψ := by
   rw [bracket, pairDual_add, LinearMap.add_comp]; rfl
 
+/-- `bracket F g ψ` is homogeneous in the coefficient pair `g`; the scalar half of
+`bracket_add_left`. -/
 theorem bracket_smul_left (F : V →ₗ[B] (Fin 2 → M)) (a : B) (g : Fin 2 → B) (ψ : Dual B M) :
     bracket F (a • g) ψ = a • bracket F g ψ := by
   rw [bracket, pairDual_smul, LinearMap.smul_comp]; rfl
 
+/-- The zero coefficient pair gives the zero functional. Used to drop the terms off one index
+in `sum_bracket_single` and the zero terms of `round_peel`. -/
 @[simp] theorem bracket_zero_left (F : V →ₗ[B] (Fin 2 → M)) (ψ : Dual B M) :
     bracket F (0 : Fin 2 → B) ψ = 0 := by
   rw [bracket, pairDual_zero, LinearMap.zero_comp]
@@ -69,6 +75,9 @@ theorem sum_bracket_single {κ : Type*} [Fintype κ] [DecidableEq κ] (F : V →
   · intro h
     exact absurd (Finset.mem_univ _) h
 
+/-- Reassembling a table from its two halves: entry `lam` is entry `Fin.tail lam` of the half
+selected by the lowest bit `lam 0`. Used to check entrywise that a table built from halves has
+its entries in `N`. -/
 theorem unconsTable_symm_apply (L : ℕ) (p : Fin 2 → Tab L M) (lam : Fin (L + 1) → Fin 2) :
     (unconsTable (B := B) L).symm p lam = p (lam 0) (Fin.tail lam) := by
   have h := unconsTable_apply (B := B) L ((unconsTable (B := B) L).symm p) (lam 0) (Fin.tail lam)
@@ -79,6 +88,8 @@ theorem unconsTable_symm_apply (L : ℕ) (p : Fin 2 → Tab L M) (lam : Fin (L +
 def fold1 {L : ℕ} (x : B) : Tab (L + 1) M →ₗ[B] Tab L M :=
   foldPair x ∘ₗ (unconsTable L).toLinearMap
 
+/-- Folding all `L + 1` bits is one round `fold1` on the lowest bit followed by folding the
+rest. This is how `level_peel` passes from a level to its later rounds. -/
 theorem foldN_eq_comp_fold1 {L : ℕ} (x : Fin (L + 1) → B) :
     (foldN x : Tab (L + 1) M →ₗ[B] M) = foldN (Fin.tail x) ∘ₗ fold1 (x 0) :=
   foldN_succ_eq_comp x
@@ -86,12 +97,13 @@ theorem foldN_eq_comp_fold1 {L : ℕ} (x : Fin (L + 1) → B) :
 /-- A table on no bits is its one value. -/
 def tab0 : Tab 0 M ≃ₗ[B] M := LinearEquiv.funUnique (Fin 0 → Fin 2) B M
 
+/-- On a table with no bits, folding is reading its one value. The base case of `level_peel`. -/
 theorem foldN_eq_tab0 (x : Fin 0 → B) :
     (foldN x : Tab 0 M →ₗ[B] M) = (tab0 (B := B)).toLinearMap :=
   LinearMap.ext fun v => (foldN_zero x v).trans (congrArg v (Subsingleton.elim _ _))
 
 /-- The functional of a tensor point: the tensor of `(1, a b)` over the lane bits `b`, lowest
-bit first, times `ψ` on the values. The note writes `⊗_b (1, a_b)`. -/
+bit first, times `ψ` on the values. `notes/coverage.md` writes `⊗_b (1, a_b)`. -/
 def tens : {L : ℕ} → (Fin L → B) → Dual B M → Dual B (Tab L M)
   | 0, _, ψ => ψ ∘ₗ (tab0 (B := B)).toLinearMap
   | _ + 1, a, ψ => bracket (unconsTable _).toLinearMap ![1, a 0] (tens (Fin.tail a) ψ)
@@ -100,6 +112,9 @@ def tens : {L : ℕ} → (Fin L → B) → Dual B M → Dual B (Tab L M)
 def openRow {L : ℕ} (ρ : Dual B M) (lam : Fin L → Fin 2) : Dual B (Tab L M) :=
   ρ ∘ₗ LinearMap.proj lam
 
+/-- An opened lane whose lowest bit is `b` is the bracket of `Pi.single b 1` with the opened
+lane of the half table: the shape `round_peel` needs to treat opened lanes as upper functionals
+paired with a coefficient. -/
 theorem openRow_cons {L : ℕ} (ρ : Dual B M) (b : Fin 2) (mu : Fin L → Fin 2) :
     openRow ρ (Fin.cons b mu : Fin (L + 1) → Fin 2) =
       bracket (unconsTable L).toLinearMap (Pi.single b 1) (openRow ρ mu) := by
@@ -111,6 +126,8 @@ functional these are the even and the odd weights. -/
 def halves {L : ℕ} (h : Dual B (Tab (L + 1) M)) : Fin 2 → Dual B (Tab L M) := fun b =>
   h ∘ₗ (unconsTable L).symm.toLinearMap ∘ₗ LinearMap.single B (fun _ : Fin 2 => Tab L M) b
 
+/-- A functional of a table is recovered by pairing its two `halves` on the split table. This is
+how `round_peel` and `Level0` write the weights `h` through their two halves. -/
 theorem pairing_halves {L : ℕ} (h : Dual B (Tab (L + 1) M)) :
     pairing (halves h) ∘ₗ (unconsTable L).toLinearMap = h := by
   refine LinearMap.ext fun v => ?_
@@ -164,6 +181,8 @@ def evalPt {L : ℕ} (p : Point B M L) : Dual B (Tab L M) := tens p.1 p.2
 /-- A tensor point without its lowest bit: the upper functional of the point. -/
 def tailPt {L : ℕ} (p : Point B M (L + 1)) : Point B M L := (Fin.tail p.1, p.2)
 
+/-- A tensor point unfolds one bit: its functional is the bracket of `(1, a 0)` with the
+functional of its upper point `tailPt p`. Definitional; stated to rewrite with. -/
 theorem evalPt_eq_bracket {L : ℕ} (p : Point B M (L + 1)) :
     evalPt p = bracket (unconsTable L).toLinearMap ![1, p.1 0] (evalPt (tailPt p)) := rfl
 
@@ -201,6 +220,8 @@ def roundRows (c : Coins B M (L + 1) deep) (h : Dual B (Tab (L + 1) M)) :
   ((List.finRange (deep 0)).flatMap fun m => [deepRow c m 0, deepRow c m 1]) ++
     [coeffRow0 h, coeffRow2 h]
 
+/-- One round discloses `2 * deep 0 + 2` values: two per DEEP point and two sumcheck
+coefficients. The step of `length_foldRows`. -/
 theorem length_roundRows (c : Coins B M (L + 1) deep) (h : Dual B (Tab (L + 1) M)) :
     (roundRows c h).length = 2 * deep 0 + 2 := by
   simp [roundRows, List.length_flatMap, mul_comm]
@@ -220,6 +241,8 @@ def foldRows : {L : ℕ} → {deep : Fin L → ℕ} → Coins B M L deep → Dua
   | _ + 1, _, c, h =>
       roundRows c h ++ (foldRows c.tail (stepWeight c h)).map (· ∘ₗ fold1 (c.x 0))
 
+/-- A level discloses `∑ k, (2 * deep k + 2)` values over its rounds. The row counts of the
+view in `Disclosures` and `RowSlices` are sums of these. -/
 theorem length_foldRows : ∀ {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep)
     (h : Dual B (Tab L M)), (foldRows c h).length = ∑ k, (2 * deep k + 2)
   | 0, _, _, _ => by simp [foldRows]
@@ -296,6 +319,7 @@ def Good (N : Submodule B M) (ρ : ι → Dual B M) : {L : ℕ} → {deep : Fin 
             (cube N L)) ∧
         Good N ρ c.tail (stepWeight c h) (nextSingles c S)
 
+/-- Every opened lane is a generator of the level, at every round. -/
 theorem openRow_mem_Gen (ρ : ι → Dual B M) : ∀ {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep)
     (h : Dual B (Tab L M)) (S : Set (Point B M L)) (i : ι) (lam : Fin L → Fin 2),
     openRow (ρ i) lam ∈ Gen ρ c h S
@@ -303,6 +327,7 @@ theorem openRow_mem_Gen (ρ : ι → Dual B M) : ∀ {L : ℕ} {deep : Fin L →
   | _ + 1, _, _, _, _, i, lam =>
       mem_sup_left (subset_span (Or.inl (Or.inl (Or.inl ⟨(i, lam), rfl⟩))))
 
+/-- The functional of every single in `S` is a generator of the level. -/
 theorem evalPt_mem_Gen (ρ : ι → Dual B M) : ∀ {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep)
     (h : Dual B (Tab L M)) (S : Set (Point B M L)) (p : Point B M L), p ∈ S →
     evalPt p ∈ Gen ρ c h S
@@ -310,11 +335,15 @@ theorem evalPt_mem_Gen (ρ : ι → Dual B M) : ∀ {L : ℕ} {deep : Fin L → 
   | _ + 1, _, _, _, _, p, hp =>
       mem_sup_left (subset_span (Or.inl (Or.inr ⟨p, hp, rfl⟩)))
 
+/-- The weights `h` of a level are among its generators. With `openRow_mem_Gen` and
+`evalPt_mem_Gen` this places the disclosed rows inside `Gen` in `GoodS` and in `level_peel`. -/
 theorem weight_mem_Gen (ρ : ι → Dual B M) : ∀ {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep)
     (h : Dual B (Tab L M)) (S : Set (Point B M L)), h ∈ Gen ρ c h S
   | 0, _, _, _, _ => Submodule.mem_top
   | _ + 1, _, _, _, _ => mem_sup_left (subset_span (Or.inr (Or.inl rfl)))
 
+/-- The singles of the next round stay finite: the DEEP points of the round plus the image of
+the carried singles. `level_peel` needs a finite `S` at every round to apply `round_peel`. -/
 theorem nextSingles_finite {L : ℕ} {deep : Fin (L + 1) → ℕ} (c : Coins B M (L + 1) deep)
     {S : Set (Point B M (L + 1))} (hS : S.Finite) : (nextSingles c S).Finite :=
   (Set.finite_range _).union ((hS.subset fun _ hp => hp.1).image _)

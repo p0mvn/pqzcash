@@ -72,10 +72,15 @@ def byteEquiv : UInt8 ≃ Fin 256 where
 def leEquiv (n : ℕ) : (Fin n → UInt8) ≃ Fin (256 ^ n) :=
   (Equiv.piCongrRight fun _ => byteEquiv).trans finFunctionFinEquiv
 
+/-- The bijection `leEquiv` computes `leNat`: its value is the little-endian integer of the bytes.
+This ties the bijection to the integer the decoders read, for `leNat_lt`, `map_leFin` and
+`pairEquiv_val`. -/
 theorem leEquiv_val {n : ℕ} (f : Fin n → UInt8) : (leEquiv n f : ℕ) = leNat f := by
   simp only [leEquiv, Equiv.trans_apply, finFunctionFinEquiv_apply]
   rfl
 
+/-- The little-endian integer of `n` bytes is below `256 ^ n`, which lets `leFin` land in
+`Fin (256 ^ n)`. -/
 theorem leNat_lt {n : ℕ} (f : Fin n → UInt8) : leNat f < 256 ^ n :=
   leEquiv_val f ▸ (leEquiv n f).isLt
 
@@ -122,6 +127,9 @@ def f128Equiv : Fin (256 ^ 16) ≃ F128 :=
     ((⟨BitVec.ofFin, BitVec.toFin, fun _ => rfl, fun _ => rfl⟩ : Fin (2 ^ 128) ≃ BitVec 128).trans
       equivBitVec.symm)
 
+/-- The field coin is `f128Equiv` applied to the integer of the first 16 bytes. The integer is below
+`2 ^ 128`, so `BitVec.ofNat 128` loses no bit; this factors `f128OfBlock` through bijections for
+`map_f128OfBlock`. -/
 theorem f128OfBlock_eq (b : Block) : f128OfBlock b = f128Equiv (leFin 16 (by decide) b) := by
   have hlt : leNat (firstBytes 16 (by decide) b) < 2 ^ 128 := by
     have := leNat_lt (firstBytes 16 (by decide) b)
@@ -184,6 +192,9 @@ the Pallas base field it is `Fp::from_uniform_bytes`, the reduction of the integ
 def pallasOfBlocks (b₀ b₁ : Block) : Fp :=
   ((leNat (firstBytes 32 le_rfl b₀) + 256 ^ 32 * leNat (firstBytes 32 le_rfl b₁) : ℕ) : Fp)
 
+/-- The bijection `pairEquiv` takes `(b₀, b₁)` to the integer that `pallasOfBlocks` casts into the
+field. `map_pallasOfBlocks` uses it to read the Pallas coin as the cast of a uniform number below
+`2 ^ 512`. -/
 theorem pairEquiv_val (b₀ b₁ : Block) :
     (pairEquiv (b₀, b₁) : ℕ) =
       leNat (firstBytes 32 le_rfl b₀) + 256 ^ 32 * leNat (firstBytes 32 le_rfl b₁) := by

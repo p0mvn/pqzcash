@@ -30,6 +30,9 @@ addresses of each of the five production keys of the Rust at `8fd5d966` and chec
 So `pallas_tableFacts_of_data` and the endpoints with `pallas_` in their names apply to the profiles
 of all five keys; `KeyProfilesRom.lean` states them at each profile.
 
+The five profiles, their pad addresses and their facts are written out in full, one per key, and
+maintained by hand.
+
 ## Where the numbers come from
 
 Revision `8fd5d966` of `zakura-core/common`; paths under `crates/hinoki/src`. **Measured**

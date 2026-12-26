@@ -11,11 +11,11 @@ public import PQZcash.Hinoki.ZK.GoodProbCoins
 # The exceptional positions of level 1 beyond `structLow`, and their probability
 
 The rank condition of level 1 fails for all field coins on a set of opened positions.
-`structLow` is the part of it that Gate 1 saw; the public check `Prune.goodCheckPruned` drops
-a single on its patterns. This file defines a set `extraWide` beyond it and bounds its
-probability under the law `patternLaw` of the opened positions. The conditional completeness
-bound excludes `extraWide` (`Prune.CoinFreeIndepPruned`, which is not proved). This is
-completeness of the retry policy. It says nothing about hiding.
+`structLow` is the part of it that the Gate 1 measurement saw (`notes/coverage-general.md`); the
+public check `Prune.goodCheckPruned` drops a single on its patterns. This file defines a set
+`extraWide` beyond it and bounds its probability under the law `patternLaw` of the opened positions.
+The conditional completeness bound excludes `extraWide` (`Prune.CoinFreeIndepPruned`, which is not
+proved). This is completeness of the retry policy. It says nothing about hiding.
 
 ## The sets
 
@@ -206,10 +206,14 @@ section Blocks
 def posBlock (P lo hi : ℕ) : Finset (Fin P) :=
   Finset.univ.filter fun i => lo ≤ (i : ℕ) ∧ (i : ℕ) < hi
 
+/-- Membership in `posBlock`: a position is in the block exactly when its index lies in
+`[lo, hi)`. Used to map the block into `Finset.Ico lo hi` in `card_posBlock_le`. -/
 theorem mem_posBlock {P lo hi : ℕ} {i : Fin P} :
     i ∈ posBlock P lo hi ↔ lo ≤ (i : ℕ) ∧ (i : ℕ) < hi := by
   simp [posBlock]
 
+/-- A block `[lo, hi)` holds at most `hi - lo` positions. `patternLaw_block_le` uses it to
+bound the number of ways to choose opened positions inside one block. -/
 theorem card_posBlock_le (P lo hi : ℕ) : (posBlock P lo hi).card ≤ hi - lo := by
   have hinj : Set.InjOn (fun i : Fin P => (i : ℕ)) (posBlock P lo hi : Set (Fin P)) :=
     fun x _ y _ hxy => Fin.ext hxy
@@ -346,11 +350,17 @@ theorem wideTerm_ofReal (n m a b : ℕ) {p₀ p₁ : ℝ} (hp₀ : 0 ≤ p₀) (
     ENNReal.ofReal_mul (Nat.cast_nonneg m), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast,
     ENNReal.ofReal_pow hp₁, ENNReal.ofReal_pow hp₀]
 
+/-- `wideBoundReal` is nonnegative for nonnegative probabilities, so its sum over blocks can
+be moved inside `ENNReal.ofReal`, as the Recovery sums here and in `KeyOpeningRomComplete` and
+`KeyOpeningSwitchDegree` do. -/
 theorem wideBoundReal_nonneg (L : ℕ) {p₀ p₁ : ℝ} (hp₀ : 0 ≤ p₀) (hp₁ : 0 ≤ p₁) (k : ℕ) :
     0 ≤ wideBoundReal L p₀ p₁ k := by
   unfold wideBoundReal
   positivity
 
+/-- For nonnegative real probabilities, `wideBound` is the image of `wideBoundReal` under
+`ENNReal.ofReal`. This moves the Recovery bounds from `ℝ≥0∞` to `ℝ`, where `norm_num` can
+evaluate them. -/
 theorem wideBound_ofReal (L : ℕ) {p₀ p₁ : ℝ} (hp₀ : 0 ≤ p₀) (hp₁ : 0 ≤ p₁) (k : ℕ) :
     wideBound L (ENNReal.ofReal p₀) (ENNReal.ofReal p₁) k =
       ENNReal.ofReal (wideBoundReal L p₀ p₁ k) := by

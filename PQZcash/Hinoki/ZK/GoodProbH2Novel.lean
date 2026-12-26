@@ -48,6 +48,8 @@ section Poly
 
 variable {K M ι₀ : Type*} [Field K] [AddCommGroup M] [Module K M] [Fintype ι₀]
 
+/-- A root bound `d` gives every larger bound `d'`. Brings the root bounds of the points of a
+level to one common bound. -/
 theorem RootsFrom.mono_bound {d d' j : ℕ} {L : ℕ} {p : K → Point K M L} (h : RootsFrom d j p)
     (hd : d ≤ d') : RootsFrom d' j p :=
   fun W hW hsupp => (h W hW hsupp).trans hd
@@ -206,6 +208,8 @@ variable {B : Type*} [Field B] (β : ℕ → B) (G : Geometry)
 def midCoord (x : (Fin G.lanes₁ → Fin 2) × Fin G.finalWords) : Dual B (Mid B G) :=
   (LinearMap.proj x.2 : Final B G →ₗ[B] B) ∘ₗ (LinearMap.proj x.1 : Mid B G →ₗ[B] Final B G)
 
+/-- A message of level 1 whose coordinates are all `0` is `0`: the coordinates separate the
+messages, as `rootsFrom_of_poly` needs. -/
 theorem midCoord_sep (U : Mid B G) (h : ∀ x, midCoord G x U = 0) : U = 0 :=
   funext fun lam => funext fun i => h (lam, i)
 
@@ -213,10 +217,14 @@ theorem midCoord_sep (U : Mid B G) (h : ∀ x, midCoord G x U = 0) : U = 0 :=
 def midIdx (x : (Fin G.lanes₁ → Fin 2) × Fin G.finalWords) : ℕ :=
   laneVal x.1 + 2 ^ G.lanes₁ * (x.2 : ℕ)
 
+/-- Distinct coordinates have distinct flat indices, so they carry distinct basis polynomials
+in `rootsFrom_deepPt₀`. -/
 theorem midIdx_injective : Function.Injective (midIdx G) := fun x y h =>
   (flatIdx G.lanes₁ G.finalWords).injective
     (Fin.ext ((flatIdx_val _ _ x.1 x.2).trans (h.trans (flatIdx_val _ _ y.1 y.2).symm)))
 
+/-- The flat index of a coordinate is below the length `2 ^ lanes₁ * finalWords` of a message
+of level 1. -/
 theorem midIdx_lt (x : (Fin G.lanes₁ → Fin 2) × Fin G.finalWords) :
     midIdx G x < 2 ^ G.lanes₁ * G.finalWords := by
   have h := (flatIdx G.lanes₁ G.finalWords (x.1, x.2)).isLt
@@ -302,6 +310,8 @@ section CubeMid
 
 variable {B : Type*} [Field B] (β : ℕ → B) {G : Geometry} (S : Placement G)
 
+/-- There are at most as many cube blocks as final words: the cube blocks and the other blocks
+together number the final words (`S.blk`). -/
 theorem cubeBlocks_le : S.cubeBlocks ≤ G.finalWords := by
   have h := Fintype.card_congr S.blk
   simp only [Fintype.card_sum, Fintype.card_fin] at h
@@ -318,6 +328,8 @@ def cubeTable : (Fin (2 ^ G.lanes₁ * S.cubeBlocks) → B) →ₗ[B] Mid B G wh
     funext lam i
     by_cases h : (i : ℕ) < S.cubeBlocks <;> simp [h]
 
+/-- An entry of `cubeTable S c`: the coefficient at its flat index on a cube block, and `0`
+past the cube blocks. -/
 theorem cubeTable_apply (c : Fin (2 ^ G.lanes₁ * S.cubeBlocks) → B) (lam : Fin G.lanes₁ → Fin 2)
     (i : Fin G.finalWords) :
     cubeTable S c lam i =
@@ -331,6 +343,8 @@ theorem cubeTable_mem (hS : ∀ s, S.cubeBlocks ≤ (S.blk (.inr s) : ℕ))
   have h : ¬ ((S.blk (.inr s) : Fin G.finalWords) : ℕ) < S.cubeBlocks := not_lt.mpr (hS s)
   simp [cubeTable_apply, h]
 
+/-- Distinct coefficients give distinct cube tables. With `cubeTable_mem` this bounds the
+dimension of the cube tables from below (`le_finrank_cubeMid`). -/
 theorem cubeTable_injective : Function.Injective (cubeTable (B := B) S) := by
   intro c c' h
   funext k
@@ -491,6 +505,9 @@ theorem cubeFinal_le_span :
   · rw [ht s, Pi.single_zero]
     exact Submodule.zero_mem _
 
+/-- `Room` holds for every larger dimension `dimN'`. Moves a room hypothesis stated with a
+number of words to the dimension of the cube tables (`le_finrank_cubeMid`), here and in
+`CoinFreeCantor.lean`. -/
 theorem Room.mono_dim {q dimN dimN' : ℕ} (hd : dimN ≤ dimN') :
     ∀ {L : ℕ} {deep : Fin L → ℕ} {nf nc : ℕ}, Room q dimN deep nf nc → Room q dimN' deep nf nc
   | 0, _, _, _, _ => trivial
@@ -510,6 +527,8 @@ def level₁Check [DecidableEq B] (S : Placement G) (κ : Coins B G)
   goodLevelCheck (finalUnits G.finalWords) (lowFinalUnits S) κ.row₁ κ.level₁ (weight₁ κ ℓ')
     (singlesList κ)
 
+/-- `rankCheck` is the test of `H2` and then the test of `Level.Good` at level 1. Lets
+`GoodProbFinal.lean` split a failed check into a failure of one of the two. -/
 theorem rankCheck_eq_and [DecidableEq B] (κ : Coins B G) (ℓ' : Dual B (Words B G)) :
     rankCheck S κ ℓ' = (h2Check S κ && level₁Check S κ ℓ') := rfl
 

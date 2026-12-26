@@ -49,8 +49,7 @@ prover without searches.
 
 ## The four conditions
 
-The draft of this statement listed four conditions under which uniform blocks cut at the stop
-rule are all that the simulator needs. Here:
+Four conditions make uniform blocks cut at the stop rule all that the simulator needs. Here:
 
 1. The public test fails on a view with a search at its cap: `stageOk` in `workGood`.
 2. The tape has a block for every cap: not needed for this statement. A stage that runs out of
@@ -96,6 +95,9 @@ def workMsg (steps : List (WStep Block)) (msg : List Block → List UInt8) (bs :
     List UInt8 :=
   if gateDue (wrun steps bs) then msg (coinsOf steps bs) else []
 
+/-- A message of a stage with searches is shorter than `2 ^ 64` bytes when every message `msg`
+of the prover without searches is: it is one of those messages or empty. `WorkChainsShape`
+passes this bound on the messages of `weaveProver₃` to `openShape`. -/
 theorem length_workMsg_lt {steps : List (WStep Block)} {msg : List Block → List UInt8}
     (h : ∀ c, (msg c).length < 2 ^ 64) (bs : List Block) :
     (workMsg steps msg bs).length < 2 ^ 64 := by

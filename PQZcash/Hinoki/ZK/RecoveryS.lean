@@ -29,6 +29,8 @@ def lane16 : Lane₀ Geometry.recovery ≃ Fin 16 := finFunctionFinEquiv
 /-- The lanes of level 1 of the Recovery geometry, numbered by their bits, lowest first. -/
 def lane8 : Lane₁ Geometry.recovery ≃ Fin 8 := finFunctionFinEquiv
 
+/-- The top lane of level 0, all bits set, is lane `15`. `recoveryHome_ne` uses it: a home slot sits
+at lane `σ mod 15 < 15`, never at the top lane, which holds fresh pads. -/
 theorem lane16_top : lane16 (top Geometry.recovery) = 15 := by decide
 
 /-- The blocks of the Recovery placement: `0..7` cube, `8..15` home, `16..79` lane-pad,
@@ -37,10 +39,14 @@ def recoveryBlk : Fin 8 ⊕ Fin 8 ⊕ Fin 64 ⊕ Fin 176 ≃ Fin Geometry.recove
   (Equiv.sumCongr (Equiv.refl _)
     ((Equiv.sumCongr (Equiv.refl _) finSumFinEquiv).trans finSumFinEquiv)).trans finSumFinEquiv
 
+/-- Lane-pad block `i` is block `16 + i`. Used by `recoveryS_pad_lane` and `GoodProbFinal.lean`. -/
 theorem recoveryBlk_lane (i : Fin 64) : (recoveryBlk (.inr (.inr (.inl i))) : ℕ) = 16 + i := by
   change 8 + (8 + (i : ℕ)) = 16 + i
   omega
 
+/-- Block-pad block `i` is block `80 + i`. Used by `recoveryS_pad_block`, and by the
+bounds that locate the block-pad blocks (`CoinFreeBound.lean`, `GoodProbFinal.lean`,
+`KeyOpeningRoom.lean`). -/
 theorem recoveryBlk_block (i : Fin 176) : (recoveryBlk (.inr (.inr (.inr i))) : ℕ) = 80 + i := by
   change 8 + (8 + (64 + (i : ℕ))) = 80 + i
   omega
@@ -51,6 +57,8 @@ def padNum : (Lane₁ Geometry.recovery × Fin 64) ⊕ Fin 176 → ℕ
   | .inl n => lane8 n.1 + 8 * n.2
   | .inr i => 512 + i
 
+/-- There are `688 = 8 · 64 + 176` copied pads, so every pad number is below `688`. This keeps the
+home block `σ / 120` of `recoveryHome` below `8`. -/
 theorem padNum_lt (σ : (Lane₁ Geometry.recovery × Fin 64) ⊕ Fin 176) : padNum σ < 688 := by
   rcases σ with ⟨j', i⟩ | i
   · have h1 := (lane8 j').isLt
@@ -61,6 +69,8 @@ theorem padNum_lt (σ : (Lane₁ Geometry.recovery × Fin 64) ⊕ Fin 176) : pad
     simp only [padNum]
     omega
 
+/-- Distinct copied pads get distinct numbers: lane-pad numbers are below `512` and block-pad
+numbers start there. The step to `recoveryHome_injective`. -/
 theorem padNum_injective : Function.Injective padNum := by
   rintro (⟨j', i⟩ | i) (⟨k', l⟩ | l) h <;> simp only [padNum] at h
   · have h1 := (lane8 j').isLt
@@ -84,12 +94,16 @@ def recoveryHome (σ : (Lane₁ Geometry.recovery × Fin 64) ⊕ Fin 176) :
   (lane16.symm ⟨padNum σ % 15, by omega⟩, lane8.symm ⟨padNum σ / 15 % 8, by omega⟩,
     ⟨padNum σ / 120, by have := padNum_lt σ; omega⟩)
 
+/-- Distinct copied pads have distinct home slots, since `σ` is recovered from `σ mod 15`,
+`(σ / 15) mod 8` and `σ / 120`. This is the field `home_injective` of `recoveryS`. -/
 theorem recoveryHome_injective : Function.Injective recoveryHome := by
   intro σ τ h
   simp only [recoveryHome, Prod.mk.injEq, EmbeddingLike.apply_eq_iff_eq, Fin.mk.injEq] at h
   obtain ⟨h1, h2, h3⟩ := h
   exact padNum_injective (by omega)
 
+/-- No home slot is at the top lane of level 0, which holds fresh pads. This is the field `home_ne`
+of `recoveryS`. -/
 theorem recoveryHome_ne (σ : (Lane₁ Geometry.recovery × Fin 64) ⊕ Fin 176) :
     (recoveryHome σ).1 ≠ top Geometry.recovery := by
   intro h
@@ -110,6 +124,8 @@ def recoveryS : Placement Geometry.recovery where
   home_injective := recoveryHome_injective
   home_ne := recoveryHome_ne
 
+/-- Every word of the lane-pad block `16 + i` at lane `j'` of level 1 carries the copied pad
+`(j', i)`. Used by `recoveryData` for the data words below block `80`. -/
 theorem recoveryS_pad_lane (j : Lane₀ Geometry.recovery) (j' : Lane₁ Geometry.recovery)
     (b : Fin Geometry.recovery.finalWords) (i : Fin 64) (hb : (b : ℕ) = 16 + i) :
     recoveryS.pad (j, j', b) = some (.inl (j', i)) := by
@@ -118,6 +134,8 @@ theorem recoveryS_pad_lane (j : Lane₀ Geometry.recovery) (j' : Lane₁ Geometr
   rw [h, Placement.pad_blk]
   rfl
 
+/-- Every word of the block-pad block `80 + i` carries the copied pad `i` of its block. Used by
+`recoveryData` for the data words from block `80` on. -/
 theorem recoveryS_pad_block (j : Lane₀ Geometry.recovery) (j' : Lane₁ Geometry.recovery)
     (b : Fin Geometry.recovery.finalWords) (i : Fin 176) (hb : (b : ℕ) = 80 + i) :
     recoveryS.pad (j, j', b) = some (.inr i) := by

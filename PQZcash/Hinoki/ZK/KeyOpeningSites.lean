@@ -31,9 +31,9 @@ the Rust (`notes/rust-drift.md`, section 2): the data words, the searches of the
 the searches of the circuit transcript. They are not derived from a key in this file.
 `KeyProfiles.lean` has the measured profiles of the five keys, and `KeyProfilesRom.lean` proves
 `StepSites.Sized` with these numbers for the sites `StepSites.ofProfile` of each profile. Review 9
-compared the order of those sites with one measured honest proof of the Rust at `8fd5d966` for each
-key. They agree after two listed differences, by a script outside the Lean and not by a theorem
-(`KeyProfilesRom.lean`, "What is fixed, and where it comes from").
+(`notes/review9.md`) compared the order of those sites with one measured honest proof of the Rust
+at `8fd5d966` for each key. They agree after two listed differences, by a script outside the Lean
+and not by a theorem (`KeyProfilesRom.lean`, "What is fixed, and where it comes from").
 
 ## Results
 

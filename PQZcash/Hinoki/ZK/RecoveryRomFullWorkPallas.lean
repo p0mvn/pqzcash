@@ -124,7 +124,7 @@ here that a decoder, a code, widths and rules with these facts exist, nor that `
   attempt fails. The loops of the positions have a cap too.
 * The sites, the tests, the caps and the bits of the searches, the step at which a chain
   begins, and the headers of the chains are parameters of `L`. No schedule is claimed to be
-  that of the Rust; the list of its 414 sites is in `notes/drafts/full-endpoint.draft`.
+  that of the Rust; its 414 sites are listed in `SearchTapeOverflow.lean` (`hinokiSites`).
 * The decoder is abstract, both seeds are drawn at the start of an attempt, the stop of an attempt
   is the flag of the prover of the model, an empty message is absorbed between two squeezes of a
   round unless `L.frame [] = []`, and the answer of the transcript oracle is a block of 32 bytes for

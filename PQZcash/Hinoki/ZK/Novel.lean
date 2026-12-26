@@ -105,8 +105,11 @@ of `i`. -/
 noncomputable def Xpoly (i : ℕ) : B[X] :=
   ∏ b ∈ (range i).filter (fun b => i.testBit b), Shat β b
 
+/-- The recursion starts at `S β 0 = X`, the subspace polynomial of the zero space. -/
 theorem S_zero : S β 0 = X := rfl
 
+/-- One step of the recursion of `S`, with the constant written as `normalizer β b`. Proofs rewrite
+with it instead of unfolding `S`. -/
 theorem S_succ (b : ℕ) : S β (b + 1) = S β b * (S β b + C (normalizer β b)) := rfl
 
 /-- The step of the loop in `NovelBasis::new` and `NovelBasis::scaled_at`:
@@ -128,8 +131,11 @@ theorem monic_S_and_natDegree (b : ℕ) : (S β b).Monic ∧ (S β b).natDegree 
     refine ⟨hm.mul hm', ?_⟩
     rw [S_succ, hm.natDegree_mul hm', natDegree_add_C, hd, pow_succ, mul_two]
 
+/-- `S β b` is monic. Half of `monic_S_and_natDegree`, for `S_eq_prod` and `Shat_ne_zero`. -/
 theorem monic_S (b : ℕ) : (S β b).Monic := (monic_S_and_natDegree β b).1
 
+/-- `S β b` has degree `2 ^ b`. Half of `monic_S_and_natDegree`, for `S_eq_prod` and
+`natDegree_Shat`. -/
 theorem natDegree_S (b : ℕ) : (S β b).natDegree = 2 ^ b := (monic_S_and_natDegree β b).2
 
 /-- `S β b` vanishes at `0`. -/
@@ -138,9 +144,13 @@ theorem eval_S_zero_point (b : ℕ) : (S β b).eval 0 = 0 := by
   | zero => simp [S_zero]
   | succ b ih => rw [eval_S_succ, ih, zero_mul]
 
+/-- The value of `Shat β b` at `y` is `S β b (y)` divided by `normalizer β b`, the division
+`NovelBasis::subspace` performs. Used to evaluate `Shat` in `NovelCoins.lean` and the coin-free
+bounds. -/
 theorem eval_Shat (b : ℕ) (y : B) : (Shat β b).eval y = (S β b).eval y * (normalizer β b)⁻¹ := by
   simp [Shat, mul_comm]
 
+/-- The basis polynomial of index `0` is the constant `1`: index `0` has no set bits. -/
 theorem Xpoly_zero : Xpoly β 0 = 1 := by simp [Xpoly]
 
 /-- The basis polynomial as a product over the first `k` index bits, for any `k` with
@@ -181,6 +191,8 @@ theorem S_add_eq_comp (k b : ℕ) : S β (k + b) = (S (twist β k) b).comp (S β
     congr 3
     rw [normalizer, normalizer, twist, ← eval_comp, ← ih]
 
+/-- The normalizers of the twisted elements `twist β k` are the later normalizers of `β`:
+`normalizer (twist β k) b = normalizer β (k + b)`. A step of `eval_Xpoly_two_pow_mul`. -/
 theorem normalizer_twist (k b : ℕ) : normalizer (twist β k) b = normalizer β (k + b) := by
   rw [normalizer, twist, ← eval_comp, ← S_add_eq_comp, normalizer]
 
@@ -200,6 +212,9 @@ theorem eval_Shat_mul {a : B} (ha : a ≠ 0) (b : ℕ) (y : B) :
   simp only [eval_Shat, normalizer, eval_S_mul]
   rw [mul_inv, mul_mul_mul_comm, mul_inv_cancel₀ (pow_ne_zero _ ha), one_mul]
 
+/-- The basis polynomials do not change when every `β j` and the point are scaled by the same
+`a ≠ 0`, by `eval_Shat_mul` on each factor. `eval_Xpoly_two_pow_mul` uses it to absorb the
+normalizer of the twist. -/
 theorem eval_Xpoly_mul {a : B} (ha : a ≠ 0) (i : ℕ) (y : B) :
     (Xpoly (fun j => a * β j) i).eval (a * y) = (Xpoly β i).eval y := by
   simp only [Xpoly, eval_prod, eval_Shat_mul β ha]
@@ -236,6 +251,7 @@ noncomputable def evalFun (m : ℕ) (y : B) : Module.Dual B (Fin m → B) where
   map_add' u v := by simp [add_mul, Finset.sum_add_distrib]
   map_smul' a u := by simp [Finset.mul_sum, mul_assoc]
 
+/-- Unfolds `evalFun` to its sum `Σ_i u_i X_i(y)`. -/
 @[simp] theorem evalFun_apply (m : ℕ) (y : B) (u : Fin m → B) :
     evalFun β m y u = ∑ i, u i * (Xpoly β i).eval y := rfl
 
@@ -286,12 +302,16 @@ variable {B : Type*} [Field B] [CharP B 2] [Module (ZMod 2) B] (β : ℕ → B)
 def V (b : ℕ) : Submodule (ZMod 2) B := Submodule.span (ZMod 2) (Set.range fun i : Fin b => β i)
 
 omit [CharP B 2] in
+/-- The spans grow with `b`: `V β b ≤ V β c` for `b ≤ c`. Lemma Z (`eval_Xpoly_of_mem`) uses it to
+put a point of `V β c` in `V β b` for a set bit `b ≥ c` of the index. -/
 theorem V_mono {b c : ℕ} (h : b ≤ c) : V β b ≤ V β c := by
   refine Submodule.span_mono ?_
   rintro _ ⟨i, rfl⟩
   exact ⟨Fin.castLE h i, rfl⟩
 
 omit [CharP B 2] in
+/-- A `ZMod 2`-combination of `β 0, …, β (b - 1)` lies in `V β b`. Gives the roots of `S β b` in
+`S_eq_prod` and `eval_S_eq_zero_iff`. -/
 theorem sum_smul_mem_V {b : ℕ} (c : Fin b → ZMod 2) : ∑ i, c i • β i ∈ V β b :=
   Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
 
@@ -306,10 +326,14 @@ theorem eval_S_of_mem {b : ℕ} {y : B} (hy : y ∈ V β b) : (S β b).eval y = 
     · rw [zero_smul]; exact eval_S_zero_point β b
     · rwa [one_smul]
 
+/-- `Shat β b` vanishes on `V β b`, as `S β b` does. The vanishing factor in Lemma Z
+(`eval_Xpoly_of_mem`). -/
 theorem eval_Shat_of_mem {b : ℕ} {y : B} (hy : y ∈ V β b) : (Shat β b).eval y = 0 := by
   rw [eval_Shat, eval_S_of_mem β hy, zero_mul]
 
 omit [CharP B 2] in
+/-- The independence hypothesis on `β 0, …, β (n - 1)` passes to any shorter prefix. Used by
+`beta_notMem_V` and `sum_smul_injective`. -/
 theorem linearIndependent_le {n b : ℕ} (hβ : LinearIndependent (ZMod 2) (fun i : Fin n => β i))
     (h : b ≤ n) : LinearIndependent (ZMod 2) (fun i : Fin b => β i) :=
   hβ.comp (Fin.castLE h) (Fin.castLE_injective h)
@@ -326,6 +350,8 @@ theorem beta_notMem_V {n b : ℕ} (hβ : LinearIndependent (ZMod 2) (fun i : Fin
   exact hli.2
 
 omit [CharP B 2] in
+/-- Under the independence hypothesis, distinct `ZMod 2`-combinations of `β 0, …, β (b - 1)` are
+distinct. So the `2 ^ b` factors `X - Σ c_i β_i` of `S_eq_prod` are pairwise coprime. -/
 theorem sum_smul_injective {n b : ℕ} (hβ : LinearIndependent (ZMod 2) (fun i : Fin n => β i))
     (h : b ≤ n) : Function.Injective (fun c : Fin b → ZMod 2 => ∑ i, c i • β i) := fun c c' hc =>
   funext (Fintype.linearIndependent_iffₛ.1 (linearIndependent_le β hβ h) c c' hc)
@@ -360,19 +386,27 @@ theorem normalizer_ne_zero {n b : ℕ} (hβ : LinearIndependent (ZMod 2) (fun i 
     (h : b < n) : normalizer β b ≠ 0 := fun h0 =>
   beta_notMem_V β hβ h ((eval_S_eq_zero_iff β hβ h.le).1 h0)
 
+/-- Under the independence hypothesis `Shat β b` is `1` at `β b`: the normalizer is nonzero, so the
+division cancels. Used by `NovelCheckMini.lean`. -/
 theorem eval_Shat_beta {n b : ℕ} (hβ : LinearIndependent (ZMod 2) (fun i : Fin n => β i))
     (h : b < n) : (Shat β b).eval (β b) = 1 := by
   rw [eval_Shat]
   exact mul_inv_cancel₀ (normalizer_ne_zero β hβ h)
 
+/-- Under the independence hypothesis, `Shat β b` is a nonzero polynomial for `b < n`. Gives
+`Xpoly_ne_zero` and the degree count of `natDegree_Xpoly`. -/
 theorem Shat_ne_zero {n b : ℕ} (hβ : LinearIndependent (ZMod 2) (fun i : Fin n => β i))
     (h : b < n) : Shat β b ≠ 0 :=
   mul_ne_zero (C_ne_zero.2 (inv_ne_zero (normalizer_ne_zero β hβ h))) (monic_S β b).ne_zero
 
+/-- Under the independence hypothesis, `Shat β b` has degree `2 ^ b`, as `S β b` does. Summed over
+the set bits of `i` it gives `natDegree_Xpoly`. -/
 theorem natDegree_Shat {n b : ℕ} (hβ : LinearIndependent (ZMod 2) (fun i : Fin n => β i))
     (h : b < n) : (Shat β b).natDegree = 2 ^ b := by
   rw [Shat, natDegree_C_mul (inv_ne_zero (normalizer_ne_zero β hβ h)), natDegree_S]
 
+/-- Under the independence hypothesis, the roots of `Shat β b` are exactly `V β b`. Used by the
+coin-free bounds to tell when a value of a basis polynomial vanishes. -/
 theorem eval_Shat_eq_zero_iff {n b : ℕ} (hβ : LinearIndependent (ZMod 2) (fun i : Fin n => β i))
     (h : b < n) {y : B} : (Shat β b).eval y = 0 ↔ y ∈ V β b := by
   rw [eval_Shat, mul_eq_zero, inv_eq_zero, or_iff_left (normalizer_ne_zero β hβ h),
@@ -380,6 +414,8 @@ theorem eval_Shat_eq_zero_iff {n b : ℕ} (hβ : LinearIndependent (ZMod 2) (fun
 
 /-! ### Lemma N: degrees and interpolation -/
 
+/-- Under the independence hypothesis, the basis polynomials of index below `2 ^ n` are nonzero.
+Their leading coefficients are then nonzero in `exists_sum_Xpoly`. -/
 theorem Xpoly_ne_zero {n i : ℕ} (hβ : LinearIndependent (ZMod 2) (fun i : Fin n => β i))
     (hi : i < 2 ^ n) : Xpoly β i ≠ 0 :=
   Finset.prod_ne_zero_iff.2 fun _ hb =>
@@ -492,6 +528,8 @@ def bits128 : F128 →ₗ[ZMod 2] (Fin 128 → ZMod 2) where
     · funext j; simp
     · simp
 
+/-- The bits of `beta128 b` are the unit vector at `b`. This maps `β 0, …, β 127` onto the standard
+basis in `linearIndependent_beta128`. -/
 theorem bits128_beta128 (b : Fin 128) : bits128 (beta128 b) = Pi.single b 1 := by
   funext j
   simp only [bits128, LinearMap.coe_mk, AddHom.coe_mk, beta128, toBitVec_ofBitVec,
@@ -511,11 +549,16 @@ theorem linearIndependent_beta128 :
   rw [this]
   exact (Pi.basisFun _ _).linearIndependent
 
+/-- The normalizers of the `F128` basis are nonzero for `b < 128`, from `linearIndependent_beta128`.
+So the code's inversions are true inverses; `CoinFreeCoincide.lean` divides by them. -/
 theorem normalizer_beta128_ne_zero {b : ℕ} (h : b < 128) : normalizer beta128 b ≠ 0 :=
   normalizer_ne_zero beta128 linearIndependent_beta128 h
 
 /-! ### The type obstruction for `β b = X^b` -/
 
+/-- The first basis element of `F128` is `1`, so `Shat beta128 0` is `X` and position `1` is the
+field element `1`. Used to compute basis values of low index in `CoinFreeTier2Bound.lean`,
+`CoinFreeCoincide.lean` and `PruneStructAny.lean`. -/
 theorem beta128_zero : beta128 0 = 1 := by decide
 
 end F128

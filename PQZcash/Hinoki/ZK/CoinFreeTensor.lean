@@ -62,6 +62,9 @@ noncomputable def tensorMap {X Λ : Type*} (v : X → V) : (X →₀ (Λ → K))
   LinearMap.pi fun lam =>
     Finsupp.linearCombination K v ∘ₗ Finsupp.mapRange.linearMap (LinearMap.proj lam)
 
+/-- `tensorMap v` sends `single x u` to the function `lam ↦ u lam • v x`. This identifies the image
+of the independent family `Finsupp.single x (w x j)` in `linearIndependent_tensorFam` with the
+weighted copies. -/
 theorem tensorMap_single {X Λ : Type*} (v : X → V) (x : X) (u : Λ → K) (lam : Λ) :
     tensorMap (K := K) v (Finsupp.single x u) lam = u lam • v x := by
   simp [tensorMap]
@@ -101,6 +104,8 @@ variable {K M : Type*} [Field K] [AddCommGroup M] [Module K M]
 def tensFn {L : ℕ} (u : (Fin L → Fin 2) → K) (ψ : Dual K M) : Dual K (Tab L M) :=
   ∑ lam, u lam • openRow ψ lam
 
+/-- `tensFn u ψ` reads a table `T` as `Σ_lam u lam * ψ (T lam)`. The unfolding behind
+`tens_eq_tensFn`, `openRow_eq_tensFn` and `tensFn_laneIn`. -/
 theorem tensFn_apply {L : ℕ} (u : (Fin L → Fin 2) → K) (ψ : Dual K M) (T : Tab L M) :
     tensFn u ψ T = ∑ lam, u lam * ψ (T lam) := by
   simp [tensFn, openRow]
@@ -128,6 +133,9 @@ def laneIn (N : Submodule K M) (L : ℕ) (lam : Fin L → Fin 2) : ↥N →ₗ[K
         simp
       · simp [Pi.single_eq_of_ne h]
 
+/-- On the table that holds `n` on lane `lam` and zero elsewhere, `tensFn u ψ` is `u lam * ψ n`:
+only the weight of that lane survives. This is the lane-by-lane reading behind `laneParts_tensFn`,
+also used by `stage_zero` in `CoinFreeDegreeStep.lean`. -/
 theorem tensFn_laneIn (N : Submodule K M) {L : ℕ} (u : (Fin L → Fin 2) → K) (ψ : Dual K M)
     (lam : Fin L → Fin 2) (n : ↥N) :
     tensFn u ψ (laneIn N L lam n : Tab L M) = u lam * ψ n := by
@@ -141,6 +149,9 @@ def laneParts (N : Submodule K M) (L : ℕ) :
     Dual K ↥(cube N L) →ₗ[K] ((Fin L → Fin 2) → Dual K ↥N) :=
   LinearMap.pi fun lam => (laneIn N L lam).dualMap
 
+/-- Read lane by lane, the functional `tensFn u ψ` on the tables with entries in `N` is the family
+`lam ↦ u lam • ψ` restricted to `N`. This puts the functionals of `round_indep` in the form of
+`linearIndependent_tensorFam`; `CoinFreeTier2.lean` uses it the same way. -/
 theorem laneParts_tensFn (N : Submodule K M) {L : ℕ} (u : (Fin L → Fin 2) → K)
     (ψ : Dual K M) :
     laneParts N L ((tensFn u ψ).domRestrict (cube N L)) = fun lam => u lam • ψ.domRestrict N := by
@@ -164,6 +175,8 @@ def weightSet {L : ℕ} (S : Set (Point K M (L + 1))) (ψ : Dual K M) :
     Set ((Fin L → Fin 2) → K) :=
   {u | ∃ p ∈ S, p.2 = ψ ∧ laneWeight (Fin.tail p.1) = u}
 
+/-- More singles give more lane weights: `weightSet` is monotone in the set of singles. The step of
+`WeightsIndep.mono`. -/
 theorem weightSet_mono {L : ℕ} {S S' : Set (Point K M (L + 1))} (h : S ⊆ S') (ψ : Dual K M) :
     weightSet S ψ ⊆ weightSet S' ψ :=
   fun _ ⟨p, hp, h1, h2⟩ => ⟨p, h hp, h1, h2⟩
@@ -224,6 +237,9 @@ def WeightsIndep : {L : ℕ} → Set (Point K M L) → Prop
         LinearIndependent K fun u : ↥(weightSet S ψ) => (u : (Fin L → Fin 2) → K)) ∧
         WeightsIndep (tailPt '' S)
 
+/-- `WeightsIndep` passes to a subset of the singles, since a subfamily of an independent family is
+independent. `coinFree_of_indep` uses it to go from `tailPt '' S` to the singles `carryFixed S`
+carried to the next round. -/
 theorem WeightsIndep.mono : ∀ {L : ℕ} {S S' : Set (Point K M L)}, S ⊆ S' → WeightsIndep S' →
     WeightsIndep S
   | 0, _, _, _, _ => trivial
@@ -233,6 +249,9 @@ theorem WeightsIndep.mono : ∀ {L : ℕ} {S S' : Set (Point K M L)}, S ⊆ S' �
     have hsub := weightSet_mono h ψ
     exact (hw.1 ψ).comp (Set.inclusion hsub) (Set.inclusion_injective hsub)
 
+/-- The singles carried to the next round, `carryFixed S`, are among the singles of `S` without
+their lowest bit. This lets the recursion of `coinFree_of_indep` reuse `WeightsIndep` and the
+hypothesis on `T`; `CoinFreeDegree.lean` uses it the same way. -/
 theorem carryFixed_subset {L : ℕ} (S : Set (Point K M (L + 1))) :
     carryFixed S ⊆ tailPt '' S :=
   Set.image_mono fun _ hp => hp.1

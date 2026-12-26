@@ -35,7 +35,7 @@ a decoded value followed by a uniform answer in its fibre.
 * The opened positions are the first `count` distinct draws, kept as a sorted set
   (`pcs/beep/mod.rs:687-693`). The set is exactly uniform among the sets of `count` positions,
   but the number of draws is random. A protocol with a fixed number of rounds does not have this
-  loop. See `notes/drafts/RoundLayouts.draft`.
+  loop.
 -/
 
 namespace PQZcash.Hinoki.ZK.Rounds
@@ -61,6 +61,9 @@ noncomputable def fibreLaw (f : α → κ) (k : κ) : PMF α :=
   else uniform α
 
 open Classical in
+/-- The fibre law of `f a'` gives each point of the fibre the weight one over the size of the
+fibre and every other point the weight zero. `eq_of_mem_support_fibreLaw` and
+`bind_fibreLaw` unfold it with this. -/
 theorem fibreLaw_apply (f : α → κ) (a a' : α) :
     fibreLaw f (f a') a =
       if f a = f a' then ((Finset.univ.filter fun b => f b = f a').card : ℝ≥0∞)⁻¹ else 0 := by

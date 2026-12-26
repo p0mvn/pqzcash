@@ -20,8 +20,7 @@ get such a `δ`. It is completeness of the retry policy and says nothing about h
 
 No decoder is given here, and no `δ` is computed. For a decoder that reads the positions by
 rejection from uniform draws, `F` is the event that the draws do not have enough distinct
-values, and `g'` continues the draws: `notes/drafts/GoodProbRank.draft` has the estimate on
-paper.
+values, and `g'` continues the draws.
 -/
 
 namespace PQZcash.Hinoki.ZK.GoodProb

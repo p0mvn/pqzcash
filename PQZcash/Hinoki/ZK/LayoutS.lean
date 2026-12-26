@@ -97,10 +97,13 @@ def pad (S : Placement G) (n : Pos G) : Option S.HPad := S.padOf (S.blk.symm n.2
 def homePos (S : Placement G) (σ : S.HPad) : Pos G :=
   ((S.home σ).1, (S.home σ).2.1, S.blk (.inr (.inl (S.home σ).2.2)))
 
+/-- The copied pad at a position in block `S.blk s` is `S.padOf s j'`: it depends on the block
+kind and the lane of level 1, not on the lane of level 0. -/
 theorem pad_blk (S : Placement G) (j : Lane₀ G) (j' : Lane₁ G) (s : S.Blocks) :
     S.pad (j, j', S.blk s) = S.padOf s j' := by
   simp [pad]
 
+/-- The home slot of a copied pad holds no copied pad: home slots sit in home blocks. -/
 theorem pad_homePos (S : Placement G) (σ : S.HPad) : S.pad (S.homePos σ) = none := by
   simp [pad, homePos, padOf]
 
@@ -123,11 +126,13 @@ def wordAt (n : Pos G) : Dual B (Words B G) where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- `wordAt n` reads the physical word at the position `n`. -/
 @[simp] theorem wordAt_apply (n : Pos G) (v : Words B G) : wordAt n v = v n.1 n.2.1 n.2.2 := rfl
 
 /-- One pad, as a functional of the pads. -/
 def coord (i : S.PadIdx) : Dual B (S.PadIdx → B) := (LinearMap.proj i : (S.PadIdx → B) →ₗ[B] B)
 
+/-- `coord S i` reads the pad `i`. -/
 @[simp] theorem coord_apply (i : S.PadIdx) (p : S.PadIdx → B) : coord S i p = p i := rfl
 
 /-- What a word of lane `j`, lane `j'` and a block of the given kind holds, as a functional of
@@ -144,9 +149,11 @@ def padFun (j : Lane₀ G) (j' : Lane₁ G) : S.Blocks → Dual B (S.PadIdx → 
 def P : (S.PadIdx → B) →ₗ[B] Words B G :=
   LinearMap.pi fun j => LinearMap.pi fun j' => LinearMap.pi fun b => padFun S j j' (S.blk.symm b)
 
+/-- The word of `P S p` at lanes `j`, `j'` and word `b` is `padFun` of the block kind of `b`. -/
 theorem P_apply (p : S.PadIdx → B) (j : Lane₀ G) (j' : Lane₁ G) (b : Fin G.finalWords) :
     P S p j j' b = padFun S j j' (S.blk.symm b) p := rfl
 
+/-- `P_apply` with the word given as the block `S.blk s`. -/
 theorem P_apply_blk (p : S.PadIdx → B) (j : Lane₀ G) (j' : Lane₁ G) (s : S.Blocks) :
     P S p j j' (S.blk s) = padFun S j j' s p := by
   rw [P_apply, Equiv.symm_apply_apply]
@@ -233,6 +240,8 @@ def DataLayout.E : (ι → B) →ₗ[B] Words B G :=
     ∑ d, (if D.pos d = (j, j', b) then (1 : B) else 0) • (LinearMap.proj d : (ι → B) →ₗ[B] B)
 
 omit [DecidableEq ι] in
+/-- The word of `D.E v` at a position `n` is the sum of the data placed at `n`. The lemmas below
+specialise it to a data position and to the home slot of a copied pad. -/
 theorem DataLayout.wordAt_E (n : Pos G) (v : ι → B) :
     wordAt n (D.E v) = ∑ d, (if D.pos d = n then (1 : B) else 0) * v d := by
   simp only [DataLayout.E, wordAt_apply, LinearMap.pi_apply, LinearMap.sum_apply,
@@ -301,9 +310,13 @@ section Reach
 
 variable {B : Type*} [Field B] (S : Placement G)
 
+/-- The weight of the top lane in the fold of level 0 is the product of the fold challenges.
+`exists_pads_foldN` divides by it, hence its hypothesis that the product is nonzero. -/
 theorem eqTable_top (x : Fin G.lanes₀ → B) : eqTable x (top G) = ∏ k, x k := by
   simp [eqTable, top]
 
+/-- The fold of level 0 of the pads at lane `j'` and block `S.blk s` is the sum over the lanes
+`j` of level 0 of their weight `eqTable x j` times `padFun S j j' s p`. -/
 theorem foldN_P_apply (x : Fin G.lanes₀ → B) (p : S.PadIdx → B) (j' : Lane₁ G) (s : S.Blocks) :
     (foldN x : Words B G →ₗ[B] Mid B G) (P S p) j' (S.blk s) =
       ∑ j, eqTable x j * padFun S j j' s p := by

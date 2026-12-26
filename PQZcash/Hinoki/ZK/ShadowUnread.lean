@@ -12,8 +12,8 @@ answers: for each round the blocks of its wide challenge that the round does not
 for each of the two loops of the positions the blocks after its stop. This file proves that
 the decoder `RustDecoder.rustDecoder` and the row code `RustDecoder.rustCode` do not read them.
 It is the part of the statement "the prover does not read its shadow" that is about the
-decoder. The part about the prover of the rounds and the game is not proved; its statement is
-in `notes/drafts/squeeze.draft`, R-f.
+decoder. The part about the prover of the rounds and the game is neither stated nor proved in
+Lean.
 
 ## Results
 

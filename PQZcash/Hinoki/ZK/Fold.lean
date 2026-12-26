@@ -67,8 +67,10 @@ variable {B M N : Type*} [CommRing B] [AddCommGroup M] [Module B M] [AddCommGrou
 `binary_field.rs:334` for a single point. -/
 def eqBit (x : B) : Fin 2 → B := ![1 + x, x]
 
+/-- The weight of the even half is `1 + x`. -/
 @[simp] theorem eqBit_zero (x : B) : eqBit x 0 = 1 + x := rfl
 
+/-- The weight of the odd half is `x`. -/
 @[simp] theorem eqBit_one (x : B) : eqBit x 1 = x := rfl
 
 /-- One fold of a pair of halves: `(1 + x) • v 0 + x • v 1`. With `v 0` the even entries and `v 1`
@@ -76,6 +78,7 @@ the odd entries this is `bind_low` of `pcs/beep/mod.rs:714`. -/
 def foldPair (x : B) : (Fin 2 → M) →ₗ[B] M :=
   (1 + x) • LinearMap.proj 0 + x • LinearMap.proj 1
 
+/-- One fold, unfolded: `(1 + x) • v 0 + x • v 1`. -/
 theorem foldPair_apply (x : B) (v : Fin 2 → M) : foldPair x v = (1 + x) • v 0 + x • v 1 := rfl
 
 /-- A pair with twice the same value folds to that value, for every challenge. -/
@@ -97,6 +100,8 @@ def eqTable {k : ℕ} (x : Fin k → B) (lam : Fin k → Fin 2) : B :=
 def foldN {k : ℕ} (x : Fin k → B) : ((Fin k → Fin 2) → M) →ₗ[B] M :=
   ∑ lam, eqTable x lam • LinearMap.proj lam
 
+/-- `k` folds, unfolded: the sum over the lanes of `eqTable x lam • v lam`. Used here and in
+`LayoutS.lean` and `RowSlices.lean` to compute a fold entry by entry. -/
 theorem foldN_apply {k : ℕ} (x : Fin k → B) (v : (Fin k → Fin 2) → M) :
     foldN x v = ∑ lam, eqTable x lam • v lam := by
   simp [foldN]
@@ -144,6 +149,7 @@ def unconsTable (j : ℕ) : ((Fin (j + 1) → Fin 2) → M) ≃ₗ[B] (Fin 2 →
   (LinearEquiv.funCongrLeft B M (Fin.consEquiv fun _ : Fin (j + 1) => Fin 2)).trans
     (LinearEquiv.curry B M (Fin 2) (Fin j → Fin 2))
 
+/-- Entry `mu` of half `b` of `unconsTable j v` is `v` at the table index `Fin.cons b mu`. -/
 @[simp] theorem unconsTable_apply (j : ℕ) (v : (Fin (j + 1) → Fin 2) → M) (b : Fin 2)
     (mu : Fin j → Fin 2) : unconsTable (B := B) j v b mu = v (Fin.cons b mu) := rfl
 
@@ -160,25 +166,31 @@ theorem foldN_succ_eq_comp {k : ℕ} (x : Fin (k + 1) → B) :
 def pairDual (g : Fin 2 → B) (ψ : Dual B M) : Dual B (Fin 2 → M) :=
   g 0 • ψ ∘ₗ LinearMap.proj 0 + g 1 • ψ ∘ₗ LinearMap.proj 1
 
+/-- `g ⊗ ψ`, unfolded: `v ↦ g 0 * ψ (v 0) + g 1 * ψ (v 1)`. -/
 theorem pairDual_apply (g : Fin 2 → B) (ψ : Dual B M) (v : Fin 2 → M) :
     pairDual g ψ v = g 0 * ψ (v 0) + g 1 * ψ (v 1) := rfl
 
+/-- `g ⊗ ψ` is additive in `g`. With `pairDual_smul` it lets `Level.lean` split a functional
+of a pair along `g`. -/
 theorem pairDual_add (g g' : Fin 2 → B) (ψ : Dual B M) :
     pairDual (g + g') ψ = pairDual g ψ + pairDual g' ψ := by
   refine LinearMap.ext fun v => ?_
   simp only [pairDual_apply, Pi.add_apply, LinearMap.add_apply]
   ring
 
+/-- `g ⊗ ψ` is homogeneous in `g`. -/
 theorem pairDual_smul (c : B) (g : Fin 2 → B) (ψ : Dual B M) :
     pairDual (c • g) ψ = c • pairDual g ψ := by
   refine LinearMap.ext fun v => ?_
   simp only [pairDual_apply, Pi.smul_apply, LinearMap.smul_apply, smul_eq_mul]
   ring
 
+/-- `0 ⊗ ψ` is the zero functional. -/
 @[simp] theorem pairDual_zero (ψ : Dual B M) : pairDual (0 : Fin 2 → B) ψ = 0 := by
   refine LinearMap.ext fun v => ?_
   simp [pairDual_apply]
 
+/-- `g ⊗ ψ` is additive in `ψ`. -/
 theorem pairDual_add_right (g : Fin 2 → B) (ψ ψ' : Dual B M) :
     pairDual g (ψ + ψ') = pairDual g ψ + pairDual g ψ' := by
   refine LinearMap.ext fun v => ?_
@@ -189,16 +201,20 @@ theorem pairDual_add_right (g : Fin 2 → B) (ψ ψ' : Dual B M) :
 def halfSum : (Fin 2 → M) →ₗ[B] M :=
   LinearMap.proj (R := B) (φ := fun _ : Fin 2 => M) 0 + LinearMap.proj 1
 
+/-- The sum of the halves, unfolded. -/
 @[simp] theorem halfSum_apply (v : Fin 2 → M) : halfSum (B := B) v = v 0 + v 1 := rfl
 
 /-- How far `g` is from a multiple of `(1 + x, x)`: `x * g 0 + (1 + x) * g 1`. It vanishes on
 `eqBit x` in characteristic `2`. -/
 def skew (x : B) (g : Fin 2 → B) : B := x * g 0 + (1 + x) * g 1
 
+/-- `skew x` is additive in `g`. With `skew_smul` it computes the skew of a combination of
+pairs in `Level0.lean`. -/
 theorem skew_add (x : B) (g g' : Fin 2 → B) : skew x (g + g') = skew x g + skew x g' := by
   simp only [skew, Pi.add_apply]
   ring
 
+/-- `skew x` is homogeneous in `g`. -/
 theorem skew_smul (x c : B) (g : Fin 2 → B) : skew x (c • g) = c * skew x g := by
   simp only [skew, Pi.smul_apply, smul_eq_mul]
   ring
@@ -257,16 +273,21 @@ theorem sumcheck_round_dual [CharP B 2] (x : B) (w : Fin 2 → Dual B M) :
     coeffTwo, pairing, LinearMap.proj_apply, halfSum_apply, smul_eq_mul]
   exact h
 
+/-- The coefficient `c₀` as a functional of a pair: `[1, 0] ⊗ w 0`. With the two lemmas after
+it, `Level.lean` writes every sumcheck functional of a round in the `pairDual` form. -/
 theorem coeffZero_eq_pairDual (w : Fin 2 → Dual B M) : coeffZero w = pairDual ![1, 0] (w 0) := by
   refine LinearMap.ext fun v => ?_
   simp [coeffZero, pairDual_apply]
 
+/-- The coefficient `c₂` as a functional of a pair: `[1, 1] ⊗ (w 0 + w 1)`. -/
 theorem coeffTwo_eq_pairDual (w : Fin 2 → Dual B M) :
     coeffTwo w = pairDual ![1, 1] (w 0 + w 1) := by
   refine LinearMap.ext fun v => ?_
   simp only [coeffTwo, pairDual_apply, LinearMap.comp_apply, halfSum_apply, LinearMap.add_apply,
     map_add, Matrix.cons_val_zero, Matrix.cons_val_one, one_mul]
 
+/-- The claim before the round as a functional of a pair:
+`[1, 0] ⊗ w 0 + [0, 1] ⊗ w 1`. -/
 theorem pairing_eq_pairDual (w : Fin 2 → Dual B M) :
     pairing w = pairDual ![1, 0] (w 0) + pairDual ![0, 1] (w 1) := by
   refine LinearMap.ext fun v => ?_
@@ -277,6 +298,7 @@ theorem pairing_eq_pairDual (w : Fin 2 → Dual B M) :
 /-- The pair `g ⊗ u`, with halves `g 0 • u` and `g 1 • u`. -/
 def pairTensor (g : Fin 2 → B) (u : M) : Fin 2 → M := fun b => g b • u
 
+/-- Half `b` of `g ⊗ u` is `g b • u`. -/
 @[simp] theorem pairTensor_apply (g : Fin 2 → B) (u : M) (b : Fin 2) :
     pairTensor g u b = g b • u := rfl
 
@@ -292,9 +314,11 @@ def theta (x a : B) : B := 1 + x + x * a
 /-- The note's `δ`: how far the evaluation pair `(1, a)` is from a multiple of `(1 + x, x)`. -/
 def delta (x a : B) : B := x + a + x * a
 
+/-- The evaluation pair `(1, a)` folds to `θ`. A step of `foldPair_evalPair`. -/
 theorem foldPair_one_cons (x a : B) : foldPair x ![1, a] = theta x a := by
   simp [foldPair_apply, theta]
 
+/-- The skew of the evaluation pair `(1, a)` is `δ`. Used in `Level0.lean`. -/
 theorem skew_one_cons (x a : B) : skew x ![1, a] = delta x a := by
   simp only [skew, delta, Matrix.cons_val_zero, Matrix.cons_val_one]
   ring
@@ -338,6 +362,8 @@ def flatIdx (k m : ℕ) : (Fin k → Fin 2) × Fin m ≃ Fin (2 ^ k * m) :=
   ((Equiv.prodCongr finFunctionFinEquiv (Equiv.refl (Fin m))).trans (Equiv.prodComm _ _)).trans
     (finProdFinEquiv.trans (finCongr (Nat.mul_comm m (2 ^ k))))
 
+/-- The flat position of `(lam, i)` is the number with bits `lam b`, plus `2 ^ k * i`. Used in
+`GoodProbH2Novel.lean` to compare positions by their numbers. -/
 theorem flatIdx_val (k m : ℕ) (lam : Fin k → Fin 2) (i : Fin m) :
     (flatIdx k m (lam, i)).val = ∑ b, (lam b).val * 2 ^ b.val + 2 ^ k * i.val := by
   simp [flatIdx]

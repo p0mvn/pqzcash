@@ -11,7 +11,7 @@ public import PQZcash.Hinoki.ZK.FiatShamirOpenRun
 `blake2sFormat₃` fixes how a round asks the transcript oracle: one context, one growing list of
 steps, one absorbed message and one sample of 32 bytes for each round. The Rust has five
 transcripts under five contexts, and one sample of 16 bytes for each field element
-(`notes/drafts/open-recovery.draft`, sections 4 and 5).
+(`transcript/mod.rs:67-83`).
 
 This file separates the retry theorem over BLAKE2s from that choice. A `Layout₃` gives the
 queries of the three stages as functions of the two roots, the view and, for the third stage,

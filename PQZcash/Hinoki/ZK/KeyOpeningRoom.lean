@@ -92,15 +92,22 @@ namespace CheckRoom
 
 variable {G : Geometry} {S : Placement G} {N₀ N₁ d : ℕ}
 
+/-- At least four low coordinates: two opened positions at each level fit in them
+(`queries_low`). `KeyOpeningComplete` needs `3 ≤ d` to apply the facts on `beta128`. -/
 theorem low_pos (R : CheckRoom G S N₀ N₁ d) : 4 ≤ d := by
   have := R.queries_low
   have := R.queries₀
   have := R.queries₁
   omega
 
+/-- At least four final words, since the low coordinates are among them. Gives the positive
+`finalWords` that `lanes₀_le` and the bounds of `KeyOpeningComplete` need. -/
 theorem finalWords_pos (R : CheckRoom G S N₀ N₁ d) : 4 ≤ G.finalWords :=
   R.low_pos.trans R.low_le
 
+/-- Level 0 has at most `128` rounds: its positions are field elements of the basis
+(`words`). This is the side condition on the number of rounds of
+`rankCheckPruned_fail_posOf_pins_prob_le` in `KeyOpeningComplete`. -/
 theorem lanes₀_le (R : CheckRoom G S N₀ N₁ d) : G.lanes₀ ≤ 128 := by
   have h : 2 ^ G.lanes₀ ≤ 2 ^ 128 :=
     calc 2 ^ G.lanes₀ ≤ 2 ^ (G.lanes₀ + G.lanes₁) * G.finalWords :=

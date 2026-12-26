@@ -48,9 +48,12 @@ section Rows
 
 variable {B M : Type*} [Field B] [AddCommGroup M] [Module B M] {L : ℕ}
 
+/-- `halves` is additive. With `halves_smul` and `halves_sum` it splits the weights
+`lam + st.weight` in `stepWeight_eq`. -/
 theorem halves_add (h h' : Dual B (Tab (L + 1) M)) : halves (h + h') = halves h + halves h' :=
   rfl
 
+/-- `halves` commutes with scalars; see `halves_add`. -/
 theorem halves_smul (a : B) (h : Dual B (Tab (L + 1) M)) : halves (a • h) = a • halves h :=
   rfl
 
@@ -64,12 +67,17 @@ theorem halves_bracket (g : Fin 2 → B) (ψ : Dual B (Tab L M)) :
     smul_eq_mul]
   fin_cases b <;> simp
 
+/-- The first sumcheck coefficient is additive in the weights. `chain` uses the four lemmas on
+sums and scalars of `coeffRow0` and `coeffRow2` to compute the coefficients of
+`lam + st.weight` one batched vector at a time. -/
 theorem coeffRow0_add (h h' : Dual B (Tab (L + 1) M)) :
     coeffRow0 (h + h') = coeffRow0 h + coeffRow0 h' := rfl
 
+/-- The first sumcheck coefficient commutes with scalars; see `coeffRow0_add`. -/
 theorem coeffRow0_smul (a : B) (h : Dual B (Tab (L + 1) M)) :
     coeffRow0 (a • h) = a • coeffRow0 h := rfl
 
+/-- The second sumcheck coefficient is additive in the weights; see `coeffRow0_add`. -/
 theorem coeffRow2_add (h h' : Dual B (Tab (L + 1) M)) :
     coeffRow2 (h + h') = coeffRow2 h + coeffRow2 h' := by
   refine LinearMap.ext fun v => ?_
@@ -77,12 +85,15 @@ theorem coeffRow2_add (h h' : Dual B (Tab (L + 1) M)) :
     LinearMap.add_apply]
   abel
 
+/-- The second sumcheck coefficient commutes with scalars; see `coeffRow0_add`. -/
 theorem coeffRow2_smul (a : B) (h : Dual B (Tab (L + 1) M)) :
     coeffRow2 (a • h) = a • coeffRow2 h := by
   refine LinearMap.ext fun v => ?_
   simp only [coeffRow2, coeffTwo, halves_smul, Pi.smul_apply, LinearMap.comp_apply,
     LinearMap.add_apply, LinearMap.smul_apply, smul_add]
 
+/-- The first sumcheck coefficient of a finite sum of weights is the sum of the coefficients.
+Used in `chain` on the batched part `st.weight`. -/
 theorem coeffRow0_sum {κ : Type*} (s : Finset κ) (h : κ → Dual B (Tab (L + 1) M)) :
     coeffRow0 (∑ q ∈ s, h q) = ∑ q ∈ s, coeffRow0 (h q) := by
   classical
@@ -90,6 +101,7 @@ theorem coeffRow0_sum {κ : Type*} (s : Finset κ) (h : κ → Dual B (Tab (L + 
   | empty => simp only [Finset.sum_empty]; rfl
   | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, coeffRow0_add, ih]
 
+/-- The same as `coeffRow0_sum` for the second sumcheck coefficient. -/
 theorem coeffRow2_sum {κ : Type*} (s : Finset κ) (h : κ → Dual B (Tab (L + 1) M)) :
     coeffRow2 (∑ q ∈ s, h q) = ∑ q ∈ s, coeffRow2 (h q) := by
   classical
@@ -114,6 +126,8 @@ theorem coeffRow2_bracket (g : Fin 2 → B) (ψ : Dual B (Tab L M)) :
   rw [coeffRow2, halves_bracket, coeffTwo_pairTensor]
   rfl
 
+/-- The halves of a finite sum are the sums of the halves. `stepWeight_eq` folds the batched
+weights one vector at a time with it. -/
 theorem halves_sum {κ : Type*} (s : Finset κ) (h : κ → Dual B (Tab (L + 1) M)) :
     halves (∑ q ∈ s, h q) = ∑ q ∈ s, halves (h q) := by
   classical
@@ -124,6 +138,8 @@ theorem halves_sum {κ : Type*} (s : Finset κ) (h : κ → Dual B (Tab (L + 1) 
       exact LinearMap.zero_comp _
   | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, halves_add, ih]
 
+/-- Precomposing a finite sum of functionals with a linear map is the sum of the
+precompositions. A general fact, used in `chain` to treat a precomposed sum term by term. -/
 theorem sum_comp {κ V V' : Type*} [AddCommGroup V] [Module B V] [AddCommGroup V'] [Module B V']
     (s : Finset κ) (f : κ → Dual B V') (g : V →ₗ[B] V') :
     (∑ i ∈ s, f i) ∘ₗ g = ∑ i ∈ s, f i ∘ₗ g :=
@@ -166,10 +182,14 @@ section Cube
 
 variable {B M : Type*} [Field B] [AddCommGroup M] [Module B M] {L : ℕ} (N : Submodule B M)
 
+/-- Each half of a table with entries in `N` has entries in `N`. Used to show that the
+coefficient rows of a functional that vanishes on the cube vanish there too. -/
 theorem uncons_mem_cube {v : Tab (L + 1) M} (hv : v ∈ cube N (L + 1)) (b : Fin 2) :
     unconsTable (B := B) L v b ∈ cube N L :=
   Submodule.mem_pi.mpr fun mu _ => Submodule.mem_pi.mp hv (Fin.cons b mu) trivial
 
+/-- A table assembled from two halves with entries in `N` has entries in `N`; the converse of
+`uncons_mem_cube`. -/
 theorem unconsSymm_mem_cube {p : Fin 2 → Tab L M} (hp : ∀ b, p b ∈ cube N L) :
     (unconsTable (B := B) L).symm p ∈ cube N (L + 1) := by
   refine Submodule.mem_pi.mpr fun lam _ => ?_
@@ -187,12 +207,15 @@ theorem halves_mem_annihilator {lam : Dual B (Tab (L + 1) M)}
     simpa using hu
   · simp [LinearMap.coe_single, Pi.single_eq_of_ne e]
 
+/-- The first sumcheck coefficient of a functional that vanishes on the cube vanishes on the
+cube. `chain` needs it because the part `lam` of the weights vanishes on the cube. -/
 theorem coeffRow0_mem_annihilator {lam : Dual B (Tab (L + 1) M)}
     (h : lam ∈ (cube N (L + 1)).dualAnnihilator) :
     coeffRow0 lam ∈ (cube N (L + 1)).dualAnnihilator :=
   (mem_dualAnnihilator _).mpr fun _ hv =>
     (mem_dualAnnihilator _).mp (halves_mem_annihilator N h 0) _ (uncons_mem_cube N hv 0)
 
+/-- The same as `coeffRow0_mem_annihilator` for the second sumcheck coefficient. -/
 theorem coeffRow2_mem_annihilator {lam : Dual B (Tab (L + 1) M)}
     (h : lam ∈ (cube N (L + 1)).dualAnnihilator) :
     coeffRow2 lam ∈ (cube N (L + 1)).dualAnnihilator :=
@@ -200,6 +223,9 @@ theorem coeffRow2_mem_annihilator {lam : Dual B (Tab (L + 1) M)}
     (mem_dualAnnihilator _).mp (add_mem (halves_mem_annihilator N h 0)
       (halves_mem_annihilator N h 1)) _ (add_mem (uncons_mem_cube N hv 0) (uncons_mem_cube N hv 1))
 
+/-- Folding the halves of a functional that vanishes on the cube gives a functional that
+vanishes on the cube of the folded table. So the part `lam` of the weights keeps vanishing on
+the cube from round to round in `chain`. -/
 theorem foldPair_halves_mem_annihilator {lam : Dual B (Tab (L + 1) M)}
     (h : lam ∈ (cube N (L + 1)).dualAnnihilator) (x : B) :
     foldPair x (halves lam) ∈ (cube N L).dualAnnihilator := by
@@ -252,11 +278,16 @@ def next {deep : Fin (L + 1) → ℕ} (c : Coins B M (L + 1) deep) (st : Batch B
     (fun q => st.wt q * (1 + (st.pt q).1 0) ^ 2 / delta (c.x 0) ((st.pt q).1 0)) fun _ => 0
   fresh := Sum.elim (fun _ => False) fun _ => True
 
+/-- A sum over the batched vectors after a round splits into the old vectors and the new DEEP
+points. -/
 theorem sum_next {X : Type*} [AddCommMonoid X] {deep : Fin (L + 1) → ℕ}
     (c : Coins B M (L + 1) deep) (st : Batch B M (L + 1)) (f : (st.next c).Q → X) :
     ∑ q, f q = ∑ q : st.Q, f (Sum.inl q) + ∑ m : Fin (deep 0), f (Sum.inr m) :=
   Fintype.sum_sum_type f
 
+/-- The batched weights after a round: each old vector, with its lowest bit dropped and its
+scalar multiplied by the batching scalar and `θ`, plus the DEEP points of the round with their
+scalars. The batched half of `stepWeight_eq`. -/
 theorem weight_next {deep : Fin (L + 1) → ℕ} (c : Coins B M (L + 1) deep)
     (st : Batch B M (L + 1)) :
     (st.next c).weight =
@@ -343,6 +374,8 @@ def head : {L : ℕ} → (Fin L → B) → B
   | 0, _ => 0
   | _ + 1, ε => ε 0
 
+/-- If every entry of `ε` after the first is zero, the first entry of its tail is zero. Used in
+`chain` to pass the hypothesis on `ε` from a level to its later rounds. -/
 theorem head_tail_eq_zero : ∀ {L : ℕ} (ε : Fin (L + 1) → B),
     (∀ t : Fin (L + 1), (t : ℕ) ≠ 0 → ε t = 0) → head (Fin.tail ε) = 0
   | 0, _, _ => rfl

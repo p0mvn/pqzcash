@@ -45,14 +45,21 @@ position index below `N`. -/
 def HeaderBad (β : ℕ → B) (N L : ℕ) (i₀ i₁ : Fin n) (z : Fin n → B) : Prop :=
   ¬ Function.Injective z ∨ z i₀ * z i₁ = 1 ∨ ∃ i j, j < N ∧ z i ^ 2 ^ L = bitsPoint β j
 
+/-- Outside `HeaderBad` the binding points are pairwise distinct (`hzinj` of the module
+docstring). The completeness bounds of `CoinFreeCantor`, `KeyOpeningComplete`,
+`KeyOpeningSwitch` and `PruneComplete` take it from the header event this way. -/
 theorem injective_of_not_headerBad {β : ℕ → B} {N L : ℕ} {i₀ i₁ : Fin n} {z : Fin n → B}
     (h : ¬ HeaderBad β N L i₀ i₁ z) : Function.Injective z :=
   not_not.mp fun h' => h (Or.inl h')
 
+/-- Outside `HeaderBad` the two named binding points have product other than `1` (`hz'` of the
+module docstring), as the same completeness bounds need. -/
 theorem mul_ne_one_of_not_headerBad {β : ℕ → B} {N L : ℕ} {i₀ i₁ : Fin n} {z : Fin n → B}
     (h : ¬ HeaderBad β N L i₀ i₁ z) : z i₀ * z i₁ ≠ 1 :=
   fun h' => h (Or.inr (Or.inl h'))
 
+/-- Outside `HeaderBad` no `z i ^ 2 ^ L` is the field element of a position index below `N`
+(`hzp` of the module docstring), so the test of `H2` is not failed for every coin. -/
 theorem pow_ne_bitsPoint_of_not_headerBad {β : ℕ → B} {N L : ℕ} {i₀ i₁ : Fin n}
     {z : Fin n → B} (h : ¬ HeaderBad β N L i₀ i₁ z) (i : Fin n) (j : ℕ) (hj : j < N) :
     z i ^ 2 ^ L ≠ bitsPoint β j :=

@@ -21,7 +21,8 @@ zero-knowledge statements.
 `goodCheck S κ ℓ'` is the conjunction of six tests of the coins `κ` and the extended weights
 `ℓ'`. It reads the functionals of `κ` and `ℓ'` only through their values on unit vectors.
 
-* `nonzeroCheck` and `κ.switchScale ≠ 0`: the note's H0 for level 0, as `GoodS.H0'`.
+* `nonzeroCheck` and `κ.switchScale ≠ 0`: hypothesis H0 of `notes/coverage.md` for level 0, as
+  `GoodS.H0'`.
 * `deltaCheck`: `Fold.delta ≠ 0` for every batched vector at every round, `GoodS.H1`.
 * `indepLevelCheck`: `GoodS.H2`. At each round of level 0 the values on the cube of the upper
   functionals of the opened lanes and of the DEEP points, and of every batched vector, pass
@@ -73,6 +74,8 @@ def lanesList : (L : ℕ) → List (Fin L → Fin 2)
   | 0 => [(inferInstance : Unique (Fin 0 → Fin 2)).default]
   | L + 1 => (lanesList L).flatMap fun mu => [Fin.cons 0 mu, Fin.cons 1 mu]
 
+/-- `lanesList L` lists every lane, so a test that runs over it misses no lane. Used for
+`mem_tabUnits` and `mem_pairUpperList`. -/
 theorem mem_lanesList : ∀ {L : ℕ} (lam : Fin L → Fin 2), lam ∈ lanesList L
   | 0, lam => List.mem_singleton.mpr (Subsingleton.elim _ _)
   | L + 1, lam => by
@@ -90,6 +93,8 @@ theorem mem_lanesList : ∀ {L : ℕ} (lam : Fin L → Fin 2), lam ∈ lanesList
 def tabUnits (L : ℕ) (us : List M) : List (Tab L M) :=
   (lanesList L).flatMap fun lam => us.map fun u => Pi.single lam u
 
+/-- The unit table with `u` at lane `lam` is in `tabUnits L us` for every lane and every `u ∈ us`.
+Gives `sep_tabUnits`, and `GoodProbH2.lean` uses it for spans. -/
 theorem mem_tabUnits {L : ℕ} {us : List M} (lam : Fin L → Fin 2) {u : M} (hu : u ∈ us) :
     Pi.single lam u ∈ tabUnits L us :=
   List.mem_flatMap.mpr ⟨lam, mem_lanesList lam, List.mem_map.mpr ⟨u, hu, rfl⟩⟩
@@ -121,6 +126,9 @@ theorem sep_tabUnits {L : ℕ} {us : List M} (h : Sep B us) : Sep B (tabUnits L 
 /-- The unit vectors of `Fin n → B`. -/
 def finalUnits (n : ℕ) : List (Fin n → B) := (List.finRange n).map fun i => Pi.single i 1
 
+/-- The unit vectors of `Fin n → B` separate the functionals. This is the hypothesis `Sep B all`
+under which `goodCheck` and `Prune.goodCheckPruned` imply their predicates (`PruneCheck.lean`,
+`GoodProbLevel.lean`). -/
 theorem sep_finalUnits (n : ℕ) : Sep B (finalUnits (B := B) n) := by
   intro ψ ψ' hag
   refine LinearMap.pi_ext' fun i => LinearMap.ext_ring ?_
@@ -185,6 +193,8 @@ def pairUpperList (ρ : Fin q → Dual B M) {L : ℕ} {deep : Fin (L + 1) → �
     (List.finRange (deep 0)).map fun m => evalPt (deepPt c m)
 
 omit [DecidableEq B] in
+/-- Every upper functional of `pairUppers ρ c` is in the list `pairUpperList ρ c` that the rank
+tests read. Used by `good_of_goodLevelCheck` and `indep_of_indepLevelCheck`. -/
 theorem mem_pairUpperList (ρ : Fin q → Dual B M) {L : ℕ} {deep : Fin (L + 1) → ℕ}
     (c : Coins B M (L + 1) deep) {ψ : Dual B (Tab L M)} (hψ : ψ ∈ pairUppers ρ c) :
     ψ ∈ pairUpperList ρ c := by
@@ -262,6 +272,8 @@ variable {B M : Type*} [Field B] [DecidableEq B] [AddCommGroup M] [Module B M] {
 def nonzeroCheck {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep) : Bool :=
   (List.finRange L).all fun k => decide (c.x k ≠ 0) && decide (c.scale k ≠ 0)
 
+/-- A passing `nonzeroCheck` gives `Level0.Nonzero`: every fold challenge and batching scalar of
+level 0 is nonzero. Part of the soundness of the check in `PruneCheck.lean`. -/
 theorem nonzero_of_nonzeroCheck {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep)
     (h : nonzeroCheck c = true) : Level0.Nonzero c := by
   intro k
@@ -274,6 +286,9 @@ def nextEnum {L : ℕ} {deep : Fin (L + 1) → ℕ} (c : Coins B M (L + 1) deep)
   (en.map Sum.inl ++ (List.finRange (deep 0)).map Sum.inr : List (st.Q ⊕ Fin (deep 0)))
 
 omit [DecidableEq B] in
+/-- If `en` lists every batched vector before a round, `nextEnum` lists every one after it: the old
+ones and the DEEP points of the round. Carries the hypothesis `∀ q, q ∈ en` through the recursions
+of the level-0 tests here and in `GoodProbScalar.lean`. -/
 theorem mem_nextEnum {L : ℕ} {deep : Fin (L + 1) → ℕ} (c : Coins B M (L + 1) deep)
     (st : Level0.Batch B M (L + 1)) {en : List st.Q} (hen : ∀ q, q ∈ en) :
     ∀ q, q ∈ nextEnum c st en := by
@@ -291,6 +306,8 @@ def deltaCheck : {L : ℕ} → {deep : Fin L → ℕ} → (c : Coins B M L deep)
       (en.all fun q => decide (delta (c.x 0) ((st.pt q).1 0) ≠ 0)) &&
         deltaCheck c.tail (st.next c) (nextEnum c st en)
 
+/-- A passing `deltaCheck` on a list of every batched vector gives `Level0.DeltaNonzero`:
+`Fold.delta ≠ 0` for every batched vector at every round: `GoodS.H1` in `PruneCheck.lean`. -/
 theorem deltaNonzero_of_deltaCheck : ∀ {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep)
     (st : Level0.Batch B M L) (en : List st.Q), (∀ q, q ∈ en) → deltaCheck c st en = true →
     Level0.DeltaNonzero c st
@@ -352,6 +369,9 @@ def linkDetCheck : {L : ℕ} → {deep : Fin L → ℕ} → (c : Coins B M L dee
           (st.link q₂ * delta (c.x 0) ((st.pt q₂).1 0)) ≠ 0)) &&
       linkDetCheck c.tail (st.next c) (nextEnum c st en) (Sum.elim (fun _ => true) fun _ => false)
 
+/-- A passing `linkDetCheck` gives `Level0.LinkDet`, provided `nf` marks only batched vectors that
+are not fresh: the batched vectors that the test finds in `en` witness the determinants. Used
+by `rigid_of_rigidCheck`. -/
 theorem linkDet_of_linkDetCheck : ∀ {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep)
     (st : Level0.Batch B M L) (en : List st.Q) (nf : st.Q → Bool),
     (∀ q, nf q = true → ¬ st.fresh q) → linkDetCheck c st en nf = true → Level0.LinkDet c st
@@ -378,6 +398,9 @@ def rigidCheck : {L : ℕ} → {deep : Fin L → ℕ} → (c : Coins B M L deep)
   | _ + 1, _, c, st, en =>
       linkDetCheck c.tail (st.next c) (nextEnum c st en) (Sum.elim (fun _ => true) fun _ => false)
 
+/-- A passing `rigidCheck` gives a level with at least one round and `Level0.Rigid`, through
+`Level0.rigid_of_linkDet`. This is `GoodS.H3` in `PruneCheck.lean`; the test can fail where `H3`
+holds. -/
 theorem rigid_of_rigidCheck : ∀ {L : ℕ} {deep : Fin L → ℕ} (c : Coins B M L deep)
     (st : Level0.Batch B M L) (en : List st.Q), rigidCheck c st en = true →
     0 < L ∧ Level0.Rigid c st
@@ -409,6 +432,9 @@ def lowFinalUnits (S : Placement G) : List (Final B G) :=
     (List.finRange S.laneBlocks).map fun i => Pi.single (S.blk (.inr (.inr (.inl i)))) 1
 
 omit [DecidableEq B] in
+/-- The unit vectors on the cube blocks lie in `cubeFinal S`. They are the vectors `ns` of the
+level-0 rank test, which must lie in the subspace the test is about (`PruneCheck.lean`,
+`GoodProbH2Novel.lean`). -/
 theorem cubeFinalUnits_mem (S : Placement G) :
     ∀ u ∈ cubeFinalUnits (B := B) S, u ∈ cubeFinal S := by
   intro u hu
@@ -417,6 +443,8 @@ theorem cubeFinalUnits_mem (S : Placement G) :
   exact Pi.single_eq_of_ne (fun e => by simpa using S.blk.injective e) _
 
 omit [DecidableEq B] in
+/-- The unit vectors off the block-pad blocks lie in `lowFinal S`. They are the vectors `ns` of the
+level-1 test `goodLevelCheck` (`PruneCheck.lean`, `GoodProbLevel.lean`). -/
 theorem lowFinalUnits_mem (S : Placement G) :
     ∀ u ∈ lowFinalUnits (B := B) S, u ∈ lowFinal S := by
   intro u hu
@@ -440,6 +468,9 @@ def singlesList (κ : Coins B G) : List (Point B (Final B G) G.lanes₁) :=
       if (k : ℕ) + 1 = G.lanes₀ then (List.finRange (G.deep₀ k)).map (κ.mid₀ k) else []
 
 omit [DecidableEq B] in
+/-- Every single of level 1 is in `singlesList κ`, the list that `goodCheck` tests.
+`good_of_goodLevelCheck` needs this to conclude `Level.Good` for all of `singles₁ κ`
+(`PruneCheck.lean`). -/
 theorem mem_singlesList (κ : Coins B G) : ∀ p ∈ singles₁ κ, p ∈ singlesList κ := by
   rintro p ((⟨i, rfl⟩ | ⟨a, rfl⟩) | ⟨k, m, hk, rfl⟩)
   · exact List.mem_append_left _ (List.mem_append_left _

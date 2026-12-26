@@ -39,6 +39,8 @@ def laneWeight {L : ℕ} (a : Fin L → B) (lam : Fin L → Fin 2) : B :=
 /-- The number of a lane: bit `b` has weight `2 ^ b`. -/
 def laneVal {L : ℕ} (lam : Fin L → Fin 2) : ℕ := ∑ b, (lam b).val * 2 ^ b.val
 
+/-- The weight of the lane `c :: mu` splits off its lowest bit: the factor `a 0` if `c = 1`,
+times the weight of `mu` under the other directions. -/
 theorem laneWeight_cons {L : ℕ} (a : Fin (L + 1) → B) (c : Fin 2) (mu : Fin L → Fin 2) :
     laneWeight a (Fin.cons c mu) = (if c = 1 then a 0 else 1) * laneWeight (Fin.tail a) mu := by
   simp only [laneWeight, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ, Fin.tail]
@@ -104,6 +106,7 @@ noncomputable def typeFun (k m : ℕ) (y : B) : Dual B (Fin m → B) where
   map_add' u v := by simp [add_mul, Finset.sum_add_distrib]
   map_smul' a u := by simp [Finset.mul_sum, mul_assoc]
 
+/-- `typeFun` unfolded: the sum `Σ_i u i X_(2^k i)(y)`. -/
 @[simp] theorem typeFun_apply (k m : ℕ) (y : B) (u : Fin m → B) :
     typeFun β k m y u = ∑ i, u i * (Xpoly β (2 ^ k * i)).eval y := rfl
 

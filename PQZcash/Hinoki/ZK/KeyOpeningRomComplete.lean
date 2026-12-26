@@ -66,6 +66,9 @@ collected, and the count of blocks `5` is taken over from `2 ^ 15` words without
 **The region of 2560 words of the opening of `2 ^ 17` words is NOT decided by the
 designers.** The statements with `recovery17_` are about the placement `recovery17S`.
 
+The sections at `2 ^ 16` and `2 ^ 17` words are written out in full and maintained by hand; they
+differ only in the numerals of each size.
+
 ## What is hypothesis
 
 The profile `p` is a parameter. `TF` (the facts on the steps of the clear prover) and `hT`

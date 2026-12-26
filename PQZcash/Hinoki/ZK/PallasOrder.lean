@@ -702,8 +702,8 @@ def rustWords (p : Profile) : ℕ :=
 `8fd5d966`): the words up to the end of the products, and with batched products two for each of
 the `rustArity p.products` rounds of the product sumcheck and six of the last sacrifice. No
 field `batchRounds` is read. That this is the Rust's number is a reading, not a theorem. Review
-10 compared this and `rustArity` with the Rust at the five production keys and on synthetic
-profiles, outside the Lean. -/
+10 (`notes/review10.md`) compared this and `rustArity` with the Rust at the five production keys
+and on synthetic profiles, outside the Lean. -/
 def rustLayoutWords (p : Profile) : ℕ :=
   rustBatchStart p + if p.batched then 2 * rustArity p.products + 6 else 0
 

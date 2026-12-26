@@ -13,8 +13,8 @@ public import PQZcash.Hinoki.ZK.Retry
 
 The Rust prover derives each Pallas pad from 64 uniform bytes: it reads them as a little-endian
 integer below `N = 2 ^ 512` and reduces it modulo the Pallas base modulus `p`. The pad is close to
-uniform on the field but not equal to it. This file prices that gap exactly, as the term `εsample`
-of `PLAN.md`, and carries it through Hinoki's schedule. The perfect ideal-game theorem of
+uniform on the field but not equal to it. This file prices that gap exactly, as a sampling error
+term, and carries it through Hinoki's schedule. The perfect ideal-game theorem of
 `Prefix.lean` becomes a statistical one, with error `129 * pallasError ≤ 2 ^ -253` for Recovery.
 
 ## One draw

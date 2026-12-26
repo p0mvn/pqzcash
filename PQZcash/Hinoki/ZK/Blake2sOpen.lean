@@ -40,7 +40,6 @@ term `C(c, 2) * m ^ 2 / 2 ^ 256` of `LeavesOpen.lean`, and a discarded attempt h
 * A round absorbs one message and samples one block of 32 bytes, in one context. The Rust samples 16
   bytes for each field element with no message between two samples (`transcript/mod.rs:67-83`),
   draws the positions by rejection (`pcs/beep/mod.rs: 687-693`) and uses five contexts.
-  `notes/drafts/open-recovery.draft` has the details.
 * The searches of the proofs of work are not in `blake2sProver₃`: its chains ask sample queries
   only. `OpenRules` lets a chain stop early, which covers the abort and a stop at a public
   test.

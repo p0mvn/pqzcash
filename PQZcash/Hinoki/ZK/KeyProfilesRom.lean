@@ -40,6 +40,11 @@ bound of the table (`keySwitchKey_profile_exhaustion_prob_le`), the view of the 
 the instance with both statements. Its constant is weak, where those of the four other keys
 are small.
 
+The five per-key sections are written out in full, one per key, and maintained by hand. Those of
+IronwoodJoinSplit with two and five inputs and of OrchardRecovery differ only in each key's
+numerals; SaplingRecovery has the gate of one product, and the key switch section has kind (3)
+only.
+
 ## What is fixed, and where it comes from
 
 The profile, the pad addresses, the number of data columns and of witness words are those of

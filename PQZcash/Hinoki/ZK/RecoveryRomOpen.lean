@@ -58,7 +58,7 @@ and the interactive statement is the success-only one, with error `0`.
 * One round absorbs one message and samples one block of 32 bytes, and `E.rd` decodes all coins
   of a group from it. The Rust samples 16 bytes for each field element
   (`transcript/mod.rs:67-83`) and draws the positions by a loop (`pcs/beep/mod.rs:687-693`).
-* One context for all rounds. The Rust has five (`notes/drafts/open-recovery.draft`, §5).
+* One context for all rounds. The Rust has five.
 * No proof of work: the searches at `proof/prover.rs:63` and `pcs/beep/mod.rs:772, 832, 851,
   908, 953` and their nonces are not in the chain.
 * The salts are independent and uniform. `SaltSeedOpen.lean` proves the hop to salts derived

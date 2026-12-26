@@ -136,6 +136,8 @@ theorem xVal_two_pow_mul [CharP B 2] [Module (ZMod 2) B]
     xVal β (2 ^ k * i) y = (Xpoly (twistBasis β k) i).eval ((Shat β k).eval y) :=
   (xVal_eq β _ y).trans (eval_Xpoly_two_pow_mul β (normalizer_ne_zero β hβ hk) i y)
 
+/-- The value functional of type `0` is the plain evaluation functional `u ↦ Σ u_i X_i(y)` in
+the basis `β`. `CoinFreeCantor` rewrites with it at the last round. -/
 theorem typeVal_zero (m : ℕ) (y : B) : typeVal β 0 m y = evalFun β m y :=
   (typeVal_eq β 0 m y).trans (typeFun_zero β m y)
 
@@ -146,10 +148,13 @@ theorem typeVal_eq_evalFun_twist [CharP B 2] [Module (ZMod 2) B]
   LinearMap.ext fun u => by
     simp [typeVal, xVal_two_pow_mul β hβ hk]
 
+/-- The value functional of type `k` reads the basis vector `i` as `X_(2^k i)(y)`. -/
 theorem typeVal_single (k : ℕ) {m : ℕ} (y : B) (i : Fin m) :
     typeVal β k m y (Pi.single i 1) = xVal β (2 ^ k * i) y := by
   simp [typeVal, Pi.single_apply]
 
+/-- Dropping the lowest lane bit of `shiftPoint β s (L + 1) m y` gives the point one shift up,
+`shiftPoint β (s + 1) L m y`. This is the recursion step of `weightsIndep_shiftPoint`. -/
 theorem tailPt_shiftPoint (s L m : ℕ) (y : B) :
     tailPt (shiftPoint β s (L + 1) m y) = shiftPoint β (s + 1) L m y := by
   refine Prod.ext (funext fun b => ?_) ?_
@@ -268,6 +273,8 @@ variable {B : Type*} [Field B] (γ : ℕ → B) {n : ℕ}
 def lowVec {d : ℕ} (m : ℕ) (c : Fin d → B) : Fin m → B :=
   fun i => if h : (i : ℕ) < d then c ⟨i, h⟩ else 0
 
+/-- On a vector supported on the first `d` coordinates, the evaluation functional is the
+polynomial `Σ_(i<d) c_i X_i` at `y`: the zero coordinates drop out. -/
 theorem evalFun_lowVec {d m : ℕ} (hd : d ≤ m) (c : Fin d → B) (y : B) :
     evalFun γ m y (lowVec m c) = ∑ i, c i * (Xpoly γ i).eval y := by
   rw [evalFun_apply]

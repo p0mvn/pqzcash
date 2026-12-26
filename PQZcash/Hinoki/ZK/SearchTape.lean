@@ -71,10 +71,13 @@ def mergeTapes (pick : List B → Bool) : List B → List B → List B → List 
     else y :: mergeTapes pick (pre ++ [y]) (x :: a) b
 termination_by _ a b => a.length + b.length
 
+/-- With the first tape used up, the merge is the second tape. A base case of the
+`mergeTapes_cons_*` equations and of `mergeTapes_tapeLaw`. -/
 theorem mergeTapes_nil_left (pick : List B → Bool) (pre b : List B) :
     mergeTapes pick pre [] b = b := by
   rw [mergeTapes]
 
+/-- With the second tape used up, the merge is the first tape; see `mergeTapes_nil_left`. -/
 theorem mergeTapes_nil_right (pick : List B → Bool) (pre a : List B) :
     mergeTapes pick pre a [] = a := by
   cases a <;> rw [mergeTapes]
@@ -105,6 +108,8 @@ variable (B) in
 /-- A uniform tape of `n` blocks, as a list. -/
 noncomputable def tapeLaw (n : ℕ) : PMF (List B) := (uniform (Fin n → B)).map List.ofFn
 
+/-- The uniform tape of no blocks is the empty list, surely. The base case of the induction in
+`mergeTapes_tapeLaw`. -/
 theorem tapeLaw_zero : tapeLaw B 0 = PMF.pure [] := by
   have h : (List.ofFn : (Fin 0 → B) → List B) = fun _ => [] := funext fun f => List.ofFn_zero
   rw [tapeLaw, h]
@@ -271,18 +276,23 @@ def inCoin (s : WState B) : Bool :=
     | .coin _ :: _ => true
     | _ => false
 
+/-- A block of the game is due only while the schedule has not stopped. -/
 theorem stopped_of_coinDue {s : WState B} (h : coinDue s = true) : s.stopped = false := by
   rw [coinDue, Bool.and_eq_true, Bool.not_eq_true'] at h
   exact h.1
 
+/-- A gate is due only while the schedule has not stopped. -/
 theorem stopped_of_gateDue {s : WState B} (h : gateDue s = true) : s.stopped = false := by
   rw [gateDue, Bool.and_eq_true, Bool.and_eq_true, Bool.not_eq_true'] at h
   exact h.1.1
 
+/-- At a gate no search is open: the gate is the first round of its step. -/
 theorem search_of_gateDue {s : WState B} (h : gateDue s = true) : s.search = none := by
   rw [gateDue, Bool.and_eq_true, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
   exact h.1.2
 
+/-- Inside a `coin` step a search is open: the stage is reading the lead blocks of the step. With
+`search_of_gateDue` it separates the gate of a step from its inside. -/
 theorem search_of_inCoin {s : WState B} (h : inCoin s = true) : s.search.isSome = true := by
   rw [inCoin, Bool.and_eq_true, Bool.and_eq_true] at h
   exact h.1.2
@@ -348,12 +358,16 @@ def coinsFrom (s : WState B) : List B → List B
 def coinsOf (steps : List (WStep B)) (bs : List B) : List B :=
   coinsFrom ⟨steps, none, false, 0⟩ bs
 
+/-- The blocks of the `coin` rounds of a concatenation: those of the first part, then those of
+the second read from the state the first part leaves. -/
 theorem coinsFrom_append (s : WState B) (bs t : List B) :
     coinsFrom s (bs ++ t) = coinsFrom s bs ++ coinsFrom (bs.foldl WState.step s) t := by
   induction bs generalizing s with
   | nil => rfl
   | cons b bs ih => simp only [List.cons_append, coinsFrom, ih, List.foldl_cons, List.append_assoc]
 
+/-- `coinsFrom_append` from the start of a stage: the second part is read from the state
+`wrun steps bs`. Gives `coinsOf_snoc` and `coinsOf_take_prefix`. -/
 theorem coinsOf_append (steps : List (WStep B)) (bs t : List B) :
     coinsOf steps (bs ++ t) = coinsOf steps bs ++ coinsFrom (wrun steps bs) t :=
   coinsFrom_append _ bs t
@@ -365,6 +379,8 @@ theorem coinsOf_snoc (steps : List (WStep B)) (bs : List B) (b : B) :
   rw [coinsOf_append]
   simp [coinsFrom]
 
+/-- No blocks read, no blocks of `coin` rounds. Stated to rewrite with in the base cases of the
+weave lemmas. -/
 theorem coinsOf_nil (steps : List (WStep B)) : coinsOf steps [] = [] := rfl
 
 /-- The blocks of the `coin` rounds of the first blocks are first blocks of those of all. -/
@@ -620,11 +636,14 @@ def stageOk (steps : List (WStep B)) (n K : ℕ) (bs : List B) : Bool :=
         (coinDue (wrun steps bs) || decide (bs.length < K + (coinsOf steps bs).length))) ||
       ((wrun steps bs).todo.isEmpty && decide ((coinsOf steps bs).length = n)))
 
+/-- A stage that ended in order is not dead: no search is at its cap. `forget_openViewOf_weave`
+and `ShadowFreeWork` read this off `stageOk`. -/
 theorem dead_of_stageOk {n K : ℕ} {bs : List B} (h : stageOk steps n K bs = true) :
     (wrun steps bs).dead = false := by
   simp only [stageOk, Bool.and_eq_true, Bool.not_eq_true'] at h
   exact h.1.1
 
+/-- A stage that ended in order has no open search. The first step of `inCoin_of_stageOk`. -/
 theorem search_of_stageOk {n K : ℕ} {bs : List B} (h : stageOk steps n K bs = true) :
     (wrun steps bs).search = none := by
   simp only [stageOk, Bool.and_eq_true, Option.isNone_iff_eq_none] at h

@@ -51,6 +51,8 @@ all the values. -/
 def prune (ρ : ι → Dual B M) {L : ℕ} (S : Set (Point B M L)) : Set (Point B M L) :=
   {p | p ∈ S ∧ p.2 ∉ Set.range ρ}
 
+/-- Pruning keeps only singles of `S`. So whatever holds for subsets of `S` (finiteness, a
+count, independence of the weights) holds for the pruned singles. -/
 theorem prune_subset (ρ : ι → Dual B M) {L : ℕ} (S : Set (Point B M L)) : prune ρ S ⊆ S :=
   fun _ hp => hp.1
 

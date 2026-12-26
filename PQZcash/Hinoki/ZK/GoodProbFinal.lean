@@ -23,8 +23,8 @@ completeness of the retry policy. They say nothing about hiding.
   their independence from the opened lanes of level 1 depends on the basis and the positions
   only (`GoodProb.CoinFree`). Given that part, `GoodProbLevelNovel.lean` bounds how often
   `level₁Check` fails, and `PruneComplete.lean` does the same for the pruned test of the public
-  check. `CoinFree` fails for some positions; `notes/drafts/GoodProbRank.draft` has patterns
-  and the evidence, neither in Lean.
+  check. `CoinFree` fails for some positions; the patterns found and the numerical evidence
+  for them are not in Lean.
 * For given binding points `z` the test of `H2` fails for all coins when a point
   `z i ^ 2 ^ lanes₀` is an opened position. So the statements for given binding points take
   `hzp`: no such point is the field element of a position index.

@@ -77,6 +77,9 @@ theorem GState.tableB_congr (st : GState p Fp) {π π' : ℕ → Fp}
     rw [h _ (by rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem hk)]
   · simp only [GState.tableB, hk, ↓reduceIte]
 
+/-- The form of the first table at the point of the product sumcheck reads the first pad of
+each product only, as `GState.tableA_congr` does for the table. The bridge uses it to replace
+the pads by the log's pad words. -/
 theorem GState.eval_leftForm_congr (st : GState p Fp) {π π' : ℕ → Fp}
     (h : ∀ s ∈ st.starts, π s = π' s) : st.leftForm.eval π = st.leftForm.eval π' := by
   rw [GState.leftForm, Affine.eval_sumScaled, Affine.eval_sumScaled, List.map_map, List.map_map]
@@ -86,6 +89,8 @@ theorem GState.eval_leftForm_congr (st : GState p Fp) {π π' : ℕ → Fp}
   simp only [Function.comp_apply, Affine.eval_word]
   rw [h _ (by rw [List.getD_eq_getElem _ _ hk']; exact List.getElem_mem hk')]
 
+/-- The form of the second table reads the second pad of each product only; the companion of
+`GState.eval_leftForm_congr`. -/
 theorem GState.eval_rightForm_congr (st : GState p Fp) {π π' : ℕ → Fp}
     (h : ∀ s ∈ st.starts, π (s + 1) = π' (s + 1)) :
     st.rightForm.eval π = st.rightForm.eval π' := by
@@ -97,6 +102,8 @@ theorem GState.eval_rightForm_congr (st : GState p Fp) {π π' : ℕ → Fp}
   simp only [Function.comp_apply, Affine.eval_word]
   rw [h _ (by rw [List.getD_eq_getElem _ _ hk']; exact List.getElem_mem hk')]
 
+/-- `opStep` leaves the flag `frozen` as it was. With the next three lemmas it gives
+`gstep_frozen`: only row 11 sets the flag. -/
 theorem opStep_frozen (st : GState p Fp) (g j : ℕ) (o : Option (Fp × Fp)) :
     (opStep st g j o).frozen = st.frozen := by
   cases o with
@@ -107,16 +114,19 @@ theorem opStep_frozen (st : GState p Fp) (g j : ℕ) (o : Option (Fp × Fp)) :
     dsimp only
     split <;> rfl
 
+/-- `sacStep` leaves the flag `frozen` as it was; a case of `gstep_frozen`. -/
 theorem sacStep_frozen (st : GState p Fp) (n : ℕ) (s : Option (Fp × Fp × Fp)) :
     (sacStep st n s).frozen = st.frozen := by
   match s with
   | none => rfl
   | some (τ, d, e) => rfl
 
+/-- `projStep` leaves the flag `frozen` as it was; a case of `gstep_frozen`. -/
 theorem projStep_frozen (st : GState p Fp) (η : Fp) : (projStep st η).frozen = st.frozen := by
   unfold projStep
   split <;> rfl
 
+/-- `termStep` leaves the flag `frozen` as it was; a case of `gstep_frozen`. -/
 theorem termStep_frozen (st : GState p Fp) (x y τ d e : Fp) :
     (termStep st x y τ d e).frozen = st.frozen := by
   unfold termStep
@@ -140,12 +150,15 @@ theorem gstep_frozen (N : ℕ) (gate : (Fin p.eqLog → Fp) → Gate Fp) (st : G
          GState.toRounds, GState.toFactors, GState.init, opStep_frozen, sacStep_frozen,
          projStep_frozen, termStep_frozen, hf] at h)
 
+/-- Once the state is frozen, a record only advances the count `n` of pad words. -/
 theorem gnext_of_frozen {N : ℕ} {gate : (Fin p.eqLog → Fp) → Gate Fp} {st : GState p Fp}
     (ev : Event p Fp Fq2) (h : st.frozen = true) :
     gnext N gate st ev = { st with n := st.n + padCount p ev.1 } := by
   unfold gnext
   rw [ite_eq_left_of_eq_true _ _ (eq_true h)]
 
+/-- Before the state is frozen, a record takes the step `gstep` of its row, and the count `n`
+of pad words advances by the pad words of the record. -/
 theorem gnext_of_live {N : ℕ} {gate : (Fin p.eqLog → Fp) → Gate Fp} {st : GState p Fp}
     (ev : Event p Fp Fq2) (h : st.frozen = false) :
     gnext N gate st ev = { gstep N gate st ev with n := st.n + padCount p ev.1 } := by
@@ -498,15 +511,11 @@ structure Pallas (p : Profile) (words q m : ℕ) (Fp Fq2 Stmt Wit Hd Pins : Type
   terms of the pad words by word index, so by address (`pallas_bridge`,
   `pcs/bitz/mod.rs:346-356`, read at `8fd5d966`). It is `id` when pad word `i` of the draws is
   word `i` of the layout. -/
-  padAt : ℕ → ℕ := id
+  padAt : ℕ → ℕ
   /-- A place below `padWords` holds a pad word below `padWords`. -/
-  padAt_lt : ∀ r, r < padWords → padAt r < padWords := by
-    intro _ h
-    exact h
+  padAt_lt : ∀ r, r < padWords → padAt r < padWords
   /-- Two places below `padWords` hold different pad words. -/
-  padAt_inj : ∀ r, r < padWords → ∀ r', r' < padWords → padAt r = padAt r' → r = r' := by
-    intro _ _ _ _ h
-    exact h
+  padAt_inj : ∀ r, r < padWords → ∀ r', r' < padWords → padAt r = padAt r' → r = r'
 
 namespace Pallas
 

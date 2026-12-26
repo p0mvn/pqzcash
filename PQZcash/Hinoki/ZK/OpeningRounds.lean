@@ -167,26 +167,33 @@ def stage (s : ℕ) : List (Dual B (Words B G)) :=
   else if s = G.lanes₀ + G.lanes₁ + 5 then openRows₁C κ
   else []
 
+/-- Message `0` is empty: the prover sends nothing before the first group of coins. This and
+the next lemmas read the table of the module docstring off `stage`, one message at a time, for
+`laterRowsC_eq_flatMap`. -/
 theorem stage_zero : stage κ ℓ' 0 = [] := by
   simp only [stage, ↓reduceIte]
 
+/-- Message `k + 1`, for `k < lanes₀`, is the rows of fold `k` of level 0. -/
 theorem stage_fold₀ {k : ℕ} (hk : k < G.lanes₀) :
     stage κ ℓ' (k + 1) = roundRowsAt (level₀ κ) (weight₀ κ ℓ') k := by
   have h1 : ¬k + 1 = 0 := by omega
   have h2 : k + 1 ≤ G.lanes₀ := by omega
   simp only [stage, h1, h2, ↓reduceIte, Nat.add_sub_cancel]
 
+/-- Message `lanes₀ + 1`, where the prover sends the root of the second tree, has no rows. -/
 theorem stage_root : stage κ ℓ' (G.lanes₀ + 1) = [] := by
   have h1 : ¬G.lanes₀ + 1 = 0 := by omega
   have h2 : ¬G.lanes₀ + 1 ≤ G.lanes₀ := by omega
   simp only [stage, h1, h2, ↓reduceIte]
 
+/-- Message `lanes₀ + 2` is `switchRows`. -/
 theorem stage_switch : stage κ ℓ' (G.lanes₀ + 2) = switchRows κ := by
   have h1 : ¬G.lanes₀ + 2 = 0 := by omega
   have h2 : ¬G.lanes₀ + 2 ≤ G.lanes₀ := by omega
   have h3 : ¬G.lanes₀ + 2 = G.lanes₀ + 1 := by omega
   simp only [stage, h1, h2, h3, ↓reduceIte]
 
+/-- Message `lanes₀ + 3` is `openRows₀C`. -/
 theorem stage_open₀ : stage κ ℓ' (G.lanes₀ + 3) = openRows₀C κ := by
   have h1 : ¬G.lanes₀ + 3 = 0 := by omega
   have h2 : ¬G.lanes₀ + 3 ≤ G.lanes₀ := by omega
@@ -194,6 +201,8 @@ theorem stage_open₀ : stage κ ℓ' (G.lanes₀ + 3) = openRows₀C κ := by
   have h4 : ¬G.lanes₀ + 3 = G.lanes₀ + 2 := by omega
   simp only [stage, h1, h2, h3, h4, ↓reduceIte]
 
+/-- Message `lanes₀ + 4 + k`, for `k < lanes₁`, is the rows of fold `k` of level 1, read through
+`fold₀`. -/
 theorem stage_fold₁ {k : ℕ} (hk : k < G.lanes₁) :
     stage κ ℓ' (G.lanes₀ + 4 + k) =
       (roundRowsAt κ.level₁ (weight₁ κ ℓ') k).map (· ∘ₗ fold₀ κ) := by
@@ -205,6 +214,7 @@ theorem stage_fold₁ {k : ℕ} (hk : k < G.lanes₁) :
   have h6 : G.lanes₀ + 4 + k ≤ G.lanes₀ + G.lanes₁ + 3 := by omega
   simp only [stage, h1, h2, h3, h4, h5, h6, ↓reduceIte, Nat.add_sub_cancel_left]
 
+/-- Message `lanes₀ + lanes₁ + 4` is `finalRows`. -/
 theorem stage_final : stage κ ℓ' (G.lanes₀ + G.lanes₁ + 4) = finalRows κ := by
   have h1 : ¬G.lanes₀ + G.lanes₁ + 4 = 0 := by omega
   have h2 : ¬G.lanes₀ + G.lanes₁ + 4 ≤ G.lanes₀ := by omega
@@ -214,6 +224,7 @@ theorem stage_final : stage κ ℓ' (G.lanes₀ + G.lanes₁ + 4) = finalRows κ
   have h6 : ¬G.lanes₀ + G.lanes₁ + 4 ≤ G.lanes₀ + G.lanes₁ + 3 := by omega
   simp only [stage, h1, h2, h3, h4, h5, h6, ↓reduceIte]
 
+/-- Message `lanes₀ + lanes₁ + 5`, the last, is `openRows₁C`. -/
 theorem stage_open₁ : stage κ ℓ' (G.lanes₀ + G.lanes₁ + 5) = openRows₁C κ := by
   have h1 : ¬G.lanes₀ + G.lanes₁ + 5 = 0 := by omega
   have h2 : ¬G.lanes₀ + G.lanes₁ + 5 ≤ G.lanes₀ := by omega
@@ -225,6 +236,8 @@ theorem stage_open₁ : stage κ ℓ' (G.lanes₀ + G.lanes₁ + 5) = openRows�
   simp only [stage, h1, h2, h3, h4, h5, h6, h7, ↓reduceIte]
 
 omit [DecidableEq B] in
+/-- A concatenation over `0, …, a + b - 1` splits at `a`. Cuts the messages into their parts
+in `laterRowsC_eq_flatMap`. -/
 theorem flatMap_range_add {α : Type*} (f : ℕ → List α) (a b : ℕ) :
     (List.range (a + b)).flatMap f =
       (List.range a).flatMap f ++ (List.range b).flatMap fun i => f (a + i) := by

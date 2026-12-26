@@ -300,6 +300,10 @@ def stageOf (sites : List Site) : WStage :=
 
 variable {bb}
 
+/-- On good sites every sample has at least one byte and fewer than `2 ^ 64`; outside the
+schedule the default `32` does too. The byte-count conditions of `WStage.Valid`, used in
+`stageOf_valid` and for the first stage in `keyWorkChains_valid` and
+`recoveryWorkChains_valid`. -/
 theorem lenAt_ok {sites : List Site} (h : ∀ s ∈ sites, s.good = true) (t : ℕ) :
     lenAt sites t ≠ 0 ∧ lenAt sites t < 2 ^ 64 := by
   unfold lenAt
@@ -318,6 +322,8 @@ theorem lenAt_ok {sites : List Site} (h : ∀ s ∈ sites, s.good = true) (t : �
       exact ⟨hg.2.1, lt_of_le_of_lt hg.2.2 (by norm_num)⟩
     | _ => simp [Site.len]
 
+/-- On good sites every block number fits 4 bytes. The block condition of `WStage.Valid`; see
+`lenAt_ok`. -/
 theorem blkAt_lt {sites : List Site} (h : ∀ s ∈ sites, s.good = true) (t : ℕ) :
     blkAt sites t < 2 ^ 32 := by
   unfold blkAt
@@ -332,6 +338,8 @@ theorem blkAt_lt {sites : List Site} (h : ∀ s ∈ sites, s.good = true) (t : �
       norm_num
     | _ => simp [Site.blk]
 
+/-- On good sites every search has fewer than `2 ^ 32` bits, when the bits `bb` of the searches
+of the opening do. The bits condition of `WStage.Valid`; see `lenAt_ok`. -/
 theorem bitsAt_lt (hbb : ∀ i, bb i < 2 ^ 32) {sites : List Site}
     (h : ∀ s ∈ sites, s.good = true) (t : ℕ) : bitsAt bb sites t < 2 ^ 32 := by
   unfold bitsAt
@@ -697,6 +705,9 @@ theorem keyWorkChains_st₃ : (𝔏).st₃.steps = (openSites₃ G K₀ K₁).ma
 
 variable {G K₀ K₁ T} {k a₁ a₂ a₃ r nc : ℕ} {cb : List ℕ}
 
+/-- The sites of the first stage are good: the header samples are good by computation, and the
+other sites by the hypotheses on the step list (`hT`) and the opening (`OpenSized.good`). Feeds
+`lenAt_ok`, `bitsAt_lt` and `blkAt_lt` in `keyWorkChains_valid`. -/
 theorem stage₁SitesOf_good (hT : ∀ s ∈ T.all, s.good = true)
     (hO : OpenSized G K₀ K₁ k a₁ a₂ a₃) : ∀ s ∈ stage₁SitesOf G K₀ K₁ T n₀, s.good = true := by
   have h := List.all_eq_true.mp hO.good
@@ -931,6 +942,8 @@ theorem closedSites_good :
         Site.good = true := by
   decide +kernel
 
+/-- The sites of the first stage of Recovery are good, from `closedSites_good` and the header
+samples. Feeds the first stage of `recoveryWorkChains_valid`. -/
 theorem stage₁Sites_good : ∀ s ∈ stage₁Sites n₀, s.good = true := by
   have h := List.all_eq_true.mp closedSites_good
   intro s hs
@@ -940,9 +953,11 @@ theorem stage₁Sites_good : ∀ s ∈ stage₁Sites n₀, s.good = true := by
   · rfl
   all_goals exact h s (by simp only [List.mem_append]; tauto)
 
+/-- The sites of the second stage of the Recovery opening are good, by `closedSites_good`. -/
 theorem openSites₂_good : ∀ s ∈ openSites₂ Geometry.recovery 64, s.good = true := fun s hs =>
   List.all_eq_true.mp closedSites_good s (by simp only [List.mem_append]; tauto)
 
+/-- The sites of the third stage of the Recovery opening are good, by `closedSites_good`. -/
 theorem openSites₃_good : ∀ s ∈ openSites₃ Geometry.recovery 64 64, s.good = true :=
   fun s hs => List.all_eq_true.mp closedSites_good s (by simp only [List.mem_append]; tauto)
 

@@ -171,6 +171,9 @@ variable {frame len}
 
 /-! ### The steps grow -/
 
+/-- A round inside a search adds a step or stays inside a search: the indicator of being in a
+search is at most the steps added plus the indicator after the round. The potential argument of
+`WorkChains.chainAdd_pot`. -/
 theorem workAdd_pot (s : WState Block) (a : List UInt8) (b : Block) :
     (if s.search.isSome then 1 else 0) ≤
       (workAdd frame len s a b).length + if (s.step b).search.isSome then 1 else 0 := by
@@ -225,8 +228,12 @@ theorem workAdd_main (s : WState Block) (a : List UInt8) (b : Block)
 
 /-! ### The steps are short -/
 
+/-- No steps are short. -/
 theorem short_nil : Short [] := fun _ he => absurd he List.not_mem_nil
 
+/-- The steps a round adds are short when the messages are: the absorbed pieces of a short
+message, a sample of at most one block, and a nonce of 8 bytes. Used by
+`WorkChains.short_chainAdd`. -/
 theorem short_workAdd (hf : ∀ a, a.length < 2 ^ 64 → ∀ x ∈ frame a, x.length < 2 ^ 64)
     (s : WState Block) {a : List UInt8} (ha : a.length < 2 ^ 64) (b : Block) :
     Short (workAdd frame len s a b) := by
@@ -250,6 +257,8 @@ theorem short_workAdd (hf : ∀ a, a.length < 2 ^ 64 → ∀ x ∈ frame a, x.le
       · exact short_nil
     · exact short_nil
 
+/-- Every entry of a list of short messages is short, and so is the default `[]` past its end.
+Feeds `short_chainAdd` in `WorkChains.lean`. -/
 theorem length_getD_lt {ms : List (List UInt8)} (hms : ∀ a ∈ ms, a.length < 2 ^ 64) (i : ℕ) :
     (ms.getD i []).length < 2 ^ 64 := by
   by_cases hi : i < ms.length
@@ -272,6 +281,7 @@ def mainQuery (ctx : Context) (dig : Bool) (H : List Transcript.Entry) (n : ℕ)
   | true => (⟨ctx, H⟩ : Transcript).digestQuery
   | false => (⟨ctx, H⟩ : Transcript).sampleQuery n
 
+/-- The query of a main round is in the context `ctx`, whether it is a digest or a sample. -/
 theorem mainQuery_fst (ctx : Context) (dig : Bool) (H : List Transcript.Entry) (n : ℕ) :
     (mainQuery ctx dig H n).1 = ctx := by
   cases dig <;> rfl
@@ -332,6 +342,9 @@ end Queries
 
 section Messages
 
+/-- Message `k ≤ bs.length` of the run on `bs`, with the message after `bs` appended, is the
+message on `pre` and the first `k` blocks of `bs`. With `getD_msgsFrom` it lets
+`WorkChains.chashed_msgsFrom_take` compare a prefix of a run with the whole run. -/
 theorem getD_msgsFrom_snoc (msg : List Block → List UInt8) :
     ∀ (bs pre : List Block) {k : ℕ}, k ≤ bs.length →
       (msgsFrom msg pre bs ++ [msg (pre ++ bs)]).getD k [] = msg (pre ++ bs.take k)
@@ -343,6 +356,8 @@ theorem getD_msgsFrom_snoc (msg : List Block → List UInt8) :
     have := getD_msgsFrom_snoc msg bs (pre ++ [x]) (k := k) (by simpa using hk)
     simpa [msgsFrom, List.append_assoc] using this
 
+/-- Message `k < bs.length` of the run on `bs` is the message on `pre` and the first `k` blocks
+of `bs`: the prover's message at a round depends only on the blocks before it. -/
 theorem getD_msgsFrom (msg : List Block → List UInt8) :
     ∀ (bs pre : List Block) {k : ℕ}, k < bs.length →
       (msgsFrom msg pre bs).getD k [] = msg (pre ++ bs.take k)

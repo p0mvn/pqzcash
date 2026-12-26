@@ -25,7 +25,6 @@ keeps, and shows that one attempt of the simulator keeps the same law.
 
 * No layout of Hinoki's rounds. The games of `Interactive` take all coins of the verifier at once:
   `PrefixGame.real` reads the whole tape, and the later rows read the final public state.
-  `notes/drafts/RoundLayouts.draft` has the statements for a game in rounds.
 * One tree, no proof of work, as in `FiatShamirHalt.lean`.
 * No bound on the probability that an attempt fails.
 -/

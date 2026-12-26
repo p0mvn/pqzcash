@@ -36,8 +36,12 @@ def oneBlock : Block := Vector.replicate 32 1
 /-- The challenge with every byte `0`. Its bit is `false`. -/
 def zeroBlock : Block := Vector.replicate 32 0
 
+/-- `oneBlock` reads as the bit `true`. With `bit_zeroBlock` it shows that every header bit of
+the miniatures is read from some block, the surjectivity that `RecoveryRomFullPallasMini` and
+`RecoveryRomRustPass` need. -/
 theorem bit_oneBlock : bit oneBlock = true := by decide
 
+/-- `zeroBlock` reads as the bit `false`; see `bit_oneBlock`. -/
 theorem bit_zeroBlock : bit zeroBlock = false := by decide
 
 /-- The header of the miniature: the header coin, a bit. -/

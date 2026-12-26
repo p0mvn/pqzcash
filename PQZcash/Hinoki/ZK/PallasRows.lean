@@ -218,6 +218,9 @@ def value (st : GState p Fp) (a : Affine Fp) (η : Fp) : Affine Fp :=
   a.addScaled (Affine.sumScaled ((List.range st.checks.length).map fun k =>
     (η ^ (k + 1), st.checks.getD k (Affine.const 0)))) 1
 
+/-- The form `leftForm` evaluates to the first table of the product sumcheck at its point:
+`tableAt st.bpoint (st.tableA π)`. It needs the products to fit in `2 ^ batchRounds` entries and the
+point to be complete. Used by `PInv.terminal` for the checks of row 9. -/
 theorem eval_leftForm (st : GState p Fp) (hsz : st.starts.length ≤ 2 ^ p.batchRounds)
     (hlen : st.bpoint.length = p.batchRounds) (π : ℕ → Fp) :
     st.leftForm.eval π = tableAt st.bpoint (st.tableA π) := by
@@ -228,6 +231,8 @@ theorem eval_leftForm (st : GState p Fp) (hsz : st.starts.length ≤ 2 ^ p.batch
   · simp only [tableA, Function.comp, Affine.eval_word, hk, ↓reduceIte]
   · simp only [tableA, hk, ↓reduceIte, mul_zero]
 
+/-- The form `rightForm` evaluates to the second table of the product sumcheck at its point, under
+the same hypotheses as `eval_leftForm`. Used by `PInv.terminal` for the checks of row 9. -/
 theorem eval_rightForm (st : GState p Fp) (hsz : st.starts.length ≤ 2 ^ p.batchRounds)
     (hlen : st.bpoint.length = p.batchRounds) (π : ℕ → Fp) :
     st.rightForm.eval π = tableAt st.bpoint (st.tableB π) := by
@@ -469,6 +474,8 @@ theorem setFrozen (I : PInv gate slots N v st l) (b : Bool) :
     PInv gate slots N v { st with frozen := b } l :=
   ⟨I.lin, I.claim, I.fac, I.prod, I.starts, I.checks, I.proj, I.batch, I.out⟩
 
+/-- The invariant survives `GState.toFactors`, which drops the forms of rows 6 to 10: a dropped form
+asks nothing. The base of the steps `factor`, `operands` and `projection`. -/
 theorem toFactors (I : PInv gate slots N v st l) : PInv gate slots N v st.toFactors l where
   lin := I.lin
   claim := I.claim
@@ -914,6 +921,8 @@ def opClear (b : Bool) (x y : Fp) : (opKind b).Clear (sorts Fp Fq2) :=
   | true => ![x, y]
   | false => (x, y)
 
+/-- The operands of a product have `opCount b` pad words in either branch: 3 when batched, 6 with a
+sacrifice. Gives the products case of `length_padWordsOf`. -/
 theorem length_opPads (b : Bool) (u : (opKind b).Pad (sorts Fp Fq2)) :
     (opPads b u).length = opCount b := by
   cases b <;> rfl
@@ -949,6 +958,9 @@ def padCount (p : Profile) : Label → ℕ
   | .batchTerminal => 6
   | _ => 0
 
+/-- A draw has `padCount p` pad words for its label. So the count `n` of the replay advances by
+exactly the words of each draw, which `PallasBridge.lean` and `PallasLayout.lean` use to address the
+words. -/
 theorem length_padWordsOf (e : PadEv (sorts Fp Fq2) (kind p)) :
     (padWordsOf e).length = padCount p e.1 := by
   obtain ⟨l, u⟩ := e
@@ -957,6 +969,8 @@ theorem length_padWordsOf (e : PadEv (sorts Fp Fq2) (kind p)) :
     | exact length_opPads _ _
     | exact List.length_ofFn
 
+/-- Appending a draw appends its pad words: `padList` is a flat map. Used along the log in
+`PallasBridge.lean` and `PallasLayout.lean`. -/
 theorem padList_concat (pads : List (PadEv (sorts Fp Fq2) (kind p)))
     (e : PadEv (sorts Fp Fq2) (kind p)) : padList (pads ++ [e]) = padList pads ++ padWordsOf e := by
   simp [padList]
@@ -990,6 +1004,8 @@ def gfold (N : ℕ) (gate : (Fin p.eqLog → Fp) → Gate Fp) (evs : List (Event
     GState p Fp :=
   evs.foldl (gnext N gate) GState.init
 
+/-- The replay of a log with one more record is one `gnext` step after the replay of the log, as for
+any left fold. `PallasBridge.lean` runs the invariant along the log with it. -/
 theorem gfold_concat (N : ℕ) (gate : (Fin p.eqLog → Fp) → Gate Fp)
     (evs : List (Event p Fp Fq2)) (ev : Event p Fp Fq2) :
     gfold N gate (evs ++ [ev]) = gnext N gate (gfold N gate evs) ev := by

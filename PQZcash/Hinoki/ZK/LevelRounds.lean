@@ -54,6 +54,8 @@ def Coins.AgreeAt {L : ℕ} {deep : Fin L → ℕ} (c c' : Coins B M L deep) (k 
   (∀ j : Fin L, (j : ℕ) ≤ k → c.dir j = c'.dir j ∧ c.base j = c'.base j) ∧
     ∀ j : Fin L, (j : ℕ) < k → c.x j = c'.x j ∧ c.scale j = c'.scale j ∧ c.coeff j = c'.coeff j
 
+/-- Records that agree up to round `k + 1` have tails, without the first round, that agree up
+to round `k`. The induction step of `roundRowsAt_congr`. -/
 theorem Coins.AgreeAt.tail {L : ℕ} {deep : Fin (L + 1) → ℕ} {c c' : Coins B M (L + 1) deep}
     {k : ℕ} (h : c.AgreeAt c' (k + 1)) : c.tail.AgreeAt c'.tail k := by
   refine ⟨fun j hj => ?_, fun j hj => ?_⟩

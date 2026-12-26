@@ -96,12 +96,15 @@ noncomputable def lanes (L : ℕ) : List (Fin L → Fin 2) := (Finset.univ : Fin
 noncomputable def lanesBut {L : ℕ} (p : Fin L → Fin 2) : List (Fin L → Fin 2) :=
   ((Finset.univ : Finset _).erase p).toList
 
+/-- There are `2 ^ L` lanes on `L` bits. Counts the disclosures in `length_laterRows`. -/
 theorem length_lanes (L : ℕ) : (lanes L).length = 2 ^ L := by
   simp [lanes]
 
+/-- Leaving out one lane leaves `2 ^ L - 1`. Counts the disclosures in `length_laterRows`. -/
 theorem length_lanesBut {L : ℕ} (p : Fin L → Fin 2) : (lanesBut p).length = 2 ^ L - 1 := by
   simp [lanesBut]
 
+/-- Every lane is in `lanes L`. Used in `CompactS.lean`. -/
 theorem mem_lanes {L : ℕ} (lam : Fin L → Fin 2) : lam ∈ lanes L := by
   simp [lanes]
 
@@ -116,6 +119,9 @@ challenge of that bit is `1`. -/
 noncomputable def omitted {L : ℕ} (x : Fin L → B) : Fin L → Fin 2 :=
   fun b => if x b = 1 then 1 else 0
 
+/-- The equality weight of the omitted lane is nonzero: at a bit where the challenge is `1` the
+factor is `1`, and elsewhere it is `1 + x b`, which in characteristic two is `0` only at
+`x b = 1`. This is what lets `RowSlices.fullRow₁_eq` recover the omitted lane. -/
 theorem eqTable_omitted_ne_zero [CharP B 2] {L : ℕ} (x : Fin L → B) :
     eqTable x (omitted x) ≠ 0 := by
   classical
@@ -220,6 +226,8 @@ noncomputable def laterRows : List (Dual B (Words B G)) :=
   foldRows (level₀ κ) (weight₀ κ ℓ') ++ switchRows κ ++ openRows₀ κ ++
     (foldRows κ.level₁ (weight₁ κ ℓ')).map (· ∘ₗ fold₀ κ) ++ finalRows κ ++ openRows₁ κ
 
+/-- A later disclosure is a row of one of the six parts of `laterRows`. Lets `GoodS.lean` and
+`CompactS.lean` treat the disclosures part by part. -/
 theorem mem_laterRows {φ : Dual B (Words B G)} :
     φ ∈ laterRows κ ℓ' ↔ φ ∈ foldRows (level₀ κ) (weight₀ κ ℓ') ∨ φ ∈ switchRows κ ∨
       φ ∈ openRows₀ κ ∨ φ ∈ (foldRows κ.level₁ (weight₁ κ ℓ')).map (· ∘ₗ fold₀ κ) ∨
@@ -243,10 +251,14 @@ noncomputable def Lmap : Words B G →ₗ[B] (Fin G.laterCount → B) :=
 def rowSpace : Submodule B (Dual B (Words B G)) :=
   span B (Set.range (pinRow κ) ∪ {φ | φ ∈ laterRows κ ℓ'})
 
+/-- Every functional read through the pins is in `rowSpace`. One of the two inclusions that
+`PruneGood.lean` passes to `covers_prod_of_peeling`. -/
 theorem range_dualMap_J_le : range (J κ).dualMap ≤ rowSpace κ ℓ' := by
   rw [J, range_dualMap_pi]
   exact span_mono Set.subset_union_left
 
+/-- Every functional read through the later disclosures is in `rowSpace`. The other inclusion
+that `PruneGood.lean` passes to `covers_prod_of_peeling`. -/
 theorem range_dualMap_Lmap_le : range (Lmap κ ℓ').dualMap ≤ rowSpace κ ℓ' := by
   rw [Lmap, range_dualMap_pi]
   refine span_mono ?_
@@ -259,6 +271,8 @@ def singles₁ : Set (Point B (Final B G) G.lanes₁) :=
   Set.range κ.switchPin ∪ Set.range κ.row₀ ∪
     {p | ∃ (k : Fin G.lanes₀) (m : Fin (G.deep₀ k)), (k : ℕ) + 1 = G.lanes₀ ∧ p = κ.mid₀ k m}
 
+/-- The singles of level 1 are finitely many, as the peeling of level 1 in `PruneGood.lean`
+(`level_peel_prune`) requires. -/
 theorem singles₁_finite : (singles₁ κ).Finite := by
   refine ((Set.finite_range _).union (Set.finite_range _)).union ?_
   refine (Set.finite_range fun km : Σ k, Fin (G.deep₀ k) => κ.mid₀ km.1 km.2).subset ?_

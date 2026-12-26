@@ -76,11 +76,13 @@ not a profile):
   retry policy at the key switch is in `KeyOpeningSwitchDegree.lean`, with no hypothesis on the
   positions and a weak constant.
 
-At `2 ^ 15` words the statement is the existing one,
-`recovery_final_rom_successOnly_finite_security`, unchanged. Its games are the games of this
-file by definition (`finalRealGame_eq_keyRealGame`, `finalSimGame_eq_keySimGame`). Its number
-of blocks, `3 * n + 193465618`, is `82` less than `keyBlocks` gives (`recovery15_keyBlocks`),
-so it keeps its own proof.
+At `2 ^ 15` words the statement is `recovery_final_rom_successOnly_finite_security`. Its games are
+the games of this file by definition (`finalRealGame_eq_keyRealGame`, `finalSimGame_eq_keySimGame`).
+Its number of blocks, `3 * n + 193465618`, is `82` less than `keyBlocks` gives
+(`recovery15_keyBlocks`), so it keeps its own proof.
+
+The sections at `2 ^ 16` words, `2 ^ 17` words and the key switch are written out in full, one
+per size, and maintained by hand; each has the per-key forms of the keys of its size.
 
 ## What is not shown
 

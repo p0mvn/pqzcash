@@ -182,10 +182,15 @@ def loopSetOr (dflt : PosSet P q) (l : List (Fin P)) : PosSet P q :=
     | none => exact dflt.2
     | some A => exact loopSet_card h⟩
 
+/-- When the loop stops on the tape, `loopSetOr` is the set it drew, whatever the default. Splits
+the law of the capped loop on whether it stopped, in `map_loopSetOr_fresh` and
+`loopSetOr_eventClose_posLaw`. -/
 theorem loopSetOr_of_some (dflt : PosSet P q) {l : List (Fin P)} {A : Finset (Fin P)}
     (h : loopSet q l = some A) : (loopSetOr dflt l).1 = A := by
   simp [loopSetOr, h]
 
+/-- When the tape ends before the loop stops, `loopSetOr` is the default set. The other case of the
+split in `map_loopSetOr_fresh`. -/
 theorem loopSetOr_of_none (dflt : PosSet P q) {l : List (Fin P)} (h : loopSet q l = none) :
     loopSetOr dflt l = dflt :=
   Subtype.ext (by simp [loopSetOr, h])

@@ -30,8 +30,8 @@ binding points. So one theorem serves every opening:
   of the Recovery key of `2 ^ 15` words the hypotheses are, word for word, those of the
   headline on the key and on the circuit.
 
-What was tied to the key of `2 ^ 15` words in the derivation of the headline was numerals of
-the profile `Profile.recovery [2, 3, 4, 5, 3]` only (44 data columns, 25 column sums of 58
+In the derivation of the headline, what is tied to the key of `2 ^ 15` words is numerals of the
+profile `Profile.recovery [2, 3, 4, 5, 3]` only (44 data columns, 25 column sums of 58
 bits, 143 pad words, 13 digits of 20 bits, and the counts of `recovery_key_pallas_built`).
 Here they are the fields of `KeyNumbers` for a profile `p`. No lemma of the derivation
 mentions the geometry of `2 ^ 15` words or the placement `recoveryS`.
@@ -57,6 +57,7 @@ Three kinds of statement are kept apart; this file has kinds 3 and 2.
 Each is the theorem of the same name without `pallas_`, applied to
 `pallas_tableFacts_of_data`. The games `recovery16PallasRealGame`, `recovery16PallasSimGame`
 and the others are the games of `KeyOpeningRom.lean` for the prover built at pad addresses.
+The sections at each size are written out in full, one per size, and maintained by hand.
 
 ## What is hypothesis
 
@@ -71,9 +72,10 @@ and the others are the games of `KeyOpeningRom.lean` for the prover built at pad
 * `hT : T.Sized …`, the sizes of the sites of the step list, and the counts of the searches. The
   sites are not a site-by-site reading of the Rust at these sizes. `KeyProfilesRom.lean` proves `hT`
   for the sites `StepSites.ofProfile` of each production profile, whose counts are those of one
-  measured proof. Review 9 compared their order with one measured honest proof of the Rust at
-  `8fd5d966` for each key. They agree after two listed differences, by a script outside the Lean
-  and not by a theorem (`KeyProfilesRom.lean`, "What is fixed, and where it comes from").
+  measured proof. Review 9 (`notes/review9.md`) compared their order with one measured honest
+  proof of the Rust at `8fd5d966` for each key. They agree after two listed differences, by a
+  script outside the Lean and not by a theorem (`KeyProfilesRom.lean`, "What is fixed, and where
+  it comes from").
 * The header reading, the encodings, the budgets of the observer, and for completeness the
   base field and the bounds `hsp`, `hsf`, `hcbits`. The 9 bits of `hcbits` are a property of the
   five measured production keys, not of the key validation of the Rust, which admits 11

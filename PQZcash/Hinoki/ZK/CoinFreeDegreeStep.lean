@@ -70,6 +70,8 @@ def lowSub (m w : ℕ) : Submodule B (Fin m → B) where
 def coordFn (m i : ℕ) : Dual B (Fin m → B) :=
   if h : i < m then LinearMap.proj ⟨i, h⟩ else 0
 
+/-- Below `m`, the coordinate functional `coordFn m i` reads coordinate `i`. Used in `stage_step`
+and `stage_zero` to evaluate the rows of a stage that sit at infinity. -/
 theorem coordFn_apply {m i : ℕ} (h : i < m) (u : Fin m → B) :
     coordFn m i u = u ⟨i, h⟩ := by
   simp [coordFn, h]
@@ -80,10 +82,14 @@ noncomputable def slotRow (m d : ℕ) {q : ℕ} (x : Fin q → B) (s : ℕ) (k :
     Dual B (Fin m → B) :=
   if (k : ℕ) < s then evalFun β m (x k) else coordFn m (d + k)
 
+/-- Rows of a stage before `s` are the rows at the points: `slotRow` is `evalFun β m (x k)` for
+`k < s`. Unfolds the stage in `stage_step` and in `CoinFreeDegree.lean`. -/
 theorem slotRow_of_lt {m d q : ℕ} {x : Fin q → B} {s : ℕ} {k : Fin q} (h : (k : ℕ) < s) :
     slotRow β m d x s k = evalFun β m (x k) :=
   ite_eq_left h
 
+/-- Rows of a stage from `s` on are at infinity: `slotRow` is the coordinate functional of index
+`d + k` for `k ≥ s`. Unfolds the stage in `stage_step` and `stage_zero`. -/
 theorem slotRow_of_not_lt {m d q : ℕ} {x : Fin q → B} {s : ℕ} {k : Fin q} (h : ¬ (k : ℕ) < s) :
     slotRow β m d x s k = coordFn m (d + k) :=
   ite_eq_right h
@@ -99,6 +105,9 @@ noncomputable def stageFam (m d L : ℕ) {q : ℕ} {ι : Type*}
 /-- The polynomial `Σ_i v_i X_i` of a vector `v`. -/
 noncomputable def vecPoly {m : ℕ} (v : Fin m → B) : B[X] := ∑ i : Fin m, C (v i) * Xpoly β i
 
+/-- The value of `vecPoly β v` at `y` is the row at `y` applied to `v`, so `evalFun` reads a vector
+as the polynomial `Σ_i v_i X_i`. This turns the new row of `stage_step` into an evaluation of a
+polynomial. -/
 theorem eval_vecPoly {m : ℕ} (v : Fin m → B) (y : B) :
     (vecPoly β v).eval y = evalFun β m y v := by
   rw [vecPoly, eval_finsetSum, evalFun_apply]
@@ -111,6 +120,8 @@ noncomputable def tabEv (γ : ℕ → B) (L m : ℕ) (τ : B) : Dual B (Tab L (F
   map_add' u v := by simp [add_mul, Finset.sum_add_distrib]
   map_smul' a u := by simp [Finset.mul_sum, mul_assoc]
 
+/-- Unfolds `tabEv` to its double sum over lanes and indices, for `evalPt_shiftPoint_eq_tabEv` and
+`stage_zero`. -/
 theorem tabEv_apply (γ : ℕ → B) (L m : ℕ) (τ : B) (T : Tab L (Fin m → B)) :
     tabEv γ L m τ T =
       ∑ lam, ∑ i : Fin m, T lam i * (Xpoly γ (laneVal lam + 2 ^ L * i)).eval τ := rfl

@@ -66,6 +66,8 @@ def sVal : ℕ → B → B
   | 0, y => y
   | b + 1, y => sVal b y * (sVal b y + sVal b (β b))
 
+/-- The computable loop `sVal` gives the value of the subspace polynomial `S β b` at `y`. It moves
+the computed coins to the polynomial statements of `Novel`. -/
 theorem sVal_eq (b : ℕ) (y : B) : sVal β b y = (S β b).eval y := by
   induction b generalizing y with
   | zero => simp [sVal, S_zero]
@@ -74,6 +76,8 @@ theorem sVal_eq (b : ℕ) (y : B) : sVal β b y = (S β b).eval y := by
 /-- The value of the normalized subspace polynomial `Shat β b` at `y`. -/
 def shatVal (b : ℕ) (y : B) : B := sVal β b y * (sVal β b (β b))⁻¹
 
+/-- The computable `shatVal` gives the value of `Shat β b` at `y`. The directions of `shiftPoint`
+are then values of `Shat`, as the coin-free and rank bounds need. -/
 theorem shatVal_eq (b : ℕ) (y : B) : shatVal β b y = (Shat β b).eval y := by
   rw [shatVal, eval_Shat, normalizer, sVal_eq, sVal_eq]
 
@@ -82,6 +86,8 @@ the set bits `b` of `i`. -/
 def xVal (i : ℕ) (y : B) : B :=
   (((List.range i).filter fun b => i.testBit b).map fun b => shatVal β b y).prod
 
+/-- The computable `xVal` gives the value of the basis polynomial `Xpoly β i` at `y`. This is how a
+computed row is read as a polynomial value in the degree counts and the coin-free bounds. -/
 theorem xVal_eq (i : ℕ) (y : B) : xVal β i y = (Xpoly β i).eval y := by
   have h : (Finset.range i).filter (fun b => i.testBit b) =
       ((List.range i).filter fun b => i.testBit b).toFinset := by
@@ -96,6 +102,8 @@ def typeVal (k m : ℕ) (y : B) : Dual B (Fin m → B) where
   map_add' u v := by simp [add_mul, Finset.sum_add_distrib]
   map_smul' a u := by simp [Finset.mul_sum, mul_assoc]
 
+/-- The computable `typeVal` is `NovelRows.typeFun`. So the values functional of `shiftPoint` is the
+one that the statements about tensor points read. -/
 theorem typeVal_eq (k m : ℕ) (y : B) : typeVal β k m y = typeFun β k m y :=
   LinearMap.ext fun u => by simp [typeVal, typeFun, xVal_eq]
 

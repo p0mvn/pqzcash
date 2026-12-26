@@ -72,15 +72,22 @@ def roundFam (N : Submodule K M) (ρ : ι → Dual K M) {L : ℕ} (S : Set (Poin
   fun i => (Sum.elim (fun ψ : ↥(fixedUppers ρ S) => (ψ : Dual K (Tab L M))) w i).domRestrict
     (cube N L)
 
+/-- The singles carried to the next round are finitely many when the singles of this round are.
+Keeps the finiteness hypothesis of the round bounds alive along the recursion of `good_fail_prob_le`
+(`GoodProbLevelBound.lean`, also `GoodProbLevelHalf.lean`, `CoinFreeDegree.lean`). -/
 theorem carryFixed_finite {L : ℕ} {S : Set (Point K M (L + 1))} (h : S.Finite) :
     (carryFixed S).Finite :=
   (h.subset fun _ hp => hp.1).image _
 
+/-- A round carries at most as many singles as it has. This keeps the bound `nf` on the number of
+singles valid at the next round of `good_fail_prob_le`. -/
 theorem ncard_carryFixed_le {L : ℕ} {S : Set (Point K M (L + 1))} (h : S.Finite) :
     (carryFixed S).ncard ≤ S.ncard :=
   (Set.ncard_image_le (h.subset fun _ hp => hp.1)).trans
     (Set.ncard_le_ncard (fun _ hp => hp.1) h)
 
+/-- With finitely many rows and singles, the functionals `fixedUppers ρ S` are finitely many. Gives
+the `Fintype` instance on `fixedUppers` in `good_fail_prob_le` and `GoodProbLevelHalf.lean`. -/
 theorem fixedUppers_finite [Finite ι] (ρ : ι → Dual K M) {L : ℕ}
     {S : Set (Point K M (L + 1))} (h : S.Finite) : (fixedUppers ρ S).Finite :=
   (Set.finite_range _).union (h.image _)

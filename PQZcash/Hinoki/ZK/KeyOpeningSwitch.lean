@@ -120,6 +120,8 @@ namespace CheckRoomHalf
 
 variable {G : Geometry} {S : Placement G} {N₀ N₁ : ℕ}
 
+/-- `CheckRoom.lanes₀_le` for `CheckRoomHalf`: level 0 has at most `128` rounds, the side
+condition of `rankCheckPruned_fail_posOf_pins_prob_le` used below. -/
 theorem lanes₀_le (R : CheckRoomHalf G S N₀ N₁) : G.lanes₀ ≤ 128 := by
   have h : 2 ^ G.lanes₀ ≤ 2 ^ 128 :=
     calc 2 ^ G.lanes₀ ≤ 2 ^ (G.lanes₀ + G.lanes₁) * G.finalWords :=

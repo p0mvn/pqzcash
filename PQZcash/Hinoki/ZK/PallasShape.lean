@@ -38,6 +38,8 @@ namespace PQZcash.Hinoki.ZK
 
 namespace Checks
 
+/-- The total weight of a concatenation of slot lists is the sum of the totals. The step of the
+inductions over digits and limbs that bound the weights of a column. -/
 theorem totalWeight_append (s t : List (ℕ × ℕ)) :
     totalWeight (s ++ t) = totalWeight s + totalWeight t := by
   simp [totalWeight]

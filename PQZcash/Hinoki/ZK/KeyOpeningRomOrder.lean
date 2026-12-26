@@ -29,6 +29,9 @@ built at pad addresses with the pad words of the Pallas reduction in the order o
   `recovery16_order_rom_exhaustion_tier2_prob_le` (`(187 / 10 ^ 6) ^ c + 1 / 2 ^ 149`) and
   `recovery17_order_rom_exhaustion_tier2_prob_le` (`(48 / 10 ^ 6) ^ c + 1 / 2 ^ 149`).
 
+The sections at `2 ^ 16` and `2 ^ 17` words are written out in full and maintained by hand; they
+differ only in the numerals of each size.
+
 ## Why the order does not matter
 
 Every statement of `KeyOpeningRomPallas.lean` is a theorem of `KeyOpeningRom.lean` or

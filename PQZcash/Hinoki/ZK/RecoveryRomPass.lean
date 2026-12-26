@@ -111,18 +111,24 @@ section Exists
 
 variable [𝔖.Finite] {Q Why : Type} (ν : (c : Γ) → PMF (𝔖.Coin c))
 
+/-- A coin step continues on a possible coin `s` at which its rule never stops. Each lemma of
+this section supplies, for one kind of step, the hypothesis of `exists_tapeContinues`, and the
+`RecoveryRomRustPass` applies them step by step. -/
 theorem Kind.exists_coins (c : Γ) (rule : (Kind.coins c : Kind Φ Γ).Rule 𝔖 Q Why)
     (s : 𝔖.Coin c) (hs : s ∈ (ν c).support) (h : ∀ q, rule q s = none) :
     ∃ t ∈ ((Kind.coins c : Kind Φ Γ).simLaw ν).support,
       ∀ q, (Kind.coins c : Kind Φ Γ).Continues rule q t :=
   ⟨s, hs, h⟩
 
+/-- A free step has no rule that can stop it, so its trivial simulated coin continues. -/
 theorem Kind.exists_free (n : ℕ) (w : Fin n → ℕ)
     (rule : (Kind.free n w : Kind Φ Γ).Rule 𝔖 Q Why) :
     ∃ t ∈ ((Kind.free n w : Kind Φ Γ).simLaw ν).support,
       ∀ q : Q, (Kind.free n w : Kind Φ Γ).Continues rule q t :=
   ⟨(), (PMF.mem_support_pure_iff _ _).mpr rfl, fun _ => trivial⟩
 
+/-- A mask step continues on a possible coin `s` at which its rule never stops; the mask part of
+the simulated coin is taken to be zero, a possible value of the uniform mask. -/
 theorem Kind.exists_mask (φ : Φ) (n : ℕ) (c : Γ)
     (rule : (Kind.mask φ n c : Kind Φ Γ).Rule 𝔖 Q Why) (s : 𝔖.Coin c)
     (hs : s ∈ (ν c).support) (h : ∀ q m, rule q m s = none) :
@@ -130,6 +136,7 @@ theorem Kind.exists_mask (φ : Φ) (n : ℕ) (c : Γ)
       ∀ q, (Kind.mask φ n c : Kind Φ Γ).Continues rule q t :=
   ⟨(0, s), mem_support_prodLaw.mpr ⟨mem_support_uniform _, hs⟩, fun q => h q 0⟩
 
+/-- The same as `Kind.exists_mask` for an xor step, with the zero mask words. -/
 theorem Kind.exists_xor (n : ℕ) (w : Fin n → ℕ) (c : Γ)
     (rule : (Kind.xor n w c : Kind Φ Γ).Rule 𝔖 Q Why) (s : 𝔖.Coin c)
     (hs : s ∈ (ν c).support) (h : ∀ q m, rule q m s = none) :
@@ -137,6 +144,8 @@ theorem Kind.exists_xor (n : ℕ) (w : Fin n → ℕ) (c : Γ)
       ∀ q, (Kind.xor n w c : Kind Φ Γ).Continues rule q t :=
   ⟨(fun _ => 0, s), mem_support_prodLaw.mpr ⟨mem_support_uniform _, hs⟩, fun q => h q _⟩
 
+/-- A product step continues on a possible coin `s` at which its challenge is never zero; the
+uniform parts of the simulated coin are taken to be zero. -/
 theorem Kind.exists_triple (φ : Φ) (c : Γ)
     (rule : (Kind.triple φ c : Kind Φ Γ).Rule 𝔖 Q Why) (s : 𝔖.Coin c)
     (hs : s ∈ (ν c).support) (h : ∀ q m, rule q m s ≠ 0) :
@@ -146,6 +155,9 @@ theorem Kind.exists_triple (φ : Φ) (c : Γ)
     ⟨mem_support_prodLaw.mpr ⟨mem_support_uniform _, mem_support_uniform _⟩, hs⟩,
     fun q => h q _⟩
 
+/-- A trace-packing step continues on possible coins `s₁`, `s₂` at which both of its rules
+answer, from every public state and every input; the uniform part of the simulated coin is taken
+to be zero. -/
 theorem Kind.exists_trace (n : ℕ) (c₁ c₂ : Γ)
     (rule : (Kind.trace n c₁ c₂ : Kind Φ Γ).Rule 𝔖 Q Why) (s₁ : 𝔖.Coin c₁) (s₂ : 𝔖.Coin c₂)
     (hs₁ : s₁ ∈ (ν c₁).support) (hs₂ : s₂ ∈ (ν c₂).support)

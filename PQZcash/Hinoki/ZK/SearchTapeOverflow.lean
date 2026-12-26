@@ -28,8 +28,7 @@ fails, which is public. This file bounds it.
 
 ## The Rust
 
-The list of the searches is re-derived from the Rust in
-`notes/drafts/full-endpoint.draft`: 356 compact searches whose nonce is a `u16`
+The list of the searches is read off the Rust by hand: 356 compact searches whose nonce is a `u16`
 (`pcs/mod.rs:536-569`; the prover fails on a nonce of `2 ^ 16` or more, `:550`), 18 searches
 of the opening (`pcs/beep/mod.rs:663-681`) and 40 of the circuit proof
 (`proof/reductions/sumcheck.rs:46-64`), both with a `u64` nonce and no cap below `2 ^ 64`
@@ -155,8 +154,8 @@ section Hinoki
 of `hinokiCompactBits` with the test of `grind` and the cap `2 ^ 16` of the Rust; the 18
 searches of the opening, with the test of `grind` at the bits `beepBits` and the model cap
 `2 ^ bits * m`; and the 40 searches of the circuit proof, with their test and the model cap
-`2 ^ 10 * m`. The counts are those of the list re-derived from the Rust in
-`notes/drafts/full-endpoint.draft`. The bits of the opening are a parameter of its policy
+`2 ^ 10 * m`. The counts are those of the list read off the Rust by hand (see the module
+docstring). The bits of the opening are a parameter of its policy
 (`pcs/beep/mod.rs:306-319`). -/
 def hinokiSites (m : ℕ) (beepBits : List ℕ) : List ((Block → Bool) × ℕ) :=
   hinokiCompactBits.map (fun b => (blake2sWorkOk b, 2 ^ 16)) ++

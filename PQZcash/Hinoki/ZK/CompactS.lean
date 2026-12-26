@@ -59,8 +59,8 @@ What follows for a statement about Hinoki:
    before the failing coin are fewer than all rows, so they are covered whenever the coins drawn
    so far extend to coins with `GoodSPruned` for the same weights. Nothing here shows that such
    an extension exists: `LayoutS.Level0Forced` and the parts of `Level.Good` that do not read
-   the last coin can fail for every extension. The statement with that hypothesis is in
-   `notes/drafts/StagedWholeView.draft`.
+   the last coin can fail for every extension. The statement with that hypothesis is not
+   formalized.
 4. **A failed attempt, interleaved, discarded.** `staged_successOnly_hvzk_capstone` covers the
    retrying prover that publishes the first passing attempt only. It needs no hypothesis on the
    rows of a failed attempt, because they are not published.
@@ -251,15 +251,22 @@ open Fold Peel Level
 def lanesC (L : ℕ) : List (Fin L → Fin 2) :=
   (List.finRange (2 ^ L)).map finFunctionFinEquiv.symm
 
+/-- `lanesC L` lists `2 ^ L` lanes, one per flat index. Used to count the opened rows in
+`length_laterRowsC` and in `RowSlices.lean`. -/
 theorem length_lanesC (L : ℕ) : (lanesC L).length = 2 ^ L := by
   simp [lanesC]
 
+/-- Every lane is in `lanesC L`, so the list of lanes misses none. Gives `length_erase_lanesC`. -/
 theorem mem_lanesC {L : ℕ} (lam : Fin L → Fin 2) : lam ∈ lanesC L :=
   List.mem_map.mpr ⟨finFunctionFinEquiv lam, List.mem_finRange _, Equiv.symm_apply_apply _ _⟩
 
+/-- `lanesC L` has no repeated lane, being the image of `List.finRange` under a bijection. Used to
+erase the omitted lane once, here and in `RowSlices.lean`. -/
 theorem nodup_lanesC (L : ℕ) : (lanesC L).Nodup :=
   (List.nodup_finRange _).map finFunctionFinEquiv.symm.injective
 
+/-- Erasing one lane from `lanesC L` leaves `2 ^ L - 1` lanes: the count of the opened lanes of a
+row of level 1 in `length_laterRowsC` and `RowSlices.lean`. -/
 theorem length_erase_lanesC {L : ℕ} (p : Fin L → Fin 2) :
     ((lanesC L).erase p).length = 2 ^ L - 1 := by
   rw [List.length_erase_of_mem (mem_lanesC p), length_lanesC]
@@ -270,6 +277,8 @@ variable {B : Type*} [Field B] [DecidableEq B] {G : Geometry}
 def omittedC {L : ℕ} (x : Fin L → B) : Fin L → Fin 2 :=
   fun b => if x b = 1 then 1 else 0
 
+/-- The computable `omittedC` is the omitted lane `omitted` of the final rows. It moves results
+about `openRows₁C` to the noncomputable side, here and in `RowSlices.lean`. -/
 theorem omittedC_eq {L : ℕ} (x : Fin L → B) : omittedC x = omitted x := by
   funext b
   simp only [omittedC, omitted]
@@ -294,6 +303,8 @@ def laterRowsC : List (Dual B (Words B G)) :=
   foldRows (level₀ κ) (weight₀ κ ℓ') ++ switchRows κ ++ openRows₀C κ ++
     (foldRows κ.level₁ (weight₁ κ ℓ')).map (· ∘ₗ fold₀ κ) ++ finalRows κ ++ openRows₁C κ
 
+/-- `laterRowsC` has `G.laterCount` rows, as many as the later rows of the geometry. This sizes the
+computable list of later rows as a map into `Fin G.laterCount`. -/
 theorem length_laterRowsC : (laterRowsC κ ℓ').length = G.laterCount := by
   simp only [laterRowsC, switchRows, openRows₀C, finalRows, openRows₁C, length_foldRows,
     length_lanesC, length_erase_lanesC, List.length_flatMap, Geometry.laterCount,

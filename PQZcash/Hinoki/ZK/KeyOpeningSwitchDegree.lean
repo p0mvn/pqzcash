@@ -34,7 +34,8 @@ attempts.
 **The sharp form is conditional.** Under `Prune.CoinFreeIndepPruned` at the key switch, the
 hypothesis that the other sizes have and that is proved at none, one attempt fails on the
 positions with probability at most `67 / 10 ^ 6`. The evidence for the hypothesis at the key
-switch is the measurement of the note: all 119 failing patterns are inside `extraWide 5`.
+switch is the measurement of `notes/keyswitch-completeness.md`: all 119 failing patterns are
+inside `extraWide 5`.
 
 ## Results
 
@@ -53,9 +54,9 @@ The exhaustion bounds keep the hypotheses of `keySwitch_rom_exhaustion_prob_le_o
 profile and the compiled relation (`TF`, `hT`, `hcbits`, `hsp`, `hsf`); the forms for the
 prover at pad addresses and for the fixed profile of the key switch authorization are in
 `KeyProfilesSwitchDegree.lean`. The caps are of the model: the loops of the Rust have none.
-The sharper mix of the note, which separates the third round by a second event, is not
-formalized: the count here charges the later rounds to one event, two opened positions of
-level 0 that differ only in their lowest bit, with probability at most `1653 / 8135`.
+The sharper mix of `notes/keyswitch-completeness.md`, which separates the third round by a second
+event, is not formalized: the count here charges the later rounds to one event, two opened positions
+of level 0 that differ only in their lowest bit, with probability at most `1653 / 8135`.
 -/
 
 namespace PQZcash.Hinoki.ZK

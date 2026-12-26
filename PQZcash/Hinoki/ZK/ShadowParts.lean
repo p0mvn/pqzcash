@@ -164,8 +164,13 @@ def RelFrom (R : ℕ → α → α → Prop) : ℕ → List α → List α → P
   | o, c :: cs, c' :: cs' => R o c c' ∧ RelFrom R (o + 1) cs cs'
   | _, _, _ => False
 
+/-- Two empty lists are related from any offset. The end of the round-by-round relation built in
+`ShadowFreeRust.lean`. -/
 theorem relFrom_nil (o : ℕ) : RelFrom R o [] [] := trivial
 
+/-- Two nonempty lists are related from `o` exactly when their heads are related by `R o` and their
+tails from `o + 1`. Builds the round-by-round relation one challenge at a time in
+`ShadowFreeRust.lean`. -/
 theorem relFrom_cons {o : ℕ} {c c' : α} {cs cs' : List α} :
     RelFrom R o (c :: cs) (c' :: cs') ↔ R o c c' ∧ RelFrom R (o + 1) cs cs' := Iff.rfl
 

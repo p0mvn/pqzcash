@@ -178,9 +178,13 @@ attribute [local instance] zmodModule128
 
 variable {B : Type*} [AddCommMonoid B]
 
+/-- Index `0` has no set bits, so its field element is `0`. Used for position `0` in
+`recovery_value_eq_row_of_low`. -/
 theorem bitsPoint_zero (γ : ℕ → B) : bitsPoint γ 0 = 0 := by
   simp [bitsPoint]
 
+/-- Index `1` has only bit `0` set, so its field element is the first basis element. Used for
+position `1` in `recovery_value_eq_row_of_low`. -/
 theorem bitsPoint_one (γ : ℕ → B) : bitsPoint γ 1 = γ 0 := by
   simp [bitsPoint]
 

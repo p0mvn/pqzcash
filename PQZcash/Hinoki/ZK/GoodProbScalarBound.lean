@@ -61,9 +61,14 @@ section Roots
 
 variable {K : Type*} [Field K]
 
+/-- Only one value of a coin is zero. This is the root count behind `coordsZero_prob_le` and
+`coordZero_prob_le`. -/
 theorem ncard_eq_zero_le_one : {s : K | s = 0}.ncard ≤ 1 := by
   rw [Set.ofPred_eq_eq_singleton, Set.ncard_singleton]
 
+/-- For each `a`, `δ(s, a) = 0` for at most one challenge `s`: it is the affine equation
+`(1 + a) s + a = 0`, and its two coefficients are never both zero. The `δ` bounds
+`deltaPin_prob_le` and `deltaDeep_prob_le` take the challenge as the fresh coin. -/
 theorem ncard_delta_le_one (a : K) : {s : K | delta s a = 0}.ncard ≤ 1 := by
   have e : {s : K | delta s a = 0} = {s | (1 + a) * s + a = 0} := by
     ext s
@@ -77,6 +82,9 @@ theorem ncard_delta_le_one (a : K) : {s : K | delta s a = 0}.ncard ≤ 1 := by
     exact one_ne_zero
   · exact Or.inr h
 
+/-- For each `a`, `θ(s, a) = 0` for at most one challenge `s`: it is the affine equation
+`(1 + a) s + 1 = 0`, whose constant is never zero. Used by `thetaPin_prob_le` and
+`thetaDeep_prob_le`. -/
 theorem ncard_theta_le_one (a : K) : {s : K | theta s a = 0}.ncard ≤ 1 := by
   have e : {s : K | theta s a = 0} = {s | (1 + a) * s + 1 = 0} := by
     ext s
@@ -147,10 +155,13 @@ theorem ncard_linkE1_pow_le [Finite K] [CharP K 2] (n : ℕ) (z₀ z₁ : K) (hn
   exact hs'
 
 omit [Field K] in
+/-- Only one value of a fresh coin equals a given `a`. The root count behind `pinEq_prob_le`. -/
 theorem ncard_eq_le_one (a : K) : {s : K | a = s}.ncard ≤ 1 :=
   (Set.ncard_le_ncard (fun s (hs : a = s) => hs.symm) (Set.finite_singleton a)).trans_eq
     (Set.ncard_singleton a)
 
+/-- `a s = 1` holds for at most one `s`; for `a = 0` it holds for none. The root count behind
+`pinMul_prob_le`. -/
 theorem ncard_mul_eq_one_le_one (a : K) : {s : K | a * s = 1}.ncard ≤ 1 := by
   have e : {s : K | a * s = 1} = {s | a * s + -1 = 0} := by
     ext s
@@ -356,11 +367,15 @@ def dirsR (f : FieldIdx G → B) : Fin 3 → B :=
     f (.deepPoint₀ ⟨0, by omega⟩ m₀) ^ 2 ^ (n + 1)]
 
 omit [Fintype B] hμ in
+/-- `dirsP` reads only binding points and a DEEP point, so resampling a challenge `x₀ k` leaves
+it unchanged. `linkD2_prob_le` and `linkLast_prob_le` need this to take a challenge as the fresh
+coin. -/
 theorem dirsP_update_x₀ (b : FieldIdx G → B) (k : Fin G.lanes₀) (u : B) :
     dirsP n hn i₀ i₁ m₀ (Function.update b (.x₀ k) u) = dirsP n hn i₀ i₁ m₀ b := by
   simp [dirsP]
 
 omit [Fintype B] hμ in
+/-- The same as `dirsP_update_x₀` for the directions `dirsR` on the last bit. -/
 theorem dirsR_update_x₀ (b : FieldIdx G → B) (k : Fin G.lanes₀) (u : B) :
     dirsR n hn i₀ i₁ m₀ (Function.update b (.x₀ k) u) = dirsR n hn i₀ i₁ m₀ b := by
   simp [dirsR]

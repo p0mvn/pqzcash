@@ -9,11 +9,12 @@ public import PQZcash.Hinoki.ZK.RankCheckComplete
 /-!
 # The rank condition of level 0 fails rarely, for coins that are read at one point each
 
-`Level0.Indep` is the rank condition of level 0 in the public predicate (the note's H2): at
-every round the opened lanes, the DEEP points of the round and the batched vectors are linearly
-independent on the tables with entries in `N`. This file bounds how often it fails when every
-DEEP point, and every batched vector that is not fixed, is a tensor point read at its own
-uniform coin. This is completeness of the retry policy. It says nothing about hiding.
+`Level0.Indep` is the rank condition of level 0 in the public predicate (hypothesis H2 of
+`notes/coverage.md`): at every round the opened lanes, the DEEP points of the round and the
+batched vectors are linearly independent on the tables with entries in `N`. This file bounds how
+often it fails when every DEEP point, and every batched vector that is not fixed, is a tensor point
+read at its own uniform coin. This is completeness of the retry policy. It says nothing about
+hiding.
 
 ## Objects
 
@@ -74,6 +75,7 @@ def tailEmb (K : Type*) {M : Type*} [Field K] [AddCommGroup M] [Module K M] (L :
     Tab L M →ₗ[K] Tab (L + 1) M :=
   (unconsTable L).symm.toLinearMap ∘ₗ LinearMap.single K (fun _ : Fin 2 => Tab L M) 0
 
+/-- `tailEmb` reads `T` on the lanes whose lowest bit is `0` and is zero on the others. -/
 theorem tailEmb_apply (L : ℕ) (T : Tab L M) (lam : Fin (L + 1) → Fin 2) :
     tailEmb K L T lam = if lam 0 = 0 then T (Fin.tail lam) else 0 := by
   simp only [tailEmb, LinearMap.comp_apply, LinearEquiv.coe_coe, unconsTable_symm_apply,
@@ -82,10 +84,13 @@ theorem tailEmb_apply (L : ℕ) (T : Tab L M) (lam : Fin (L + 1) → Fin 2) :
   · simp [h]
   · simp [h]
 
+/-- On the lane `0 :: mu`, `tailEmb K L T` takes the value of `T` at `mu`. -/
 theorem tailEmb_cons_zero (L : ℕ) (T : Tab L M) (mu : Fin L → Fin 2) :
     tailEmb K L T (Fin.cons 0 mu) = T mu := by
   simp [tailEmb_apply]
 
+/-- `tailEmb` sends a nonzero table to a nonzero table. `RootsFrom.tail` needs it to apply the
+root bound of the longer point. -/
 theorem tailEmb_ne_zero (L : ℕ) {T : Tab L M} (hT : T ≠ 0) : tailEmb K L T ≠ 0 := by
   intro h
   refine hT (funext fun mu => ?_)
@@ -113,6 +118,8 @@ def RootsFrom (d j : ℕ) {L : ℕ} (p : K → Point K M L) : Prop :=
     (∀ lam : Fin L → Fin 2, (∃ b : Fin L, (b : ℕ) < j ∧ lam b = 1) → W lam = 0) →
     {t : K | evalPt (p t) W = 0}.ncard ≤ d
 
+/-- A root bound for the tables that vanish below bit `j` holds for the fewer tables that vanish
+below a larger bit `j'`. -/
 theorem RootsFrom.mono {d j j' : ℕ} {L : ℕ} {p : K → Point K M L} (h : RootsFrom d j p)
     (hj : j ≤ j') : RootsFrom d j' p :=
   fun W hW hsupp => h W hW fun lam ⟨b, hb, hlam⟩ => hsupp lam ⟨b, hb.trans_le hj, hlam⟩
@@ -154,6 +161,8 @@ def IndepP (N : Submodule K M) (ρ : ι → Dual K M) : {L : ℕ} → {deep : Fi
           (fun q => evalPt (tailPt (pt q))) i).domRestrict (cube N L)) ∧
         IndepP N ρ c.tail (Q ⊕ Fin (deep 0)) (Sum.elim (fun q => tailPt (pt q)) (deepPt c))
 
+/-- `Level0.Indep` of a batch is `IndepP` of its index type and points: the two unfold round by
+round to the same conditions. This lets the bounds be stated on the points alone. -/
 theorem indep_iff_indepP (N : Submodule K M) (ρ : ι → Dual K M) :
     ∀ {L : ℕ} {deep : Fin L → ℕ} (c : Coins K M L deep) (st : Level0.Batch K M L),
       Level0.Indep N ρ c st ↔ IndepP N ρ c st.Q st.pt

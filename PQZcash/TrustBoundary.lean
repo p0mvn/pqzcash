@@ -2374,10 +2374,10 @@ assert_axioms PQZcash.Hinoki.ZK.GoodProb.eventClose_of_agree
 -- product (`sacStep`, read at `8fd5d966`). The instance has no binary gates. At the Recovery key
 -- the relation facts `hgates` and `Pallas.Relation` stay hypotheses: no model of the Recovery
 -- circuit exists. The model draws pad words in draw order, where the Rust puts message pads first;
--- `PallasOrder.lean` (Phase E) has the layout and `pallas_built` for every order. The terms of the
--- pad words in the Pallas congruence are listed by place: `Pallas.padAt r` is the pad word at
--- place `r` (`id` here, the word at slot `r` in Phase E); the terms are leaves of the trees of the
--- three fingerprints of the congruence, in the list order.
+-- `PallasOrder.lean` (the pad-order block) has the layout and `pallas_built` for every order. The
+-- terms of the pad words in the Pallas congruence are listed by place: `Pallas.padAt r` is the pad
+-- word at place `r` (`id` here, the word at slot `r` in the pad-order block); the terms are leaves
+-- of the trees of the three fingerprints of the congruence, in the list order.
 assert_computable PQZcash.Hinoki.ZK.Recovery.clearOf +choice
 assert_computable PQZcash.Hinoki.ZK.Recovery.Pallas.other +choice
 assert_computable PQZcash.Hinoki.ZK.Recovery.Pallas.bridge +choice
@@ -3850,17 +3850,18 @@ assert_axioms PQZcash.Hinoki.ZK.CoinFreeCantor.exists_cantor_F128
 assert_axioms PQZcash.Hinoki.ZK.CoinFreeCantor.exists_selfTwisted_F128
 assert_axioms PQZcash.Hinoki.ZK.CoinFreeCantor.exists_basis_recovery_pruned_complete
 
--- The statements generic in the geometry (Phase A, interactive layer; `notes/generic-geometry.md`).
+-- Hinoki ZK, the interactive-layer block: the statements generic in the geometry
+-- (`notes/generic-geometry.md`).
 -- Three kinds of statement, kept apart: (1) exact hiding given the public check
 -- (`KeyOpeningHiding.lean`, at `2^16`, `2^17` and the key switch `2^13`; the `_checked` forms
 -- condition on `checkOf`, the pruned check without the zero-coin rule, and the `_pruned` forms take
 -- the check as a parameter); (2) the probability that the pruned check without the zero-coin rule
 -- fails (`KeyOpeningComplete.lean`, at `2^16` and `2^17` only: `keySwitch_not_checkRoom`
 -- says the sufficient condition used here fails at the key switch); (3) nothing end to end in
--- these files: the ROM statements at these sizes are in the Phase B block below. The 2,560-word
--- pad region of the `2^17` instance is NOT decided by the designers. The sharp positional rate
--- needs `CoinFreeIndepPruned` at each size; it is a hypothesis of the `_indep_prob_le` theorems of
--- the Phase B block and of nothing in this one.
+-- these files: the ROM statements at these sizes are in the statement-layer block below. The
+-- 2,560-word pad region of the `2^17` instance is NOT decided by the designers. The sharp
+-- positional rate needs `CoinFreeIndepPruned` at each size; it is a hypothesis of the
+-- `_indep_prob_le` theorems of the statement-layer block and of nothing in this one.
 -- LayoutSFamily.lean
 assert_axioms PQZcash.Hinoki.ZK.LayoutS.Family
 assert_computable PQZcash.Hinoki.ZK.LayoutS.Family.lane₀ +choice
@@ -4004,7 +4005,8 @@ assert_axioms PQZcash.Hinoki.ZK.Prune.recovery17_coinFreeBadPruned_tier2_prob_le
 assert_axioms PQZcash.Hinoki.ZK.Prune.recovery17_goodCheckPruned_fail_pins_free_prob_le
 assert_axioms PQZcash.Hinoki.ZK.Prune.recovery17_goodCheckPruned_fail_pins_tier2_prob_le
 
--- The statements generic in the geometry (Phase B, statement layer; `notes/generic-geometry.md`).
+-- Hinoki ZK, the statement-layer block: the statements generic in the geometry
+-- (`notes/generic-geometry.md`).
 -- The three kinds of statement stay apart.
 -- (3) End-to-end ROM zero knowledge, `KeyOpeningRom.lean`: `key_rom_successOnly_finite_security`
 -- for any geometry, placement, data layout, pivots, tree heights, caps and profile, and its closed
@@ -4014,28 +4016,28 @@ assert_axioms PQZcash.Hinoki.ZK.Prune.recovery17_goodCheckPruned_fail_pins_tier2
 -- on the steps of the clear prover) and `hT` (the sizes of the search sites of the step list) are
 -- hypotheses, and a per-key statement fixes the data length and the search counts, not a profile or
 -- a circuit. The Pallas-form corollaries at these layouts are in `KeyOpeningRomPallas.lean` and the
--- instances in `KeyOpeningInstance.lean` (Phase C, below); the forms at the measured profile of
--- each production key are in `KeyProfilesRom.lean` (Phase D). The schedule (`keyWorkChains`,
--- `KeyOpeningSites.lean`) is given by sizes; it is NOT a site-by-site reading of the Rust at these
--- sizes. The caps of the searches (128) and of the loops (64; 128 at the key switch) are of the
--- model.
+-- instances in `KeyOpeningInstance.lean` (the circuit-fact block, below); the forms at the measured
+-- profile of each production key are in `KeyProfilesRom.lean` (the key-profiles block). The
+-- schedule (`keyWorkChains`, `KeyOpeningSites.lean`) is given by sizes; it is NOT a site-by-site
+-- reading of the Rust at these sizes. The caps of the searches (128) and of the loops (64; 128 at
+-- the key switch) are of the model.
 -- (2) Completeness of the retry policy, `KeyOpeningRomComplete.lean`, at `2^16` and `2^17` only,
 -- for the check of the designed prover (the pruned check AND the zero-coin rule: the terms
 -- `87/2^128`, `89/2^128`): `recovery16_`, `recovery17_rom_exhaustion_tier2_prob_le`,
 -- `(187/10^6)^c + 1/2^149` and `(48/10^6)^c + 1/2^149`, with no hypothesis on the positions;
 -- these are proved upper bounds, not measured rates. The `_indep_prob_le` forms are CONDITIONAL
 -- on `CoinFreeIndepPruned` at that size, which is not proved and for which no evidence was
--- collected at these sizes. At the key switch completeness is in the S94 block below: no
+-- collected at these sizes. At the key switch completeness is in the degree-count block below: no
 -- hypothesis on the positions, with a weak constant.
--- (1) Hiding given the check is Phase A; nothing here adds to it.
+-- (1) Hiding given the check is in the interactive-layer block; nothing here adds to it.
 -- The 2,560-word pad region of the `2^17` instance is NOT decided by the designers.
 -- Revisions: geometries, tree heights, grinding bits, data lengths and search counts are read at
 -- zakura-core `8fd5d966`; the policy formulas, the opening sites, the step list and the decoder
 -- readings at `aebabca8`; the placement, the zero-coin rule and the public check from the
 -- uncommitted branch `hinoki-zk-placement-s`.
--- No statement text of a `2^15` endpoint changed; `finalRealGame_eq_keyRealGame` and
--- `finalSimGame_eq_keySimGame` say the headline's games are the generic ones at `2^15`.
--- BEGIN Phase B (the statements generic in the geometry, statement layer)
+-- `finalRealGame_eq_keyRealGame` and `finalSimGame_eq_keySimGame` say the games of the `2^15`
+-- headline are the generic ones at `2^15`.
+-- BEGIN Hinoki ZK: statements generic in the geometry, statement layer
 -- Game.lean
 assert_axioms PQZcash.Hinoki.ZK.eventClose_iff_abs
 -- KeyOpeningRom.lean
@@ -4202,22 +4204,23 @@ assert_axioms PQZcash.Hinoki.ZK.hinokiSites_eq
 assert_axioms PQZcash.Hinoki.ZK.blake2s_compact_cap_prob_le
 assert_axioms PQZcash.Hinoki.ZK.compact_sum_le
 assert_axioms PQZcash.Hinoki.ZK.search_overflow_prob_le
--- END Phase B
+-- END Hinoki ZK: statements generic in the geometry, statement layer
 
--- Phase C, part 1 (`KeyOpeningRomPallas.lean`): the statements of the Phase B block with the
--- hypothesis `TF : TableFacts` proved from facts on the compiled circuit, as at the `2^15`
--- headline. `pallas_tableFacts_of_data` is the derivation, for every profile `p` and every types of
--- the header and the binding points: the geometry of the opening does not enter it. Its hypotheses
--- are integers of the key (`KeyNumbers`, proved for the profile of the `2^15` key by
--- `recovery_keyNumbers` and for the measured profiles of the five production keys in Phase D),
--- facts on the limbs, and the four facts on the compiled circuit `hshape`, `hread`, `hcirc`,
--- `hrel`, proved for no circuit of Hinoki. `recovery_key_tableFacts_of_data` says the headline's
--- hypotheses are the instance. The `_pallas_` endpoints are the Phase B endpoints of the same name
--- applied to it: kind (3) at every geometry, at `2^16`, `2^17`, the key switch and per key; kind
--- (2) at `2^16` and `2^17` (`_tier2_` unconditional, `_indep_` CONDITIONAL on
--- `CoinFreeIndepPruned`). The profile stays a parameter and `hT` (sizes of the search sites) stays
--- a hypothesis; Phase D fixes the profile and proves `hT`.
--- Phase C, part 2 (`KeyOpeningInstance.lean`): non-vacuity at `2^16` and `2^17`.
+-- Hinoki ZK, the circuit-fact block, part 1 (`KeyOpeningRomPallas.lean`): the statements of the
+-- statement-layer block with the hypothesis `TF : TableFacts` proved from facts on the compiled
+-- circuit, as at the `2^15` headline. `pallas_tableFacts_of_data` is the derivation, for every
+-- profile `p` and every types of the header and the binding points: the geometry of the opening
+-- does not enter it. Its hypotheses are integers of the key (`KeyNumbers`, proved for the profile
+-- of the `2^15` key by `recovery_keyNumbers` and for the measured profiles of the five production
+-- keys in the key-profiles block), facts on the limbs, and the four facts on the compiled circuit
+-- `hshape`, `hread`, `hcirc`, `hrel`, proved for no circuit of Hinoki.
+-- `recovery_key_tableFacts_of_data` says the headline's hypotheses are the instance. The `_pallas_`
+-- endpoints are the statement-layer endpoints of the same name applied to it: kind (3) at every
+-- geometry, at `2^16`, `2^17`, the key switch and per key; kind (2) at `2^16` and `2^17` (`_tier2_`
+-- unconditional, `_indep_` CONDITIONAL on `CoinFreeIndepPruned`). The profile stays a parameter and
+-- `hT` (sizes of the search sites) stays a hypothesis; the key-profiles block fixes the profile and
+-- proves `hT`.
+-- The circuit-fact block, part 2 (`KeyOpeningInstance.lean`): non-vacuity at `2^16` and `2^17`.
 -- `exists_recovery16_instance`, `exists_recovery17_instance`: for one artificial key every
 -- hypothesis of the `_pallas_rom_numeric_` endpoint (kind 3) and of the
 -- `_pallas_rom_exhaustion_tier2_` endpoint (kind 2) holds, and the simulator returns a view for
@@ -4225,30 +4228,31 @@ assert_axioms PQZcash.Hinoki.ZK.search_overflow_prob_le
 -- step sites (`hT` with 356 and 40 searches) and the pad addresses are those of the old single
 -- relation at `aebabca8`, NOT of a production relation; the circuit is empty, the Pallas gate is
 -- zero, the statement and the witness are `Unit`. A consistency check only. The instances at the
--- measured profiles of the production keys are in Phase D.
+-- measured profiles of the production keys are in the key-profiles block.
 -- `recovery16_sim_attempt_fail_tier2_prob_le` (and `recovery17_`): one attempt of the simulator
 -- fails with probability at most `187/10^6` (`48/10^6`), for every profile with sites of these
 -- sizes: at most 370 (394) searches of the compact proof, each of at most 9 bits, and 43
 -- (44) of the circuit transcript (`hT`, `hcbits`); at most `2^16` sacrifices of each kind (`hsp`,
 -- `hsf`); and a base field of `q` elements, `2^128 <= q <= 2^256`. No witness, relation or circuit
 -- fact is a hypothesis. No instance at the key switch; none for the `_indep_` forms.
--- Phase C, part 3 (`GoodProbLevelHalf.lean`, `KeyOpeningSwitch.lean`, `KeyOpeningSwitchRom.lean`):
--- completeness at the key switch, UP TO THE POSITIONS. Kind (2) only, and CONDITIONAL.
--- `keySwitch_goodCheckPruned_fail_pins_struct_prob_le`: the pruned check fails with probability
--- at most `Pr[Struct] + (69 + 50 * 2^13 + 39076)/2^128` for every `Struct` that contains
--- `coinFreeBadPruned`; the room condition of level 1 that failed there (`RoomL`, 136 > 128) is
--- replaced by `RoomH`, which counts the carried singles by halves and holds (204/256, 107/128,
--- 59/64). `keySwitch_attempt_fail_struct_prob_le` and `keySwitch_rom_exhaustion_prob_le_of`:
--- `pS + rest` for one attempt and `(pS + 2/10^30)^c + 1/2^152` for `c` attempts, where `pS`
--- bounds the probability of the positions. NO VALUE OF `pS` IS PROVED IN THESE FILES: the bounds
--- on `coinFreeBadPruned` at the other sizes need `queries₀ + queries₁ <= finalWords`, which is
--- `91 <= 64` there (`keySwitch_not_queries_low`). A value, `7/25`, is proved by another count
--- in the S94 block below, which has the completeness statement at the key switch with no
--- hypothesis on the positions (the facts on the compiled circuit are still assumed there) and a
--- weak constant; the measured rate (0 rejections in 60,000) is in no statement.
+-- The circuit-fact block, part 3 (`GoodProbLevelHalf.lean`, `KeyOpeningSwitch.lean`,
+-- `KeyOpeningSwitchRom.lean`): completeness at the key switch, UP TO THE POSITIONS. Kind (2) only,
+-- and CONDITIONAL. `keySwitch_goodCheckPruned_fail_pins_struct_prob_le`: the pruned check fails
+-- with probability at most `Pr[Struct] + (69 + 50 * 2^13 + 39076)/2^128` for every `Struct` that
+-- contains `coinFreeBadPruned`; the room condition of level 1 that failed there (`RoomL`, 136 >
+-- 128) is replaced by `RoomH`, which counts the carried singles by halves and holds (204/256,
+-- 107/128, 59/64). `keySwitch_attempt_fail_struct_prob_le` and
+-- `keySwitch_rom_exhaustion_prob_le_of`: `pS + rest` for one attempt and `(pS + 2/10^30)^c +
+-- 1/2^152` for `c` attempts, where `pS` bounds the probability of the positions. NO VALUE OF `pS`
+-- IS PROVED IN THESE FILES: the bounds on `coinFreeBadPruned` at the other sizes need `queries₀ +
+-- queries₁ <= finalWords`, which is `91 <= 64` there (`keySwitch_not_queries_low`). A value,
+-- `7/25`, is proved by another count in the degree-count block below, which has the completeness
+-- statement at the key switch with no hypothesis on the positions (the facts on the compiled
+-- circuit are still assumed there) and a weak constant; the measured rate (0 rejections in 60,000)
+-- is in no statement.
 -- `capBound_keySwitch₀`, `capBound_keySwitch₁`: the loops of the positions at the cap `128` of
 -- the model stop early with probability at most `2^-430` and `2^-725` (unconditional).
--- BEGIN Phase C (circuit-fact forms, non-vacuity, key switch)
+-- BEGIN Hinoki ZK: circuit-fact forms, non-vacuity, the key switch
 -- GoodProbLevelHalf.lean
 assert_axioms PQZcash.Hinoki.ZK.GoodProb.evalPt_ne_zero
 assert_axioms PQZcash.Hinoki.ZK.GoodProb.evalPt_eq_of_ne_zero
@@ -4352,14 +4356,14 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchAttemptRest
 assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchAttemptRest_le
 assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_attempt_fail_struct_prob_le
 assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_rom_exhaustion_prob_le_of
--- END Phase C
+-- END Hinoki ZK: circuit-fact forms, non-vacuity, the key switch
 
--- Phase D, part 1 (`KeyProfiles.lean`): the profiles of the five production keys at `8fd5d966`
--- and their integers. Integer facts only; no statement of kind (1), (2) or (3) is here.
--- `Profile.joinSplit2`, `.joinSplit5`, `.orchardRecovery`, `.saplingRecovery`, `.keySwitchKey`
--- and the pad addresses `joinSplit2Addresses`, ...: literals MEASURED by a probe at key
--- generation in a scratch copy of that revision (`notes/key-profiles.md`); the constants 25, 24,
--- 128, 20 and 13 are READ. `slackBits` is an argument and was not measured. THAT A PRODUCTION
+-- Hinoki ZK, the key-profiles block, part 1 (`KeyProfiles.lean`): the profiles of the five
+-- production keys at `8fd5d966` and their integers. Integer facts only; no statement of kind (1),
+-- (2) or (3) is here. `Profile.joinSplit2`, `.joinSplit5`, `.orchardRecovery`, `.saplingRecovery`,
+-- `.keySwitchKey` and the pad addresses `joinSplit2Addresses`, ...: literals MEASURED by a probe at
+-- key generation in a scratch copy of that revision (`notes/key-profiles.md`); the constants 25,
+-- 24, 128, 20 and 13 are READ. `slackBits` is an argument and was not measured. THAT A PRODUCTION
 -- RELATION HAS THESE NUMBERS IS NOT A THEOREM.
 -- `joinSplit2_keyNumbers`, `joinSplit5_keyNumbers`, `orchardRecovery_keyNumbers`,
 -- `saplingRecovery_keyNumbers`, `keySwitchKey_keyNumbers`: `KeyNumbers` holds for all five
@@ -4371,8 +4375,8 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_rom_exhaustion_prob_le_of
 -- `keySwitchKey_padTotal`: 43 and 31 pad words, the measured `Layout::words`.
 -- NOTHING PINS THE DIGEST of the OrchardRecovery and SaplingRecovery keys (the source: the
 -- specification "still has placeholders in the domains of its hashes"): their numbers can move.
--- Phase D, part 2 (`KeyProfilesRom.lean`): kinds (2) and (3) at the five production keys, WITH
--- THE PROFILE FIXED. Kind (3): `joinSplit2_profile_rom_finite_security`,
+-- The key-profiles block, part 2 (`KeyProfilesRom.lean`): kinds (2) and (3) at the five production
+-- keys, WITH THE PROFILE FIXED. Kind (3): `joinSplit2_profile_rom_finite_security`,
 -- `orchardRecovery_profile_rom_finite_security`, `saplingRecovery_profile_rom_finite_security`
 -- (`2^16` words) and `joinSplit5_profile_rom_finite_security` (`2^17` words): the real and the
 -- simulated game are within `1/2^149`; `keySwitchKey_profile_rom_finite_security` (`2^13` words):
@@ -4381,17 +4385,17 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_rom_exhaustion_prob_le_of
 -- `saplingRecovery_profile_exhaustion_prob_le`: no proof after `c` attempts with probability at
 -- most `(187/10^6)^c + 1/2^149`; `joinSplit5_profile_exhaustion_prob_le`: `(48/10^6)^c + 1/2^149`.
 -- NO COMPLETENESS STATEMENT AT THE KEY SWITCH IN THESE FILES: it is
--- `keySwitchKey_profile_exhaustion_prob_le` in the S94 block below, with no hypothesis on the
--- positions and a weak constant, `(2801/10^4)^c + 1/2^152`.
--- They are the `_pallas_` endpoints of Phase C at the profile, the pad addresses, the witness
--- words and the Pallas base field, with `KeyNumbers`, the data words, `hT`, `hcb`, `hnc`,
--- `hcbits`, `hsp`, `hsf` proved. The step sites are `StepSites.ofProfile` of the measured profile
--- (the table `labelSites`, a reading at `aebabca8`); their counts and bits equal one measured
--- honest proof at `8fd5d966`. THE ORDER OF THE SITES IS NOT A THEOREM: review 9 transcribed
--- `labelSites` over the step lists and compared it, site by site and in order, with one measured
--- honest proof of the Rust at `8fd5d966` for each of the five keys, by a script outside the Lean.
--- The three transcripts agree after the two differences that `RecoverySites.lean` lists (the
--- rejection loop of the primes and the context sample after trace packing).
+-- `keySwitchKey_profile_exhaustion_prob_le` in the degree-count block below, with no hypothesis on
+-- the positions and a weak constant, `(2801/10^4)^c + 1/2^152`.
+-- They are the `_pallas_` endpoints of the circuit-fact block at the profile, the pad addresses,
+-- the witness words and the Pallas base field, with `KeyNumbers`, the data words, `hT`, `hcb`,
+-- `hnc`, `hcbits`, `hsp`, `hsf` proved. The step sites are `StepSites.ofProfile` of the measured
+-- profile (the table `labelSites`, a reading at `aebabca8`); their counts and bits equal one
+-- measured honest proof at `8fd5d966`. THE ORDER OF THE SITES IS NOT A THEOREM: review 9
+-- transcribed `labelSites` over the step lists and compared it, site by site and in order, with one
+-- measured honest proof of the Rust at `8fd5d966` for each of the five keys, by a script outside
+-- the Lean. The three transcripts agree after the two differences that `RecoverySites.lean` lists
+-- (the rejection loop of the primes and the context sample after trace packing).
 -- `joinSplit2_profile_sim_view_exists` and its three siblings (not at the key switch): the
 -- simulator returns a view for some randomness, with no hypothesis.
 -- WHAT REMAINS HYPOTHESIS: the facts on the compiled circuit (`hshape`, `hread`, `hcirc`, `hrel`
@@ -4406,20 +4410,20 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_rom_exhaustion_prob_le_of
 -- counts the cap as a failed attempt (inside `187/10^6`); kind (3) is between the two modelled
 -- games, both capped; the distance to a prover without the cap (at most `2^10 * 370 / 2^184`) IS
 -- IN NO THEOREM.
--- THE ORDER OF THE PALLAS PAD WORDS is that of the draws at all five keys in this phase, for the
+-- THE ORDER OF THE PALLAS PAD WORDS is that of the draws at all five keys in this block, for the
 -- addresses of the words and for the order of their terms in the Pallas congruence (so of their
 -- leaves in the trees of its three fingerprints). At the three keys with batched products
 -- (IronwoodJoinSplit with two and five inputs, OrchardRecovery) it is NOT the Rust's in either
 -- respect (`product_start`, `masked_pallas.rs:58-60`; `pallas_bridge`, `pcs/bitz/mod.rs:346-356`,
--- at `8fd5d966`); THE ENDPOINTS FOR EVERY ORDER AND AT THE RUST'S ORDER ARE IN PHASE E, with the
--- same hypotheses and numbers. At the two keys with one product (SaplingRecovery, the key switch
--- authorization; `groups = [2]`) the list `rustSlots` is draw order, by `rustSlots_of_single`
--- (Phase E).
+-- at `8fd5d966`); THE ENDPOINTS FOR EVERY ORDER AND AT THE RUST'S ORDER ARE IN THE PAD-ORDER BLOCK,
+-- with the same hypotheses and numbers. At the two keys with one product (SaplingRecovery, the key
+-- switch authorization; `groups = [2]`) the list `rustSlots` is draw order, by
+-- `rustSlots_of_single` (the pad-order block).
 -- `exists_joinSplit2_profile_instance`, `exists_orchardRecovery_profile_instance`,
 -- `exists_joinSplit5_profile_instance`, `exists_saplingRecovery_profile_instance`: the hypotheses
 -- of kinds (2) and (3) hold together at each profile for an EMPTY circuit, the zero gate and
 -- `Unit`; `exists_keySwitchKey_profile_instance`: those of kind (3) alone. Consistency checks only.
--- BEGIN Phase D (production profiles)
+-- BEGIN Hinoki ZK: the production key profiles
 -- KeyProfiles.lean
 assert_computable PQZcash.Hinoki.ZK.Recovery.Profile.joinSplit2
 assert_computable PQZcash.Hinoki.ZK.Recovery.Profile.joinSplit5
@@ -4558,20 +4562,20 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_orchardRecovery_profile_instance
 assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_joinSplit5_profile_instance
 assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_saplingRecovery_profile_instance
 assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_keySwitchKey_profile_instance
--- END Phase D
+-- END Hinoki ZK: the production key profiles
 
--- Phase E (`PallasOrder.lean`, `KeyOpeningRomOrder.lean`, `KeyProfilesOrder.lean`): THE ORDER OF
--- THE PALLAS PAD WORDS IS A PARAMETER. `PadOrder n`: `slot` maps the pad words `0..n-1` of the
--- draws into the `n` slots of the pad region and `word` undoes it, so an order is a rearrangement
--- of the region (`PadOrder.exists_slot`); `PadOrder.draws` is the order of Phases C and D.
--- `PadAddresses.pallasAt`, `pallasSourceAt`, `pallasCompiledAt`: the prover built at pad addresses
--- with pad word `i` at slot `O.slot i` AND THE TERMS OF THE PAD WORD AT SLOT `r` AT PLACE `r` OF
--- THE PALLAS CONGRUENCE (`Pallas.padAt := O.word`); at `PadOrder.draws` they ARE
--- `PadAddresses.pallas`, `pallasSource`, `pallasCompiled` (`pallasAt_draws` and its siblings, by
--- `rfl`). THE ORDER OF THE TERMS IS THE ORDER OF THEIR LEAVES in the trees of the three
--- fingerprints of the congruence, by the definitions `Cong.fingerprint` and `Cong.leaves` (no
--- separate theorem; the congruence has no tree of its own), so an order is in the public leaves
--- and the public root.
+-- Hinoki ZK, the pad-order block (`PallasOrder.lean`, `KeyOpeningRomOrder.lean`,
+-- `KeyProfilesOrder.lean`): THE ORDER OF THE PALLAS PAD WORDS IS A PARAMETER. `PadOrder n`: `slot`
+-- maps the pad words `0..n-1` of the draws into the `n` slots of the pad region and `word` undoes
+-- it, so an order is a rearrangement of the region (`PadOrder.exists_slot`); `PadOrder.draws` is
+-- the order of the circuit-fact and key-profiles blocks. `PadAddresses.pallasAt`, `pallasSourceAt`,
+-- `pallasCompiledAt`: the prover built at pad addresses with pad word `i` at slot `O.slot i` AND
+-- THE TERMS OF THE PAD WORD AT SLOT `r` AT PLACE `r` OF THE PALLAS CONGRUENCE (`Pallas.padAt :=
+-- O.word`); at `PadOrder.draws` they ARE `PadAddresses.pallas`, `pallasSource`, `pallasCompiled`
+-- (`pallasAt_draws` and its siblings, by `rfl`). THE ORDER OF THE TERMS IS THE ORDER OF THEIR
+-- LEAVES in the trees of the three fingerprints of the congruence, by the definitions
+-- `Cong.fingerprint` and `Cong.leaves` (no separate theorem; the congruence has no tree of its
+-- own), so an order is in the public leaves and the public root.
 -- `PadAddresses.pallasAt_bridgeTerms`: for EVERY order the terms of the pad words are listed by
 -- address, place `r` holding the bits at `pallasStart + 256 * r` with the weight of the word
 -- `O.word r`; `pallas_bridgeTerms`: at draw order place `i` holds draw word `i`;
@@ -4604,7 +4608,8 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_keySwitchKey_profile_instance
 -- `rustSlots` is draw order. This is a theorem about the Lean list;
 -- it reduces review 9's reading at SaplingRecovery and the key switch to the reading of
 -- `rustSlots` (`saplingRecovery_rustOrder`, `keySwitchKey_rustOrder`; no game is restated at
--- these two keys, a Phase D endpoint is at `rustOrder` by a rewrite with these and `..._draws`).
+-- these two keys, a key-profiles endpoint is at `rustOrder` by a rewrite with these and
+-- `..._draws`).
 -- Kinds (3) and (2) for every order: `recovery16_order_rom_numeric_successOnly_finite_security`,
 -- `recovery17_order_...` (`1/2^149`), `recovery16_order_rom_exhaustion_tier2_prob_le`
 -- (`(187/10^6)^c + 1/2^149`), `recovery17_order_...` (`(48/10^6)^c + 1/2^149`); at the three
@@ -4612,11 +4617,12 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_keySwitchKey_profile_instance
 -- `joinSplit2_order_exhaustion_prob_le`, `joinSplit2_order_sim_view_exists` and the same with
 -- `orchardRecovery`, `joinSplit5`; AT THE ORDER OF THE RUST `joinSplit2_rust_rom_finite_security`,
 -- `joinSplit2_rust_exhaustion_prob_le` and the same with `orchardRecovery`, `joinSplit5`. At these
--- keys the Rust's order is NOT draw order (`joinSplit2_rustOrder_ne_draws` and siblings). The
--- games at `PadOrder.draws` are the games of Phases C and D (`..._draws`, by `rfl`).
--- WHAT REMAINS HYPOTHESIS is what Phase D lists; the hypotheses are the same and hold together by
--- the Phase D instances. NOT RESTATED at an order: the closed forms, the `_indep_prob_le` forms,
--- the key switch and the `2^15` Recovery key of Phase C; each follows from
+-- keys the Rust's order is NOT draw order (`joinSplit2_rustOrder_ne_draws` and siblings). The games
+-- at `PadOrder.draws` are the games of the circuit-fact and key-profiles blocks (`..._draws`, by
+-- `rfl`).
+-- WHAT REMAINS HYPOTHESIS is what the key-profiles block lists; the hypotheses are the same and
+-- hold together by its instances. NOT RESTATED at an order: the closed forms, the `_indep_prob_le`
+-- forms, the key switch and the `2^15` Recovery key of the circuit-fact block; each follows from
 -- `pallasAt_tableFacts_of_data` as its `pallas_` form does.
 -- NOT SHOWN: that the Rust prover is the model at `rustOrder`. At the batched keys the `_rust_`
 -- endpoints are about a prover with the Rust's word indices and the Rust's leaf order ON THREE
@@ -4627,7 +4633,7 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_keySwitchKey_profile_instance
 -- (c) `pallas_bridge` lists the terms by word index, skipping words of weight zero as
 -- `Canon.terms` drops zero terms, and leaf `k` of a tree is factor `k` (`pcs/bitz/mod.rs:325-358`,
 -- `:303-312`, `:570-640`). At `2^17` the region of 2,560 words is NOT decided by the designers.
--- BEGIN Phase E (order of the Pallas pad words)
+-- BEGIN Hinoki ZK: the order of the Pallas pad words
 -- PallasOrder.lean
 assert_axioms PQZcash.Hinoki.ZK.Recovery.PadOrder
 assert_computable PQZcash.Hinoki.ZK.Recovery.PadOrder.draws
@@ -4753,26 +4759,27 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.saplingRecovery_rustOrder
 assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_rustOrder
 assert_axioms PQZcash.Hinoki.ZK.Recovery.saplingRecovery_rustLayoutWords
 assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_rustLayoutWords
--- END Phase E
+-- END Hinoki ZK: the order of the Pallas pad words
 
--- S94 (`DegreeCount.lean`, `CoinFreeDegreeStep.lean`, `CoinFreeDegree.lean`,
--- `KeyOpeningSwitchDegree.lean`, `KeyProfilesSwitchDegree.lean`; constants and the simulator and
--- instance forms revised in S97 after review 12): a count of degrees for the positions, and with
--- it COMPLETENESS OF THE RETRY POLICY AT THE KEY SWITCH. Kind (2) only; nothing here is hiding,
--- and nothing is about the Rust. NO HYPOTHESIS ON THE POSITIONS, AND A WEAK CONSTANT; the other
--- hypotheses of the endpoints stay (the facts on the compiled circuit are assumed).
+-- Hinoki ZK, the degree-count block (`DegreeCount.lean`, `CoinFreeDegreeStep.lean`,
+-- `CoinFreeDegree.lean`, `KeyOpeningSwitchDegree.lean`, `KeyProfilesSwitchDegree.lean`; the
+-- constants and the simulator and instance forms are checked in `notes/review12.md`): a count of
+-- degrees for the positions, and with it COMPLETENESS OF THE RETRY POLICY AT THE KEY SWITCH. Kind
+-- (2) only; nothing here is hiding, and nothing is about the Rust. NO HYPOTHESIS ON THE POSITIONS,
+-- AND A WEAK CONSTANT; the other hypotheses of the endpoints stay (the facts on the compiled
+-- circuit are assumed).
 -- `DegreeCount.coinFreeBad_degree_prob_le`, `coinFreeBadPruned_degree_prob_le`: for every geometry
--- and placement and EVERY `d` with `d + queries₁` low coordinates in `lowFinal` and
--- `queries₀ * 2 <= d * 2^lanes₁`, the part of level 1 without a coin fails with probability at
--- most `E * 2^(lanes₁-1) + P₂ * E * (2^(lanes₁-1) - 1)`, `E = queries₁ * d / (N₁ + 1 - queries₁)`,
--- `P₂ = (queries₀ (queries₀ - 1) / 2) / (N₀ + 1 - queries₀)`. `d` IS FREE and the bound grows
--- with it: the least `d` with the room condition gives the best bound. HYPOTHESIS ON THE BASIS:
--- `β 0, …, β (n-1)` linearly independent over `ZMod 2` and `N₀, N₁, d * 2^lanes₁, d + queries₁
--- <= 2^n`; the modulus is not used. It is the paper proof of `notes/keyswitch-completeness.md` §9
--- with differences listed in `notes/generic-geometry.md` §9.5: the positions are counted as sets
--- (no law of sequences); the earlier rows are removed by multiplicities of roots, not by a
--- division; `d` is not fixed to `finalWords - queries₁`; the later rounds are charged to one
--- event (two positions of level 0 with one value of `Shat β 1`).
+-- and placement and EVERY `d` with `d + queries₁` low coordinates in `lowFinal` and `queries₀ * 2
+-- <= d * 2^lanes₁`, the part of level 1 without a coin fails with probability at most `E *
+-- 2^(lanes₁-1) + P₂ * E * (2^(lanes₁-1) - 1)`, `E = queries₁ * d / (N₁ + 1 - queries₁)`, `P₂ =
+-- (queries₀ (queries₀ - 1) / 2) / (N₀ + 1 - queries₀)`. `d` IS FREE and the bound grows with it:
+-- the least `d` with the room condition gives the best bound. HYPOTHESIS ON THE BASIS: `β 0, …, β
+-- (n-1)` linearly independent over `ZMod 2` and `N₀, N₁, d * 2^lanes₁, d + queries₁ <= 2^n`; the
+-- modulus is not used. It is the paper proof of `notes/keyswitch-completeness.md` §9 with
+-- differences listed in `notes/generic-geometry.md` §9.5: the positions are counted as sets (no law
+-- of sequences); the earlier rows are removed by multiplicities of roots, not by a division; `d` is
+-- not fixed to `finalWords - queries₁`; the later rounds are charged to one event (two positions of
+-- level 0 with one value of `Shat β 1`).
 -- `Prune.keySwitch_coinFreeBadPruned_degree_prob_le`: at the key switch (`d = 15`, the least;
 -- `beta128`) the positions fail with probability at most `7/25`. The paper's `d = 31` gives
 -- `0.5521` there and `0.578` with the count formalized; the note's sharper mix with a second
@@ -4792,15 +4799,16 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_rustLayoutWords
 -- probability at most `2801/10^4`, so it returns one for some randomness (no hypothesis at the
 -- profile). `keySwitchKey_instance_exhaustion_prob_le`,
 -- `exists_keySwitchKey_profile_instance_complete`: the hypotheses of kinds (2) and (3) hold
--- together at the profile for an empty circuit; a consistency check. With these the key switch
--- has the statements of kind (2) that the four other keys have in Phase D. No form for every
--- order of the pad words or for the order of the Rust (Phase E; this key has one product).
+-- together at the profile for an empty circuit; a consistency check. With these the key switch has
+-- the statements of kind (2) that the four other keys have in the key-profiles block. No form for
+-- every order of the pad words or for the order of the Rust (the pad-order block; this key has one
+-- product).
 -- THE SHARP FORM IS CONDITIONAL: `keySwitch_attempt_fail_indep_prob_le`,
 -- `keySwitch_rom_exhaustion_indep_prob_le`, `keySwitch_pallas_rom_exhaustion_indep_prob_le` give
--- `(68/10^6)^c + 1/2^152` under `CoinFreeIndepPruned beta128 keySwitchS (2^13) (2^13) 5`, which
--- is not proved (evidence: the measurement of the note); `Prune.keySwitch_extraWide_prob_le`
--- (`67/10^6`) has no hypothesis.
--- BEGIN S94 (degree count, completeness at the key switch)
+-- `(68/10^6)^c + 1/2^152` under `CoinFreeIndepPruned beta128 keySwitchS (2^13) (2^13) 5`, which is
+-- not proved (evidence: the measurement of `notes/keyswitch-completeness.md`);
+-- `Prune.keySwitch_extraWide_prob_le` (`67/10^6`) has no hypothesis.
+-- BEGIN Hinoki ZK: the degree count and completeness at the key switch
 -- CoinFreeDegree.lean
 assert_axioms PQZcash.Hinoki.ZK.DegreeCount.linearIndependent_domRestrict_mono
 assert_axioms PQZcash.Hinoki.ZK.DegreeCount.prodLaw_prob_le_mix
@@ -4864,7 +4872,7 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_profile_exhaustion_cap_pro
 assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_profile_sim_view_exists
 assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_instance_exhaustion_prob_le
 assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_keySwitchKey_profile_instance_complete
--- END S94
+-- END Hinoki ZK: the degree count and completeness at the key switch
 
 /-! ## The ledger (`Ledger/Model.lean`) -/
 

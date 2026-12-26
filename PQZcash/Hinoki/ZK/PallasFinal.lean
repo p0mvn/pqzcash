@@ -203,6 +203,7 @@ namespace GBound
 variable {k : ℕ} {st : GState p Fp}
 
 omit [Field Fp] [DecidableEq Fp] in
+/-- The bound holds for every larger `k'`. Used when a step raises the count of the state. -/
 theorem mono {k' : ℕ} (h : GBound k st) (hk : k ≤ k') : GBound k' st where
   lin := h.lin.mono hk
   claim := h.claim.mono hk
@@ -237,6 +238,8 @@ theorem init (k : ℕ) (e : Fin p.eqLog → Fp) :
   bclaim := Affine.below_const _ _
 
 omit [Field Fp] [DecidableEq Fp] in
+/-- Forgetting what rows 4 to 10 left keeps the bound: the forms it keeps are unchanged, and it
+leaves no product, check or projected claim. -/
 theorem toRounds (h : GBound k st) : GBound k st.toRounds where
   lin := h.lin
   claim := h.claim
@@ -248,6 +251,7 @@ theorem toRounds (h : GBound k st) : GBound k st.toRounds where
   bclaim := h.bclaim
 
 omit [Field Fp] [DecidableEq Fp] in
+/-- Forgetting what rows 6 to 10 left keeps the bound. -/
 theorem toFactors (h : GBound k st) : GBound k st.toFactors where
   lin := h.lin
   claim := h.claim
@@ -265,6 +269,8 @@ theorem start_lt (h : GBound k st) {i : ℕ} (hi : i < st.starts.length) :
   h.starts _ (by rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi)
 
 omit [DecidableEq Fp] in
+/-- The form of the first table of the product sumcheck names words below the bound: it reads
+the first word of each product. -/
 theorem leftForm (h : GBound k st) : st.leftForm.Below k :=
   Affine.below_sumScaled _ fun x hx => by
     simp only [List.mem_map, List.mem_range] at hx
@@ -272,6 +278,8 @@ theorem leftForm (h : GBound k st) : st.leftForm.Below k :=
     exact Affine.below_word (by have := h.start_lt hi; omega)
 
 omit [DecidableEq Fp] in
+/-- The form of the second table of the product sumcheck names words below the bound: it reads
+the second word of each product. -/
 theorem rightForm (h : GBound k st) : st.rightForm.Below k :=
   Affine.below_sumScaled _ fun x hx => by
     simp only [List.mem_map, List.mem_range] at hx
@@ -279,6 +287,8 @@ theorem rightForm (h : GBound k st) : st.rightForm.Below k :=
     exact Affine.below_word (by have := h.start_lt hi; omega)
 
 omit [DecidableEq Fp] in
+/-- The claim of the product sumcheck before its rounds names words below the bound: it reads
+the third word of each product. -/
 theorem mixForm (h : GBound k st) (mix : List Fp) : (st.mixForm mix).Below k :=
   Affine.below_sumScaled _ fun x hx => by
     simp only [List.mem_map, List.mem_range] at hx
@@ -569,11 +579,13 @@ namespace Leads
 
 variable {N : ℕ} {gate : (Fin p.eqLog → Fp) → Gate Fp} {pre mid post : GState p Fp → Prop}
 
+/-- No labels: the empty log leaves the state as it is, so `pre` must give `post`. -/
 theorem nil (h : ∀ st, pre st → post st) : Leads Fq2 N gate [] pre post := by
   intro st evs he hp
   obtain rfl := List.map_eq_nil_iff.1 he
   exact h st hp
 
+/-- The labels `L₁` then `L₂` go from `pre` to `post` through `mid`. -/
 theorem append {L₁ L₂ : List Label} (h₁ : Leads Fq2 N gate L₁ pre mid)
     (h₂ : Leads Fq2 N gate L₂ mid post) : Leads Fq2 N gate (L₁ ++ L₂) pre post := by
   intro st evs he hp
@@ -589,6 +601,7 @@ theorem single {l : Label}
   obtain ⟨ev, rfl, rfl⟩ := List.map_eq_singleton_iff.1 he
   exact h st ev.2 hp
 
+/-- A stronger precondition and a weaker postcondition. -/
 theorem weaken {L : List Label} {pre' post' : GState p Fp → Prop}
     (h : Leads Fq2 N gate L pre post) (hpre : ∀ st, pre' st → pre st)
     (hpost : ∀ st, post st → post' st) : Leads Fq2 N gate L pre' post' :=
@@ -650,6 +663,7 @@ def AfterTerminal (st : GState p Fp) : Prop :=
 variable (N : ℕ) (gate : (Fin p.eqLog → Fp) → Gate Fp)
 
 variable (Fq2) in
+/-- The slack row leaves an unfrozen state unfrozen. -/
 theorem leads_slack :
     Leads Fq2 N gate [.slack] (fun st => st.frozen = false) (fun st => st.frozen = false) :=
   Leads.single fun st rec hf => by
@@ -657,6 +671,7 @@ theorem leads_slack :
     exact hf
 
 variable (Fq2) in
+/-- The header work row leaves an unfrozen state unfrozen. -/
 theorem leads_header :
     Leads Fq2 N gate [.headerWork] (fun st => st.frozen = false) (fun st => st.frozen = false) :=
   Leads.single fun st rec hf => by
@@ -664,6 +679,7 @@ theorem leads_header :
     rfl
 
 variable (Fq2) in
+/-- Row 2: the linear message is there, with no round yet. -/
 theorem leads_linear :
     Leads Fq2 N gate [.pallasLinear] (fun st => st.frozen = false) (AfterRounds 0) :=
   Leads.single fun st rec hf => by
@@ -671,6 +687,7 @@ theorem leads_linear :
     exact ⟨hf, rfl, rfl, rfl⟩
 
 variable (Fq2) in
+/-- A round of row 3 adds one challenge to the point. -/
 theorem leads_round (k t : ℕ) :
     Leads Fq2 N gate [.pallasRound t] (AfterRounds k) (AfterRounds (k + 1)) :=
   Leads.single fun st rec ⟨hf, hl, hp, _⟩ => by
@@ -857,6 +874,7 @@ theorem leads_mix (hprod : p.products ≤ 2 ^ p.batchRounds) :
     exact ⟨hf, hp, decide_eq_true (by rw [hs]; exact hprod), rfl⟩
 
 variable (Fq2) in
+/-- A round of row 8 adds one challenge to the point of the product sumcheck. -/
 theorem leads_bround (k t : ℕ) :
     Leads Fq2 N gate [.batchRound t] (AfterBatch k) (AfterBatch (k + 1)) :=
   Leads.single fun st rec ⟨hf, hp, hb, hl⟩ => by

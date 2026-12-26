@@ -18,6 +18,7 @@ namespace PQZcash.Hinoki.ZK.Recovery.PallasMini
 
 open PQZcash.Fields Schedule Checks Finset
 
+/-- `7` is prime, so `ZMod 7` is a field. Registered as a local instance below. -/
 theorem fact_prime : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 attribute [local instance] fact_prime

@@ -71,14 +71,18 @@ section Cells
 
 variable {G : Geometry}
 
+/-- At a round `j` of the level, `deepAt` is the number of DEEP points `d j` of that round. -/
 theorem deepAt_val {L : ℕ} (d : Fin L → ℕ) (j : Fin L) : deepAt d (j : ℕ) = d j := by
   unfold deepAt
   rw [dite_eq_left j.isLt]
 
+/-- In round `0`, DEEP point `m` sits at slot `first + m`, after the `gamma` of the batch. -/
 theorem deepSlot_zero {L : ℕ} (d : Fin L → ℕ) (first m : ℕ) :
     deepSlot d first 0 m = first + m := by
   simp [deepSlot]
 
+/-- In round `j + 1`, DEEP point `m` sits after the fold challenge and the `gamma` of round
+`j`: at slot `2 + deepAt d j + m`. -/
 theorem deepSlot_succ {L : ℕ} (d : Fin L → ℕ) (first j m : ℕ) :
     deepSlot d first (j + 1) m = 2 + deepAt d j + m := by
   simp [deepSlot]
@@ -88,29 +92,40 @@ def isPin : FieldIdx G → Bool
   | .pinPoint _ => true
   | _ => false
 
+/-- `isPin` holds on every binding point, so a hypothesis `isPin a = false` rules out the case
+`a = .pinPoint i`. -/
 theorem not_isPin_pinPoint (i : Fin G.pins) : ¬isPin (.pinPoint i : FieldIdx G) = false :=
   fun h => Bool.noConfusion h
 
 variable (G) (K₀ K₁ : ℕ)
 
+/-- Group `0` has the scale and the coefficients of the binding points and the DEEP points of
+the first round of level 0. This and the lemmas below read each case of `groupWidth`; they feed
+`cellOf_slot_lt` and the widths of the stages in `ShadowFreeRust`. -/
 theorem groupWidth_zero : groupWidth G K₀ K₁ 0 = 1 + G.pins + deepAt G.deep₀ 0 := by
   unfold groupWidth
   rw [ite_eq_left rfl]
 
+/-- Group `j + 1` of level 0 has the fold challenge, the `gamma` of round `j` and the DEEP
+points of round `j + 1`. -/
 theorem groupWidth_fold₀ {j : ℕ} (hj : j < G.lanes₀) :
     groupWidth G K₀ K₁ (j + 1) = 2 + deepAt G.deep₀ j + deepAt G.deep₀ (j + 1) := by
   unfold groupWidth
   rw [ite_eq_right (by omega), ite_eq_left (by omega), Nat.add_sub_cancel]
 
+/-- The group after the folds of level 0 has the `G.switchPins` binding points of the switch. -/
 theorem groupWidth_switchPoints : groupWidth G K₀ K₁ (G.lanes₀ + 1) = G.switchPins := by
   unfold groupWidth
   rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
 
+/-- The group of the positions of level 0 has the `K₀` squeezes of its loop. -/
 theorem groupWidth_pos₀ : groupWidth G K₀ K₁ (G.lanes₀ + 2) = K₀ := by
   unfold groupWidth
   rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
     ite_eq_left rfl]
 
+/-- The switch group has one scale, the coefficients of the switch binding points and of the
+opened rows of level 0, and the DEEP points of the first round of level 1. -/
 theorem groupWidth_switch :
     groupWidth G K₀ K₁ (G.lanes₀ + 3) =
       1 + G.switchPins + G.queries₀ + deepAt G.deep₁ 0 := by
@@ -118,6 +133,8 @@ theorem groupWidth_switch :
   rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
     ite_eq_right (by omega), ite_eq_left rfl]
 
+/-- Group `j` of the folds of level 1 has the fold challenge, the `gamma` of round `j` and the
+DEEP points of round `j + 1`, as at level 0. -/
 theorem groupWidth_fold₁ {j : ℕ} (hj : j < G.lanes₁) :
     groupWidth G K₀ K₁ (G.lanes₀ + 4 + j) =
       2 + deepAt G.deep₁ j + deepAt G.deep₁ (j + 1) := by
@@ -127,6 +144,7 @@ theorem groupWidth_fold₁ {j : ℕ} (hj : j < G.lanes₁) :
   rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
     ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega), e₁, e₂]
 
+/-- The last group, of the positions of level 1, has the `K₁` squeezes of its loop. -/
 theorem groupWidth_pos₁ : groupWidth G K₀ K₁ (G.lanes₀ + G.lanes₁ + 4) = K₁ := by
   unfold groupWidth
   rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
@@ -346,6 +364,9 @@ theorem withPins_congr (z : Fin G.pins → F128) {f f' : FieldIdx G → F128}
     | exact h _ rfl
 
 omit [NeZero k] in
+/-- Restricting the field coins to the names other than the binding points and extending them
+again loses nothing once `withPins` sets the binding points. Used for
+`map_withPins_uniform`. -/
 theorem withPins_extendPins (z : Fin G.pins → F128) (f : FieldIdx G → F128) :
     withPins z (extendPins fun a => f a.1) = withPins z f :=
   withPins_congr z fun a ha => by
@@ -591,8 +612,12 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
   (R : HeaderReading Stmt HC Hd header Geometry.recovery) (fq2 : Block → Fq2) (k : ℕ)
   [NeZero k]
 
+/-- At Recovery the opened positions of level 0 are at most `2 ^ 17`, the number of positions
+of the Rust decoder. -/
 theorem recovery_queries₀_le : Geometry.recovery.queries₀ ≤ 2 ^ 17 := by decide
 
+/-- At Recovery the opened positions of level 1 are at most `2 ^ 16`, the number of positions
+of the Rust decoder. -/
 theorem recovery_queries₁_le : Geometry.recovery.queries₁ ≤ 2 ^ 16 := by decide
 
 /-- The decoder of the Rust at Recovery: the basis `beta128`, `2 ^ 17` and `2 ^ 16` positions,

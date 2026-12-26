@@ -323,6 +323,8 @@ theorem wide_fields₃ (n : ℕ) : Wide G K₀ K₁ n (n + (G.lanes₀ + 3)) (fi
   wide_map _ fun j _ => by rw [Nat.add_assoc n, roundWidth_group]
 
 omit [NeZero k] in
+/-- The third stage has `G.lanes₁ + 1` groups of field coins: the switch group and one group
+per fold of level 1. -/
 theorem length_fields₃ : (fields₃ G K₀ K₁).length = G.lanes₁ + 1 := by
   simp [fields₃]
 

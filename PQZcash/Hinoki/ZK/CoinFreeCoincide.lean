@@ -13,7 +13,7 @@ and the value functional of an opened position `y` of level 0 is `u ↦ Σ u_i X
 file proves, for the basis `Novel.beta128`, that the two agree on the final vectors that the
 pads reach only if `x` is `0` or `1` and `Shat 3 y = x`, and that they are then equal on every
 final vector. It is a deterministic fact about the basis, used in the analysis of the retry
-policy (`notes/drafts/coinfree.draft`). It says nothing about hiding.
+policy. It says nothing about hiding.
 
 The pairs it leaves are position `0` of level 1 with a position `0, …, 7` of level 0, and
 position `1` of level 1 with a position `8, …, 15`. The pairs of `GoodProb.structLow` are
@@ -42,9 +42,14 @@ section Values
 
 variable {B : Type*} [Field B] (β : ℕ → B)
 
+/-- The value at a power-of-two index is a single normalized subspace polynomial:
+`X_(2^k)(y) = Shat k y`. The coordinates `1, 2, 8, 16` compared in `row_eq_value_beta128` are of
+this form, as are those compared in `CoinFreeCantor`, `CoinFreeTier2Bound` and `PruneStructAny`. -/
 theorem xVal_two_pow (k : ℕ) (y : B) : xVal β (2 ^ k) y = shatVal β k y := by
   rw [xVal_eq, Xpoly_two_pow, shatVal_eq]
 
+/-- One step of the recursion that defines `sVal`: `S_(b+1)(y) = S_b(y) · (S_b(y) + S_b(β_b))`.
+Stated as a lemma so proofs can rewrite with it without unfolding `sVal` everywhere. -/
 theorem sVal_succ (b : ℕ) (y : B) :
     sVal β (b + 1) y = sVal β b y * (sVal β b y + sVal β b (β b)) := rfl
 
@@ -63,6 +68,8 @@ theorem coincide_ne_beta128 :
         (sVal beta128 3 (beta128 3) * sVal beta128 3 (beta128 3)) := by
   decide +kernel
 
+/-- The normalizer `S_b(β_b)` of `Novel.beta128` is nonzero for `b < 128`, so the division in
+`shatVal` is a true quotient. `row_eq_value_beta128` divides by the normalizers at `1`, `3`, `4`. -/
 theorem sVal_beta128_ne_zero {b : ℕ} (hb : b < 128) : sVal beta128 b (beta128 b) ≠ 0 := by
   rw [sVal_eq]
   exact normalizer_beta128_ne_zero hb

@@ -87,10 +87,15 @@ theorem S_congr_le (h : ∀ b < r, (Novel.S γ b).eval (γ' b) = (Novel.S γ b).
   | zero => rfl
   | succ b ih => rw [S_succ, S_succ, normalizer, normalizer, ih (by omega), h b (by omega)]
 
+/-- Under the same hypothesis, the normalized subspace polynomials `Shat` of the two bases agree
+below index `r`. A step of `Xpoly_congr_lt`. -/
 theorem Shat_congr_lt (h : ∀ b < r, (Novel.S γ b).eval (γ' b) = (Novel.S γ b).eval (γ b))
     {b : ℕ} (hb : b < r) : Shat γ' b = Shat γ b := by
   rw [Shat, Shat, normalizer, normalizer, S_congr_le γ h b hb.le, h b hb]
 
+/-- Under the same hypothesis, the basis polynomials `Xpoly` of the two bases agree at every
+index `i < 2 ^ r`, each being a product of `Shat` at indices below `r`. A step of
+`evalFun_congr_lt`. -/
 theorem Xpoly_congr_lt (h : ∀ b < r, (Novel.S γ b).eval (γ' b) = (Novel.S γ b).eval (γ b))
     {i : ℕ} (hi : i < 2 ^ r) : Xpoly γ' i = Xpoly γ i := by
   unfold Xpoly
@@ -128,6 +133,7 @@ theorem selfTwisted_of_twistBasis_eq {k r : ℕ} (h : ∀ b < r, twistBasis β k
   rw [h b hb]
   rfl
 
+/-- A basis `SelfTwisted` on its first `r` elements is `SelfTwisted` on any fewer. -/
 theorem SelfTwisted.mono {k r r' : ℕ} (h : SelfTwisted β k r) (hr : r' ≤ r) :
     SelfTwisted β k r' := fun b hb => h b (hb.trans_le hr)
 

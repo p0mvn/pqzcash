@@ -70,6 +70,10 @@ theorem linearIndependent_elimMap {n : ℕ} (v : Fin n → ℕ → B) (p : List 
     rw [hpe]
     exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ hmem)
 
+/-- The elimination `indepAux n rows` passes on `n` rows whose vectors are linearly
+independent. By induction on the rows: the first has a pivot since it is not zero, and one
+elimination step keeps the rest independent (`linearIndependent_elimMap`). The form with the
+count `n` that `indepCheck_of_linearIndependent` specializes. -/
 theorem indepAux_of_linearIndependent : ∀ (n : ℕ) (rows : List (List B)), rows.length = n →
     LinearIndependent B (fun i : Fin rows.length => vec rows[i]) → indepAux n rows = true
   | 0, rows, hn, _ => by

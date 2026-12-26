@@ -73,6 +73,9 @@ theorem theta_root {t a : K} (h : theta t a = 0) : t = -1 / (1 + a) := by
   exact h'
 
 omit [Field K] in
+/-- One value of a coin hits a given element: `{s | s = a}` has at most one element. With
+`coord_event_prob_le` it prices the events that a fold challenge or a batching scalar is `0` at
+`1 / |K|`, in `good_fail_prob_le` and in `GoodProbLevelHalf.lean` and `KeyOpeningSwitch.lean`. -/
 theorem ncard_setOf_eq_le_one (a : K) : {s : K | s = a}.ncard ≤ 1 := by
   rw [Set.ofPred_eq_eq_singleton, Set.ncard_singleton]
 

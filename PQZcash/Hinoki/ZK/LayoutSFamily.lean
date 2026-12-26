@@ -28,9 +28,9 @@ index `n = j + 16 j' + 128 B` is at lane `j`, lane `j'` and block `B`.
 | `m₁ ≤ B` | data and the copied pad of its block |
 
 The copied pad number `σ` has its home slot at lane `σ mod 15`, lane `(σ / 15) mod 8` and home
-block `σ / 120`. This is the table of notes/coverage-general.md, section 1.2, and the layout
-`Structured` of the measurement harness (`experiments/gate0/harness.patch`), whose field `home`
-is the block `C + H` where the home blocks end.
+block `σ / 120`. This is the table of `notes/coverage-general.md`, section 1.2, and the layout
+`Structured` of the measurement harness that the note describes, whose field `home` is the block
+`C + H` where the home blocks end.
 
 ## What is proved
 
@@ -80,6 +80,8 @@ def lane₀ : Lane₀ G ≃ Fin 16 :=
 def lane₁ : Lane₁ G ≃ Fin 8 :=
   ((finCongr A.lanes₁).arrowCongr (Equiv.refl (Fin 2))).trans finFunctionFinEquiv
 
+/-- The top lane of level 0, all bits set, is lane `15`. `homeSlot_ne` uses it: a home slot sits at
+lane `σ mod 15 < 15`, never at the top lane, which holds fresh pads. -/
 theorem lane₀_top : A.lane₀ (top G) = 15 := by
   have h : ((finCongr A.lanes₀).arrowCongr (Equiv.refl (Fin 2))) (top G) = fun _ => 1 := rfl
   change finFunctionFinEquiv (((finCongr A.lanes₀).arrowCongr (Equiv.refl (Fin 2))) (top G)) = 15
@@ -95,15 +97,22 @@ def blk : Fin A.cube ⊕ Fin A.home ⊕ Fin (A.laneEnd - (A.cube + A.home)) ⊕
       finSumFinEquiv).trans
     (finCongr (by have := A.cube_home_le; have := A.laneEnd_le; omega))
 
+/-- Cube block `i` is block `i` of the final index. Stated with `blk_home`, `blk_lane` and
+`blk_block` to give the block numbers of the table in the module docstring; no proof in this file
+needs it. -/
 theorem blk_cube (i : Fin A.cube) : (A.blk (.inl i) : ℕ) = i := rfl
 
+/-- Home block `i` is block `C + i`. Used by `cube_first`. -/
 theorem blk_home (i : Fin A.home) : (A.blk (.inr (.inl i)) : ℕ) = A.cube + i := rfl
 
+/-- Lane-pad block `i` is block `C + H + i`. Used by `cube_first` and `pad_lane`. -/
 theorem blk_lane (i : Fin (A.laneEnd - (A.cube + A.home))) :
     (A.blk (.inr (.inr (.inl i))) : ℕ) = A.cube + A.home + i := by
   change A.cube + (A.home + (i : ℕ)) = A.cube + A.home + i
   omega
 
+/-- Block-pad block `i` is block `m₁ + i`. Used by `cube_first`, `lowFinal_of_low` and
+`pad_block`. -/
 theorem blk_block (i : Fin (G.finalWords - A.laneEnd)) :
     (A.blk (.inr (.inr (.inr i))) : ℕ) = A.laneEnd + i := by
   have := A.cube_home_le
@@ -116,6 +125,8 @@ def padNum : (Lane₁ G × Fin (A.laneEnd - (A.cube + A.home))) ⊕ Fin (G.final
   | .inl n => A.lane₁ n.1 + 8 * n.2
   | .inr i => 8 * (A.laneEnd - (A.cube + A.home)) + i
 
+/-- Every copied pad number is below `120 H`, the number of home slots. This is where the condition
+`slots` enters, and it makes the home block `σ / 120` of `homeSlot` a home block. -/
 theorem padNum_lt
     (σ : (Lane₁ G × Fin (A.laneEnd - (A.cube + A.home))) ⊕ Fin (G.finalWords - A.laneEnd)) :
     A.padNum σ < 120 * A.home := by
@@ -129,6 +140,8 @@ theorem padNum_lt
     simp only [padNum]
     omega
 
+/-- Distinct copied pads get distinct numbers: lane-pad numbers `j' + 8 i` are below
+`8 (m₁ - C - H)` and block-pad numbers start there. The step to `homeSlot_injective`. -/
 theorem padNum_injective : Function.Injective A.padNum := by
   rintro (⟨j', i⟩ | i) (⟨k', l⟩ | l) h <;> simp only [padNum] at h
   · have h1 := (A.lane₁ j').isLt
@@ -153,12 +166,16 @@ def homeSlot
   (A.lane₀.symm ⟨A.padNum σ % 15, by omega⟩, A.lane₁.symm ⟨A.padNum σ / 15 % 8, by omega⟩,
     ⟨A.padNum σ / 120, by have := A.padNum_lt σ; omega⟩)
 
+/-- Distinct copied pads have distinct home slots, since `σ` is recovered from `σ mod 15`,
+`(σ / 15) mod 8` and `σ / 120`. This is the field `home_injective` of `placement`. -/
 theorem homeSlot_injective : Function.Injective A.homeSlot := by
   intro σ τ h
   simp only [homeSlot, Prod.mk.injEq, EmbeddingLike.apply_eq_iff_eq, Fin.mk.injEq] at h
   obtain ⟨h1, h2, h3⟩ := h
   exact A.padNum_injective (by omega)
 
+/-- No home slot is at the top lane of level 0, which holds the fresh pads `r` of the home blocks.
+This is the field `home_ne` of `placement`. -/
 theorem homeSlot_ne
     (σ : (Lane₁ G × Fin (A.laneEnd - (A.cube + A.home))) ⊕ Fin (G.finalWords - A.laneEnd)) :
     (A.homeSlot σ).1 ≠ top G := by
@@ -204,6 +221,8 @@ theorem lowFinal_of_low {B : Type*} [Field B] (u : Final B G)
     change A.laneEnd ≤ ((A.blk (.inr (.inr (.inr i))) : Fin G.finalWords) : ℕ)
     omega)
 
+/-- Every word of the lane-pad block `C + H + i` at lane `j'` of level 1 carries the copied pad
+`(j', i)`. Used by `data` to give the pad of each data word. -/
 theorem pad_lane (j : Lane₀ G) (j' : Lane₁ G) (b : Fin G.finalWords)
     (i : Fin (A.laneEnd - (A.cube + A.home))) (hb : (b : ℕ) = A.cube + A.home + i) :
     A.placement.pad (j, j', b) = some (.inl (j', i)) := by
@@ -211,6 +230,8 @@ theorem pad_lane (j : Lane₀ G) (j' : Lane₁ G) (b : Fin G.finalWords)
   rw [h, Placement.pad_blk]
   rfl
 
+/-- Every word of the block-pad block `m₁ + i` carries the copied pad `i` of its block. Used by
+`data` with `pad_lane`. -/
 theorem pad_block (j : Lane₀ G) (j' : Lane₁ G) (b : Fin G.finalWords)
     (i : Fin (G.finalWords - A.laneEnd)) (hb : (b : ℕ) = A.laneEnd + i) :
     A.placement.pad (j, j', b) = some (.inr i) := by

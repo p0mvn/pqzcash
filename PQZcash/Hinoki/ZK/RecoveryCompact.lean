@@ -232,6 +232,8 @@ def physIdx (p : Profile) (words : ℕ) (h : dataWords p words ≤ 30720) (d : D
     Fin (32768 - dataStart p words) :=
   (flatIdx p words d).cast (by unfold dataStart; omega)
 
+/-- Distinct committed words sit at distinct physical words, since the flat index is a bijection.
+This is what `recoveryLayout` needs to pull the data layout back along `physIdx`. -/
 theorem physIdx_injective (p : Profile) (words : ℕ) (h : dataWords p words ≤ 30720) :
     Function.Injective (physIdx p words h) :=
   fun _ _ e => (flatIdx p words).injective (Fin.cast_injective _ e)

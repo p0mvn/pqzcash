@@ -82,14 +82,19 @@ section Sound
 
 variable [Field B]
 
+/-- The empty row is the zero vector. -/
 theorem vec_nil : vec ([] : List B) = 0 := by
   funext j
   simp [vec]
 
+/-- Entry `0` of the vector of `x :: r` is `x`. -/
 theorem vec_cons_zero (x : B) (r : List B) : vec (x :: r) 0 = x := rfl
 
+/-- Entry `j + 1` of the vector of `x :: r` is entry `j` of the vector of `r`. -/
 theorem vec_cons_succ (x : B) (r : List B) (j : ℕ) : vec (x :: r) (j + 1) = vec r j := rfl
 
+/-- Scaling the entries of a row scales its vector. With the three lemmas above it gives
+`vec_comb`: `comb` computes `a • r - b • p` on vectors. -/
 theorem vec_map_mul (a : B) (r : List B) : vec (r.map (a * ·)) = a • vec r := by
   funext j
   induction r generalizing j with
@@ -142,6 +147,7 @@ theorem linearIndependent_cons_of_map {V : Type*} [AddCommGroup V] [Module B V] 
 def elimMap (p : List B) (j : ℕ) (a : B) : (ℕ → B) →ₗ[B] (ℕ → B) :=
   a • LinearMap.id - (LinearMap.proj j : (ℕ → B) →ₗ[B] B).smulRight (vec p)
 
+/-- `elimMap p j a` sends `u` to `a • u - u j • vec p`, the elimination step on vectors. -/
 theorem elimMap_apply (p : List B) (j : ℕ) (a : B) (u : ℕ → B) :
     elimMap p j a u = a • u - u j • vec p := rfl
 
@@ -162,6 +168,10 @@ theorem pivot_spec : ∀ {p : List B} {j : ℕ} {a : B}, pivot p = some (j, a) �
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨rfl, hx⟩
 
+/-- If the elimination `indepAux n rows` succeeds, the vectors of the rows are linearly
+independent. Each step clears the pivot column from the later rows by the linear map `elimMap`,
+which kills the pivot row; independence of the images then gives independence of the rows.
+`linearIndependent_of_indepCheck` is the case `n = rows.length`. -/
 theorem linearIndependent_of_indepAux : ∀ (n : ℕ) (rows : List (List B)),
     indepAux n rows = true → LinearIndependent B fun i : Fin rows.length => vec rows[i]
   | 0, rows, h => by
@@ -221,6 +231,8 @@ def valuesOn {V : Type*} [AddCommGroup V] [Module B V] (U : Submodule B V) (us :
     if h : j < us.length then Dual.eval B U ⟨us[j], hus _ (List.getElem_mem h)⟩ else 0
 
 omit [DecidableEq B] in
+/-- The values on `us` of a functional restricted to `U` are the vector of the row
+`rowOn us ψ`. This links the test, which sees rows, to functionals on `U`. -/
 theorem valuesOn_domRestrict {V : Type*} [AddCommGroup V] [Module B V] (U : Submodule B V)
     (us : List V) (hus : ∀ u ∈ us, u ∈ U) (ψ : Dual B V) :
     valuesOn U us hus (ψ.domRestrict U) = vec (rowOn us ψ) := by

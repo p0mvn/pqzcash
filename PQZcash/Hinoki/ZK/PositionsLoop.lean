@@ -139,6 +139,8 @@ theorem cutTape_or_of_right (h d : List B → Bool) (l : List B)
 def mixAt {n : ℕ} (t : ℕ) (x y : Fin n → B) : Fin n → B :=
   fun j => if (j : ℕ) < t then x j else y j
 
+/-- The mixed tape as a list: the first `t` blocks of `x`, then `y` from position `t` on. This is
+how `completeTape_cutTape` matches the list form of a completed tape. -/
 theorem ofFn_mixAt {n : ℕ} (t : ℕ) (x y : Fin n → B) :
     List.ofFn (mixAt t x y) = (List.ofFn x).take t ++ (List.ofFn y).drop t := by
   refine List.ext_getElem? fun i => ?_
@@ -169,10 +171,13 @@ theorem take_ofFn_congr {n : ℕ} {x y : Fin n → B} {t : ℕ}
 /-- The number of blocks that a chain with the stop rule `d` consumes from a tape. -/
 def cutLen {n : ℕ} (d : List B → Bool) (b : Fin n → B) : ℕ := (cutTape d (List.ofFn b)).length
 
+/-- A chain consumes at most the `n` blocks of its tape. -/
 theorem cutLen_le {n : ℕ} (d : List B → Bool) (b : Fin n → B) : cutLen d b ≤ n := by
   have h := cutTape_length_le d (List.ofFn b)
   rwa [List.length_ofFn] at h
 
+/-- The blocks that a chain consumes from a tape are its first `cutLen d b` blocks. Used to
+rewrite consumed blocks as a prefix in `cutLen_congr` and `completeTape_cutTape`. -/
 theorem cutTape_ofFn {n : ℕ} (d : List B → Bool) (b : Fin n → B) :
     cutTape d (List.ofFn b) = (List.ofFn b).take (cutLen d b) :=
   List.prefix_iff_eq_take.mp (cutTape_prefix d (List.ofFn b))
@@ -334,6 +339,9 @@ def swapTail (T : (Fin n → B) → ℕ) (p : (Fin n → B) × (Fin n → B)) :
   (mixAt (T p.1) p.1 p.2, mixAt (T p.1) p.2 p.1)
 
 omit [Fintype B] [Nonempty B] in
+/-- Swapping the tails twice is the identity when `T` is a stopping time (`hT`): the first mixed
+tape agrees with the first tape before `T`, so it has the same `T`. This makes `swapTail` a
+permutation of pairs of tapes in `mixAt_uniform`. -/
 theorem swapTail_involutive (T : (Fin n → B) → ℕ)
     (hT : ∀ b b' : Fin n → B, (∀ j : Fin n, (j : ℕ) < T b → b j = b' j) → T b' = T b) :
     Function.Involutive (swapTail T) := by
@@ -456,6 +464,9 @@ reads the blocks of the view only. -/
 def compressView (d₂ d₃ : List Block → Bool) (v : Blake2sView₃ h₁ h₂) : Blake2sView₃ h₁ h₂ :=
   v.trim (cutTape d₂ v.coins₂).length (cutTape d₃ v.coins₃).length
 
+/-- `compressView` is `trim` at the numbers of blocks that the two stop rules consume. Stated
+with the two numbers abstracted, so that `forget_openViewOf_loop` can supply them from
+`cutTape_completeTape`. -/
 theorem compressView_eq_trim (d₂ d₃ : List Block → Bool) (v : Blake2sView₃ h₁ h₂) {a c : ℕ}
     (ha : (cutTape d₂ v.coins₂).length = a) (hc : (cutTape d₃ v.coins₃).length = c) :
     compressView d₂ d₃ v = v.trim a c := by

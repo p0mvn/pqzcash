@@ -158,6 +158,7 @@ def RoomH (q dimN : ℕ) : {L : ℕ} → (Fin L → ℕ) → ℕ → ℕ → Pro
       q * 2 ^ L + nf + (deep 0 + nq + 2) ≤ 2 ^ L * dimN ∧
         RoomH q dimN (Fin.tail deep) (nf / 2) (deep 0)
 
+/-- `RoomH` stays true when the dimension `dimN` grows: more room only helps. -/
 theorem RoomH.mono_dim {q dimN dimN' : ℕ} (hd : dimN ≤ dimN') :
     ∀ {L : ℕ} {deep : Fin L → ℕ} {nf nq : ℕ}, RoomH q dimN deep nf nq →
       RoomH q dimN' deep nf nq

@@ -31,7 +31,8 @@ There are `nh + np + G.groups` rounds. A challenge is a value of one type `C`.
   when `stop` holds of the header and the challenges of the opening so far. `stopOn bad` is the
   stop on a rejected challenge, tested when the challenge is drawn, and `goodWith bad good` is
   a check that fails on it (`goodWith_eq_false_of_stopOn`). `zeroBad` is the test of a zero
-  fold challenge or batching scalar: every one of the opening, the note's H0.
+  fold challenge or batching scalar: every one of the opening, hypothesis H0 of
+  `notes/coverage.md`.
 
 A frame is `Frame B G Hd (Fin G.groups → C)`: the coins of the opening from one challenge for
 each group. `groupFrame pinDir pinMid rd` reads group `i` with `rd hd (oc i)`, a whole coin
@@ -81,13 +82,17 @@ section Lists
 
 variable {α : Type*}
 
+/-- Cutting a list after `j` entries does not change entry `i < j`. The coins read from a
+prefix of the challenges agree with those of the whole list through it. -/
 theorem getD_take_of_lt (l : List α) (d : α) {i j : ℕ} (h : i < j) :
     (l.take j).getD i d = l.getD i d := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_take, h, ↓reduceIte]
 
+/-- Entry `i` of a list without its first `a` entries is entry `a + i` of the list. -/
 theorem getD_drop (l : List α) (d : α) (a i : ℕ) : (l.drop a).getD i d = l.getD (a + i) d := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_drop]
 
+/-- Entry `k < n` of `List.ofFn f` is `f k`. -/
 theorem getD_ofFn {n : ℕ} (f : Fin n → α) (d : α) {k : ℕ} (hk : k < n) :
     (List.ofFn f).getD k d = f ⟨k, hk⟩ := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_ofFn, hk, ↓reduceDIte, Option.getD_some]
@@ -226,11 +231,15 @@ def PrefixRounds.headerCoins (Pr : PrefixRounds Γ τ nh np C Mp εh εv) (cs : 
 def PrefixRounds.prefixCoins (Pr : PrefixRounds Γ τ nh np C Mp εh εv) (cs : List C) : TV :=
   Pr.decV fun i : Fin np => cs.getD (nh + i) default
 
+/-- The header coins read only the first `nh` challenges, so any prefix that holds them gives
+the same coins. -/
 theorem PrefixRounds.headerCoins_take (Pr : PrefixRounds Γ τ nh np C Mp εh εv) (cs : List C)
     {j : ℕ} (hj : nh ≤ j) : Pr.headerCoins (cs.take j) = Pr.headerCoins cs := by
   unfold PrefixRounds.headerCoins
   refine congrArg Pr.decH (funext fun i => getD_take_of_lt _ _ (by omega))
 
+/-- The verifier's coins of the prefix read only the first `nh + np` challenges, so any prefix
+that holds them gives the same coins. -/
 theorem PrefixRounds.prefixCoins_take (Pr : PrefixRounds Γ τ nh np C Mp εh εv) (cs : List C)
     {j : ℕ} (hj : nh + np ≤ j) : Pr.prefixCoins (cs.take j) = Pr.prefixCoins cs := by
   unfold PrefixRounds.prefixCoins
@@ -445,6 +454,8 @@ def Frame.InRounds (F : Frame B G Hd (Fin G.groups → C)) : Prop :=
     (F.coins hd (groupsOf G a (cs.take j))).AgreeBefore (F.coins hd (groupsOf G a cs)) (j - a)
 
 omit [DecidableEq B] [Fintype B] [Fintype C] in
+/-- `groupFrame` is read in rounds (`Frame.InRounds`), from `groupFrame_agreeBefore`. This
+discharges the hypothesis `hF` of `msg_take_eq_liftMsg` for the frame of the game. -/
 theorem groupFrame_inRounds (pinDir : Hd → Fin G.pins → Fin G.lanes₀ → B)
     (pinMid : Hd → Fin G.pins → Point B (Final B G) G.lanes₁) (rd : Hd → C → Coins B G) :
     (groupFrame pinDir pinMid rd).InRounds :=
@@ -653,10 +664,10 @@ theorem goodWith_eq_false_of_stopOn (bad : Hd → ℕ → C → Bool)
     List.any_eq_true.mpr ⟨i, List.mem_finRange i, by rw [← hl i hi.1]; exact hi.2⟩
   simp only [goodWith, hany, Bool.not_true, Bool.and_false]
 
-/-- The test of the note's H0 on one group of the opening, for coins read by `rd`: a fold
-challenge or a batching scalar that the group draws is zero. Group `0` draws the scalars of the
-first batch, group `k + 1` the fold challenge and the scalars of round `k` of level 0, group
-`lanes₀ + 3` the scalars of the batch at the switch, and group `lanes₀ + 4 + k` the fold
+/-- The test of hypothesis H0 of `notes/coverage.md` on one group of the opening, for coins read
+by `rd`: a fold challenge or a batching scalar that the group draws is zero. Group `0` draws the
+scalars of the first batch, group `k + 1` the fold challenge and the scalars of round `k` of level
+0, group `lanes₀ + 3` the scalars of the batch at the switch, and group `lanes₀ + 4 + k` the fold
 challenge and the scalars of round `k` of level 1. The other three groups draw points and
 positions only, which are not tested. No group is rejected exactly when the coins satisfy
 `LayoutS.H0` (`zeroBad_any_eq_false_iff`).

@@ -40,12 +40,14 @@ theorem carries_mono {L : ℕ} {x : B} {S S' : Set (Point B M (L + 1))} (h : S �
     {p : Point B M (L + 1)} (hp : Carries x S p) : Carries x S' p :=
   hp.imp id fun ⟨p', hp', he⟩ => ⟨p', h hp', he⟩
 
+/-- Fewer singles give fewer singles at the next round. A step of `Good.mono`. -/
 theorem nextSingles_mono {L : ℕ} {deep : Fin (L + 1) → ℕ} (c : Coins B M (L + 1) deep)
     {S S' : Set (Point B M (L + 1))} (h : S ⊆ S') : nextSingles c S ⊆ nextSingles c S' := by
   rintro p (hp | ⟨p₀, ⟨hp₀, hc⟩, rfl⟩)
   · exact Or.inl hp
   · exact Or.inr ⟨p₀, ⟨h hp₀, carries_mono h hc⟩, rfl⟩
 
+/-- Fewer singles give fewer upper functionals. A step of `Good.mono`. -/
 theorem uppers_mono (ρ : ι → Dual B M) {L : ℕ} {deep : Fin (L + 1) → ℕ}
     (c : Coins B M (L + 1) deep) {S S' : Set (Point B M (L + 1))} (h : S ⊆ S') :
     uppers ρ c S ⊆ uppers ρ c S' := by

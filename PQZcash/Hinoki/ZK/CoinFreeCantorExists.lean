@@ -65,6 +65,8 @@ noncomputable def stepPoly : ℕ → B[X]
   | 0 => X
   | j + 1 => stepPoly j ^ 2 + stepPoly j
 
+/-- `stepPoly j` evaluates to `step^[j]`. With `natDegree_stepPoly` it bounds the roots of
+`step^[j]` in `exists_step_iterate_ne_zero`. -/
 theorem eval_stepPoly (j : ℕ) (z : B) : (stepPoly j).eval z = step^[j] z := by
   induction j with
   | zero => simp [stepPoly]
@@ -72,6 +74,8 @@ theorem eval_stepPoly (j : ℕ) (z : B) : (stepPoly j).eval z = step^[j] z := by
     rw [stepPoly, eval_add, eval_pow, ih, Function.iterate_succ_apply']
     rfl
 
+/-- `stepPoly j` has degree exactly `2 ^ j`, so it is nonzero and has at most `2 ^ j` roots.
+Used by `exists_step_iterate_ne_zero`. -/
 theorem natDegree_stepPoly (j : ℕ) : (stepPoly (B := B) j).natDegree = 2 ^ j := by
   induction j with
   | zero => simp [stepPoly]
@@ -83,6 +87,8 @@ theorem natDegree_stepPoly (j : ℕ) : (stepPoly (B := B) j).natDegree = 2 ^ j :
       omega
     rw [stepPoly, natDegree_add_eq_left_of_natDegree_lt hlt, h2, pow_succ, mul_comm]
 
+/-- `step` fixes `0`. With `step_add` it makes `step` an additive map in
+`linearIndependent_of_cantor`, and `step^[m]` stays at `0` in `step_iterate_cantor_of_lt`. -/
 theorem step_zero : step (0 : B) = 0 := by simp [step]
 
 /-- Some point is not a root of `step^[j]`, in a finite field with more than `2 ^ j`
@@ -101,10 +107,14 @@ theorem exists_step_iterate_ne_zero [Fintype B] {j : ℕ} (hj : 2 ^ j < Fintype.
 
 variable [CharP B 2]
 
+/-- In characteristic two `step` is additive: `(y + z) ^ 2 = y ^ 2 + z ^ 2`. This makes
+`step^[j]` a `ZMod 2`-linear map in `linearIndependent_of_cantor`. -/
 theorem step_add (y z : B) : step (y + z) = step y + step z := by
   simp only [step, CharTwo.add_sq]
   abel
 
+/-- In characteristic two `step 1 = 1 + 1 = 0`: one step past the first element `β 0 = 1` of a
+Cantor basis lands at `0` (`step_iterate_cantor_of_lt`). -/
 theorem step_one : step (1 : B) = 0 := by
   rw [step, one_pow, CharTwo.add_self_eq_zero]
 
@@ -191,6 +201,8 @@ theorem selfTwisted_of_cantor (h0 : β 0 = 1)
     SelfTwisted β k r :=
   selfTwisted_of_twistBasis_eq β fun _ hb => cantor_twistBasis_eq β h0 hs (by omega)
 
+/-- `i` steps take the element `β i` of a Cantor basis down to `β 0 = 1`, since each step
+maps `β (i + 1)` to `β i`. The nonzero value at `β i` in `linearIndependent_of_cantor`. -/
 theorem step_iterate_cantor (h0 : β 0 = 1) (hs : ∀ i < M, β (i + 1) ^ 2 + β (i + 1) = β i) :
     ∀ i ≤ M, step^[i] (β i) = 1
   | 0, _ => h0

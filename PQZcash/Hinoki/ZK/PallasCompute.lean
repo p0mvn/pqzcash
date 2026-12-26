@@ -8,8 +8,8 @@ public import PQZcash.Hinoki.ZK.PallasSum
 # The round polynomial of the gate sumcheck, as computed coefficients
 
 `roundPoly` of `PallasSum` is a `Polynomial`, whose operations do not compute. The prover of
-the model sends its coefficients, so the clear values of a round of row 3 were not computable.
-This file computes the same coefficients on lists, as the Rust does
+the model sends its coefficients, so through `roundPoly` alone the clear values of a round of
+row 3 would not be computable. This file computes the same coefficients on lists, as the Rust does
 (`add_coefficients`, `pallas_gate_sumcheck/mod.rs:304-330`, zakura-core at `aebabca8`).
 
 * `mulLine`: the coefficients of a polynomial times a line `a + X * b`, in one pass.
@@ -44,6 +44,9 @@ def lineCoeffs (a b : ℕ → K) : ℕ → List K
   | 0 => [1]
   | n + 1 => mulLine (a n) (b n) 0 (lineCoeffs a b n)
 
+/-- Coefficient `k` of `mulLine a b r c` is `c (k - 1) * b + c k * a`, with the carry `r` in place
+of the first term at `k = 0`. Matched with `coeff_mul_line` in the induction step of
+`getD_lineCoeffs`. -/
 theorem getD_mulLine (a b : K) : ∀ (c : List K) (r : K) (k : ℕ),
     (mulLine a b r c).getD k 0 =
       (if k = 0 then r else c.getD (k - 1) 0 * b) + c.getD k 0 * a

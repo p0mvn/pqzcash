@@ -61,6 +61,9 @@ At the instance (`KeyInstance`), for `recovery16` and the same for `recovery17`:
 * `recovery16_instance_sim_view_exists`: the simulator returns a view for some randomness.
 * `exists_recovery16_instance`: the three together, for some trace-dual basis.
 
+The sections at `2 ^ 16` and `2 ^ 17` words are written out in full and maintained by hand; they
+differ only in the numerals of each size.
+
 ## What is not shown
 
 * An instance with a circuit that constrains anything. The instances at the measured profiles of the

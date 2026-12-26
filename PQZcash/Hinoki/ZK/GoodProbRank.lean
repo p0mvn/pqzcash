@@ -9,10 +9,10 @@ public import PQZcash.Hinoki.ZK.GoodProbScalarBound
 # The rank part of the check without pruning, and the assembled bound
 
 `GoodCheck.goodCheck`, the check without pruning, is `scalarCheck` and two rank tests:
-`Level0.Indep` at every round of level 0 (the note's H2) and `Level.Good` at level 1 on all the
-singles. The public check `Prune.goodCheckPruned` has the same first two parts and the test of
-level 1 on fewer singles; `PruneComplete.lean` has the statements of this file for it.
-`GoodProbScalarBound` bounds how often the scalar part fails. This file states how often the
+`Level0.Indep` at every round of level 0 (hypothesis H2 of `notes/coverage.md`) and `Level.Good`
+at level 1 on all the singles. The public check `Prune.goodCheckPruned` has the same first two parts
+and the test of level 1 on fewer singles; `PruneComplete.lean` has the statements of this file for
+it. `GoodProbScalarBound` bounds how often the scalar part fails. This file states how often the
 whole check fails, given a bound on the rank part for the opened positions outside a set
 `Struct`. This is completeness of the retry policy. The bound on the rank part is a hypothesis,
 `hrank`: it is not proved here.
@@ -39,10 +39,10 @@ whole check fails, given a bound on the rank part for the opened positions outsi
 ## What is not proved
 
 `hrank` for any `Struct` of small probability and a small `ε`. It is not known whether
-`Struct = structLow` suffices: Gate 1 saw no other pattern fail in a million honest attempts,
-which bounds the probability of the others and does not exclude them.
-`notes/drafts/GoodProb.draft` states what `hrank` needs: sizes, degrees, and the argument that
-`indep_extend_fail_prob_le` supports.
+`Struct = structLow` suffices: the Gate 1 measurement (`notes/coverage-general.md`) saw no other
+pattern fail in a million honest attempts, which bounds the probability of the others and does
+not exclude them.
+`indep_extend_fail_prob_le` below is the bound meant for a proof of `hrank`.
 -/
 
 namespace PQZcash.Hinoki.ZK.GoodProb
@@ -132,6 +132,8 @@ def rankCheck (S : Placement G) (κ : Coins B G) (ℓ' : Dual B (Words B G)) : B
     goodLevelCheck (finalUnits G.finalWords) (lowFinalUnits S) κ.row₁ κ.level₁ (weight₁ κ ℓ')
       (singlesList κ)
 
+/-- Regrouping six Boolean conjuncts so that `goodCheck` splits as its scalar tests followed by
+its two rank tests. Used only by `goodCheck_eq`. -/
 theorem and_rearrange (a b c d e g : Bool) :
     (a && b && c && d && e && g) = (a && b && c && e && (d && g)) := by
   cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases g <;> rfl

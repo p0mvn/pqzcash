@@ -211,6 +211,8 @@ theorem laneWeight_single_zero {L : ℕ} (a : Fin (L + 1) → K) :
     (fun h => absurd (Finset.mem_univ _) h), Pi.single_eq_same]
   simp
 
+/-- `WeightsIndep` holds for the empty set of singles at every number of rounds: every weight
+family is empty. -/
 theorem weightsIndep_empty : ∀ L : ℕ, WeightsIndep (∅ : Set (Point K M L))
   | 0 => trivial
   | L + 1 => by

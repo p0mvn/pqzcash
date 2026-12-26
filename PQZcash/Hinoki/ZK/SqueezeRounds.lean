@@ -83,6 +83,7 @@ def atStart : List ℕ → ℕ → Bool
   | [], l => decide (l = 0)
   | w :: ws, l => decide (l = 0) || (decide (w ≤ l) && atStart ws (l - w))
 
+/-- No squeezes is the start of the first round. -/
 theorem atStart_zero (ws : List ℕ) : atStart ws 0 = true := by
   cases ws <;> simp [atStart]
 
@@ -200,6 +201,8 @@ def swapHead (w : ℕ) (p : (Fin k → B) × (Fin w → B)) : (Fin k → B) × (
     fun i => if h : (i : ℕ) < k then p.1 ⟨i, h⟩ else p.2 i)
 
 omit [Fintype B] [Nonempty B] in
+/-- `swapHead w` undoes itself, so it is a bijection; `fill_uniform` uses this to keep the
+uniform law. -/
 theorem swapHead_involutive (w : ℕ) :
     Function.Involutive (swapHead (k := k) (B := B) w) := by
   rintro ⟨s, v⟩
@@ -212,6 +215,8 @@ theorem swapHead_involutive (w : ℕ) :
     · simp [swapHead, h]
 
 omit [Fintype B] [Nonempty B] in
+/-- Completing the shadow `s` by `w` squeezes `v` is the first component of `swapHead w (s, v)`.
+This turns `fill` into a bijection for `fill_uniform`. -/
 theorem fill_ofFn (w : ℕ) (s : Fin k → B) (v : Fin w → B) :
     fill (List.ofFn v) s = (swapHead w (s, v)).1 := by
   funext j
@@ -325,6 +330,8 @@ def splitView (halt : List (M × (Fin k → B)) → Bool) (ws : List ℕ)
 /-- A round of the squeezes with its flag cleared. -/
 def unflag (e : (Option M × Bool) × B) : (Option M × Bool) × B := ((e.1.1, false), e.2)
 
+/-- Clearing the flags of the squeezes of one round gives the round with the flag `false`; the
+step of `splitRounds_map_unflag`. -/
 theorem headed_map_unflag (m : M) (f : Bool) (l : List B) :
     (headed m f l).map unflag = headed m false l := by
   cases l with

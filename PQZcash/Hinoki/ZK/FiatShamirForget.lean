@@ -26,8 +26,8 @@ random-oracle model, one statement, one commitment tree, a classical oracle, no 
 
 ## What the simulator does for a failed attempt
 
-Nothing: a failed attempt of `fsForgetSim` leaves no entry in the cache. The alternatives were
-ruled out as follows.
+Nothing: a failed attempt of `fsForgetSim` leaves no entry in the cache. The alternatives fail,
+as follows.
 
 * It cannot program the transcript inputs of the failed attempt. They are functions of the
   messages of a failed view, and the hypothesis gives no simulator for those.
@@ -90,7 +90,7 @@ when its view fails (`fsStopSim`, `fsJunk`). `FiatShamirHalt.lean` uses this gen
 
 ## What is not covered
 
-* Two commitments in one attempt. See `notes/drafts/FiatShamirForgetTrees.lean.draft`.
+* Two commitments in one attempt.
 * A test that reads the root or the salts, proofs of work, and the search for a nonce.
 * One proof is published. The oracle is classical.
 * `εint` and `p` are inputs from the interactive layer and the completeness analysis.

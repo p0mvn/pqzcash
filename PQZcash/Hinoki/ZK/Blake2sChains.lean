@@ -54,8 +54,7 @@ queries of chain 1 again, so they add no entry to the cache, and the layout has 
 
 * A round still absorbs one framed message and samples one block. The number of bytes that
   enter the steps is `len`, but how the model reads coins from a block is not fixed here, and
-  the `positions` loop is not a chain of this layout (`notes/drafts/open-recovery.draft`, R3
-  and R4).
+  the `positions` loop of the Rust (`pcs/beep/mod.rs:687-693`) is not a chain of this layout.
 * A sample of a layout by rules is one query, whose answer is the block. The squeeze of the
   Rust is three kinds of calls (`Transcript.squeeze`): the layouts with searches of
   `WorkChains.lean` have them, as rounds of a step `WStep.coin 2`.

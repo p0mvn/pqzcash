@@ -54,7 +54,7 @@ before or after the proof, under a seed of an attempt.
 
 * An attempt of the model asks the stream for both trees at its start. The Rust draws the
   second seed and asks its stream at the second commitment, and never for an attempt that
-  stopped before it. `notes/drafts/open-fidelity.draft` has the statement that is missing.
+  stopped before it. A statement for that order of the stream queries is not in Lean.
 * The stream is idealized as a random function of the key and the block index, which the
   observer may ask under any key. The Rust hashes the label `Hinoki/S1/row-salts` under the key
   to a root, and derives block `i` from the root by one more hash (`Blake2s.lean`).

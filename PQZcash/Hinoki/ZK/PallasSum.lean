@@ -68,9 +68,11 @@ quadratic coefficient (`masked_pallas.rs:331-335`). -/
 def roundForm (x : K) (claim constant quadratic : Affine K) : Affine K :=
   ((claim.scale x).addScaled constant (1 - 2 * x)).addScaled quadratic (x * (x - 1))
 
+/-- The form `unmask m i` has the value `m - mask i`: the message without its pad. -/
 @[simp] theorem eval_unmask (m : K) (i : ℕ) : (unmask m i).eval mask = m - mask i := by
   simp [unmask, eval, sub_eq_add_neg]
 
+/-- The form `word i` has the value of pad word `i`. -/
 @[simp] theorem eval_word (i : ℕ) : (word i : Affine K).eval mask = mask i := by
   simp [word, eval]
 
@@ -81,6 +83,8 @@ theorem eval_product {x y : K} {s : ℕ} (h : mask (s + 2) = mask s * mask (s + 
   simp only [product, eval, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h]
   ring
 
+/-- The value of a weighted sum of forms is the weighted sum of their values. Used for
+`eval_gateForm`. -/
 theorem eval_sumScaled (l : List (K × Affine K)) :
     (sumScaled l).eval mask = (l.map fun x => x.1 * x.2.eval mask).sum := by
   induction l with
@@ -126,16 +130,22 @@ variable {K : Type}
 begins with the words drawn so far, so they survive later draws. -/
 def Agree (π : ℕ → K) (l : List K) : Prop := ∀ i (h : i < l.length), π i = l[i]
 
+/-- Words that begin with `l ++ l'` begin with `l`: an invariant about the words drawn so far
+survives later draws. -/
 theorem Agree.left {π : ℕ → K} {l l' : List K} (h : Agree π (l ++ l')) : Agree π l :=
   fun i hi => by
     have := h i (by rw [List.length_append]; omega)
     rwa [List.getElem_append_left hi] at this
 
+/-- Words that begin with `l ++ l'` hold `l'` from position `l.length` on: the words of the
+latest draw. -/
 theorem Agree.right {π : ℕ → K} {l l' : List K} (h : Agree π (l ++ l')) (i : ℕ)
     (hi : i < l'.length) : π (l.length + i) = l'[i] := by
   have := h (l.length + i) (by rw [List.length_append]; omega)
   simpa [List.getElem_append_right (Nat.le_add_right _ _)] using this
 
+/-- The list `l` read with default `0` begins with `l`: the canonical words that agree with the
+draws so far. -/
 theorem agree_getD [Zero K] (l : List K) : Agree (fun i => l.getD i 0) l :=
   fun i hi => by simp [hi]
 
@@ -274,6 +284,8 @@ def cong (ts : List (ℕ × K)) (target : K) : Cong where
   modulus := m
   target := C.val target
 
+/-- The weighted sum of the bits over `C.terms ts` is the sum of the representatives of the
+weights of the set bits: dropping the terms whose representative is zero changes nothing. -/
 theorem termSum_terms (b : ℕ → Bool) (ts : List (ℕ × K)) :
     termSum b (C.terms ts) = (ts.map fun t => if b t.1 then C.val t.2 else 0).sum := by
   induction ts with
@@ -335,6 +347,7 @@ section Digits
 /-- Digit `d` of `n` in the radix `2 ^ ρ` (`digits`, `fp64_bit_sumcheck.rs:323-335`). -/
 def digit (ρ d n : ℕ) : ℕ := n / 2 ^ (ρ * d) % 2 ^ ρ
 
+/-- A digit in the radix `2 ^ ρ` is below `2 ^ ρ`. -/
 theorem digit_lt (ρ d n : ℕ) : digit ρ d n < 2 ^ ρ := Nat.mod_lt _ (by positivity)
 
 /-- An integer below `2 ^ (ρ * L)` is its first `L` digits with the powers of the radix. -/
@@ -372,6 +385,8 @@ structure Limb where
 /-- The integer of a limb in the bits `b`. -/
 def limbVal (b : ℕ → Bool) (l : Limb) : ℕ := termSum b (limbTerms l.width l.address 1)
 
+/-- The terms of a limb against the digit `d` sum to the value of the limb times `d`: the digit
+is a common factor of the weights. -/
 theorem termSum_limbTerms (b : ℕ → Bool) (k a d : ℕ) :
     termSum b (limbTerms k a d) = termSum b (limbTerms k a 1) * d := by
   unfold limbTerms termSum

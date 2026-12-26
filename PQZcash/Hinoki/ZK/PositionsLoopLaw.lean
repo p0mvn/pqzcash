@@ -31,9 +31,9 @@ positions: the model law `GoodProb.posLaw`. Without a cap, as in the Rust, the l
 probability one. With the cap `K` the distance to the model law is the probability that `K`
 uniform positions hold fewer than `q` distinct ones. That bound is not proved here.
 
-This does not contradict the count of `notes/drafts/GoodProbRank.draft` §4: the obstruction
-there is for a decoder of a fixed number of blocks. The loop reads a number of blocks that
-depends on the blocks.
+The counting obstruction to an exactly uniform set of positions is for a decoder that reads a
+fixed number of blocks. It does not apply here: the loop reads a number of blocks that depends
+on the blocks.
 -/
 
 namespace PQZcash.Hinoki.ZK.PositionsLoop
@@ -87,6 +87,8 @@ section Map
 
 variable {β : Type} [DecidableEq β]
 
+/-- The distinct entries of a mapped list are the image of its distinct entries. Moves the stop rule
+and the drawn set along a renaming of the positions in `posStop_map` and `loopSet_map`. -/
 theorem toFinset_map (f : α → β) (l : List α) : (l.map f).toFinset = l.toFinset.image f := by
   ext b
   simp
