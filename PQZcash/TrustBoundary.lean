@@ -48,6 +48,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Masks
 import PQZcash.Hinoki.Soundness.Bridge.Pallas
 import PQZcash.Hinoki.Soundness.Bridge.Primes
 import PQZcash.Hinoki.Soundness.Bridge.Terminal
+import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -1226,3 +1227,20 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.terminalHolds_of_leafProducts
 -- It rests on `LeafProducts`, on `Bitz.TakesOnlyPrimes`, and for the second on the claim that
 -- the rounds of the bit sumcheck start from, as the hypothesis `MixedHolds`.
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.bridge_sound
+
+-- The weights of the bit sumcheck (`PQZcash/Hinoki/Soundness/Bridge/Weights.lean`): what the
+-- four loops of `BitWeights.weightColumns` compute at any point. The coefficient of a mix is
+-- the column of the bridge with the weights that the point's two tables give the bits in the
+-- place of the bits, so the coefficients at the bits of the message add up to the true columns.
+-- What `BitWeights.eqTable` computes is not proved here.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.weightColumns_eq_foldl
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.suffixTable_spec
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.weightLoop_spec
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.digitLoop_spec
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.limbLoop_spec
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.slotLoop_spec
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.toField_weightColumns
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.columnAt_indicator
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.columnAt_sum
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.sum_columnAt_single
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.columnSum_congr
