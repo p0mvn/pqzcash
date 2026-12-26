@@ -3124,9 +3124,10 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.valid_of_steps
 
 -- Classes of blocks of challenges, by the run that leads to them. A family of blocks gives each
 -- run the state that its block is sampled from and its set, for a reading of what the transcript
--- does not hold. Its class has the chance of its term if the state fixes the set (`Blocks.Fixed`,
--- a hypothesis that is named and not proved) and the sets are thin. A block of a run in its set
--- makes the log bad in the class, or a work in it was asked before its digest, or two digests
+-- does not hold. Its class has the chance of its term if the state fixes the set (`Blocks.Fixed`, a
+-- hypothesis there, which `PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/Fixed.lean`
+-- proves for the nine families of the sixth stage) and the sets are thin. A block of a run in its
+-- set makes the log bad in the class, or a work in it was asked before its digest, or two digests
 -- agree in their first 32 bytes: that takes no hypothesis about the family.
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Blocks.density
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Blocks.workWay_le

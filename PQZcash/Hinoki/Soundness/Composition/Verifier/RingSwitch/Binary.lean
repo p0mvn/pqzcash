@@ -40,8 +40,9 @@ the scalar of the batch.
 
 The bounds on the sets and the two ties. The class of the weights of the bound bits is not
 tied: they are answers of the keyed oracle to a seed, and not a block of the transcript, and
-`bad_of_gatesHit` leaves their case as it is. `Blocks.Fixed` of the six families is a
-hypothesis of the bounds on the chance, and is not proved.
+`bad_of_gatesHit` leaves their case as it is. `Blocks.Fixed` of the six families is a hypothesis of
+the bounds on the chance, and `PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/Fixed.lean`
+proves it.
 -/
 
 namespace PQZcash.Hinoki.Composition.RingSwitchTie
