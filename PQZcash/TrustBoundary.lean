@@ -33,6 +33,7 @@ import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
 import PQZcash.Hinoki.Soundness.BitSumcheck
+import PQZcash.Hinoki.Soundness.Pallas
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
@@ -822,3 +823,19 @@ assert_axioms PQZcash.Hinoki.Key.exchange_of_bitSumcheckWithin
 assert_axioms PQZcash.Hinoki.Key.batched_or_mem_of_bitSumcheckWithin
 assert_axioms PQZcash.Hinoki.Key.batched_or_mem_of_bitSumcheck
 assert_axioms PQZcash.Hinoki.Key.logBits_of_bitz?
+
+-- The gate sumcheck of the masked Pallas reduction (`PQZcash/Hinoki/Soundness/Pallas.lean`).
+-- The claim after the rounds of `gateRounds`, at the pads, is the claim after the rounds of a
+-- sumcheck with the polynomials that the rounds sent. So for fixed pads and a gate polynomial
+-- of the degree of the gate sumcheck, if the claim after the rounds is the polynomial's value
+-- at the challenges, the claim before them is its sum over the cube or the challenge of some
+-- round is in a set of at most that degree's number of elements.
+assert_axioms PQZcash.Hinoki.Pallas.result_forIn
+assert_axioms PQZcash.Hinoki.Pallas.result_forIn_pure
+assert_axioms PQZcash.Hinoki.Pallas.of_constrain
+assert_axioms PQZcash.Hinoki.Pallas.claimAfterRounds_append
+assert_axioms PQZcash.Hinoki.Pallas.sentPolynomial_zero_add_one
+assert_axioms PQZcash.Hinoki.Pallas.natDegree_sentPolynomial_le
+assert_axioms PQZcash.Hinoki.Pallas.eval_roundClaim
+assert_axioms PQZcash.Hinoki.Pallas.two_le_gateDegree
+assert_axioms PQZcash.Hinoki.Pallas.of_gateRounds
