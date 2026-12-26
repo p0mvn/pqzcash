@@ -69,6 +69,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
+import PQZcash.Hinoki.Soundness.Composition.Recorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
@@ -2453,3 +2454,27 @@ assert_axioms PQZcash.Hinoki.Composition.digestCollision_prob_le
 assert_axioms PQZcash.Hinoki.Composition.pairEvents_le
 assert_axioms PQZcash.Hinoki.Composition.hasCollision_of_collision
 assert_axioms PQZcash.Hinoki.Composition.events_of_unstable
+
+-- What a transcript records (`PQZcash/Hinoki/Soundness/Composition/Recorded.lean`): the
+-- property of a step that its result, and the state that it leaves but for the unread bytes,
+-- is fixed by the history that it leaves. Two accepted runs from states that agree are
+-- compared when one history is a prefix of the other, so the property passes through `>>=`
+-- and through loops. A step that adds a fixed number of entries and returns a function of
+-- them has it, and so has a step that reads the state and then runs one that has it. No step
+-- of an exchange is shown to have it there.
+assert_axioms PQZcash.Hinoki.Composition.Comparable.of_prefix
+assert_axioms PQZcash.Hinoki.Composition.Comparable.append_eq
+assert_axioms PQZcash.Hinoki.Composition.Frame.Grows.bind
+assert_axioms PQZcash.Hinoki.Composition.Frame.Grows.forIn
+assert_axioms PQZcash.Hinoki.Composition.Frame.Same.pure
+assert_axioms PQZcash.Hinoki.Composition.Frame.Same.mono
+assert_axioms PQZcash.Hinoki.Composition.Frame.Same.bind
+assert_axioms PQZcash.Hinoki.Composition.Frame.Same.forIn
+assert_axioms PQZcash.Hinoki.Composition.Frame.Same.of_prefixes
+assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.pure
+assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.of_never
+assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.refuse
+assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.bind
+assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.forIn
+assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.of_appended
+assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.of_state
