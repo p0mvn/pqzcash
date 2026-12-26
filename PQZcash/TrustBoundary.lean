@@ -1603,8 +1603,9 @@ assert_computable PQZcash.Hinoki.Beep.breakOfOpening +choice
 
 -- The challenges of the opening, in the order of `Beep.exchange`, each with the round of the BEEP
 -- paper that it is and its error from the numbers of the policy
--- (`PQZcash/Hinoki/Soundness/Beep/Rounds.lean`). The errors are rational numbers that evaluate.
--- Nothing is proved about them.
+-- (`PQZcash/Hinoki/Soundness/Beep/Rounds.lean`). The errors are rational numbers that evaluate:
+-- the kernel checks them at the two policies of the Rust's tests. That the opening has these
+-- errors is not proved.
 assert_computable PQZcash.Hinoki.Beep.rounds
 assert_computable PQZcash.Hinoki.Beep.Round.space
 assert_computable PQZcash.Hinoki.Beep.Round.setSize
