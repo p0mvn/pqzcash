@@ -40,6 +40,7 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Gates
 import PQZcash.Hinoki.Soundness.BinaryGates.Pass
 import PQZcash.Hinoki.Soundness.BinaryGates.Sumcheck
 import PQZcash.Hinoki.Soundness.BitSumcheck
+import PQZcash.Hinoki.Soundness.Bridge
 import PQZcash.Hinoki.Soundness.Bridge.Columns
 import PQZcash.Hinoki.Soundness.Bridge.Equation
 import PQZcash.Hinoki.Soundness.Bridge.Layout
@@ -1218,3 +1219,10 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.terminal_eq_of_congruences
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.sum_folds_of
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.foldSum_eq_unmasked_of_leafProducts
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.terminalHolds_of_leafProducts
+
+-- The bridge, put together (`PQZcash/Hinoki/Soundness/Bridge.lean`): from the products of the
+-- leaves, the terminal holds of the committed message, and the claim of the masked Pallas
+-- reduction holds of it unless each of the three primes, or one of the 25 mixes, is in its set.
+-- It rests on `LeafProducts`, on `Bitz.TakesOnlyPrimes`, and for the second on the claim that
+-- the rounds of the bit sumcheck start from, as the hypothesis `MixedHolds`.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.bridge_sound
