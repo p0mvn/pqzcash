@@ -34,6 +34,7 @@ import PQZcash.Hinoki.RingSwitch
 import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
+import PQZcash.Hinoki.Soundness.Beep.Committed
 import PQZcash.Hinoki.Soundness.BinaryGates
 import PQZcash.Hinoki.Soundness.BinaryGates.Bindings
 import PQZcash.Hinoki.Soundness.BinaryGates.Circuit
@@ -1570,3 +1571,29 @@ assert_axioms PQZcash.Hinoki.Beep.Johnson.encard_messages_le
 assert_axioms PQZcash.Hinoki.Beep.Johnson.basis_of_new?
 assert_axioms PQZcash.Hinoki.Beep.Johnson.basis_of_ofFrame?
 assert_axioms PQZcash.Hinoki.Beep.Johnson.encard_messages_first_le
+
+/-! ## The soundness of the BEEP opening (`PQZcash/Hinoki/Soundness/Beep/`) -/
+
+-- The rows that a Merkle root commits to, read from a log of queries with their answers
+-- (`PQZcash/Hinoki/Soundness/Beep/Committed.lean`). An accepted Merkle check opens the committed
+-- rows, or it computes a collision or a hit: a query that is not in the log, whose answer is the
+-- root or a half of a query to the node oracle in the log. The probability is for a prover in
+-- two phases, and conditions on the first.
+assert_computable PQZcash.Hinoki.Beep.Hit.mono
+assert_computable PQZcash.Hinoki.Beep.answersOf
+assert_axioms PQZcash.Hinoki.Beep.mem_answersOf
+assert_computable PQZcash.Hinoki.Beep.preimage
+assert_axioms PQZcash.Hinoki.Beep.mem_of_preimage
+assert_axioms PQZcash.Hinoki.Beep.preimage_isSome
+assert_computable PQZcash.Hinoki.Beep.breakOfPreimage +choice
+assert_axioms PQZcash.Hinoki.Beep.halves_bytes
+assert_axioms PQZcash.Hinoki.Beep.rowOfBytes_bytes
+assert_computable PQZcash.Hinoki.Beep.committedRow +choice
+assert_computable PQZcash.Hinoki.Beep.fixedDigests
+assert_axioms PQZcash.Hinoki.Beep.digestAt_mem_fixedDigests
+assert_axioms PQZcash.Hinoki.Beep.append_subset_append
+assert_axioms PQZcash.Hinoki.Beep.digestAt_succ
+assert_axioms PQZcash.Hinoki.Beep.committedRow_eq
+assert_axioms PQZcash.Hinoki.Beep.position_lt_of_verify
+assert_computable PQZcash.Hinoki.Beep.breakOfClimb +choice
+assert_computable PQZcash.Hinoki.Beep.breakOfOpening +choice
