@@ -1,5 +1,6 @@
 import CompElliptic.Fields.Pasta
 import PQZcash.Coding.Johnson
+import PQZcash.Coding.Pretenders
 import PQZcash.Coding.ReedSolomon
 import PQZcash.Fields.Binary128
 import PQZcash.Fields.Binary128.Generator
@@ -2152,3 +2153,12 @@ assert_axioms PQZcash.Hinoki.Beep.Analysis.foldLanes_eq_fold
 assert_axioms PQZcash.Hinoki.Beep.Analysis.dot_eqTable
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.dot_append_right
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.join_step
+
+-- Few challenges have a pretender (`PQZcash/Coding/Pretenders.lean`): the count of the BEEP
+-- paper's Theorem 3.4, for a linear encoder with a list bound and a zero evader. It takes no
+-- correlated agreement of the code.
+assert_axioms PQZcash.Coding.encard_pretenders_line_le
+assert_axioms PQZcash.Coding.exists_line_of_ne
+assert_axioms PQZcash.Coding.map_defect_eq_zero
+assert_axioms PQZcash.Coding.defect_mem
+assert_axioms PQZcash.Coding.card_mul_le_of_pretenders
