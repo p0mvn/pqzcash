@@ -7,36 +7,30 @@ import PQZcash.Hinoki.Capture.RingSwitch
 # The BEEP opening, compared with a run
 
 The seventh stage of Hinoki's verifier opens the packed claim that the ring switch leaves
-(`PQZcash/Hinoki/Beep/Opening.lean`). This file runs that stage for a key on a recorded run, and
-compares what it leaves with what the run records: the two transcripts of the opening, the claim
-of each level, each Merkle check, and where a refused run stopped.
+(`PQZcash/Hinoki/Beep/Opening.lean`), and `Key.beepOfBytes` is the verifier through it, which is
+the whole verifier. This file runs it for a key on a recorded run (`Capture.beepRun`), and
+compares what its opening leaves with what the run records (`Capture.beepMatches`): the two
+transcripts of the opening, the claim of each level, each Merkle check, and where a refused run
+stopped.
 
 ## Where the packed claim comes from
 
-The stage before the opening, the ring switch, is not joined to it here. So the packed claim is
-read from the recorded run (`Capture.packedClaim?`), and so is the place where the opening's
-part of the proof starts, from the key's layout (`Key.openingPrefix?`):
+The opening is run as the verifier runs it: on the packed claim that the ring switch computes
+from the capture's public inputs and proof, and on the bytes that the ring switch leaves of the
+proof's opening stream. Nothing of the claim is read from what the run records.
 
-* the root, the context and the target are those of the recorded packed claim;
-* the mixer seed and the binding evaluations are the proof's;
-* the weights are the last ones, one for each data word, that the recorded transcript of the
-  opening absorbed after its header (`Capture.openedWeights`).
-
-A run that records no packed claim did not get to the opening, and has nothing to run.
-
-So the comparison of the opening's transcript is of two kinds. The weights of the data words
-are read from the recorded stream and absorbed again, which compares that part of the stream
-with itself: nothing here rederives them. Everything else in the stream is derived: the frame,
-the weights of the pads, which the mixer gives, every challenge, every nonce and every message
-that the opening reads from the proof, and the rows that it reconstructs.
+So every byte of the opening's transcript is derived: the frame, the weights of the data words,
+which the ring switch gives, the weights of the pads, which the mixer gives, every challenge,
+every nonce and every message that the opening reads from the proof, and the rows that it
+reconstructs. A run that did not get to the opening has no opening to compare.
 
 ## The oracles
 
 The opening's transcript of an accepted run hashes 883 KB, and a challenge or a proof of work
-hashes all that it has absorbed so far: 216 times in that run. The key check runs the stage
+hashes all that it has absorbed so far: 216 times in that run. The key check runs the verifier
 with BLAKE3 for the oracles, with the work of each recorded stream shared between its prefixes
-(`Capture.sharingTables`), which changes no answer: `Capture.beepRunShared_eq` says that it is
-the run against `blake3Tables`.
+(`Capture.sharingTables`), which changes no answer: `Capture.sharingTables_eq` says that the
+functions are `blake3Tables`.
 
 The specification, `writeups/PIOP.md` of halo2, does not say what a run records. The records
 follow the Rust alone: `LevelClaim` and `OpeningCapture` in
@@ -50,55 +44,32 @@ open CompPoly CompPoly.DelimitedCodec PQZcash.Oracle PQZcash.Oracle.MultiOracleC
 
 namespace Capture
 
-/-- **The packed claim that a run records**, for the run's decoded proof. The root, the context
-and the target are the recorded claim's, the mixer seed and the binding evaluations are the
-proof's, and the weights are the last ones that the recorded transcript of the opening absorbed
-after its header, as many as the recorded claim has. It is `none` if the run records no packed
-claim, or if a part of it does not have its length. -/
-def packedClaim? (c : Capture) (proof : Proof) : Option Beep.PackedClaim :=
-  c.claims.packed.bind fun packed =>
-    ((unhex? packed.root).bind (vectorOfList? 32)).bind fun root =>
-      ((unhex? packed.context).bind (vectorOfList? 32)).bind fun context =>
-        (unhex? packed.target).bind fun target =>
-          let weights := c.openedWeights
-          if target.length = 16 ∧ packed.weights ≤ weights.length
-              ∧ weights.all (·.length == 16) then
-            some
-              { root := root
-                mixerSeed := proof.mixerSeed
-                bindingValues := proof.bindingValues
-                context := context
-                weights := ((weights.drop (weights.length - packed.weights)).map f128).toArray
-                target := f128 target }
-          else none
+/-- **What the verifier for a key leaves at its end, on a run**, for the oracles `O`, with the
+function `claimOf` for the claim of the BitZ reduction and the function `answer` for the binary
+circuit: `Key.beepOfBytesUsing` on the capture's public inputs and on the bytes of its proof.
+It is `none` if a stage before the masked Pallas reduction refuses, or if the capture's public
+inputs do not decode, and the state of the exchange where that reduction was refused if it was.
+If not, it is what the stages leave. -/
+def beepRunUsing (c : Capture)
+    (claimOf : BitzLayout → Bitz.Inputs → Bitz.Messages → Bitz.SumClaim)
+    (answer : RingSwitch.Circuit → RingSwitch.Query → Fields.F128) (O : blake3.Tables)
+    (key : Key) : Option (Except Pallas.Exchange Beep.Run) :=
+  c.publicInputs?.bind fun publicInputs =>
+    (key.beepOfBytesUsing claimOf answer publicInputs (unhex c.proof)).runTables O
 
-/-- **What the opening for a key leaves on a run**, for the oracles `O` and within bounds:
-`Key.beepOpeningWithin` on the packed claim that the run records and on the bytes of the proof's
-opening stream after the part of the stages before. It is `none` if the run records no packed
-claim, if its proof does not decode for the key, or if the key has no layout or no policy. If
-not, it is what the opening leaves, or the state where it was refused. -/
-def beepRunWithin (c : Capture) (bounds : Beep.Bounds) (O : blake3.Tables) (key : Key) :
-    Option (Except Beep.Refusal Beep.Output) :=
-  (key.decodeProof? (unhex c.proof)).bind fun proof =>
-    (c.packedClaim? proof).bind fun claim =>
-      key.openingPrefix?.bind fun before =>
-        (key.beepOpeningWithin bounds claim (proof.opening.drop before)).runTables O
-
-/-- **What the opening for a key leaves on a run**, for the oracles `O`: within the verifier's
-bounds. -/
+/-- **What the verifier for a key leaves at its end, on a run**, for the oracles `O`:
+`Key.beepOfBytes` on the capture's public inputs and on the bytes of its proof. -/
 def beepRun (c : Capture) (O : blake3.Tables) (key : Key) :
+    Option (Except Pallas.Exchange Beep.Run) :=
+  c.beepRunUsing Bitz.claimOf RingSwitch.Circuit.answer O key
+
+/-- The seventh stage's part of a run of the verifier: what the opening left, or where it was
+refused, and `none` if the verifier did not get to the opening. -/
+def openingOf (run : Option (Except Pallas.Exchange Beep.Run)) :
     Option (Except Beep.Refusal Beep.Output) :=
-  c.beepRunWithin Beep.bounds O key
-
-/-- What the opening for a key leaves on a run, with BLAKE3 for the oracles, computed with the
-work of each recorded stream shared between its prefixes. -/
-def beepRunShared (c : Capture) (key : Key) : Option (Except Beep.Refusal Beep.Output) :=
-  c.beepRun (sharingTables c.sharedStreams) key
-
-/-- **The run with the shared work is the run with BLAKE3 for the oracles.** -/
-theorem beepRunShared_eq (c : Capture) (key : Key) :
-    c.beepRunShared key = c.beepRun blake3Tables key := by
-  rw [beepRunShared, sharingTables_eq]
+  match run with
+  | some (.ok reached) => reached.opening
+  | _ => none
 
 /-- **Whether the claim of a level is the recorded one**: the root, the challenges of the folds,
 the running claim, and the positions of the queries. -/
@@ -173,13 +144,74 @@ def beepMatches (c : Capture) (run : Option (Except Beep.Refusal Beep.Output)) :
   | some _, none => false
   | none, _ => !c.entered .opening
 
-/-- **The BEEP opening for a key agrees with the run**, with BLAKE3 for the oracles: the stage
-is run on the packed claim that the run records (`beepRunShared`), and what it leaves is what the
-run did (`beepMatches`).
+/-- **The BEEP opening for a key agrees with the run**, for the oracles `O`: the verifier for
+the key is run on the capture's public inputs and proof (`beepRun`), and what its opening leaves
+is what the run did (`beepMatches`).
 
 This names the comparison. The key check evaluates its two parts itself, since it compares the
-one run with several changed captures too. -/
-def beepAgrees (c : Capture) (key : Key) : Bool := c.beepMatches (c.beepRunShared key)
+one run with several changed captures too, and keeps what the runs ask of the binary circuit. -/
+def beepAgreesWith (c : Capture) (O : blake3.Tables) (key : Key) : Bool :=
+  c.beepMatches (openingOf (c.beepRun O key))
+
+/-! ## One run for the seven stages
+
+The key check runs the verifier once on a capture, and compares each stage's part of that run.
+These say that the run is the verifier's, with the values that the key check keeps from one run
+to the next, and that its parts are the runs of the stages before. -/
+
+/-- **A run with values that were computed before is the run.** If the known claim of the BitZ
+reduction is the verifier's claim of what it is known for, and each known value of the binary
+circuit is the answer of the key's circuit to its question, then the run that takes them is the
+verifier's run. -/
+theorem beepRunUsing_answerWith (c : Capture) (O : blake3.Tables) (key : Key)
+    {known : Option Bitz.Known} {answers : List RingSwitch.Answer}
+    (hknown : ∀ k, known = some k → k.claim = Bitz.claimOf k.layout k.inputs k.messages)
+    (hanswers : ∀ setup circuit, key.ringSwitchSetup? = some setup →
+      setup.circuit = some circuit → ∀ found ∈ answers, found.value = circuit.answer found.query) :
+    c.beepRunUsing (Bitz.claimOfWith known) (RingSwitch.Circuit.answerWith answers) O key
+      = c.beepRun O key := by
+  unfold beepRun beepRunUsing Key.beepOfBytesUsing Key.ringSwitchOfBytesUsing
+  rw [Bitz.claimOfWith_eq hknown, Key.ringSwitchUsing_answerWith key hanswers]
+  rfl
+
+/-- The sixth stage's part of a run of the verifier is the run through the sixth stage. So a
+program that has the one need not run the other. -/
+theorem ringSwitchRun_eq_map_beepRun (c : Capture) (O : blake3.Tables) (key : Key) :
+    c.ringSwitchRun O key = (c.beepRun O key).map fun result => result.map (·.through) := by
+  unfold ringSwitchRun ringSwitchRunUsing beepRun beepRunUsing
+  cases c.publicInputs? with
+  | none => rfl
+  | some publicInputs =>
+    have hrun : (key.beepOfBytesUsing Bitz.claimOf RingSwitch.Circuit.answer publicInputs
+        (unhex c.proof)).runTables O
+        = (key.beepOfBytes publicInputs (unhex c.proof)).runTables O := rfl
+    have hswitch : (key.ringSwitchOfBytesUsing Bitz.claimOf RingSwitch.Circuit.answer
+        publicInputs (unhex c.proof)).runTables O
+        = (key.ringSwitchOfBytes publicInputs (unhex c.proof)).runTables O := rfl
+    rw [Option.bind_some, Option.bind_some, hrun, hswitch, Key.runTables_beepOfBytes,
+      Option.map_map]
+    cases (key.ringSwitchOfBytes publicInputs (unhex c.proof)).runTables O with
+    | none => rfl
+    | some result =>
+      cases result with
+      | error exchange => rfl
+      | ok through => rfl
+
+/-- **The run of the verifier on a capture accepted exactly if the verifier accepts the
+capture's proof**, for the capture's public inputs. -/
+theorem accepted_beepRun (c : Capture) (O : blake3.Tables) (key : Key) :
+    Beep.accepted (c.beepRun O key) = true
+      ↔ ∃ publicInputs, c.publicInputs? = some publicInputs
+        ∧ (key.verify publicInputs (unhex c.proof)).runTables O = true := by
+  unfold beepRun beepRunUsing
+  cases c.publicInputs? with
+  | none => simp [Beep.accepted]
+  | some publicInputs =>
+    have hrun : (key.beepOfBytesUsing Bitz.claimOf RingSwitch.Circuit.answer publicInputs
+        (unhex c.proof)).runTables O
+        = (key.beepOfBytes publicInputs (unhex c.proof)).runTables O := rfl
+    rw [Option.bind_some, hrun]
+    simp [Key.runTables_verify]
 
 end Capture
 

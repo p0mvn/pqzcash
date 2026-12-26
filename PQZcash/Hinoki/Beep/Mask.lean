@@ -707,6 +707,31 @@ theorem Policy.dataWords_add_le_of_ofFrame? {logWords dataWords : ℕ} {frame : 
   rw [Option.filter_eq_some_iff] at h
   exact Policy.dataWords_add_le_of_new? h.1
 
+/-- A policy that key generation builds is for the number of data words that it was built
+with. -/
+theorem Policy.dataWords_of_new? {logWords firstRate secondRate queryWork secondFoldLog
+    dataWords : ℕ} {slackLogs : Option Slacks} {p : Policy}
+    (h : Policy.new? logWords firstRate secondRate queryWork secondFoldLog dataWords slackLogs
+      = some p) :
+    p.dataWords = dataWords := by
+  unfold Policy.new? at h
+  dsimp only at h
+  split at h
+  · rw [Option.some.injEq] at h
+    rw [← h]
+  · exact absurd h (by simp)
+
+/-- **A policy that is read from a frame is for the number of data words that it was read
+with.** So the mask of a key's policy has an active word for each word of the key's witness and
+its masks, which is the number of weights that a packed claim for the key has. -/
+theorem Policy.dataWords_of_ofFrame? {logWords dataWords : ℕ} {frame : Vector UInt8 6}
+    {p : Policy} (h : Policy.ofFrame? logWords dataWords frame = some p) :
+    p.dataWords = dataWords := by
+  unfold Policy.ofFrame? at h
+  dsimp only at h
+  rw [Option.filter_eq_some_iff] at h
+  exact Policy.dataWords_of_new? h.1
+
 /-- **The stream of the verifier's mixer**: what BLAKE3's key derivation gives a seed under the
 context string `Halo2 BEEP compact mixer v1`, by its blocks of 64 bytes (`Layout::visit`). The
 oracles of `PQZcash/Hinoki/Blake3.lean` do not model this stream. -/

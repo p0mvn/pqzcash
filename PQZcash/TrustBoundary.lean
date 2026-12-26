@@ -471,8 +471,7 @@ assert_axioms PQZcash.Hinoki.RingSwitch.traceZero_iff
 /-! ## The BEEP opening (`PQZcash/Hinoki/Beep/`) -/
 
 -- The seventh and last stage of the verifier, for a key: what goes through the opening's two
--- transcripts, and whether the verifier accepts. The stage before it is not joined to it, so
--- the key check runs it on the packed claim that a run records.
+-- transcripts, and whether the verifier accepts.
 assert_computable PQZcash.Hinoki.Beep.runExchange +choice
 assert_computable PQZcash.Hinoki.Key.beepOpeningWithin +choice
 assert_computable PQZcash.Hinoki.Key.beepOpening +choice
@@ -480,6 +479,28 @@ assert_computable PQZcash.Hinoki.Key.beepAccepts +choice
 assert_axioms PQZcash.Hinoki.Beep.runTables_runExchange
 assert_axioms PQZcash.Hinoki.Key.runTables_beepOpeningWithin
 assert_axioms PQZcash.Hinoki.Key.runTables_beepAccepts
+
+-- The verifier, on the bytes of a proof: the seven stages as one function of a key, the
+-- public inputs and the bytes. The opening is of the packed claim that the ring switch
+-- computed, on the bytes that the ring switch left, and the verifier accepts exactly if it
+-- gets to the opening and the opening accepts. The key check runs it on the Recovery key.
+assert_computable PQZcash.Hinoki.Key.beepOfBytesUsing +choice
+assert_computable PQZcash.Hinoki.Key.beepOfBytes +choice
+assert_computable PQZcash.Hinoki.Beep.accepted +choice
+assert_computable PQZcash.Hinoki.Key.verify +choice
+assert_axioms PQZcash.Hinoki.Key.runTables_beepOfBytes
+assert_axioms PQZcash.Hinoki.Key.runTables_verify
+assert_axioms PQZcash.Hinoki.Key.verify_iff
+
+-- What an accepted verifier opened: a packed claim of the proof's commitment, with a weight
+-- for each data word of the key's policy, which the opening extended and read to the end of
+-- the bytes that the ring switch left.
+assert_axioms PQZcash.Hinoki.Beep.Policy.dataWords_of_new?
+assert_axioms PQZcash.Hinoki.Beep.Policy.dataWords_of_ofFrame?
+assert_axioms PQZcash.Hinoki.Key.dataWords?_of_policy?
+assert_axioms PQZcash.Hinoki.Key.packed_of_ringSwitchUsing
+assert_axioms PQZcash.Hinoki.Key.of_ringSwitchOfBytes
+assert_axioms PQZcash.Hinoki.Key.of_verify
 
 -- The two bounds, which the Rust does not have, only refuse: larger ones change nothing that
 -- is accepted, in the mask's weights, in the exchange and in the stage.
@@ -714,12 +735,16 @@ assert_axioms PQZcash.Hinoki.Capture.replays_eq_false_of_not_wellFormed
 
 -- The BEEP opening for a key, compared with a run (`PQZcash/Hinoki/Capture/Beep.lean`): the two
 -- transcripts, the claim of each level, each Merkle check, and where a refused run stopped. The
--- packed claim is read from the run. The key check runs it with the work of each recorded
--- stream shared between its prefixes, which is the run with BLAKE3 for the oracles.
-assert_computable PQZcash.Hinoki.Capture.packedClaim? +choice
-assert_computable PQZcash.Hinoki.Capture.beepRunWithin +choice
+-- opening is the last stage of the verifier's run on the capture's public inputs and proof, so
+-- nothing of its claim is read from the run. That run has the run through the sixth stage,
+-- and it accepts exactly if the verifier accepts the capture's proof.
+assert_computable PQZcash.Hinoki.Capture.beepRunUsing +choice
 assert_computable PQZcash.Hinoki.Capture.beepRun +choice
-assert_computable PQZcash.Hinoki.Capture.beepRunShared +choice
+assert_computable PQZcash.Hinoki.Capture.openingOf +choice
 assert_computable PQZcash.Hinoki.Capture.beepMatches +choice
-assert_computable PQZcash.Hinoki.Capture.beepAgrees +choice
-assert_axioms PQZcash.Hinoki.Capture.beepRunShared_eq
+assert_computable PQZcash.Hinoki.Capture.beepAgreesWith +choice
+assert_axioms PQZcash.Hinoki.Capture.ringSwitchRun_eq_map_beepRun
+assert_axioms PQZcash.Hinoki.Capture.accepted_beepRun
+-- The key check takes the claim of the BitZ reduction and the answers of the binary circuit
+-- from an earlier run. The run is still the verifier's.
+assert_axioms PQZcash.Hinoki.Capture.beepRunUsing_answerWith

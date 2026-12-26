@@ -1,4 +1,5 @@
 import PQZcash.Hinoki.Beep.Mask
+import PQZcash.Hinoki.RingSwitch.Claim
 
 /-!
 # The BEEP opening: the claim and its weights
@@ -18,7 +19,7 @@ formula here follows the Rust alone, `prove_or_verify` in
 
 | Here | The Rust |
 | --- | --- |
-| `Beep.PackedClaim` | `PackedClaim`, with its `Binding` |
+| `RingSwitch.PackedClaim` | `PackedClaim`, with its `Binding` |
 | `Beep.Fold.claim`, `Beep.Fold.weights` | the body of the loop over the folds |
 | `Beep.batchWeights` | `batch_weights` |
 | `Beep.joinClaim`, `Beep.joinWeights` | the end of the loop over the levels |
@@ -77,22 +78,10 @@ namespace PQZcash.Hinoki.Beep
 open CompPoly CompPoly.Bytes
 open PQZcash.Fields BF128Ghash
 
-/-- **The packed claim that the opening opens** (`PackedClaim`, with its `Binding`): the sum of
-the data words of the message that `root` commits to, with `weights`, is `target`. The stage
-before the opening leaves it. -/
-structure PackedClaim where
-  /-- The root of the witness commitment, which the proof carries. -/
-  root : Digest
-  /-- The seed of the mask's mixer, which the proof carries. -/
-  mixerSeed : Digest
-  /-- The two binding evaluations of the proof, 16 bytes each. -/
-  bindingValues : Vector UInt8 32
-  /-- The context that the transcript of the stage before sampled last. -/
-  context : Vector UInt8 32
-  /-- The weight of each data word. -/
-  weights : Array F128
-  /-- The claimed sum. -/
-  target : F128
+-- The packed claim that the opening opens is the one that the stage before it leaves
+-- (`RingSwitch.PackedClaim`): the sum of the data words of the message that its root commits
+-- to, with its weights, is its target.
+open RingSwitch (PackedClaim)
 
 /-- A fold, as it goes through the transcript: the points that the verifier samples for the
 folded message, the two evaluations that the prover sends for each, the two coefficients of the

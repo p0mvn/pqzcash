@@ -60,6 +60,7 @@ that a fold samples. Those follow the Rust alone,
 | `Beep.policyHeader`, `Beep.bindingPoints` | `bind_policy`, `binding_weights` |
 | `Beep.runExchange` | `verify` |
 | `Key.beepOpening` | `verify`, as `verify_opening` calls it in `pcs/mod.rs` |
+| `Key.beepOfBytes`, `Key.verify` | `verify_inner` and `verify` in `proof/verifier.rs` |
 
 ## The order of the messages
 
@@ -130,13 +131,29 @@ message with the claimed sum is the analysis of BEEP, which is not formalized: s
 accepts a proof exactly if the opening is accepted (`Key.beepAccepts`). A refusal is the state
 of the exchange where it stopped, with the binding points if the opening got to them.
 
+## The verifier
+
+The ring switch leaves the packed claim and the bytes of the opening stream that it did not
+read, and the opening takes those two and nothing else of the stages before it. So
+`Key.beepOfBytes` is the seven stages on the bytes of a proof, which the key decodes as
+`from_bytes` does: the verifier through the ring switch (`Key.ringSwitchOfBytes`), and then
+this stage. `Key.verify` is its decision.
+
+The verifier accepts exactly if it gets to the opening and the opening accepts
+(`Key.verify_iff`). The claim that an accepted verifier opened is the one that the ring switch
+computed, which is of the proof's commitment and has a weight for each data word of the key's
+policy, so that the mask of the opening extends exactly those weights (`Key.of_verify`, with
+`Key.Accepted`). What the stages before the opening checked of the proof is in their own
+files, and is not put together with this.
+
 ## What is checked
 
-`PQZcash/Hinoki/Fixtures/KeyCheck.lean` runs the stage for the Recovery key on every recorded
-run that got to it, with BLAKE3 for the oracles, and compares it with the run
+`PQZcash/Hinoki/Fixtures/KeyCheck.lean` runs the verifier for the Recovery key on every
+recorded run, with BLAKE3 for the oracles, and compares what its opening leaves with the run
 (`Capture.beepMatches` in `PQZcash/Hinoki/Capture/Beep.lean`): every byte of the two
 transcripts, the claim of each level, each Merkle check, and where a refused run stopped. The
-ring switch is not joined to this stage, so the packed claim is the one that the run records.
+packed claim is the one that the ring switch computes, and nothing of it is read from the run.
+The verifier accepts the accepted run and no other.
 `§ Small cases` has the kernel check each step and each refusal against oracles that answer
 with fixed bytes, and the exchange on a message of 8 words. `§ The whole opening` runs the
 opening with its mask and its header on a message of `2 ^ 12` words.
@@ -147,6 +164,7 @@ namespace PQZcash.Hinoki.Beep
 open CompPoly CompPoly.Bytes CompPoly.DelimitedCodec
 open PQZcash.Fields
 open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
+open RingSwitch (PackedClaim)
 
 /-! ## The exchange -/
 
@@ -1727,7 +1745,7 @@ opening stream, with the policy of the key and the numbers of its two levels. It
 `F128.mulFast`, and its mixer's stream is BLAKE3's (`Beep.blake3Mixer`). The result is `none` if
 the key has no policy. If not, it is what the opening leaves, or the state where it was
 refused. -/
-def Key.beepOpeningWithin (key : Key) (bounds : Beep.Bounds) (claim : Beep.PackedClaim)
+def Key.beepOpeningWithin (key : Key) (bounds : Beep.Bounds) (claim : RingSwitch.PackedClaim)
     (stream : List UInt8) : Blake3Comp (Option (Except Beep.Refusal Beep.Output)) :=
   match key.policy? with
   | none => Pure.pure none
@@ -1736,14 +1754,14 @@ def Key.beepOpeningWithin (key : Key) (bounds : Beep.Bounds) (claim : Beep.Packe
         policy.secondSecurity claim stream >>= fun result => Pure.pure (some result)
 
 /-- **The BEEP opening for a key**: within the verifier's bounds, `Beep.bounds`. -/
-def Key.beepOpening (key : Key) (claim : Beep.PackedClaim) (stream : List UInt8) :
+def Key.beepOpening (key : Key) (claim : RingSwitch.PackedClaim) (stream : List UInt8) :
     Blake3Comp (Option (Except Beep.Refusal Beep.Output)) :=
   key.beepOpeningWithin Beep.bounds claim stream
 
 /-- **Whether the verifier accepts**, at its last stage: the opening for the key is accepted.
 `verify_opening` returns what `beep::verify` decides, and the verifier accepts a proof exactly
 if it does. -/
-def Key.beepAccepts (key : Key) (claim : Beep.PackedClaim) (stream : List UInt8) :
+def Key.beepAccepts (key : Key) (claim : RingSwitch.PackedClaim) (stream : List UInt8) :
     Blake3Comp Bool :=
   key.beepOpening claim stream >>= fun result =>
     Pure.pure (match result with
@@ -1753,7 +1771,7 @@ def Key.beepAccepts (key : Key) (claim : Beep.PackedClaim) (stream : List UInt8)
 /-- What `beepOpeningWithin` computes, against fixed oracles, for a key with a policy: the
 opening on the stream, with the policy and the numbers of its two levels. -/
 theorem Key.runTables_beepOpeningWithin (O : blake3.Tables) {key : Key} {policy : Beep.Policy}
-    (hpolicy : key.policy? = some policy) (bounds : Beep.Bounds) (claim : Beep.PackedClaim)
+    (hpolicy : key.policy? = some policy) (bounds : Beep.Bounds) (claim : RingSwitch.PackedClaim)
     (stream : List UInt8) :
     (key.beepOpeningWithin bounds claim stream).runTables O
       = some ((Beep.runExchange Fields.F128.mulFast Beep.blake3Mixer bounds policy
@@ -1767,7 +1785,7 @@ theorem Key.runTables_beepOpeningWithin (O : blake3.Tables) {key : Key} {policy 
 the same.** The bounds, which the Rust does not have, only refuse. -/
 theorem Key.beepOpeningWithin_mono {O : blake3.Tables} {key : Key} {few many : Beep.Bounds}
     (hsamples : few.samples ≤ many.samples) (hscales : few.scales ≤ many.scales)
-    {claim : Beep.PackedClaim} {stream : List UInt8} {output : Beep.Output}
+    {claim : RingSwitch.PackedClaim} {stream : List UInt8} {output : Beep.Output}
     (h : (key.beepOpeningWithin few claim stream).runTables O = some (.ok output)) :
     (key.beepOpeningWithin many claim stream).runTables O = some (.ok output) := by
   cases hpolicy : key.policy? with
@@ -1786,7 +1804,7 @@ of the claim extended to the committed message of the key's policy, and the exch
 level's queries with their Merkle checks accepted, and a final message that opens the claim.
 The stream was used up. -/
 theorem Key.of_beepOpeningWithin {O : blake3.Tables} {key : Key} {bounds : Beep.Bounds}
-    {claim : Beep.PackedClaim} {stream : List UInt8} {policy : Beep.Policy}
+    {claim : RingSwitch.PackedClaim} {stream : List UInt8} {policy : Beep.Policy}
     {output : Beep.Output} (hpolicy : key.policy? = some policy)
     (h : (key.beepOpeningWithin bounds claim stream).runTables O = some (.ok output)) :
     ∃ extended,
@@ -1801,7 +1819,7 @@ theorem Key.of_beepOpeningWithin {O : blake3.Tables} {key : Key} {bounds : Beep.
   exact ⟨extended, hextended, hread, hbytes⟩
 
 /-- **The verifier accepts exactly if the opening is accepted.** -/
-theorem Key.runTables_beepAccepts (O : blake3.Tables) (key : Key) (claim : Beep.PackedClaim)
+theorem Key.runTables_beepAccepts (O : blake3.Tables) (key : Key) (claim : RingSwitch.PackedClaim)
     (stream : List UInt8) :
     (key.beepAccepts claim stream).runTables O = true
       ↔ ∃ output, (key.beepOpening claim stream).runTables O = some (.ok output) := by
@@ -1814,6 +1832,320 @@ theorem Key.runTables_beepAccepts (O : blake3.Tables) (key : Key) (claim : Beep.
     | error refusal => simp
     | ok output => simp
 
+/-! ## The verifier, on the bytes of a proof
+
+The ring switch leaves the packed claim, and the bytes of the proof's opening stream that it did
+not read (`RingSwitch.Output`). The opening takes those two, and nothing else of the stages
+before it. So the seven stages are one function of a key, the public inputs and the bytes of a
+proof (`Key.beepOfBytes`), and the verifier accepts exactly if that function gets to the opening
+and the opening accepts (`Key.verify`). -/
+
+/-- The verifier at the end of its seventh and last stage, on a proof that the masked Pallas
+reduction took. -/
+structure Beep.Run where
+  /-- The verifier through its sixth stage. -/
+  through : RingSwitch.Run
+  /-- What the opening left, or where it was refused. It is `none` if the ring switch was
+  refused or not reached, or if the key has no policy. -/
+  opening : Option (Except Beep.Refusal Beep.Output)
+
+/-- **The verifier, on the bytes of a proof** (`verify_inner`, on the proof that `from_bytes`
+decodes), with the function `claimOf` for the claim of the BitZ reduction and the function
+`answer` for the binary circuit: the verifier through the ring switch
+(`Key.ringSwitchOfBytesUsing`), and then the opening of the packed claim that the ring switch
+left, on the bytes that it left of the proof's opening stream. The result is `none` if a stage
+before the masked Pallas reduction refuses, and the state of the exchange where that reduction
+was refused if it was. If not, it is what the stages leave, where a stage from the bit sumcheck
+on may have been refused. -/
+def Key.beepOfBytesUsing (key : Key)
+    (claimOf : BitzLayout → Bitz.Inputs → Bitz.Messages → Bitz.SumClaim)
+    (answer : RingSwitch.Circuit → RingSwitch.Query → Fields.F128)
+    (publicInputs : List (List CompElliptic.Fields.Pasta.Fp)) (bytes : List UInt8) :
+    Blake3Comp (Option (Except Pallas.Exchange Beep.Run)) :=
+  key.ringSwitchOfBytesUsing claimOf answer publicInputs bytes >>= fun
+    | some (.ok through) =>
+      match through.switch with
+      | some (.ok switched) =>
+        key.beepOpening switched.packed switched.rest >>= fun opening =>
+          Pure.pure (some (.ok { through := through, opening := opening }))
+      | _ => Pure.pure (some (.ok { through := through, opening := none }))
+    | some (.error exchange) => Pure.pure (some (.error exchange))
+    | none => Pure.pure none
+
+/-- **The verifier, on the bytes of a proof**: with the verifier's claim of the BitZ reduction
+and its passes over the binary circuit. -/
+def Key.beepOfBytes (key : Key) (publicInputs : List (List CompElliptic.Fields.Pasta.Fp))
+    (bytes : List UInt8) : Blake3Comp (Option (Except Pallas.Exchange Beep.Run)) :=
+  key.beepOfBytesUsing Bitz.claimOf RingSwitch.Circuit.answer publicInputs bytes
+
+/-- Whether a run of the verifier accepted: it got to the opening, and the opening accepted. -/
+def Beep.accepted (result : Option (Except Pallas.Exchange Beep.Run)) : Bool :=
+  match result with
+  | some (.ok run) =>
+    match run.opening with
+    | some (.ok _) => true
+    | _ => false
+  | _ => false
+
+/-- **Whether Hinoki's verifier accepts the bytes of a proof** (`verify` in
+`proof/verifier.rs`, on the proof that `from_bytes` decodes): the seven stages run on the bytes,
+and the last one accepts. -/
+def Key.verify (key : Key) (publicInputs : List (List CompElliptic.Fields.Pasta.Fp))
+    (bytes : List UInt8) : Blake3Comp Bool :=
+  key.beepOfBytes publicInputs bytes >>= fun result => Pure.pure (Beep.accepted result)
+
+/-- What `beepOfBytes` computes, against fixed oracles: the verifier through the ring switch,
+and then the opening on the packed claim and the bytes that the ring switch left. -/
+theorem Key.runTables_beepOfBytes (O : blake3.Tables) (key : Key)
+    (publicInputs : List (List CompElliptic.Fields.Pasta.Fp)) (bytes : List UInt8) :
+    (key.beepOfBytes publicInputs bytes).runTables O
+      = ((key.ringSwitchOfBytes publicInputs bytes).runTables O).map fun result =>
+        result.map fun through =>
+          { through := through
+            opening :=
+              match through.switch with
+              | some (.ok switched) =>
+                (key.beepOpening switched.packed switched.rest).runTables O
+              | _ => none } := by
+  unfold Key.beepOfBytes Key.beepOfBytesUsing
+  rw [runTables_bind]
+  have hswitch : (key.ringSwitchOfBytesUsing Bitz.claimOf RingSwitch.Circuit.answer publicInputs
+      bytes).runTables O = (key.ringSwitchOfBytes publicInputs bytes).runTables O := rfl
+  rw [hswitch]
+  cases (key.ringSwitchOfBytes publicInputs bytes).runTables O with
+  | none => rfl
+  | some result =>
+    cases result with
+    | error exchange => rfl
+    | ok through =>
+      cases hswitched : through.switch with
+      | none =>
+        simp only [hswitched, Option.map_some, Except.map]
+        rfl
+      | some switched =>
+        cases switched with
+        | error refusal =>
+          simp only [hswitched, Option.map_some, Except.map]
+          rfl
+        | ok switched =>
+          simp only [hswitched, Option.map_some, Except.map]
+          show ((key.beepOpening switched.packed switched.rest >>= fun opening =>
+            Pure.pure (some (Except.ok
+              ({ through := through, opening := opening } : Beep.Run)))) :
+              Blake3Comp (Option (Except Pallas.Exchange Beep.Run))).runTables O = _
+          rw [runTables_bind, runTables_pure]
+
+/-- The verifier's decision, against fixed oracles, is whether its run accepted. -/
+theorem Key.runTables_verify (O : blake3.Tables) (key : Key)
+    (publicInputs : List (List CompElliptic.Fields.Pasta.Fp)) (bytes : List UInt8) :
+    (key.verify publicInputs bytes).runTables O
+      = Beep.accepted ((key.beepOfBytes publicInputs bytes).runTables O) := by
+  unfold Key.verify
+  rw [runTables_bind, runTables_pure]
+
+/-- **The verifier accepts exactly if it gets to the opening and the opening accepts.** The
+verifier through the ring switch leaves a packed claim and bytes of the opening stream, and the
+opening for the key accepts that claim on those bytes (`Key.beepAccepts`). -/
+theorem Key.verify_iff (O : blake3.Tables) (key : Key)
+    (publicInputs : List (List CompElliptic.Fields.Pasta.Fp)) (bytes : List UInt8) :
+    (key.verify publicInputs bytes).runTables O = true
+      ↔ ∃ through switched,
+        (key.ringSwitchOfBytes publicInputs bytes).runTables O = some (.ok through)
+          ∧ through.switch = some (.ok switched)
+          ∧ (key.beepAccepts switched.packed switched.rest).runTables O = true := by
+  rw [Key.runTables_verify, Key.runTables_beepOfBytes]
+  cases (key.ringSwitchOfBytes publicInputs bytes).runTables O with
+  | none => simp [Beep.accepted]
+  | some result =>
+    cases result with
+    | error exchange => simp [Beep.accepted, Except.map]
+    | ok through =>
+      cases hswitched : through.switch with
+      | none => simp [Beep.accepted, Except.map, hswitched]
+      | some switched =>
+        cases switched with
+        | error refusal => simp [Beep.accepted, Except.map, hswitched]
+        | ok switched =>
+          simp only [Beep.accepted, Except.map, Option.map_some, hswitched, Option.some.injEq,
+            Except.ok.injEq, exists_and_left, exists_eq_left']
+          rw [Key.runTables_beepAccepts]
+          cases (key.beepOpening switched.packed switched.rest).runTables O with
+          | none => simp
+          | some opened =>
+            cases opened with
+            | error refusal => simp
+            | ok output => simp
+
+/-! ## What an accepted verifier opened
+
+The claim that the opening opens is the one that the ring switch computed from the proof, and
+not one that is given to it. It is of the proof's commitment, and it has a weight for each data
+word of the key's policy, which is the number that the mask of the opening extends. -/
+
+/-- **The policy of a key is for the words of its witness and its masks**: its number of data
+words is the one that the key's layouts give (`Key.dataWords?`). -/
+theorem Key.dataWords?_of_policy? {key : Key} {policy : Beep.Policy}
+    (h : key.policy? = some policy) : key.dataWords? = some policy.dataWords := by
+  unfold Key.policy? at h
+  obtain ⟨layout, hlayout, h⟩ := Option.bind_eq_some_iff.mp h
+  rw [Key.dataWords?, Key.masks?, hlayout, Option.map_some, Option.map_some,
+    Beep.Policy.dataWords_of_ofFrame? h]
+
+/-- **The packed claim that the ring switch leaves is of the proof's commitment**: it has the
+proof's root, the seed of its mixer, and its binding evaluations. -/
+theorem Key.packed_of_ringSwitchUsing {O : blake3.Tables} {key : Key}
+    {answer : RingSwitch.Circuit → RingSwitch.Query → Fields.F128} {reduction : Bitz.Reduction}
+    {proof : Proof} {output : RingSwitch.Output}
+    (h : (key.ringSwitchUsing answer reduction proof).runTables O = some (.ok output)) :
+    output.packed.root = proof.root ∧ output.packed.mixerSeed = proof.mixerSeed
+      ∧ output.packed.bindingValues = proof.bindingValues := by
+  cases hsetup : key.ringSwitchSetup? with
+  | none =>
+    unfold Key.ringSwitchUsing at h
+    rw [hsetup] at h
+    exact absurd h (by simp [runTables_pure])
+  | some setup =>
+    rw [Key.runTables_ringSwitchUsing O hsetup, Option.some.injEq, RingSwitch.runTables_run] at h
+    split at h
+    · exact absurd h (by simp)
+    · split at h
+      · exact absurd h (by simp)
+      · rw [Except.ok.injEq] at h
+        rw [← h]
+        exact ⟨rfl, rfl, rfl⟩
+
+/-- **What a run through the ring switch is a run of.** The bytes decode for the key to the
+run's proof, and the key takes the public inputs. What the ring switch left, it left as the
+stage for the key on that proof, after some BitZ reduction. -/
+theorem Key.of_ringSwitchOfBytes {O : blake3.Tables} {key : Key}
+    {publicInputs : List (List CompElliptic.Fields.Pasta.Fp)} {bytes : List UInt8}
+    {through : RingSwitch.Run} {switched : RingSwitch.Output}
+    (h : (key.ringSwitchOfBytes publicInputs bytes).runTables O = some (.ok through))
+    (hswitched : through.switch = some (.ok switched)) :
+    key.decodeProof? bytes = some through.through.through.proof
+      ∧ key.relation.acceptsInstance publicInputs = true
+      ∧ ∃ reduction, (key.ringSwitch reduction through.through.through.proof).runTables O
+        = some (.ok switched) := by
+  -- Each stage's run on bytes is the run of the stage before it, with its own part added. So
+  -- the run is taken apart stage by stage, down to the start, which decodes the proof.
+  rw [Key.runTables_ringSwitchOfBytes, Option.map_eq_some_iff] at h
+  obtain ⟨result, hbitz, h⟩ := h
+  cases result with
+  | error exchange => exact absurd h (by simp [Except.map])
+  | ok reduced =>
+    simp only [Except.map, Except.ok.injEq] at h
+    rw [← h] at hswitched ⊢
+    dsimp only at hswitched ⊢
+    rw [Key.runTables_bitzOfBytes, Option.map_eq_some_iff] at hbitz
+    obtain ⟨result, hbits, hbitz⟩ := hbitz
+    cases result with
+    | error exchange => exact absurd hbitz (by simp [Except.map])
+    | ok reached =>
+      simp only [Except.map, Except.ok.injEq] at hbitz
+      rw [← hbitz] at hswitched ⊢
+      dsimp only at hswitched ⊢
+      rw [Key.runTables_bitSumcheckOfBytes, Option.map_eq_some_iff] at hbits
+      obtain ⟨result, hpallas, hbits⟩ := hbits
+      cases result with
+      | error exchange => exact absurd hbits (by simp [Except.map])
+      | ok left =>
+        obtain ⟨proof, pallas⟩ := left
+        simp only [Except.map, Except.ok.injEq] at hbits
+        rw [← hbits] at hswitched ⊢
+        dsimp only at hswitched ⊢
+        rw [Key.runTables_pallasOfBytes, Option.map_eq_some_iff] at hpallas
+        obtain ⟨⟨decoded, t⟩, hstart, hpallas⟩ := hpallas
+        obtain ⟨hdecode, haccepts, -⟩ := Key.of_startOfBytes hstart
+        dsimp only at hpallas
+        have hproof : decoded = proof := by
+          cases hreduction : (key.pallasReduction publicInputs decoded t).runTables O with
+          | error exchange =>
+            rw [hreduction] at hpallas
+            exact absurd hpallas (by simp [Except.map])
+          | ok output =>
+            rw [hreduction] at hpallas
+            simp only [Except.map, Except.ok.injEq, Prod.mk.injEq] at hpallas
+            exact hpallas.1
+        rw [← hproof] at hswitched ⊢
+        refine ⟨hdecode, haccepts, ?_⟩
+        split at hswitched
+        · rename_i reduction hreduction
+          exact ⟨reduction, hswitched⟩
+        · exact absurd hswitched (by simp)
+
+/-- **What an accepted verifier opened**, against the oracles `O`, for a key, the public inputs
+and the bytes of a proof: the proof that the bytes decode to, what the ring switch left, the
+key's policy, the weights that the opening extended, and what the opening left. -/
+structure Key.Accepted (O : blake3.Tables) (key : Key)
+    (publicInputs : List (List CompElliptic.Fields.Pasta.Fp)) (bytes : List UInt8)
+    (proof : Proof) (switched : RingSwitch.Output) (policy : Beep.Policy)
+    (extended : Array Fields.F128) (output : Beep.Output) : Prop where
+  /-- The bytes decode for the key to the proof. -/
+  decodes : key.decodeProof? bytes = some proof
+  /-- The key takes the public inputs. -/
+  takes : key.relation.acceptsInstance publicInputs = true
+  /-- The verifier got to the ring switch, which accepted and left `switched`. -/
+  switches : ∃ through,
+    (key.ringSwitchOfBytes publicInputs bytes).runTables O = some (.ok through)
+      ∧ through.switch = some (.ok switched)
+  /-- The packed claim has the root of the proof's commitment. -/
+  root : switched.packed.root = proof.root
+  /-- It has the seed of the proof's mixer. -/
+  mixerSeed : switched.packed.mixerSeed = proof.mixerSeed
+  /-- It has the proof's binding evaluations. -/
+  bindingValues : switched.packed.bindingValues = proof.bindingValues
+  /-- The key has the policy. -/
+  policy_eq : key.policy? = some policy
+  /-- The packed claim has a weight for each data word of the policy, no more and no fewer. -/
+  weights_size : switched.packed.weights.size = policy.dataWords
+  /-- Those weights extended to the committed message, with the product of the field. -/
+  extend_eq : Beep.Mask.extend (· * ·) policy.maskLayout
+    (Beep.blake3Mixer switched.packed.mixerSeed) Beep.bounds.scales switched.packed.weights
+      = .ok extended
+  /-- The opening read what `Beep.Read` says of the packed claim, with the extended weights. -/
+  read : Beep.Read (· * ·) O policy policy.firstSecurity policy.secondSecurity switched.packed
+    extended.toList output.binding.points output.messages
+  /-- The opening used up the bytes that the ring switch left. -/
+  used : output.exchange.bytes = []
+
+/-- **What an accepted verifier opened.** If the verifier accepts the bytes of a proof, the bytes
+decode for the key and the key takes the public inputs. The ring switch left a packed claim of
+that proof's commitment, with a weight for each data word of the key's policy. The opening
+extended those weights and read what `Beep.Read` says with them, to the end of the bytes that
+the ring switch left. -/
+theorem Key.of_verify {O : blake3.Tables} {key : Key}
+    {publicInputs : List (List CompElliptic.Fields.Pasta.Fp)} {bytes : List UInt8}
+    (h : (key.verify publicInputs bytes).runTables O = true) :
+    ∃ proof switched policy extended output,
+      key.Accepted O publicInputs bytes proof switched policy extended output := by
+  obtain ⟨through, switched, hrun, hswitched, haccepts⟩ :=
+    (Key.verify_iff O key publicInputs bytes).mp h
+  obtain ⟨output, hopening⟩ :=
+    (Key.runTables_beepAccepts O key switched.packed switched.rest).mp haccepts
+  obtain ⟨hdecode, htakes, reduction, hstage⟩ := Key.of_ringSwitchOfBytes hrun hswitched
+  obtain ⟨hroot, hseed, hvalues⟩ := Key.packed_of_ringSwitchUsing hstage
+  have hwords := Key.dataWords?_of_ringSwitchUsing hstage
+  cases hpolicy : key.policy? with
+  | none =>
+    unfold Key.beepOpening Key.beepOpeningWithin at hopening
+    rw [hpolicy] at hopening
+    exact absurd hopening (by simp [runTables_pure])
+  | some policy =>
+    obtain ⟨extended, hextended, hread, hbytes⟩ := Key.of_beepOpeningWithin hpolicy hopening
+    rw [Key.dataWords?_of_policy? hpolicy, Option.some.injEq] at hwords
+    exact ⟨through.through.through.proof, switched, policy, extended, output,
+      { decodes := hdecode
+        takes := htakes
+        switches := ⟨through, hrun, hswitched⟩
+        root := hroot
+        mixerSeed := hseed
+        bindingValues := hvalues
+        policy_eq := hpolicy
+        weights_size := hwords.symm
+        extend_eq := hextended
+        read := hread
+        used := hbytes }⟩
+
 /-! ## The stage for a key
 
 The stage on a key with the grid, the frame and the numbers of the Recovery key
@@ -1822,7 +2154,7 @@ is built. -/
 
 /-- A claim for the tests of the stage for a key: `weights` weights of zero, and zeros for the
 rest. -/
-def Beep.keyClaim (weights : ℕ) : Beep.PackedClaim :=
+def Beep.keyClaim (weights : ℕ) : RingSwitch.PackedClaim :=
   { Beep.smallClaim (Vector.replicate 32 0) with weights := Array.replicate weights 0 }
 
 -- The Recovery key's policy has 30,231 data words. On a claim with a weight for each and on an
@@ -1849,5 +2181,11 @@ def Beep.keyClaim (weights : ℕ) : Beep.PackedClaim :=
 -- A key whose frame spells no policy has no stage to run.
 #guard ((({ Key.testRecoveryKey with frame := #v[0xd0, 18, 4, 0x76, 3, 0x38] } : Key).beepOpening
   (Beep.keyClaim 30231) []).runTables (Beep.testTables 0 Beep.variedSample)).isNone
+
+-- Bytes that do not decode for the key are no proof: the verifier has no run on them, and does
+-- not accept them. The recorded runs of the Recovery key test the verifier on proofs.
+#guard ((Key.testRecoveryKey.beepOfBytes [] []).runTables
+  (Beep.testTables 0 Beep.variedSample)).isNone
+#guard !(Key.testRecoveryKey.verify [] []).runTables (Beep.testTables 0 Beep.variedSample)
 
 end PQZcash.Hinoki
