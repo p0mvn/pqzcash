@@ -34,6 +34,7 @@ import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
 import PQZcash.Hinoki.Soundness.BitSumcheck
 import PQZcash.Hinoki.Soundness.Pallas
+import PQZcash.Hinoki.Soundness.Pallas.Batch
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
@@ -825,14 +826,12 @@ assert_axioms PQZcash.Hinoki.Key.batched_or_mem_of_bitSumcheck
 assert_axioms PQZcash.Hinoki.Key.logBits_of_bitz?
 
 -- The gate sumcheck of the masked Pallas reduction (`PQZcash/Hinoki/Soundness/Pallas.lean`).
--- The claim after the rounds of `gateRounds`, at the pads, is the claim after the rounds of a
--- sumcheck with the polynomials that the rounds sent. So for fixed pads and a gate polynomial
--- of the degree of the gate sumcheck, if the claim after the rounds is the polynomial's value
--- at the challenges, the claim before them is its sum over the cube or the challenge of some
--- round is in a set of at most that degree's number of elements. A sacrifice leaves its triple
--- right, for pads that its forms hold of, or its challenge is the one value in its set. The
--- batch of the forms leaves the forms zero at the pads and the last form with the value that
--- the claim has, or its challenge is a root of a polynomial of the forms' values.
+-- The claim after a round of `gateRounds`, at the pads, is the value at the challenge of the
+-- polynomial that the round sent. The values of that polynomial at 0 and at 1 add up to the claim
+-- before the round, and its degree is at most the number of the round's coefficients. A sacrifice
+-- leaves its triple right, for pads that its forms hold of, or its challenge is the one value in
+-- its set. The batch of the forms leaves the forms zero at the pads and the last form with the
+-- value that the claim has, or its challenge is a root of a polynomial of the forms' values.
 assert_axioms PQZcash.Hinoki.Pallas.result_forIn
 assert_axioms PQZcash.Hinoki.Pallas.result_forIn_pure
 assert_axioms PQZcash.Hinoki.Pallas.result_lift
@@ -865,3 +864,17 @@ assert_axioms PQZcash.Hinoki.Pallas.card_batchSet_le
 assert_axioms PQZcash.Hinoki.Pallas.eq_and_zero_or_mem_batchSet
 assert_axioms PQZcash.Hinoki.Pallas.of_batchChecks
 assert_axioms PQZcash.Hinoki.Pallas.of_finish
+
+-- The batch of the equations (`PQZcash/Hinoki/Soundness/Pallas/Batch.lean`). The weights of the
+-- equations are those of a sampled point. A coordinate of the point folds the table of the
+-- equations' values, so if the batch is zero, the values are zero or a coordinate is the one
+-- challenge at which a table that is not zero folds to zero.
+assert_axioms PQZcash.Hinoki.Pallas.size_eqTable
+assert_axioms PQZcash.Hinoki.Pallas.getD_eqTable_append
+assert_axioms PQZcash.Hinoki.Pallas.tableAt_nil
+assert_axioms PQZcash.Hinoki.Pallas.tableAt_append
+assert_axioms PQZcash.Hinoki.Pallas.card_foldSet_le_one
+assert_axioms PQZcash.Hinoki.Pallas.zeroBelow_or_mem_foldSet
+assert_axioms PQZcash.Hinoki.Pallas.zeroBelow_or_mem_of_batch
+assert_axioms PQZcash.Hinoki.Pallas.runTables_forIn
+assert_axioms PQZcash.Hinoki.Pallas.equations_of_batch
