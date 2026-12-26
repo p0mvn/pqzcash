@@ -41,10 +41,12 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Pass
 import PQZcash.Hinoki.Soundness.BinaryGates.Sumcheck
 import PQZcash.Hinoki.Soundness.BitSumcheck
 import PQZcash.Hinoki.Soundness.Bridge.Columns
+import PQZcash.Hinoki.Soundness.Bridge.Equation
 import PQZcash.Hinoki.Soundness.Bridge.Layout
 import PQZcash.Hinoki.Soundness.Bridge.Masks
 import PQZcash.Hinoki.Soundness.Bridge.Pallas
 import PQZcash.Hinoki.Soundness.Bridge.Primes
+import PQZcash.Hinoki.Soundness.Bridge.Terminal
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -1190,3 +1192,29 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.errors_eq_zero_or_mem_mixSet
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.columns_eq_or_mem_mixSet
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.pallasHolds_of_columns
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.pallasHolds_or_mem_mixSet
+
+-- The equation of the bit sumcheck's terminal
+-- (`PQZcash/Hinoki/Soundness/Bridge/Equation.lean`): what the three loops of
+-- `Bitz.fp64Equation` compute, in the extension of the fp64 field, and that every coefficient
+-- is a residue.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.append_eq_foldl
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.termsValue_append
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.small_append
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.fp64Equation_eq_foldl
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.toField_target_fp64Equation
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.termsValue_fp64Equation
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.small_fp64Equation
+
+-- The integer folds and the two fp64 congruences
+-- (`PQZcash/Hinoki/Soundness/Bridge/Terminal.lean`). That the products of the leaves are what
+-- the verifier takes them to be is a hypothesis (`LeafProducts`): the product tree is not
+-- proved here. Under it, the integers that the masks of the folds hide are the folds of the
+-- committed bits, and the terminal of the bit sumcheck holds of the committed message.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.prod_witnessLeaves
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.foldSum_eq_unmasked
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.cast_setSum_of_congruence
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.termsValue_eq_target
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.terminal_eq_of_congruences
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.sum_folds_of
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.foldSum_eq_unmasked_of_leafProducts
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.terminalHolds_of_leafProducts
