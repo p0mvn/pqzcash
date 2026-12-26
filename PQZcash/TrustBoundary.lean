@@ -70,6 +70,7 @@ import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.Recorded
+import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
@@ -79,6 +80,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Composition.Verifier.States
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Terms
 import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Johnson
@@ -2502,3 +2504,24 @@ assert_axioms PQZcash.Hinoki.Composition.same_rounds
 assert_axioms PQZcash.Hinoki.Composition.grows_exchange
 assert_axioms PQZcash.Hinoki.Composition.same_ite_refuse
 assert_axioms PQZcash.Hinoki.Composition.same_exchange
+
+-- The steps of the chain, for the stages of an accepted verifier
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Steps.lean`): the lemmas of the third to the
+-- sixth stage, each for the stages of an accepted run and one message. The claim that a stage
+-- leaves holds of the message only if the claim that it took holds, or a challenge of the
+-- stage is in its set, which `PallasWrong`, `BitSumcheckWrong`, `BitzWrong` and
+-- `RingSwitchWrong` name. The hypotheses of the stages' lemmas stay named.
+assert_axioms PQZcash.Hinoki.Composition.equationsHold_or_pallasWrong
+assert_axioms PQZcash.Hinoki.Composition.pallasClaim_or_wrong
+assert_axioms PQZcash.Hinoki.Composition.bitSumcheckClaim_or_wrong
+assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
+
+-- The composition for Hinoki's verifier (`PQZcash/Hinoki/Soundness/Composition/Verifier.lean`):
+-- one bound for `Key.verify`, under named hypotheses. The chance that an adversary gets a
+-- statement accepted that holds of no message is at most the formula at the terms of the key,
+-- the eight events of two queries and those that the ties add, with the budget of the game and
+-- two more queries for each of its queries to the transcript oracle. Not proved, and
+-- hypotheses of the theorem: the ties of the challenges to the log (`Tied`), the
+-- round-by-round soundness of the opening, that the dual basis is dual, that the test of
+-- primality takes only primes, and three conditions on the key.
+assert_axioms PQZcash.Hinoki.Composition.verify_soundness_prob_le
