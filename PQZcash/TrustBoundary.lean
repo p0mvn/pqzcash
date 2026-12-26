@@ -1,4 +1,6 @@
 import CompElliptic.Fields.Pasta
+import PQZcash.Coding.Johnson
+import PQZcash.Coding.ReedSolomon
 import PQZcash.Fields.Binary128
 import PQZcash.Fields.Binary128.Generator
 import PQZcash.Fields.Binary128.Product
@@ -1465,3 +1467,40 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Packing.at_new
 
 -- Sums with the weights of an array: the verifier's sum of products is one.
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.dot_eq_wsum
+
+/-! ## The Johnson analysis (`PQZcash/Coding/`) -/
+
+-- The Johnson bound in the form with agreements (`PQZcash/Coding/Johnson.lean`), for a code that
+-- is any set of words: if any two words agree at no more than `a` of the `n` positions, at most
+-- `n * (t - a) / (t * t - n * a)` words agree with one word at `t` positions or more, where
+-- `t * t > n * a`. `ListDecodable` is the property that the bound gives, by agreements and for the
+-- messages of an injective encoder.
+assert_axioms PQZcash.Coding.agreement_add_hammingDist
+assert_axioms PQZcash.Coding.agreement_le_card
+assert_axioms PQZcash.Coding.agreement_eq_card_iff
+assert_axioms PQZcash.Coding.agreement_le_agreement_comp
+assert_axioms PQZcash.Coding.Overlap.of_map
+assert_axioms PQZcash.Coding.encard_le_of_forall_finset
+assert_axioms PQZcash.Coding.listDecodable_iff
+assert_axioms PQZcash.Coding.ListDecodable.mono
+assert_axioms PQZcash.Coding.ListDecodable.encard_messages_le
+assert_axioms PQZcash.Coding.card_mul_sq_le_of_inter
+assert_axioms PQZcash.Coding.Overlap.card_mul_le
+assert_axioms PQZcash.Coding.Overlap.listDecodable
+
+-- Reed–Solomon codes (`PQZcash/Coding/ReedSolomon.lean`): two different words of the code of
+-- dimension `k` at distinct points agree at no more than `k - 1` positions, and interleaving
+-- keeps that, so the interleaved code has the Johnson bound of the code itself. An evaluation
+-- code of independent polynomials of degree less than `k` encodes injectively into that code,
+-- and one of `k` such polynomials is all of it.
+assert_axioms PQZcash.Coding.agreement_evaluation_lt
+assert_axioms PQZcash.Coding.overlap_reedSolomon
+assert_axioms PQZcash.Coding.evaluation_injOn
+assert_axioms PQZcash.Coding.Overlap.interleaved
+assert_axioms PQZcash.Coding.encode_apply
+assert_axioms PQZcash.Coding.degree_combination_lt
+assert_axioms PQZcash.Coding.encode_mem_reedSolomon
+assert_axioms PQZcash.Coding.combination_injective
+assert_axioms PQZcash.Coding.encode_injective
+assert_axioms PQZcash.Coding.range_encode_eq
+assert_axioms PQZcash.Coding.linearIndependent_of_degree_eq
