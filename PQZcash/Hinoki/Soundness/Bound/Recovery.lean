@@ -13,7 +13,7 @@ natural numbers (`PQZcash/Hinoki/Soundness/Bound/Quotient.lean`).
 
 | Count | Value |
 |---|---|
-| equations of the compiled circuit | 18,836, which take 15 rounds |
+| equations of the compiled circuit | 26,696, which take 15 rounds |
 | rounds and degree of the gate sumcheck | 15 and 5 |
 | products left after the gate sumcheck | 12, checked in one batch |
 | factors of the terminal products | 17 |
@@ -56,8 +56,9 @@ degree, the products and the factors of these counts, and a binary circuit with 
 products that is placed apart: `#guard` evaluates that when this file is built. It has no counts
 of its own (`Counts.ofKey?` is `none`). The bytes of its binary circuit are empty, so the
 circuit does not read (`RingSwitch.Circuit.read?`), and its compiled circuit has no equations.
-The 18,836 equations are the number that `ragu-pcs/hinoki-measurements.md` records for the
-circuit. Only the rounds that they take enter the terms (`Recovery.terms_eq_of_arity`).
+The 26,696 equations are the number of the Recovery key itself, which the key check
+(`PQZcash/Hinoki/Fixtures/KeyCheck.lean`) prints when it loads the key. Only the rounds that
+they take enter the terms (`Recovery.terms_eq_of_arity`).
 
 `Recovery.ofKey?_eq` says what a key must have for `Counts.ofKey?` to give these counts.
 
@@ -112,7 +113,7 @@ theorem ofFrame?_eq :
 
 /-- **The counts of the Recovery key.** The module's head says where each number comes from. -/
 def counts : Counts where
-  equations := 18836
+  equations := 26696
   gateRounds := 15
   gateDegree := 5
   products := 12
@@ -150,7 +151,7 @@ theorem ofKey?_eq {key : Key} {setup : RingSwitch.Setup} {c : RingSwitch.Circuit
     (hgrid : setup.grid = { logRows := 16, logColumns := 6 })
     (hcircuit : setup.circuit = some c) (hgates : c.gates = 1049872)
     (hproducts : c.products = 777994) (hplaced : c.placement.isSome = true)
-    (hequations : key.relation.equations.size = 18836)
+    (hequations : key.relation.equations.size = 26696)
     (hrounds : key.relation.gateRounds = 15) (hdegree : key.relation.gateDegree = 5)
     (hleft : key.relation.pallasLayout.products = 12)
     (hfactors : key.relation.gateDegrees.sum = 17) :
@@ -162,7 +163,7 @@ theorem ofKey?_eq {key : Key} {setup : RingSwitch.Setup} {c : RingSwitch.Circuit
 /-- **Only the rounds of the equations enter the terms**: counts with another number of
 equations that takes 15 rounds, from 16,385 to 32,768, have the same terms. -/
 theorem terms_eq_of_arity {c : Counts} (hequations : arity c.equations = 15)
-    (hrest : { c with equations := 18836 } = counts) : c.terms = counts.terms := by
+    (hrest : { c with equations := 26696 } = counts) : c.terms = counts.terms := by
   have harity : arity counts.equations = 15 := by decide +kernel
   have hrounds : c.gateRounds = counts.gateRounds :=
     (congrArg Counts.gateRounds hrest :)
