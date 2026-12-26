@@ -35,6 +35,7 @@ import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
 import PQZcash.Hinoki.Soundness.Beep
+import PQZcash.Hinoki.Soundness.Beep.Analysis.Evader
 import PQZcash.Hinoki.Soundness.Beep.Batch
 import PQZcash.Hinoki.Soundness.Beep.Binding
 import PQZcash.Hinoki.Soundness.Beep.Committed
@@ -2077,3 +2078,19 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Dual.element_two_pow
 assert_axioms PQZcash.Hinoki.RingSwitch.Dual.pow_128
 assert_axioms PQZcash.Hinoki.RingSwitch.Dual.trace_pow
 assert_axioms PQZcash.Hinoki.RingSwitch.Dual.trace_basis_mul
+
+/-! ## The rounds of the BEEP opening (`PQZcash/Hinoki/Soundness/Beep/Analysis/`) -/
+
+-- The zero evaders (`PQZcash/Hinoki/Soundness/Beep/Analysis/Evader.lean`). The weights that the
+-- verifier computes for a sampled point are the values there of polynomials whose degrees are
+-- their indices, so a message that is not zero has the evaluation zero at `2 ^ log - 1` points
+-- at most. `evader_of_basis` is the field `evader` of `Beep.RoundByRound`.
+assert_axioms PQZcash.Hinoki.Beep.Analysis.encard_roots_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.zeroEvader_of_polynomials
+assert_axioms PQZcash.Hinoki.Beep.Analysis.zeroEvader_weights
+assert_axioms PQZcash.Hinoki.Beep.Analysis.getD_flatMap_scaled
+assert_axioms PQZcash.Hinoki.Beep.Analysis.getD_powersFrom
+assert_axioms PQZcash.Hinoki.Beep.Analysis.iterate_square
+assert_axioms PQZcash.Hinoki.Beep.Analysis.zeroEvader_interleavedWeights
+assert_axioms PQZcash.Hinoki.Beep.Analysis.evader_of_basis
+assert_axioms PQZcash.Hinoki.Beep.Analysis.encard_samples_le
