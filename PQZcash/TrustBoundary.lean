@@ -73,6 +73,7 @@ import PQZcash.Hinoki.Soundness.Join.Opening.Log
 import PQZcash.Hinoki.Soundness.Join.Opening.Queries
 import PQZcash.Hinoki.Soundness.Join.Opening.Run
 import PQZcash.Hinoki.Soundness.Join.Opening.Stable
+import PQZcash.Hinoki.Soundness.Join.Opening.Verify
 import PQZcash.Hinoki.Soundness.Join.RingSwitch
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Binary
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bits
@@ -1962,10 +1963,9 @@ assert_axioms PQZcash.Hinoki.Beep.Join.mem_queries_beepOpening
 assert_axioms PQZcash.Hinoki.Beep.Join.messageOf_append_or_unstable
 
 -- The queries that an accepted opening asks
--- (`PQZcash/Hinoki/Soundness/Join/Opening/Queries.lean`). They hold the queries of its two
--- Merkle checks. So for a log that holds the stage's queries the run goes wrong only by a
--- challenge in its set or by an unstable extraction. Which query samples each challenge of
--- the exchange is not proved, nor that its sets are fixed before those queries.
+-- (`PQZcash/Hinoki/Soundness/Join/Opening/Queries.lean`). They hold the queries of its two Merkle
+-- checks. Which query samples each challenge of the exchange is not proved, nor that its sets are
+-- fixed before those queries.
 assert_computable PQZcash.Hinoki.Beep.Join.asked
 assert_axioms PQZcash.Hinoki.Beep.Join.asked_bind
 assert_axioms PQZcash.Hinoki.Beep.Join.mem_asked_bind_left
@@ -1977,3 +1977,8 @@ assert_axioms PQZcash.Hinoki.Beep.Join.mem_asked_exchange_second
 assert_axioms PQZcash.Hinoki.Beep.Join.mem_queries_beepOpening_of_asked
 assert_axioms PQZcash.Hinoki.Beep.Join.mem_queries_of_firstCheck
 assert_axioms PQZcash.Hinoki.Beep.Join.mem_queries_of_secondCheck
+
+-- The message of a proof's bytes, by a log (`PQZcash/Hinoki/Soundness/Join/Opening/Verify.lean`).
+-- The message is a function of the key, the log and the proof's bytes, and it is the message of the
+-- proof that the bytes decode to.
+assert_axioms PQZcash.Hinoki.Beep.Join.messageOfBytes_eq
