@@ -55,6 +55,16 @@ theorem OracleSpec.Log.hits_of_mem_split
     · exact Or.inl (hr [] log rfl)
     · exact Or.inr (ih h fun after before hlog => hr (e :: after) before (by rw [hlog]; rfl))
 
+/-- An answer that is in the set of its query for the log before it is a bad answer of any log
+that goes on from there. -/
+theorem OracleSpec.Log.hits_append_cons
+    {bad : (log : spec.Log) → (x : spec.Query) → Set (spec.range x.1)} (after : spec.Log)
+    (x : spec.Query) (r : spec.range x.1) (before : spec.Log) (h : r ∈ bad before x) :
+    OracleSpec.Log.Hits bad (after ++ ⟨x, r⟩ :: before) := by
+  induction after with
+  | nil => exact Or.inl h
+  | cons e after ih => exact Or.inr ih
+
 namespace MultiOracleComp
 
 variable [DecidableEq ι] [∀ i, DecidableEq (spec.domain i)] {α : Type*}

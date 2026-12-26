@@ -1760,9 +1760,11 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.mem_startedBy_append
 -- verifier asks the digest of the transcript, hashes its first 32 bytes with a nonce, and
 -- samples the block only if the hash has enough leading zeros. A computation ends with a passed
 -- work and the block behind it in its set with probability at most `2 ^ -bits` times the density
--- of the set for each of its queries, unless two digests agree in their first 32 bytes. That a
--- run of the verifier gives the event is not proved there. The last two are in
--- `PQZcash/Oracle/Potential.lean`.
+-- of the set for each of its queries, unless two digests agree in their first 32 bytes. A run
+-- that asks the queries of the work and of the block gives the event, unless a work was asked
+-- before its digest came out. That the verifier's stages ask them is not proved there. Two of
+-- the general lemmas are in `PQZcash/Oracle/Potential.lean` and the last in
+-- `PQZcash/Oracle/Breaks.lean`.
 assert_computable PQZcash.Hinoki.Composition.afterWork
 assert_computable PQZcash.Hinoki.Composition.workTest
 assert_axioms PQZcash.Hinoki.Composition.afterWork_inj
@@ -1777,5 +1779,13 @@ assert_axioms PQZcash.Hinoki.Composition.eq_of_touchesWork
 assert_axioms PQZcash.Hinoki.Composition.mem_workStarts
 assert_axioms PQZcash.Hinoki.Composition.workHit_prob_le
 assert_axioms PQZcash.Hinoki.Composition.halfCollision_prob_le
+assert_axioms PQZcash.Hinoki.Composition.prefixOf_workQuery
+assert_axioms PQZcash.Hinoki.Composition.workGuess_prob_le
+assert_axioms PQZcash.Hinoki.Composition.exists_first_split
+assert_axioms PQZcash.Hinoki.Composition.work_notMem_keys
+assert_axioms PQZcash.Hinoki.Composition.workHit_logFrom
+assert_axioms PQZcash.Hinoki.Composition.Way.ofWorkBlocks_le
+assert_axioms PQZcash.Hinoki.Composition.choose_div_le_pairError
+assert_axioms PQZcash.Oracle.OracleSpec.Log.hits_append_cons
 assert_axioms PQZcash.Oracle.MultiOracleComp.chance_query_of_some
 assert_axioms PQZcash.Oracle.MultiOracleComp.chance_query_of_none

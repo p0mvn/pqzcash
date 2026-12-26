@@ -23,6 +23,13 @@ the same messages has to find another nonce that passes, and each try is a query
   each of its queries, when the sets have density at most `m / 2 ^ 128`.
 * `halfCollision_prob_le`: two digests agree in their first 32 bytes with probability at most
   `C(q, 2) / 2 ^ 256`.
+* `WorkGuess log`: a digest came out with the 32 bytes that a work query, asked before it, has.
+  `workGuess_prob_le` bounds its probability by `C(q, 2) / 2 ^ 256`.
+* `workHit_logFrom`: a run that asks the digest, a work that passes and the block, with the
+  block in its set, has `WorkHit` in its log, *or* `WorkGuess`.
+* `Way.ofWorkBlocks_le`: the class of the formula, with the term `m / (2 ^ 128 * 2 ^ bits)`.
+  `choose_div_le_pairError` puts the two bounds `C(q, 2) / 2 ^ 256` under the formula's term for
+  two answers that agree.
 
 ## Why the work is tied to the digest in the log
 
@@ -30,12 +37,15 @@ The work hashes the first 32 bytes of the digest, and not the transcript. So one
 serves every transcript whose digest has those 32 bytes: that is excluded by the chance that two
 digests agree. And a work that is asked before its digest is in the log is tied to no
 transcript: the test says no for a work that the log had before the block was touched, and
-`WorkHit` asks that it had not.
+`WorkHit` asks that it had not. In the log of a run it had not, unless the work was asked before
+its digest came out, which is `WorkGuess`.
 
 ## What is proved
 
-The bound, for any transcript that is valid and not one of the proofs of work. That a run of the
-verifier gives `WorkHit` is not proved here.
+The bound, for any transcript that is valid and not one of the proofs of work, and that a run
+which asks the queries of `checkWork` and of the block gives the event. That the verifier's
+stages ask them, and that a set of a reduction is fixed by the log before its block is touched,
+is not proved here.
 -/
 
 namespace PQZcash.Hinoki.Composition
@@ -449,5 +459,229 @@ theorem halfCollision_prob_le {α : Type} {A : Blake3Comp α} {q : Blake3Oracle 
     fun c => (Transcript.ncard_half_fibre c).le).trans_eq ?_
   rw [hcard, Nat.cast_pow, Nat.cast_ofNat,
     ENNReal.mul_div_mul_right _ _ (by positivity) (by simp)]
+
+/-! ## A work that is asked before its digest -/
+
+/-- An answer of the transcript oracle came out with the first 32 bytes that a work query, asked
+before it, has. -/
+def WorkGuess (log : blake3.Log) : Prop :=
+  ∃ (after : blake3.Log) (input : Context × List UInt8) (digest : Block) (before : blake3.Log),
+    log = after
+        ++ (⟨⟨.transcript, input⟩, digest⟩ : Σ x : blake3.Query, blake3.range x.1) :: before
+      ∧ ∃ bits nonce,
+        (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ before.keys
+
+/-- The first 32 bytes of the input of a query to the transcript oracle, with zeros where the
+input ends. -/
+def prefixOf : blake3.Query → Vector UInt8 32
+  | ⟨.transcript, input⟩ => Vector.ofFn fun i : Fin 32 => input.2.getD i.val 0
+  | _ => Vector.replicate 32 0
+
+/-- The query of a proof of work starts with the first 32 bytes of the digest. -/
+theorem prefixOf_workQuery (digest : Block) (bits : ℕ) (nonce : UInt64) :
+    prefixOf ⟨.transcript, Transcript.workQuery digest bits nonce⟩ = Transcript.half digest := by
+  refine Vector.ext fun i _ => ?_
+  simp [prefixOf, Transcript.workQuery, Transcript.half, List.getD_eq_getElem?_getD,
+    List.getElem?_append]
+
+/-- The answers that come out with 32 bytes that a work query in the log has. -/
+def workGuessBad : (log : blake3.Log) → (x : blake3.Query) → Set (blake3.range x.1) :=
+  onTranscript fun log _ => {digest : Block | ∃ bits nonce,
+    (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ log.keys}
+
+/-- The chance that an answer of oracle `j` comes out with 32 bytes that one of `n` earlier
+queries has: `n / 2 ^ 256` for the transcript oracle, and 0 for the others. -/
+noncomputable def guessError (j : Blake3Oracle) (n : ℕ) : ℝ≥0∞ :=
+  if j = .transcript then (n : ℝ≥0∞) / (2 ^ 256 : ℕ) else 0
+
+/-- **A work asked before its digest.** A digest comes out with the 32 bytes that an earlier
+work query has with probability at most `C(q, 2) / 2 ^ 256`, for `q` queries to the transcript
+oracle. -/
+theorem workGuess_prob_le {α : Type} {A : Blake3Comp α} {q : Blake3Oracle → ℕ}
+    (hq : A.QueryBound q) :
+    (A.runRandom []).toOuterMeasure {y | WorkGuess y.2}
+      ≤ ((q .transcript).choose 2 : ℝ≥0∞) / 2 ^ 256 := by
+  have hbad (log : blake3.Log) (x : blake3.Query) :
+      (uniform (blake3.range x.1)).toOuterMeasure (workGuessBad log x)
+        ≤ guessError x.1 (log.count x.1) := by
+    obtain ⟨i, input⟩ := x
+    cases i
+    case transcript =>
+      have hsub : {digest : Block | ∃ bits nonce,
+            (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ log.keys}
+          ⊆ {b : Block | Transcript.half b ∈ (((log.filter fun e => e.1.1 = .transcript).map
+            fun e => prefixOf e.1).toFinset : Set (Vector UInt8 32))} := by
+        rintro digest ⟨bits, nonce, hmem⟩
+        obtain ⟨answer, hanswer⟩ := List.exists_of_mem_keys hmem
+        refine Finset.mem_coe.mpr (List.mem_toFinset.mpr (List.mem_map.mpr
+          ⟨⟨⟨.transcript, Transcript.workQuery digest bits nonce⟩, answer⟩, ?_, ?_⟩))
+        · exact List.mem_filter.mpr ⟨hanswer, by simp⟩
+        · exact prefixOf_workQuery digest bits nonce
+      have hcard : ((((log.filter fun e => e.1.1 = .transcript).map
+          fun e => prefixOf e.1).toFinset : Set (Vector UInt8 32))).ncard
+          ≤ log.count .transcript := by
+        rw [Set.ncard_coe_finset]
+        refine (List.toFinset_card_le _).trans ?_
+        rw [List.length_map, OracleSpec.Log.count, List.countP_eq_length_filter]
+      refine (MeasureTheory.measure_mono hsub).trans ((uniform_half_le hcard).trans_eq ?_)
+      simp [guessError]
+    all_goals
+      show (uniform _).toOuterMeasure (∅ : Set _) ≤ _
+      rw [MeasureTheory.measure_empty]
+      exact zero_le
+  have hits_of_guess (log : blake3.Log) (h : WorkGuess log) : log.Hits workGuessBad := by
+    obtain ⟨after, input, digest, before, rfl, hwork⟩ := h
+    exact OracleSpec.Log.hits_append_cons after ⟨.transcript, input⟩ digest before hwork
+  calc (A.runRandom []).toOuterMeasure {y | WorkGuess y.2}
+      ≤ (A.runRandom []).toOuterMeasure {y | y.2.Hits workGuessBad} :=
+        MeasureTheory.measure_mono fun y hy => hits_of_guess y.2 hy
+    _ ≤ ∑ j, ∑ n ∈ Finset.range (q j),
+          guessError j (OracleSpec.Log.count ([] : blake3.Log) j + n) :=
+        hits_prob_le (ε := guessError) hbad hq (log := []) id
+    _ = ∑ n ∈ Finset.range (q .transcript), ((n : ℝ≥0∞) / (2 ^ 256 : ℕ)) := by
+        simp [guessError, OracleSpec.Log.count, Finset.sum_ite_irrel]
+    _ = ((q .transcript).choose 2 : ℝ≥0∞) / 2 ^ 256 := by
+        simp_rw [div_eq_mul_inv]
+        rw [← Finset.sum_mul, ← Nat.cast_sum, Finset.sum_range_id, Nat.choose_two_right,
+          Nat.cast_pow, Nat.cast_ofNat]
+
+/-! ## The blocks of a run behind proofs of work -/
+
+/-- A list that splits at an element with a property of the element and the list after it has a
+last such split. -/
+theorem exists_first_split {α : Type*} {P : List α → α → Prop} : ∀ l : List α,
+    (∃ after e before, l = after ++ e :: before ∧ P before e) →
+    ∃ after e before, l = after ++ e :: before ∧ P before e
+      ∧ ¬∃ after' e' before', before = after' ++ e' :: before' ∧ P before' e'
+  | [], h => by
+    obtain ⟨after, e, before, h, -⟩ := h
+    exact absurd h (by simp)
+  | a :: l, h => by
+    by_cases hl : ∃ after e before, l = after ++ e :: before ∧ P before e
+    · obtain ⟨after, e, before, rfl, hP, hmin⟩ := exists_first_split l hl
+      exact ⟨a :: after, e, before, rfl, hP, hmin⟩
+    · obtain ⟨after, e, before, heq, hP⟩ := h
+      cases after with
+      | nil =>
+        rw [List.nil_append] at heq
+        obtain ⟨rfl, rfl⟩ := List.cons.inj heq
+        exact ⟨[], a, l, rfl, hP, hl⟩
+      | cons a' after =>
+        rw [List.cons_append] at heq
+        obtain ⟨rfl, rfl⟩ := List.cons.inj heq
+        exact absurd ⟨after, e, before, rfl, hP⟩ hl
+
+/-- The work for the digest that a log has was not asked before the block was touched, unless
+it was asked before the digest came out. -/
+theorem work_notMem_keys {bits count : ℕ} {log after before : blake3.Log}
+    {e : Σ x : blake3.Query, blake3.range x.1} {O : blake3.Tables} {t : Transcript}
+    {nonce : UInt64} (hcontext : t.context ≠ .openingWork) (hlog : log = after ++ e :: before)
+    (hagrees : ∀ e' ∈ log, O e'.1.1 e'.1.2 = e'.2)
+    (hdigest : (⟨.transcript, t.digestQuery⟩ : blake3.Query) ∈ log.keys)
+    (huntouched : ¬TouchedWork bits count before (t, nonce)) (hguess : ¬WorkGuess log) :
+    (⟨.transcript, Transcript.workQuery (O .transcript t.digestQuery) bits nonce⟩ :
+      blake3.Query) ∉ before.keys := by
+  intro hmem
+  obtain ⟨answer, hanswer⟩ := List.exists_of_mem_keys hmem
+  obtain ⟨b1, b2, hbefore⟩ := List.append_of_mem hanswer
+  obtain ⟨digest, hentry⟩ := List.exists_of_mem_keys hdigest
+  have hO : O .transcript t.digestQuery = digest := hagrees _ hentry
+  rw [hO] at hbefore
+  by_cases hb2 : (⟨⟨.transcript, t.digestQuery⟩, digest⟩ :
+      Σ x : blake3.Query, blake3.range x.1) ∈ b2
+  · exact huntouched ⟨b1, _, b2, hbefore, Or.inr ⟨digest, hb2, rfl⟩⟩
+  · have hsplit : log = (after ++ e :: b1)
+        ++ (⟨⟨.transcript, Transcript.workQuery digest bits nonce⟩, answer⟩ :
+          Σ x : blake3.Query, blake3.range x.1) :: b2 := by
+      rw [hlog, hbefore, List.append_assoc, List.cons_append]
+    rw [hsplit] at hentry
+    rcases List.mem_append.mp hentry with hfront | hback
+    · obtain ⟨l1, l2, hfront⟩ := List.append_of_mem hfront
+      refine hguess ⟨l1, t.digestQuery, digest, l2
+        ++ (⟨⟨.transcript, Transcript.workQuery digest bits nonce⟩, answer⟩ :
+          Σ x : blake3.Query, blake3.range x.1) :: b2, ?_, bits, nonce, ?_⟩
+      · rw [hsplit, hfront, List.append_assoc, List.cons_append]
+      · exact List.mem_keys_of_mem (List.mem_append_right _ List.mem_cons_self)
+    · rcases List.mem_cons.mp hback with heq | hback
+      · have hquery : t.digestQuery = Transcript.workQuery digest bits nonce :=
+          eq_of_heq (Sigma.mk.inj (congrArg Sigma.fst heq)).2
+        exact hcontext (congrArg Prod.fst hquery)
+      · exact hb2 hback
+
+/-- **A block of a run behind a proof of work.** Suppose that a computation, run against the
+functions `O`, asks the digest of a valid transcript `t`, the work for `bits` bits and a nonce,
+which passes, and the queries that sample the block of `count` elements after it; and that
+`accept before` holds of the block for the log `before` any entry that touches the block. Then
+the log of the run has the block behind its proof of work in its set, *or* a work in it was
+asked before its digest came out. -/
+theorem workHit_logFrom {α : Type} {accept : blake3.Log → Transcript → List F128 → Bool}
+    {bits count : ℕ} (A : Blake3Comp α) (O : blake3.Tables) {t : Transcript} {nonce : UInt64}
+    (ht : t.Valid) (hcontext : t.context ≠ .openingWork) (hcount : 0 < count)
+    (hdigest : (⟨.transcript, t.digestQuery⟩ : blake3.Query) ∈ A.queries O)
+    (hwork : (⟨.transcript, Transcript.workQuery (O .transcript t.digestQuery) bits nonce⟩ :
+      blake3.Query) ∈ A.queries O)
+    (hpass : bits ≤ Transcript.leadingZeros 8
+      (O .transcript (Transcript.workQuery (O .transcript t.digestQuery) bits nonce)))
+    (hqueries : ∀ x ∈ blockQueries O (afterWork t nonce) count, x ∈ A.queries O)
+    (hacc : ∀ after e before, A.logFrom O [] = after ++ e :: before →
+      TouchesWork bits count before (t, nonce) e.1 →
+      accept before (afterWork t nonce) (blockOf O (afterWork t nonce) count) = true) :
+    WorkHit accept bits count (A.logFrom O []) ∨ WorkGuess (A.logFrom O []) := by
+  by_cases hguess : WorkGuess (A.logFrom O [])
+  · exact Or.inr hguess
+  refine Or.inl ?_
+  have hspec := A.logFrom_spec O (log := []) fun _ he => by cases he
+  have hfirst : (⟨.transcript, (afterWork t nonce).sampleQuery 16⟩ : blake3.Query)
+      ∈ blockQueries O (afterWork t nonce) count := by
+    obtain ⟨count, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hcount.ne'
+    exact List.mem_cons_self
+  obtain ⟨after0, before0, hsplit0⟩ := List.append_of_mem (A.mem_logFrom O (hqueries _ hfirst))
+  obtain ⟨after, e, before, hlog, htouches, huntouched⟩ := exists_first_split
+    (P := fun (before : blake3.Log) (e : Σ x : blake3.Query, blake3.range x.1) =>
+      TouchesWork bits count before (t, nonce) e.1) (A.logFrom O [])
+    ⟨after0, _, before0, hsplit0, Or.inl (inBlock_of_mem_blockQueries hfirst)⟩
+  have hkeys : ∀ x ∈ A.queries O, x ∈ (A.logFrom O []).keys := fun x hx =>
+    List.mem_keys_of_mem (A.mem_logFrom O hx)
+  exact ⟨t, nonce, O, after, e, before, ht, hcontext, hlog, htouches, huntouched, hspec.2.2,
+    hkeys _ hdigest, hkeys _ hwork,
+    work_notMem_keys hcontext hlog hspec.2.2 (hkeys _ hdigest) huntouched hguess,
+    fun x hx => hkeys x (hqueries x hx), hpass, hacc after e before hlog htouches⟩
+
+/-! ## The class of the formula -/
+
+/-- The class of the blocks of `count` elements behind a proof of work of `bits` bits, whose
+sets have density at most `m / 2 ^ 128`, in a log where no two digests agree in their first 32
+bytes. Its term has the work. -/
+def Way.ofWorkBlocks (accept : blake3.Log → Transcript → List F128 → Bool) (bits count m : ℕ) :
+    Way :=
+  ⟨fun log => WorkHit accept bits count log
+    ∧ ¬log.HasProjCollision .transcript Transcript.half, Term.bytes16 m bits⟩
+
+/-- **The chance of a class of blocks behind a proof of work.** A computation with `q i` queries
+to each oracle `i` ends with a passed work and the block behind it in its set with probability
+at most the number of its queries times the term of the class, `m / (2 ^ 128 * 2 ^ bits)`. -/
+theorem Way.ofWorkBlocks_le {α : Type} {accept : blake3.Log → Transcript → List F128 → Bool}
+    {bits count m : ℕ} (hbits : bits ≤ 64)
+    (hdensity : ∀ before s,
+      {p : Fin count → F128 | accept before s (List.ofFn p) = true}.ncard * 2 ^ 128
+        ≤ m * (2 ^ 128) ^ count)
+    {G : Blake3Comp α} {q : Blake3Oracle → ℕ} (hq : G.QueryBound q) :
+    (G.runRandom []).toOuterMeasure {y | (Way.ofWorkBlocks accept bits count m).Bad y.2}
+      ≤ bound ((∑ i, q i : ℕ) * (Term.bytes16 m bits).error) := by
+  refine (workHit_prob_le hbits hdensity hq).trans_eq ?_
+  rw [bound_mul, bound_natCast, bound_error _ (by norm_num [Term.bytes16])]
+  change _ = _ * ((m : ℝ≥0∞) / ((2 ^ 128 * 2 ^ bits : ℕ) : ℝ≥0∞))
+  have hne : ((2 ^ 128 : ℕ) : ℝ≥0∞) ≠ 0 := by norm_num
+  have htop : ((2 ^ 128 : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+  rw [Nat.cast_mul, Nat.cast_pow 2 bits, Nat.cast_ofNat, div_eq_mul_inv, div_eq_mul_inv,
+    ENNReal.mul_inv (Or.inl hne) (Or.inl htop)]
+  ring
+
+/-- `C(n, 2) / 2 ^ 256` is at most the term of the formula for two answers that agree, for a
+budget of at least `n`. -/
+theorem choose_div_le_pairError {n budget : ℕ} (h : n ≤ budget) :
+    ((n.choose 2 : ℝ≥0∞) / 2 ^ 256) ≤ bound (pairError budget) := by
+  rw [pairError, bound_div_natCast _ (by positivity), Nat.cast_pow, Nat.cast_ofNat]
+  exact ENNReal.div_le_div_right (by exact_mod_cast Nat.choose_le_choose 2 h) _
 
 end PQZcash.Hinoki.Composition
