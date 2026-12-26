@@ -96,7 +96,9 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Binding
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Final
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Policy
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Rounds
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Stage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Ties
@@ -3493,3 +3495,21 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.kept_weighed
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightsRead_of_no_circuit
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightsTiesOfNoCircuit
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.binary_eq_none
+
+/-! ## What the opening's ties took as hypotheses (`…/Composition/Verifier/Opening/`) -/
+
+-- The numbers of a key's policy that the opening's ties ask for
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Policy.lean`): every round's proof
+-- of work has 64 bits at most, and there is a point that binds the second level. The kernel
+-- computes the work at every combination of the parameters that key generation takes.
+assert_computable PQZcash.Hinoki.Composition.Opening.worksOf
+assert_axioms PQZcash.Hinoki.Composition.Opening.works_first_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.works_second_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.ranges_of_new?
+assert_axioms PQZcash.Hinoki.Composition.Opening.new?_of_policy?
+assert_axioms PQZcash.Hinoki.Composition.Opening.work_le_of_policy?
+assert_axioms PQZcash.Hinoki.Composition.Opening.pin_pos_of_policy?
+
+-- The ties of the opening, with what is proved taken out of their hypotheses
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Final.lean`).
+assert_axioms PQZcash.Hinoki.Composition.Opening.openingTiesOf
