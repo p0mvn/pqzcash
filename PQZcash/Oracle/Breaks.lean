@@ -22,9 +22,11 @@ message that it is about is read from earlier queries.
   with one of finitely many properties, the chance of the event is at most the sum of the
   chances of the properties.
 * `event_prob_le_of_breaks` is the same for fixed functions, with `logFrom` for the log.
-* `event_prob_le_of_hits` is the case in which each property is a bad answer, where the set of
-  bad answers of a query may depend on the log before it. `event_prob_le_of_hit_among` is the
-  case in which the set is fixed by the query alone.
+* `hits_prob_le_of_const` is the chance of a bad answer, where the set of bad answers of a
+  query may depend on the log before it: at most `ε i` for each query to the oracle `i`, if
+  every answer of `i` is bad with probability at most `ε i`.
+* `hits_logFrom_of_mem_queries` gives a bad answer of the log from a query of the run whose
+  answer is in the set for the log before it.
 
 ## What is proved
 
@@ -38,6 +40,20 @@ open Finset MeasureTheory
 open scoped ENNReal
 
 variable {ι : Type*} {spec : OracleSpec ι}
+
+/-- An answer in the log is a bad answer if it is in the set of its query for the log before it,
+wherever the log is cut at the query. -/
+theorem OracleSpec.Log.hits_of_mem_split
+    {bad : (log : spec.Log) → (x : spec.Query) → Set (spec.range x.1)} {x : spec.Query}
+    {r : spec.range x.1} {log : spec.Log} (h : ⟨x, r⟩ ∈ log)
+    (hr : ∀ after before : spec.Log, log = after ++ ⟨x, r⟩ :: before → r ∈ bad before x) :
+    log.Hits bad := by
+  induction log with
+  | nil => cases h
+  | cons e log ih =>
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Or.inl (hr [] log rfl)
+    · exact Or.inr (ih h fun after before hlog => hr (e :: after) before (by rw [hlog]; rfl))
 
 namespace MultiOracleComp
 
@@ -90,6 +106,18 @@ theorem logFrom_spec (A : MultiOracleComp spec α) (O : spec.Tables) {log : spec
 theorem mem_logFrom (A : MultiOracleComp spec α) (O : spec.Tables) {x : spec.Query}
     (hx : x ∈ A.queries O) : ⟨x, O x.1 x.2⟩ ∈ A.logFrom O [] :=
   (A.logFrom_spec O (log := []) (fun _ he => by cases he)).2.1 x hx
+
+/-- **From a challenge to a bad answer of the log.** A query of a run has a bad answer in the
+run's log if its answer is in the set of the query for the log before it. This is how a set that
+is fixed before a challenge becomes a set of answers: it may depend on the queries before, and on
+nothing after. -/
+theorem hits_logFrom_of_mem_queries (A : MultiOracleComp spec α) (O : spec.Tables)
+    {x : spec.Query} (hx : x ∈ A.queries O)
+    {bad : (log : spec.Log) → (x : spec.Query) → Set (spec.range x.1)}
+    (h : ∀ after before : spec.Log, A.logFrom O [] = after ++ ⟨x, O x.1 x.2⟩ :: before →
+      O x.1 x.2 ∈ bad before x) :
+    (A.logFrom O []).Hits bad :=
+  OracleSpec.Log.hits_of_mem_split (A.mem_logFrom O hx) h
 
 variable [∀ i, Fintype (spec.range i)] [∀ i, Nonempty (spec.range i)]
 

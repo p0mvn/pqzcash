@@ -57,6 +57,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Pallas
 import PQZcash.Hinoki.Soundness.Bridge.Primes
 import PQZcash.Hinoki.Soundness.Bridge.Terminal
 import PQZcash.Hinoki.Soundness.Bridge.Weights
+import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Johnson
 import PQZcash.Hinoki.Soundness.Lookup
@@ -1665,6 +1666,8 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.exists_tables_log_of_mem_support
 assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_support
 assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_breaks
 assert_axioms PQZcash.Oracle.MultiOracleComp.hits_prob_le_of_const
+assert_axioms PQZcash.Oracle.OracleSpec.Log.hits_of_mem_split
+assert_axioms PQZcash.Oracle.MultiOracleComp.hits_logFrom_of_mem_queries
 
 -- A verifier that takes its challenges from oracles (`PQZcash/Oracle/Soundness.lean`): the game of
 -- an adversary and the verifier. Against fixed functions it gives the adversary's output and the
@@ -1697,3 +1700,19 @@ assert_axioms PQZcash.Hinoki.Composition.uniform_pallasOfBlock_le
 assert_axioms PQZcash.Hinoki.Composition.result_challenge
 assert_axioms PQZcash.Hinoki.Composition.sample_half
 assert_axioms PQZcash.Hinoki.Composition.uniform_half_le
+
+-- The composition (`PQZcash/Hinoki/Soundness/Composition.lean`). The formula for the error is
+-- a rational number that evaluates, from the budget, the terms of the classes of challenges and
+-- the number of events of two answers that agree. Under the hypotheses of `Reductions`, which are
+-- the lemmas of the four reductions and of the opening in the common form and the chance of each
+-- way for a run to go wrong, the verifier accepts a false statement with probability at most the
+-- formula. No lemma of a reduction is proved there.
+assert_computable PQZcash.Hinoki.Composition.Term.error +choice
+assert_computable PQZcash.Hinoki.Composition.epsilon +choice
+assert_axioms PQZcash.Hinoki.Composition.bound_mono
+assert_axioms PQZcash.Hinoki.Composition.bound_div_natCast
+assert_axioms PQZcash.Hinoki.Composition.bound_error
+assert_axioms PQZcash.Hinoki.Composition.bound_epsilon
+assert_axioms PQZcash.Hinoki.Composition.toOuterMeasure_exists_mem_le
+assert_axioms PQZcash.Hinoki.Composition.Way.ofTargets_le
+assert_axioms PQZcash.Hinoki.Composition.uniform_onTranscript_le
