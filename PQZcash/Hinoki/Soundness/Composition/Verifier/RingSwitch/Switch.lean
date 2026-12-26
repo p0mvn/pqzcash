@@ -48,8 +48,11 @@ before its digest, *or* two digests in it agree in their first 32 bytes.
 ## What is proved, and what is not
 
 The bounds on the sets, and the tie. `Blocks.Fixed` of the three families and `Apart` of the reading
-are hypotheses of the three bounds on the chance. `Reads` is a hypothesis of the tie: the
-composition has to supply the reading and prove it.
+are hypotheses of the three bounds on the chance:
+`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/Fixed.lean` proves the first, and
+`apart_sixthReading` the second for the reading of the stage
+(`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch.lean`). `Reads` is a hypothesis of the
+tie: the composition has to supply the reading and prove it.
 -/
 
 namespace PQZcash.Hinoki.Composition.RingSwitchTie
