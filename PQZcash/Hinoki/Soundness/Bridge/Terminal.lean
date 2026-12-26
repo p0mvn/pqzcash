@@ -33,8 +33,9 @@ constants from `BitzLayout.firstBit` on.
 
 ## What is not here
 
-That `BitWeights.eqTable` gives the weights of the vertices of a cube, so that `dataAt` is the
-value at the point of the multilinear extension of the data bits, is not proved here.
+That `BitWeights.eqTable` gives the weights of the vertices of a cube, so that `dataAt` is the value
+at the point of the multilinear extension of the data bits, is `dataAt_eq_eval`
+(`PQZcash/Hinoki/Soundness/Bridge/Extension.lean`).
 -/
 
 namespace PQZcash.Hinoki.Bitz.Bridge

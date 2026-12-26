@@ -37,8 +37,9 @@ mix would then depend on the mixes after it.
 
 `MixedHolds` is stated with the true columns, `columnSum`. The bit sumcheck's own first claim is
 a sum over the bits of the grid, of the bit times the weight that `BitWeights.weightAt` has at
-the bit's vertex. That the two are the same sum is not proved: nothing here is about
-`BitWeights.weightColumns`.
+the bit's vertex. That the two are the same sum is not proved here, where nothing is about
+`BitWeights.weightColumns`: `mixedHolds_of_vertices` proves it, for slots that the sumcheck counts
+(`PQZcash/Hinoki/Soundness/Bridge/Weights.lean`).
 -/
 
 namespace PQZcash.Hinoki.Bitz.Bridge
