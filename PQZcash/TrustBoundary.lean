@@ -66,9 +66,11 @@ import PQZcash.Hinoki.Soundness.ProductTree
 import PQZcash.Hinoki.Soundness.ProductTree.Extension
 import PQZcash.Hinoki.Soundness.ProductTree.Layers
 import PQZcash.Hinoki.Soundness.ProductTree.Leaves
+import PQZcash.Hinoki.Soundness.ProductTree.Linear
 import PQZcash.Hinoki.Soundness.ProductTree.Replay
 import PQZcash.Hinoki.Soundness.ProductTree.Root
 import PQZcash.Hinoki.Soundness.ProductTree.Round
+import PQZcash.Hinoki.Soundness.ProductTree.Weights
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
@@ -1341,3 +1343,22 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.prod_leafTable_fold
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.prod_leafTable_congruence
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Shape.shaped
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_of_tree
+
+-- `Bitz.claim` turns what the tree leaves into a claim about the bits of the committed message,
+-- with loops over the leaves of the trees and over the pads. The loops are folds. The claim
+-- gives a bit of the witness the weight of its leaves, and a bit of the pads the weight of the
+-- leaves that are linear in it. So it holds of the committed message exactly if what the tree
+-- leaves is the extension of the message's leaves at the tree's point.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.claim_eq
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.padsValue_foldl_treeStep
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.termsWeight_padTerms
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.holds_claim_iff
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.extension_lanes
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.trees_toList
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.extension_leafTable
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.holds_iff_leaves
+
+-- The soundness of the product tree: if the claim that `Bitz.claim` leaves holds of the
+-- committed message, the products of the leaves are what the verifier takes them to be, or a
+-- challenge is in its set.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_sound
