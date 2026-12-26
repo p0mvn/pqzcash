@@ -89,6 +89,8 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Trace
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ways
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
@@ -3222,3 +3224,31 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.rootOf_binding
 assert_axioms PQZcash.Hinoki.Composition.Opening.rootOf_opening
 assert_axioms PQZcash.Hinoki.Composition.Opening.hasCollision_of_collision
 assert_axioms PQZcash.Hinoki.Composition.Opening.bad_of_unstable
+
+-- Classes of blocks by the number of blocks in a set
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Blocks.lean`): the term is the
+-- number over `(2 ^ 128) ^ count`, with the work for sets whose number is a multiple of
+-- `(2 ^ 128) ^ (count - 1)`.
+assert_axioms PQZcash.Hinoki.Composition.Opening.blockHit_prob_le_of_card
+assert_axioms PQZcash.Hinoki.Composition.Opening.Way.ofBlockSets_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.error_bytes16_eq
+assert_axioms PQZcash.Hinoki.Composition.Opening.Way.ofWorkSets_le
+
+-- The class of a round of the opening
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Class.lean`). The set of a round is
+-- a function of the log before a query, by a reading that is a parameter, and of what the
+-- state of the opening's transcript fixes, by a function `parse` that is a parameter too. A
+-- state fixes one thing at most, the set has `Round.setSize` blocks at most by
+-- `Beep.RoundByRound`, and the class has the round's term. Which state a round's block is
+-- sampled from is not proved there.
+assert_axioms PQZcash.Hinoki.Composition.Opening.fieldBytes_injective
+assert_axioms PQZcash.Hinoki.Composition.Opening.Gives.eq
+assert_axioms PQZcash.Hinoki.Composition.Opening.ncard_roundSet_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.roundAccept_iff
+assert_axioms PQZcash.Hinoki.Composition.Opening.ncard_roundAccept_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.workWay_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.blockWay_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.Worked.mono
+assert_axioms PQZcash.Hinoki.Composition.Opening.Sampled.mono
+assert_axioms PQZcash.Hinoki.Composition.Opening.workWay_bad
+assert_axioms PQZcash.Hinoki.Composition.Opening.blockWay_bad
