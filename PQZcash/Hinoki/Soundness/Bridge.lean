@@ -1,6 +1,7 @@
 import PQZcash.Hinoki.Soundness.Bridge.Columns
 import PQZcash.Hinoki.Soundness.Bridge.Primes
 import PQZcash.Hinoki.Soundness.Bridge.Terminal
+import PQZcash.Hinoki.Soundness.Bridge.Weights
 
 /-!
 # The soundness of the BitZ bridge
@@ -25,16 +26,21 @@ to be is the hypothesis `LeafProducts`.
   column is the true one, so the claim of the masked Pallas reduction holds of the message
   (`PallasHolds`), *or* the mix of the last wrong column is in `mixSet`, which has at most one
   element and is fixed before that mix is sampled.
+* **The weights** (`Weights.lean`). The claim that the rounds start from is a sum over the bits
+  of the grid, each with the weight that the verifier computes at the bit's vertex
+  (`BitWeights.weightColumns`). If the slots are among the bits that the sumcheck counts
+  (`SlotsCounted`), then that sum is the sum of columns, so `MixedHolds` holds.
 
-`bridge_sound` is the first two together, and `pallasHolds_or_mem` all three.
+`bridge_sound` is the first two together. The third is `pallasHolds_or_mem_mixSet` and the
+fourth `mixedHolds_of_vertices`, each in its file.
 
 ## What is not proved
 
 * The product tree: `LeafProducts` is a hypothesis.
 * The rounds of the bit sumcheck, which lead from `TerminalHolds` to the claim that they start
-  from. That claim is a sum over the bits of the grid, with the weights of
-  `BitWeights.weightAt`. That it is `MixedHolds`, which is the same sum by columns, is not
-  proved: nothing here is about `BitWeights.weightColumns`.
+  from. That claim is a hypothesis of `pallasHolds_or_mem_of_vertices`.
+* That the slots are among the bits that the sumcheck counts: `SlotsCounted` is a hypothesis,
+  which neither the compiled circuit nor `Key.bitz?` tests.
 * How the three primes and the mixes come out of the transcript, and so the probability that
   one of them is in its set.
 -/

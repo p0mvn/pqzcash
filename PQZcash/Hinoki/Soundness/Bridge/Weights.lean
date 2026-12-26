@@ -20,17 +20,28 @@ tables' weights in the place of the bits. If the tables give the bit `a` the wei
 other bit 0, then coefficient `k` is what bit `a` adds to column `k`, and the sum of these over
 the set bits of a set of addresses is the column of those bits (`sum_columnAt_single`).
 
-## What is not here
+The tables of a vertex of the cube do that: they give the bit at the vertex's address the
+weight 1 and every other bit 0 (`tableWeight_vertex`). So if the columns that the pads hide,
+each times its mix, add up to the sum over the bits of the grid of the bit times its weight at
+its vertex, which is the claim that the rounds of the bit sumcheck start from, then the mixed
+claim of the bridge holds (`mixedHolds_of_vertices`).
 
-That the tables of a vertex of the cube give its own bit the weight 1 and every other bit 0 is
-not proved: nothing here is about what `BitWeights.eqTable` computes, only that it is not
-empty.
+## What is proved, and what is not
+
+Proved: what the loops of `BitWeights.weightColumns` compute at any point, what the tables of a
+vertex are, and that the sum over the bits gives the mixed claim `MixedHolds`.
+
+Not proved: that the slots are among the bits that the sumcheck counts. Neither the compiled
+circuit nor `Key.bitz?` tests it, so it is the hypothesis `SlotsCounted`. The rounds of the bit
+sumcheck are not followed here: the claim that they start from is a hypothesis of
+`mixedHolds_of_vertices`, stated with the verifier's own weights.
 -/
 
 namespace PQZcash.Hinoki.Bitz.Bridge
 
 open Finset PQZcash.Fields.Fp64
 open PQZcash.Hinoki.BitWeights (Coordinates)
+open PQZcash.Hinoki.BitSumcheck (dot)
 open CompElliptic.Fields.Pasta (PallasBaseField)
 
 /-- The Pallas base field. -/
@@ -493,5 +504,253 @@ theorem columnSum_congr {r : Relation} {words : Array Fp} {b c : ℕ → Bool}
     rw [Nat.add_assoc]
     exact h i (Finset.mem_range.mp hi) (20 * l + t) (by omega)
   rw [hlimb]
+
+/-! ## The tables of a vertex of the cube -/
+
+/-- The coordinates one and zero are of the one of the extension field. -/
+theorem toField_one : ({ constant := 1, root := 0 } : Coordinates).toField = 1 := by
+  rw [Coordinates.toField, ofCoordinates_eq]
+  simp
+
+/-- The table of a point with one more coordinate, from the table of the point. -/
+theorem eqTable_append (l : List Coordinates) (c : Coordinates) :
+    BitWeights.eqTable (l ++ [c])
+      = Array.zipWith Coordinates.sub (BitWeights.eqTable l)
+          ((BitWeights.eqTable l).map (·.mul c))
+        ++ (BitWeights.eqTable l).map (·.mul c) := by
+  simp [BitWeights.eqTable, List.foldl_append]
+
+/-- The table of a point of `k` coordinates has `2 ^ k` entries. -/
+theorem size_eqTable (l : List Coordinates) : (BitWeights.eqTable l).size = 2 ^ l.length := by
+  induction l using List.reverseRec with
+  | nil => rfl
+  | append_singleton l c ih =>
+    rw [eqTable_append]
+    simp only [Array.size_append, Array.size_zipWith, Array.size_map, ih, min_self,
+      List.length_append, List.length_cons, List.length_nil, pow_succ]
+    omega
+
+/-- An entry of the table of a point with one more coordinate `c`, in coordinates: the entry of
+the point's table less its product with `c` in the lower half, and the product in the upper
+half. -/
+theorem getD_eqTable_append (l : List Coordinates) (c : Coordinates) (i : ℕ) :
+    (BitWeights.eqTable (l ++ [c])).getD i zero
+      = if i < 2 ^ l.length then
+          ((BitWeights.eqTable l).getD i zero).sub (((BitWeights.eqTable l).getD i zero).mul c)
+        else ((BitWeights.eqTable l).getD (i - 2 ^ l.length) zero).mul c := by
+  rw [eqTable_append]
+  simp only [Array.getD_eq_getD_getElem?, Array.getElem?_append, Array.size_zipWith,
+    Array.size_map, size_eqTable, min_self, Array.getElem?_zipWith, Array.getElem?_map]
+  split
+  · rename_i hi
+    cases hget : (BitWeights.eqTable l)[i]? with
+    | none =>
+      rw [Array.getElem?_eq_none_iff, size_eqTable] at hget
+      omega
+    | some v => rfl
+  · cases (BitWeights.eqTable l)[i - 2 ^ l.length]? with
+    | none => simp [Coordinates.mul]
+    | some v => rfl
+
+/-- An entry of the table of a point with one more coordinate `c`: the entry of the point's
+table times `1 - c` in the lower half, and times `c` in the upper half. -/
+theorem toField_getD_eqTable_append (l : List Coordinates) (c : Coordinates) (i : ℕ) :
+    ((BitWeights.eqTable (l ++ [c])).getD i zero).toField
+      = if i < 2 ^ l.length then
+          ((BitWeights.eqTable l).getD i zero).toField * (1 - c.toField)
+        else ((BitWeights.eqTable l).getD (i - 2 ^ l.length) zero).toField * c.toField := by
+  rw [getD_eqTable_append]
+  by_cases hi : i < 2 ^ l.length
+  · rw [ite_eq_left hi, ite_eq_left hi, toField_sub, Coordinates.toField_mul]
+    ring
+  · rw [ite_eq_right hi, ite_eq_right hi, Coordinates.toField_mul]
+
+/-- **The table of a vertex of the cube.** If coordinate `j` of a point is 1 or 0 as bit
+`start + j` of an address is set or not, then the point's table has a one at the integer of
+those bits and zeros elsewhere. -/
+theorem toField_getD_eqTable_bits (point : List Coordinates) (b : ℕ → Bool) (start : ℕ)
+    (hpoint : ∀ j < point.length, (point.getD j zero).toField = if b (start + j) then 1 else 0)
+    (i : ℕ) :
+    ((BitWeights.eqTable point).getD i zero).toField
+      = if i = integerAt b start point.length then 1 else 0 := by
+  induction point using List.reverseRec generalizing i with
+  | nil =>
+    have hnone : integerAt b start 0 = 0 := by simp [integerAt, ofBits]
+    rw [List.length_nil, hnone]
+    by_cases hi : i = 0
+    · rw [ite_eq_left hi, hi]
+      exact toField_one
+    · rw [ite_eq_right hi, Array.getD_eq_getD_getElem?,
+        Array.getElem?_eq_none (by rw [size_eqTable, List.length_nil, pow_zero]; omega),
+        Option.getD_none]
+      exact Coordinates.toField_zero
+  | append_singleton l c ih =>
+    have hl : ∀ j < l.length, (l.getD j zero).toField = if b (start + j) then 1 else 0 :=
+      fun j hj => by
+        have h := hpoint j (by rw [List.length_append]; omega)
+        rwa [List.getD_append _ _ _ _ hj] at h
+    have hc : c.toField = if b (start + l.length) then 1 else 0 := by
+      have h := hpoint l.length (by rw [List.length_append, List.length_singleton]; omega)
+      rwa [List.getD_append_right _ _ _ _ (le_refl _), Nat.sub_self, List.getD_cons_zero] at h
+    have hlt := integerAt_lt b start l.length
+    rw [toField_getD_eqTable_append, List.length_append, List.length_singleton, integerAt_succ,
+      hc, ih hl i, ih hl (i - 2 ^ l.length)]
+    by_cases hb : b (start + l.length) = true
+    · rw [ite_eq_left hb, ite_eq_left hb, sub_self, mul_zero, mul_one]
+      by_cases hi : i < 2 ^ l.length
+      · rw [ite_eq_left hi, ite_eq_right (by omega)]
+      · rw [ite_eq_right hi]
+        by_cases hindex : i - 2 ^ l.length = integerAt b start l.length
+        · rw [ite_eq_left hindex, ite_eq_left (by omega)]
+        · rw [ite_eq_right hindex, ite_eq_right (by omega)]
+    · rw [ite_eq_right hb, ite_eq_right hb, sub_zero, mul_one, mul_zero, Nat.add_zero]
+      by_cases hi : i < 2 ^ l.length
+      · rw [ite_eq_left hi]
+      · rw [ite_eq_right hi, ite_eq_right (by omega)]
+
+/-- **The weights that the tables of a vertex give the bits.** If coordinate `j` of a point is
+1 or 0 as bit `j` of an address is set or not, then the point's two tables give the bit at the
+integer of those bits the weight 1, and every other bit the weight 0. -/
+theorem tableWeight_of_bits (point : List Coordinates) (b : ℕ → Bool)
+    (hpoint : ∀ j < point.length, (point.getD j zero).toField = if b j then 1 else 0) (p : ℕ) :
+    tableWeight point p = if p = integerAt b 0 point.length then 1 else 0 := by
+  rw [tableWeight]
+  generalize hhalf : (point.length + 1) / 2 = half
+  have hle : half ≤ point.length := by omega
+  have hlow : ∀ i, ((BitWeights.eqTable (point.take half)).getD i zero).toField
+      = if i = integerAt b 0 half then 1 else 0 := fun i => by
+    have h := toField_getD_eqTable_bits (point.take half) b 0 (fun j hj => by
+      rw [List.length_take, Nat.min_eq_left hle] at hj
+      rw [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hj, ← List.getD_eq_getElem?_getD,
+        Nat.zero_add]
+      exact hpoint j (by omega)) i
+    rwa [List.length_take, Nat.min_eq_left hle] at h
+  have hhigh : ∀ i, ((BitWeights.eqTable (point.drop half)).getD i zero).toField
+      = if i = integerAt b half (point.length - half) then 1 else 0 := fun i => by
+    have h := toField_getD_eqTable_bits (point.drop half) b half (fun j hj => by
+      rw [List.length_drop] at hj
+      rw [List.getD_eq_getElem?_getD, List.getElem?_drop, ← List.getD_eq_getElem?_getD]
+      exact hpoint (half + j) (by omega)) i
+    rwa [List.length_drop] at h
+  have hsize : (BitWeights.eqTable (point.take half)).size = 2 ^ half := by
+    rw [size_eqTable, List.length_take, Nat.min_eq_left hle]
+  have hsplit : integerAt b 0 point.length
+      = integerAt b 0 half + 2 ^ half * integerAt b half (point.length - half) := by
+    have h := integerAt_add b 0 half (point.length - half)
+    rwa [Nat.add_sub_of_le hle, Nat.zero_add] at h
+  have hlt := integerAt_lt b 0 half
+  rw [hhigh, hlow, hsize, hsplit]
+  by_cases hp : p = integerAt b 0 half + 2 ^ half * integerAt b half (point.length - half)
+  · have hdiv : p / 2 ^ half = integerAt b half (point.length - half) := by
+      rw [hp, Nat.add_mul_div_left _ _ (Nat.two_pow_pos half), Nat.div_eq_of_lt hlt,
+        Nat.zero_add]
+    have hmod : p % 2 ^ half = integerAt b 0 half := by
+      rw [hp, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
+    rw [ite_eq_left hp, ite_eq_left hdiv, ite_eq_left hmod, mul_one]
+  · rw [ite_eq_right hp]
+    by_cases hdiv : p / 2 ^ half = integerAt b half (point.length - half)
+    · have hmod : ¬p % 2 ^ half = integerAt b 0 half := fun hmod => hp (by
+        have h := Nat.div_add_mod p (2 ^ half)
+        rw [hdiv, hmod] at h
+        omega)
+      rw [ite_eq_left hdiv, ite_eq_right hmod, mul_zero]
+    · rw [ite_eq_right hdiv, zero_mul]
+
+/-- **The vertex of the cube of `n` coordinates at an address**, in coordinates: coordinate `j`
+is bit `j` of the address. -/
+def vertex (n address : ℕ) : List Coordinates :=
+  List.ofFn fun j : Fin n => Coordinates.ofField (if address.testBit j then 1 else 0)
+
+/-- A vertex of the cube of `n` coordinates has `n` coordinates. -/
+theorem length_vertex (n address : ℕ) : (vertex n address).length = n := List.length_ofFn
+
+/-- A coordinate of a vertex is 1 or 0 as the bit of the address is set or not. -/
+theorem toField_getD_vertex (n address : ℕ) {j : ℕ} (hj : j < n) :
+    ((vertex n address).getD j zero).toField = if address.testBit j then 1 else 0 := by
+  rw [vertex, List.getD_eq_getElem?_getD, List.getElem?_ofFn]
+  simp only [hj, ↓reduceDIte, Option.getD_some, Coordinates.toField_ofField]
+
+/-- The integer of the first `n` bits of a number is the number modulo `2 ^ n`. -/
+theorem integerAt_testBit (a n : ℕ) : integerAt (fun j => a.testBit j) 0 n = a % 2 ^ n := by
+  induction n
+  · simp [integerAt, ofBits, Nat.mod_one]
+  · rename_i n ih
+    have hbit : a.testBit n = decide (a / 2 ^ n % 2 = 1) := Nat.testBit_eq_decide_div_mod_eq
+    have hmod : a % 2 ^ (n + 1) = a % 2 ^ n + 2 ^ n * (a / 2 ^ n % 2) := by
+      rw [pow_succ, Nat.mod_mul]
+    rw [integerAt_succ, ih, hmod]
+    simp only [Nat.zero_add, hbit, decide_eq_true_eq]
+    by_cases hone : a / 2 ^ n % 2 = 1
+    · rw [ite_eq_left hone, hone, Nat.mul_one]
+    · have hnone : a / 2 ^ n % 2 = 0 := by omega
+      rw [ite_eq_right hone, hnone, Nat.mul_zero]
+
+/-- **The tables of the vertex at an address give the bit at that address the weight 1, and
+every other bit the weight 0.** -/
+theorem tableWeight_vertex {n address : ℕ} (h : address < 2 ^ n) (p : ℕ) :
+    tableWeight (vertex n address) p = if p = address then 1 else 0 := by
+  have hbits := tableWeight_of_bits (vertex n address) (fun j => address.testBit j)
+    (fun j hj => toField_getD_vertex n address (by rwa [length_vertex] at hj)) p
+  rwa [length_vertex, integerAt_testBit, Nat.mod_eq_of_lt h] at hbits
+
+/-! ## The mixed claim, from the sum over the bits -/
+
+/-- A coefficient, as an entry of the list of the coefficients as elements of the field. -/
+theorem getD_toList_map_toField (table : Array Coordinates) (k : ℕ) :
+    (table.toList.map (·.toField)).getD k 0 = (table.getD k zero).toField := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map, Array.getElem?_toList,
+    Array.getD_eq_getD_getElem?]
+  cases table[k]? with
+  | none => exact Coordinates.toField_zero.symm
+  | some v => rfl
+
+/-- **The slots are among the bits that the bit sumcheck counts**: every bit of every slot has
+its address in the grid of `2 ^ n` bits, and is one of the bits `counted`, which are those that
+the sumcheck takes from the committed message.
+
+This is a hypothesis on the compiled circuit and the layout. Neither tests it: a compiled
+circuit only bounds the width of a slot and the address at which each of its limbs starts
+(`Relation.slotsSplit`). -/
+def SlotsCounted (r : Relation) (n : ℕ) (counted : ℕ → Prop) : Prop :=
+  ∀ i < r.slots.size, ∀ t < (slotAt r i).width,
+    (slotAt r i).bit + t < 2 ^ n ∧ counted ((slotAt r i).bit + t)
+
+/-- **The sum over the bits gives the mixed claim.** For 25 mixes, and slots that are among the
+bits that the sumcheck counts: if the columns that the pads hide, each times its mix, add up to
+the sum over the bits of the grid of the bit, as the sumcheck takes it, times the weight that
+the verifier computes at the bit's vertex, then the mixed claim of the bridge holds of the
+committed message. -/
+theorem mixedHolds_of_vertices (r : Relation) (words : Array Fp) (layout : BitzLayout)
+    (bit : ℕ → Bool) (columns : List ℕ) (mixes : List Fq2) (n : ℕ) (counted : ℕ → Prop)
+    [DecidablePred counted] (hslots : SlotsCounted r n counted) (hmixes : mixes.length = 25)
+    (h : dot mixes ((List.range 25).map fun k => ((hiddenColumn layout bit columns k : ℕ) : Fq2))
+      = ∑ p ∈ range (2 ^ n),
+        dot mixes ((BitWeights.weightColumns r words (vertex n p)).toList.map (·.toField))
+          * (if counted p ∧ bit p = true then 1 else 0)) :
+    MixedHolds r words layout bit columns mixes := by
+  have hterm : ∀ p ∈ range (2 ^ n),
+      dot mixes ((BitWeights.weightColumns r words (vertex n p)).toList.map (·.toField))
+          * (if counted p ∧ bit p = true then 1 else 0)
+        = ∑ k ∈ range 25, mixes.getD k 0
+          * ((if (decide (counted p) && bit p) = true then 1 else 0)
+            * columnAt (fun q => if q = p then 1 else 0) r words k) := fun p hp => by
+    have hweights : tableWeight (vertex n p) = fun q => if q = p then 1 else 0 :=
+      funext fun q => tableWeight_vertex (Finset.mem_range.mp hp) q
+    have hbit : (if counted p ∧ bit p = true then (1 : Fq2) else 0)
+        = if (decide (counted p) && bit p) = true then 1 else 0 := by
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+    rw [dot_eq_sum, hmixes, Finset.sum_mul, hbit]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [getD_toList_map_toField, toField_weightColumns _ _ _ (Finset.mem_range.mp hk), hweights]
+    ring
+  rw [MixedHolds, h]
+  refine ((Finset.sum_congr rfl hterm).trans ?_).trans (dot_eq_sum _ _).symm
+  rw [hmixes, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [← Finset.mul_sum, sum_columnAt_single, getD_map_range, ite_eq_left (Finset.mem_range.mp hk)]
+  refine congrArg (fun c : ℕ => mixes.getD k 0 * (c : Fq2))
+    (columnSum_congr (fun i hi t ht => ?_) k)
+  obtain ⟨hgrid, hcounted⟩ := hslots i hi t ht
+  simp only [Finset.mem_range, hgrid, hcounted, decide_true, Bool.true_and]
 
 end PQZcash.Hinoki.Bitz.Bridge

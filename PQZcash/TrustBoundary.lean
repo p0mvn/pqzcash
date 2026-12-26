@@ -1225,14 +1225,15 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.terminalHolds_of_leafProducts
 -- leaves, the terminal holds of the committed message, and the claim of the masked Pallas
 -- reduction holds of it unless each of the three primes, or one of the 25 mixes, is in its set.
 -- It rests on `LeafProducts`, on `Bitz.TakesOnlyPrimes`, and for the second on the claim that
--- the rounds of the bit sumcheck start from, as the hypothesis `MixedHolds`.
+-- the rounds of the bit sumcheck start from: as the hypothesis `MixedHolds`, or, with the slots
+-- among the bits that the sumcheck counts (`SlotsCounted`), as the sum over the bits of the grid
+-- with the verifier's own weights.
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.bridge_sound
 
 -- The weights of the bit sumcheck (`PQZcash/Hinoki/Soundness/Bridge/Weights.lean`): what the
 -- four loops of `BitWeights.weightColumns` compute at any point. The coefficient of a mix is
 -- the column of the bridge with the weights that the point's two tables give the bits in the
 -- place of the bits, so the coefficients at the bits of the message add up to the true columns.
--- What `BitWeights.eqTable` computes is not proved here.
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.weightColumns_eq_foldl
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.suffixTable_spec
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.weightLoop_spec
@@ -1244,3 +1245,14 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.columnAt_indicator
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.columnAt_sum
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.sum_columnAt_single
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.columnSum_congr
+-- The tables of a vertex of the cube give the bit at the vertex's address the weight 1 and
+-- every other bit 0. So the sum over the bits of the grid, each with the weight that the
+-- verifier computes at its vertex, is the mixed claim of the bridge, if the slots are among
+-- the bits that the sumcheck counts (`SlotsCounted`, a hypothesis).
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.size_eqTable
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.getD_eqTable_append
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.toField_getD_eqTable_bits
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.tableWeight_of_bits
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.integerAt_testBit
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.tableWeight_vertex
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.mixedHolds_of_vertices
