@@ -2072,8 +2072,9 @@ assert_axioms PQZcash.Hinoki.Beep.Join.messageOf_append_or_unstable
 
 -- The queries that an accepted opening asks
 -- (`PQZcash/Hinoki/Soundness/Join/Opening/Queries.lean`). They hold the queries of its two Merkle
--- checks. Which query samples each challenge of the exchange is not proved, nor that its sets are
--- fixed before those queries.
+-- checks. Which query samples each challenge of the exchange is not proved there, nor that its sets
+-- are fixed before those queries: the opening's ties prove both for the game that asks for the
+-- binding points first (`Composition.Opening.openingStageTies`).
 assert_computable PQZcash.Hinoki.Beep.Join.asked
 assert_axioms PQZcash.Hinoki.Beep.Join.asked_bind
 assert_axioms PQZcash.Hinoki.Beep.Join.mem_asked_bind_left
@@ -3376,8 +3377,8 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.binding_bad
 -- `Beep.RoundByRound`, `Reads` for every round, `SecondRootAt` for the place of the second root,
 -- and `PointsFirst` for the log. Each is proved in a file of its own
 -- (`Beep.Analysis.roundByRound_of_policy?`, `Opening.reads_parseOf`, `Opening.secondRootAt`,
--- `Opening.pointsFirst_logOf`). One way of going wrong stays as it is: the positions of a level's
--- queries in their set.
+-- `Opening.pointsFirst_logOf`). One way of going wrong stays as it is there: the positions of a
+-- level's queries in their set, which `Opening.untiedTies` ties to the log.
 assert_axioms PQZcash.Hinoki.Composition.Opening.tiedWay_le
 assert_axioms PQZcash.Hinoki.Composition.Opening.word_eq_or_unstable
 assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_leaf
