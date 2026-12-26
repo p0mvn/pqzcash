@@ -1537,3 +1537,36 @@ assert_axioms PQZcash.Hinoki.Beep.Johnson.inRange_of_new?
 assert_axioms PQZcash.Hinoki.Beep.Johnson.inRange_of_ofFrame?
 assert_axioms PQZcash.Hinoki.Beep.Johnson.listDecodable_first
 assert_axioms PQZcash.Hinoki.Beep.Johnson.listDecodable_second
+
+-- The encoder of a level, after the Rust's `evaluate_rows`. The weights of a point are the
+-- values there of polynomials of degree less than the dimension, for any normalizers and
+-- inverses, so the codewords are words of the level's code and are list decodable as it is. In
+-- a basis of 128 coordinates at most no normalizer is zero, so the polynomials are a basis, the
+-- encoder is injective, and the list bound counts messages.
+assert_axioms PQZcash.Hinoki.Beep.Johnson.spread_eval
+assert_axioms PQZcash.Hinoki.Beep.Johnson.length_spreadPolynomials
+assert_axioms PQZcash.Hinoki.Beep.Johnson.getD_append_map_mul
+assert_axioms PQZcash.Hinoki.Beep.Johnson.natDegree_getD_spreadPolynomials_le
+assert_axioms PQZcash.Hinoki.Beep.Johnson.degree_getD_spreadPolynomials
+assert_axioms PQZcash.Hinoki.Beep.Johnson.weights_eq_map_eval
+assert_axioms PQZcash.Hinoki.Beep.Johnson.degree_basisPolynomial_lt
+assert_axioms PQZcash.Hinoki.Beep.Johnson.through_add
+assert_axioms PQZcash.Hinoki.Beep.Johnson.normalizers_succ
+assert_axioms PQZcash.Hinoki.Beep.Johnson.lt_two_pow_succ_iff
+assert_axioms PQZcash.Hinoki.Beep.Johnson.through_normalizers_eq_zero_iff
+assert_axioms PQZcash.Hinoki.Beep.Johnson.normalizer_ne_zero
+assert_axioms PQZcash.Hinoki.Beep.Johnson.inverse_ne_zero
+assert_axioms PQZcash.Hinoki.Beep.Johnson.degree_basisPolynomial
+assert_axioms PQZcash.Hinoki.Beep.Johnson.linearIndependent_basisPolynomial
+assert_axioms PQZcash.Hinoki.Beep.Johnson.dot_eq_sum_range
+assert_axioms PQZcash.Hinoki.Beep.Johnson.getD_row
+assert_axioms PQZcash.Hinoki.Beep.Johnson.laneValue_eq_encode
+assert_axioms PQZcash.Hinoki.Beep.Johnson.laneValue_mem_laneCode
+assert_axioms PQZcash.Hinoki.Beep.Johnson.overlap_codewords
+assert_axioms PQZcash.Hinoki.Beep.Johnson.listDecodable_codewords
+assert_axioms PQZcash.Hinoki.Beep.Johnson.range_encode_basisPolynomial
+assert_axioms PQZcash.Hinoki.Beep.Johnson.codeword_injOn
+assert_axioms PQZcash.Hinoki.Beep.Johnson.encard_messages_le
+assert_axioms PQZcash.Hinoki.Beep.Johnson.basis_of_new?
+assert_axioms PQZcash.Hinoki.Beep.Johnson.basis_of_ofFrame?
+assert_axioms PQZcash.Hinoki.Beep.Johnson.encard_messages_first_le

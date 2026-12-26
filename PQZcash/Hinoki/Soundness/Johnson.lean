@@ -1,4 +1,6 @@
+import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Zify
@@ -39,6 +41,11 @@ A lane of a level's code is a word of the Reed–Solomon code of dimension `k` a
 each lane at each position (`Coding.interleaved`). The bound does not depend on the number of
 lanes, so it holds of the code after each of the level's folds, which halve the lanes.
 
+The encoder is `codeword`, after the Rust's `evaluate_rows`: the row of a codeword at a position
+holds, for each lane, the sum of the lane's words with the weights of the position's point
+(`laneValue`, `row`). The weights are `NovelBasis.weights`, which the verifier computes for the
+positions that it queries.
+
 ## What is proved
 
 * `positions_mul_overlap_lt`: the agreement count of `johnson` meets the hypothesis of the
@@ -55,16 +62,27 @@ lanes, so it holds of the code after each of the level's folds, which halve the 
 * `inRange_of_new?`, `inRange_of_ofFrame?`: the two levels of a policy that key generation
   builds, or that is read from a key's frame, are within those ranges. So
   `listDecodable_first` and `listDecodable_second` hold of every key's policy.
+* `weights_eq_map_eval`, `degree_basisPolynomial_lt`: the weights of a point are the values
+  there of polynomials, and the one with the index `j` has the degree `j` at most. This holds of
+  any normalizers and inverses. So a lane of a codeword is a word of `laneCode`
+  (`laneValue_mem_laneCode`), and the codewords of the encoder are list decodable as the level's
+  code is (`overlap_codewords`, `listDecodable_codewords`).
+* `normalizer_ne_zero`, `degree_basisPolynomial`, `linearIndependent_basisPolynomial`: in a
+  basis of 128 coordinates at most no normalizer is zero, so the polynomial with the index `j`
+  has the degree `j`, and the polynomials are a basis of those of degree below `2 ^ log`. So the
+  lane code is all of the Reed–Solomon code (`range_encode_basisPolynomial`), the encoder is
+  injective on the messages of `2 ^ messageLog` words (`codeword_injOn`), and the list bound
+  counts messages (`encard_messages_le`, and `encard_messages_first_le` for the first level of
+  a key's policy).
 * `§ The Recovery key` has the numbers of the Recovery key's two levels, which the kernel
   checks.
 
 ## What is not proved
 
-That the codewords which the Rust's encoder gives are the words of `laneCode` is not proved
-here: the weights of `NovelBasis` are not shown to be the values of polynomials of degree less
-than `k`. The numbers of queries, `independentQueries` and `distinctQueries`, are not treated.
-And nothing here bounds an error of the opening: the round errors of BEEP take these list
-bounds, and are stated elsewhere.
+The encoder is a definition of this file, and no recorded run compares it with the Rust's. The
+numbers of queries, `independentQueries` and `distinctQueries`, are not treated. And nothing
+here bounds an error of the opening: the round errors of BEEP take these list bounds, and are
+stated elsewhere.
 -/
 
 namespace PQZcash.Hinoki.Beep.Johnson
@@ -443,6 +461,519 @@ theorem listDecodable_level {code : Code} {slackLog : Option ℕ} (hrange : InRa
   listDecodable_threshold (Fintype.card_fin _)
     (overlap_reedSolomon (fieldOfNat_injective hrange.positions_le) _).interleaved hrange
 
+/-! ## The basis polynomials
+
+The weights of a point are computed by `spread`, which doubles them at each coordinate. The
+same computation on polynomials gives the polynomials whose values the weights are. -/
+
+open Polynomial
+
+/-- The polynomials whose values `spread` computes: `spread` on polynomials, where the point
+taken through the subspace polynomials is a polynomial too. -/
+noncomputable def spreadPolynomials :
+    List F128 → List F128 → F128[X] → List F128[X] → List F128[X]
+  | normalizer :: normalizers, inverse :: inverses, value, weights =>
+    spreadPolynomials normalizers inverses (value * (value + C normalizer))
+      (weights ++ weights.map (· * (value * C inverse)))
+  | _, _, _, weights => weights
+
+/-- The weights that `spread` computes at a point are the values there of the polynomials. -/
+theorem spread_eval (x : F128) (normalizers inverses : List F128) (value : F128[X])
+    (weights : List F128[X]) :
+    spread (· * ·) normalizers inverses (value.eval x) (weights.map (·.eval x))
+      = (spreadPolynomials normalizers inverses value weights).map (·.eval x) := by
+  induction normalizers generalizing inverses value weights with
+  | nil => simp [spread, spreadPolynomials]
+  | cons normalizer normalizers ih =>
+    cases inverses with
+    | nil => simp [spread, spreadPolynomials]
+    | cons inverse inverses =>
+      rw [spread, spreadPolynomials, ← ih]
+      congr 1
+      · simp
+      · simp [List.map_append, List.map_map, Function.comp_def]
+
+/-- Each coordinate doubles the polynomials. -/
+theorem length_spreadPolynomials (normalizers inverses : List F128) (value : F128[X])
+    (weights : List F128[X]) :
+    (spreadPolynomials normalizers inverses value weights).length
+      = weights.length * 2 ^ min normalizers.length inverses.length := by
+  have h := congrArg List.length (spread_eval 0 normalizers inverses value weights)
+  rw [List.length_map, length_spread, List.length_map] at h
+  exact h.symm
+
+/-- The entry at an index of a list of polynomials followed by the same list, each times a
+factor. -/
+theorem getD_append_map_mul (weights : List F128[X]) (factor : F128[X]) (j : ℕ) :
+    (weights ++ weights.map (· * factor)).getD j 0
+      = if j < weights.length then weights.getD j 0
+        else weights.getD (j - weights.length) 0 * factor := by
+  split
+  · next h => rw [List.getD_append _ _ _ _ h]
+  · next h =>
+    rw [List.getD_append_right _ _ _ _ (not_lt.mp h)]
+    have hzero : (0 : F128[X]) = (fun weight => weight * factor) 0 := (MulZeroClass.zero_mul _).symm
+    conv_lhs => rw [hzero]
+    exact List.getD_map ..
+
+/-- **The polynomial at the index `j` has the degree `j` at most**, if that holds of the
+polynomials that `spread` starts from and their number bounds the degree of the point's
+polynomial. -/
+theorem natDegree_getD_spreadPolynomials_le (normalizers inverses : List F128) (value : F128[X])
+    (weights : List F128[X]) (hvalue : value.natDegree ≤ weights.length)
+    (hweights : ∀ j, (weights.getD j 0).natDegree ≤ j) (j : ℕ) :
+    ((spreadPolynomials normalizers inverses value weights).getD j 0).natDegree ≤ j := by
+  induction normalizers generalizing inverses value weights with
+  | nil => exact hweights j
+  | cons normalizer normalizers ih =>
+    cases inverses with
+    | nil => exact hweights j
+    | cons inverse inverses =>
+      rw [spreadPolynomials]
+      refine ih inverses _ _ ?_ fun i => ?_
+      · have hadd : (value + C normalizer).natDegree ≤ value.natDegree :=
+          (natDegree_add_le _ _).trans (by simp)
+        have hmul := natDegree_mul_le (p := value) (q := value + C normalizer)
+        rw [List.length_append, List.length_map]
+        omega
+      · rw [getD_append_map_mul]
+        split
+        · exact hweights i
+        · next hi =>
+          have hmul := natDegree_mul_le (p := weights.getD (i - weights.length) 0)
+            (q := value * C inverse)
+          have hC := natDegree_mul_C_le value inverse
+          have hw := hweights (i - weights.length)
+          omega
+
+/-- **The polynomial at the index `j` has the degree `j`**, if that holds of the polynomials
+that `spread` starts from, their number is the degree of the point's polynomial, and no inverse
+is zero. -/
+theorem degree_getD_spreadPolynomials (normalizers inverses : List F128)
+    (hinverses : ∀ inverse ∈ inverses, inverse ≠ 0) (value : F128[X]) (weights : List F128[X])
+    (hpos : 0 < weights.length) (hvalue : value.degree = (weights.length : ℕ))
+    (hweights : ∀ j < weights.length, (weights.getD j 0).degree = (j : ℕ)) :
+    ∀ j < (spreadPolynomials normalizers inverses value weights).length,
+      ((spreadPolynomials normalizers inverses value weights).getD j 0).degree = (j : ℕ) := by
+  induction normalizers generalizing inverses value weights with
+  | nil => exact hweights
+  | cons normalizer normalizers ih =>
+    cases inverses with
+    | nil => exact hweights
+    | cons inverse inverses =>
+      rw [spreadPolynomials]
+      have hlength : (weights ++ weights.map (· * (value * C inverse))).length
+          = weights.length + weights.length := by
+        rw [List.length_append, List.length_map]
+      refine ih inverses (fun i hi => hinverses i (List.mem_cons_of_mem _ hi)) _ _
+        (by omega) ?_ fun i hi => ?_
+      · have hC : (C normalizer).degree < value.degree := by
+          rw [hvalue]
+          exact degree_C_le.trans_lt (by exact_mod_cast hpos)
+        rw [degree_mul, degree_add_eq_left_of_degree_lt hC, hvalue, hlength, Nat.cast_add]
+      · rw [getD_append_map_mul]
+        split
+        · next hlt => exact hweights i hlt
+        · next hge =>
+          rw [degree_mul, degree_mul, hvalue,
+            degree_C (hinverses inverse List.mem_cons_self),
+            hweights _ (by omega), _root_.add_zero, ← Nat.cast_add]
+          congr 1
+          omega
+
+/-- The polynomials of a basis over its first `log` coordinates, in the order of the weights. -/
+noncomputable def polynomials (basis : NovelBasis) (log : ℕ) : List F128[X] :=
+  spreadPolynomials (basis.normalizers.take log) (basis.inverses.take log) X [1]
+
+/-- **The weights of a point are the values there of the basis polynomials**, for any
+normalizers and inverses. -/
+theorem weights_eq_map_eval (basis : NovelBasis) (log : ℕ) (point : F128) :
+    basis.weights (· * ·) log point = (polynomials basis log).map (·.eval point) := by
+  have h := spread_eval point (basis.normalizers.take log) (basis.inverses.take log) X [1]
+  simpa [NovelBasis.weights, NovelBasis.scaledWeights, polynomials] using h
+
+/-- The basis polynomial with the index `j`, which is zero if the basis has fewer than `log`
+coordinates and none for the index. -/
+noncomputable def basisPolynomial (basis : NovelBasis) (log : ℕ) (j : Fin (2 ^ log)) : F128[X] :=
+  (polynomials basis log).getD j 0
+
+/-- **A basis polynomial over `log` coordinates has a degree below `2 ^ log`**, for any
+normalizers and inverses: the one with the index `j` has the degree `j` at most. -/
+theorem degree_basisPolynomial_lt (basis : NovelBasis) (log : ℕ) (j : Fin (2 ^ log)) :
+    (basisPolynomial basis log j).degree < ((2 ^ log : ℕ) : WithBot ℕ) := by
+  have h := natDegree_getD_spreadPolynomials_le (basis.normalizers.take log)
+    (basis.inverses.take log) X [1] (by simp) (fun i => by cases i <;> simp) j
+  have hlt : (basisPolynomial basis log j).natDegree < 2 ^ log := lt_of_le_of_lt h j.isLt
+  exact degree_le_natDegree.trans_lt (by exact_mod_cast hlt)
+
+/-! ## The normalizers
+
+A basis polynomial has its index for its degree if no inverse is zero, which is to say that no
+normalizer is. The normalizer of the coordinate `i` is `X ^ i` taken through the subspace
+polynomials before it, whose product vanishes exactly on the elements below `2 ^ i`. -/
+
+/-- A point taken through the subspace polynomials with the given normalizers, as `NovelBasis.new`
+takes `X ^ i`. -/
+def through (normalizers : List F128) (x : F128) : F128 :=
+  normalizers.foldl (fun value normalizer => value * (value + normalizer)) x
+
+/-- Taking a point through the subspace polynomials is additive, the field having
+characteristic two. -/
+theorem through_add (normalizers : List F128) (x y : F128) :
+    through normalizers (x + y) = through normalizers x + through normalizers y := by
+  induction normalizers generalizing x y with
+  | nil => rfl
+  | cons normalizer normalizers ih =>
+    have hstep : (x + y) * (x + y + normalizer)
+        = x * (x + normalizer) + y * (y + normalizer) := by
+      linear_combination (x * y) * (CharTwo.two_eq_zero : (2 : F128) = 0)
+    simp only [through, List.foldl_cons] at ih ⊢
+    rw [hstep, ih]
+
+/-- A basis of one more coordinate has the normalizers of the smaller one, and `X ^ size` taken
+through them. -/
+theorem normalizers_succ (size : ℕ) :
+    (NovelBasis.new (· * ·) (size + 1)).normalizers
+      = (NovelBasis.new (· * ·) size).normalizers
+        ++ [through (NovelBasis.new (· * ·) size).normalizers (fieldOfNat (2 ^ size))] := by
+  simp only [NovelBasis.new, List.range_succ, List.foldl_append, List.foldl_cons,
+    List.foldl_nil, through]
+
+/-- An integer is below `2 ^ (s + 1)` exactly if it is below `2 ^ s`, or is with its bit `s`
+changed. -/
+theorem lt_two_pow_succ_iff (v s : ℕ) :
+    v < 2 ^ (s + 1) ↔ v < 2 ^ s ∨ v ^^^ 2 ^ s < 2 ^ s := by
+  have hpos : 0 < 2 ^ s := Nat.two_pow_pos s
+  have hdiv : (v ^^^ 2 ^ s) / 2 ^ s = v / 2 ^ s ^^^ 1 := by
+    rw [Nat.xor_div_two_pow, Nat.div_self hpos]
+  have h1 : v < 2 ^ s ↔ v / 2 ^ s = 0 := (Nat.div_eq_zero_iff_lt hpos).symm
+  have h2 : v ^^^ 2 ^ s < 2 ^ s ↔ v / 2 ^ s ^^^ 1 = 0 := by
+    rw [← Nat.div_eq_zero_iff_lt hpos, hdiv]
+  have h3 : v < 2 ^ (s + 1) ↔ v / 2 ^ s < 2 := by
+    rw [pow_succ', Nat.div_lt_iff_lt_mul hpos]
+  rw [h1, h2, h3]
+  generalize v / 2 ^ s = q
+  constructor
+  · intro h
+    interval_cases q
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+  · rintro (h | h)
+    · omega
+    · have hq : q = (q ^^^ 1) ^^^ 1 := by rw [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
+      rw [h, Nat.zero_xor] at hq
+      omega
+
+/-- **The subspace polynomials of a basis vanish exactly below `2 ^ size`**: an element taken
+through the normalizers of a basis of `size` coordinates, of 128 at most, is zero exactly if its
+bits from `size` on are zero. -/
+theorem through_normalizers_eq_zero_iff {size : ℕ} (hsize : size ≤ 128) (x : F128) :
+    through (NovelBasis.new (· * ·) size).normalizers x = 0 ↔ x.toBitVec.toNat < 2 ^ size := by
+  induction size generalizing x with
+  | zero =>
+    have hnil : (NovelBasis.new (· * ·) 0).normalizers = [] := rfl
+    rw [hnil]
+    show x = 0 ↔ x.toBitVec.toNat < 2 ^ 0
+    constructor
+    · rintro rfl
+      decide
+    · intro h
+      refine toBitVec_injective (BitVec.eq_of_toNat_eq ?_)
+      show x.toBitVec.toNat = 0
+      omega
+  | succ size ih =>
+    have hsize' : size ≤ 128 := by omega
+    have hsplit : through ((NovelBasis.new (· * ·) size).normalizers
+          ++ [through (NovelBasis.new (· * ·) size).normalizers (fieldOfNat (2 ^ size))]) x
+        = through (NovelBasis.new (· * ·) size).normalizers x
+          * (through (NovelBasis.new (· * ·) size).normalizers x
+            + through (NovelBasis.new (· * ·) size).normalizers (fieldOfNat (2 ^ size))) := by
+      simp [through, List.foldl_append]
+    have hxor : (x + fieldOfNat (2 ^ size)).toBitVec.toNat
+        = x.toBitVec.toNat ^^^ 2 ^ size := by
+      rw [toBitVec_add, BitVec.toNat_xor]
+      show x.toBitVec.toNat ^^^ (BitVec.ofNat 128 (2 ^ size)).toNat = _
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by decide) (by omega))]
+    rw [normalizers_succ, hsplit, ← through_add, _root_.mul_eq_zero, ih hsize', ih hsize', hxor,
+      lt_two_pow_succ_iff]
+
+/-- **No normalizer of a basis of 128 coordinates at most is zero**: `X ^ i` is not below
+`2 ^ i`. -/
+theorem normalizer_ne_zero {size : ℕ} (hsize : size ≤ 128) :
+    ∀ normalizer ∈ (NovelBasis.new (· * ·) size).normalizers, normalizer ≠ 0 := by
+  induction size with
+  | zero =>
+    intro normalizer h
+    have hnil : (NovelBasis.new (· * ·) 0).normalizers = [] := rfl
+    rw [hnil] at h
+    exact absurd h List.not_mem_nil
+  | succ size ih =>
+    intro normalizer h
+    rw [normalizers_succ, List.mem_append, List.mem_singleton] at h
+    rcases h with h | rfl
+    · exact ih (by omega) normalizer h
+    · rw [Ne, through_normalizers_eq_zero_iff (by omega)]
+      show ¬ (BitVec.ofNat 128 (2 ^ size)).toNat < 2 ^ size
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by decide) (by omega))]
+      exact lt_irrefl _
+
+/-- No inverse of a basis of 128 coordinates at most is zero. -/
+theorem inverse_ne_zero {size : ℕ} (hsize : size ≤ 128) :
+    ∀ inverse ∈ (NovelBasis.new (· * ·) size).inverses, inverse ≠ 0 := by
+  intro inverse h
+  have hmap : (NovelBasis.new (· * ·) size).inverses
+      = (NovelBasis.new (· * ·) size).normalizers.map (Bitz.inverse (· * ·)) := rfl
+  rw [hmap, List.mem_map] at h
+  obtain ⟨normalizer, hmem, rfl⟩ := h
+  have hne := normalizer_ne_zero hsize normalizer hmem
+  rw [Bitz.inverse_eq_inv hne]
+  exact inv_ne_zero hne
+
+/-- **The basis polynomial with the index `j` has the degree `j`**, over the first `log`
+coordinates of a basis of 128 coordinates at most. -/
+theorem degree_basisPolynomial {size log : ℕ} (hsize : size ≤ 128) (hlog : log ≤ size)
+    (j : Fin (2 ^ log)) :
+    (basisPolynomial (NovelBasis.new (· * ·) size) log j).degree = ((j : ℕ) : WithBot ℕ) := by
+  have hlength : (polynomials (NovelBasis.new (· * ·) size) log).length = 2 ^ log := by
+    rw [polynomials, length_spreadPolynomials, List.length_take, List.length_take,
+      NovelBasis.length_normalizers, NovelBasis.length_inverses]
+    simp [Nat.min_eq_left hlog]
+  refine degree_getD_spreadPolynomials _ _
+    (fun inverse h => inverse_ne_zero hsize inverse (List.mem_of_mem_take h)) X [1] (by simp)
+    (by simp) (fun i hi => ?_) j (by rw [← polynomials, hlength]; exact j.isLt)
+  obtain rfl : i = 0 := by simpa using hi
+  simp
+
+/-- **The basis polynomials are a basis of the polynomials of degree below `2 ^ log`**: there
+are `2 ^ log` of them, of those degrees, and they are independent. -/
+theorem linearIndependent_basisPolynomial {size log : ℕ} (hsize : size ≤ 128)
+    (hlog : log ≤ size) :
+    LinearIndependent F128 (basisPolynomial (NovelBasis.new (· * ·) size) log) :=
+  linearIndependent_of_degree_eq (degree_basisPolynomial hsize hlog)
+
+/-! ## The encoder
+
+The Rust's encoder takes the message in rows of lanes: the word of the row `j` and the lane `l`
+is the coefficient, of the lane's polynomial, at the basis polynomial with the index `j`. A
+position of the codeword holds the value of each lane's polynomial at the position's point,
+which is the sum of the lane's words with the weights of the point (`evaluate_rows` in
+`halo2_proofs/src/plonk/hinoki/pcs/commitment.rs`). The verifier does not encode. It takes the
+same sum, of the weights of a queried position with a folded message, for the value of that
+message at the position (`Beep.addPositions`). -/
+
+/-- The sum of products of two lists is the sum, over indices up to any bound that reaches the
+end of the shorter one, of the products of their entries. -/
+theorem dot_eq_sum_range (left right : List F128) (n : ℕ)
+    (hn : min left.length right.length ≤ n) :
+    dot (· * ·) left right = ∑ j ∈ Finset.range n, left.getD j 0 * right.getD j 0 := by
+  induction left generalizing right n with
+  | nil =>
+    rw [dot_nil_left]
+    exact (Finset.sum_eq_zero fun j _ => by simp).symm
+  | cons a left ih =>
+    cases right with
+    | nil =>
+      rw [dot_nil_right]
+      exact (Finset.sum_eq_zero fun j _ => by simp).symm
+    | cons b right =>
+      obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by simp at hn; omega⟩
+      rw [dot_cons, Finset.sum_range_succ', ih right n (by simp at hn; omega)]
+      simp [add_comm]
+
+/-- **The value of a lane of a message at a position**: the sum of the lane's words, one from
+each row of the message, with the weights of the position's point. -/
+def laneValue (basis : NovelBasis) (code : Code) (message : List F128) (lane position : ℕ) :
+    F128 :=
+  dot (· * ·)
+    ((List.range (2 ^ (code.messageLog - code.lanesLog))).map fun row =>
+      message.getD (row * code.lanes + lane) 0)
+    (basis.weights (· * ·) (code.messageLog - code.lanesLog) (fieldOfNat position))
+
+/-- **The row of a codeword at a position** (`evaluate_rows`): the value there of each lane. -/
+def row (basis : NovelBasis) (code : Code) (message : List F128) (position : ℕ) : List F128 :=
+  (List.range code.lanes).map fun lane => laneValue basis code message lane position
+
+/-- **The codeword of a message**: its row at each position. -/
+def codeword (basis : NovelBasis) (code : Code) (message : List F128) :
+    Fin code.positions → List F128 :=
+  fun position => row basis code message position
+
+/-- The codewords of a code, over all messages. -/
+def codewords (basis : NovelBasis) (code : Code) : Set (Fin code.positions → List F128) :=
+  Set.range (codeword basis code)
+
+/-- The entry of a row at a lane is the value of the lane. -/
+theorem getD_row (basis : NovelBasis) (code : Code) (message : List F128) (position : ℕ)
+    {lane : ℕ} (hlane : lane < code.lanes) :
+    (row basis code message position).getD lane 0
+      = laneValue basis code message lane position := by
+  have hlength : lane < (row basis code message position).length := by
+    rw [row, List.length_map, List.length_range]
+    exact hlane
+  rw [List.getD_eq_getElem _ _ hlength]
+  simp [row]
+
+/-- **A lane of a codeword is a codeword of the evaluation code of the basis polynomials**, at
+the points of the positions: its message is the lane's words. This holds of any normalizers and
+inverses. -/
+theorem laneValue_eq_encode (basis : NovelBasis) (code : Code) (message : List F128) (lane : ℕ)
+    (position : Fin code.positions) :
+    laneValue basis code message lane position
+      = encode (basisPolynomial basis (code.messageLog - code.lanesLog))
+          (fun position : Fin code.positions => fieldOfNat position)
+          (fun row : Fin (2 ^ (code.messageLog - code.lanesLog)) =>
+            message.getD (row * code.lanes + lane) 0) position := by
+  rw [encode_apply, laneValue, weights_eq_map_eval,
+    dot_eq_sum_range _ _ (2 ^ (code.messageLog - code.lanesLog)) (by simp), Finset.sum_range]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have hword : ((List.range (2 ^ (code.messageLog - code.lanesLog))).map fun row =>
+      message.getD (row * code.lanes + lane) 0).getD j 0
+      = message.getD (j * code.lanes + lane) 0 := by
+    rw [List.getD_eq_getElem _ _ (by simp)]
+    simp
+  have hvalue : ((polynomials basis (code.messageLog - code.lanesLog)).map
+      (·.eval (fieldOfNat position))).getD j 0
+      = (basisPolynomial basis (code.messageLog - code.lanesLog) j).eval
+        (fieldOfNat position) := by
+    have hzero : (0 : F128) = (fun p : F128[X] => p.eval (fieldOfNat position)) 0 :=
+      eval_zero.symm
+    conv_lhs => rw [hzero]
+    exact List.getD_map ..
+  rw [hword, hvalue]
+
+/-- **A lane of a codeword is a word of the level's lane code**: a Reed–Solomon word of the
+level's dimension at the points of the positions. This holds of any normalizers and
+inverses. -/
+theorem laneValue_mem_laneCode (basis : NovelBasis) (code : Code) (message : List F128)
+    (lane : ℕ) :
+    (fun position : Fin code.positions => laneValue basis code message lane position)
+      ∈ laneCode code := by
+  have h := encode_mem_reedSolomon (degree_basisPolynomial_lt basis _)
+    (fun position : Fin code.positions => fieldOfNat position)
+    (fun row : Fin (2 ^ (code.messageLog - code.lanesLog)) =>
+      message.getD (row * code.lanes + lane) 0)
+  have heq : (fun position : Fin code.positions => laneValue basis code message lane position)
+      = encode (basisPolynomial basis (code.messageLog - code.lanesLog))
+          (fun position : Fin code.positions => fieldOfNat position)
+          (fun row : Fin (2 ^ (code.messageLog - code.lanesLog)) =>
+            message.getD (row * code.lanes + lane) 0) :=
+    funext fun position => laneValue_eq_encode basis code message lane position
+  rw [heq, laneCode, dimension_eq]
+  exact h
+
+/-- **Two different codewords agree at no more positions than a lane's dimension less one**,
+for a codeword of `2 ^ 128` positions at most: they differ in a lane, and the lane's two words
+are different words of the lane code. -/
+theorem overlap_codewords (basis : NovelBasis) {code : Code}
+    (hpositions : code.positions ≤ 2 ^ 128) :
+    Overlap (codewords basis code) (dimension code - 1) := by
+  refine (overlap_reedSolomon (fieldOfNat_injective hpositions) (dimension code)).of_map ?_
+  rintro _ ⟨message, rfl⟩ _ ⟨message', rfl⟩ hne
+  obtain ⟨position, hposition⟩ := Function.ne_iff.mp hne
+  -- The two rows at that position differ in a lane.
+  have hlane : ∃ lane < code.lanes, laneValue basis code message lane position
+      ≠ laneValue basis code message' lane position := by
+    by_contra hnone
+    refine hposition (List.map_congr_left fun lane hlane => ?_)
+    by_contra hdiffer
+    exact hnone ⟨lane, List.mem_range.mp hlane, hdiffer⟩
+  obtain ⟨lane, hlane, hvalue⟩ := hlane
+  have hread : ∀ message : List F128,
+      (fun row : List F128 => row.getD lane 0) ∘ codeword basis code message
+        = fun position : Fin code.positions => laneValue basis code message lane position :=
+    fun message => funext fun position => getD_row basis code message position hlane
+  refine ⟨fun row => row.getD lane 0, ?_, ?_, fun heq => hvalue ?_⟩
+  · rw [hread]
+    exact laneValue_mem_laneCode basis code message lane
+  · rw [hread]
+    exact laneValue_mem_laneCode basis code message' lane
+  · rw [hread, hread] at heq
+    exact congrFun heq position
+
+/-- **The codewords of a level are list decodable at its threshold, with its list bound**, for
+any normalizers and inverses of the basis. -/
+theorem listDecodable_codewords (basis : NovelBasis) {code : Code} {slackLog : Option ℕ}
+    (hrange : InRange code slackLog) :
+    ListDecodable (codewords basis code)
+      (code.positions - (threshold code slackLog).outside) (threshold code slackLog).list :=
+  listDecodable_threshold (Fintype.card_fin _) (overlap_codewords basis hrange.positions_le)
+    hrange
+
+/-- **The lane code is the evaluation code of the basis polynomials**: the words that the
+basis polynomials of a basis of 128 coordinates at most give, over all the messages of a lane,
+are the words of the Reed–Solomon code. -/
+theorem range_encode_basisPolynomial {size : ℕ} (code : Code) (hsize : size ≤ 128)
+    (hlog : code.messageLog - code.lanesLog ≤ size) :
+    Set.range (encode (basisPolynomial (NovelBasis.new (· * ·) size)
+        (code.messageLog - code.lanesLog))
+      (fun position : Fin code.positions => fieldOfNat position)) = laneCode code := by
+  rw [laneCode, dimension_eq]
+  exact range_encode_eq (linearIndependent_basisPolynomial hsize hlog)
+    (degree_basisPolynomial_lt _ _) (Fintype.card_fin _) _
+
+/-- **The encoder is injective on the messages of `2 ^ messageLog` words**, with a basis of 128
+coordinates at most that has the coordinates of a lane: a lane's words are the coefficients of
+its polynomial in a basis, and the polynomial is determined by its values at the positions. -/
+theorem codeword_injOn {size : ℕ} {code : Code} (hsize : size ≤ 128)
+    (hlog : code.messageLog - code.lanesLog ≤ size) (hlanes : code.lanesLog ≤ code.messageLog)
+    (hpositions : code.positions ≤ 2 ^ 128) :
+    Set.InjOn (codeword (NovelBasis.new (· * ·) size) code)
+      {message | message.length = 2 ^ code.messageLog} := by
+  intro message hmember message' hmember' heq
+  have hmessage : message.length = 2 ^ code.messageLog := hmember
+  have hmessage' : message'.length = 2 ^ code.messageLog := hmember'
+  have hlanespos : 0 < code.lanes := Nat.two_pow_pos _
+  have hwords : 2 ^ code.messageLog = 2 ^ (code.messageLog - code.lanesLog) * code.lanes := by
+    rw [Code.lanes, ← pow_add]
+    congr 1
+    omega
+  -- The two messages have the same words in each lane.
+  have hlane : ∀ lane < code.lanes, ∀ row : Fin (2 ^ (code.messageLog - code.lanesLog)),
+      message.getD (row * code.lanes + lane) 0 = message'.getD (row * code.lanes + lane) 0 := by
+    intro lane hlane
+    have hencode : encode (basisPolynomial (NovelBasis.new (· * ·) size)
+          (code.messageLog - code.lanesLog))
+          (fun position : Fin code.positions => fieldOfNat position)
+          (fun row : Fin (2 ^ (code.messageLog - code.lanesLog)) =>
+            message.getD (row * code.lanes + lane) 0)
+        = encode (basisPolynomial (NovelBasis.new (· * ·) size)
+          (code.messageLog - code.lanesLog))
+          (fun position : Fin code.positions => fieldOfNat position)
+          (fun row : Fin (2 ^ (code.messageLog - code.lanesLog)) =>
+            message'.getD (row * code.lanes + lane) 0) := by
+      funext position
+      rw [← laneValue_eq_encode, ← laneValue_eq_encode, ← getD_row _ _ _ _ hlane,
+        ← getD_row _ _ _ _ hlane]
+      exact congrArg (fun row : List F128 => row.getD lane 0) (congrFun heq position)
+    have hinjective := encode_injective (linearIndependent_basisPolynomial hsize hlog)
+      (degree_basisPolynomial_lt _ _) (fieldOfNat_injective hpositions)
+      (by
+        rw [Fintype.card_fin, Code.positions]
+        exact Nat.pow_le_pow_right (by decide) (Nat.le_add_right _ _))
+    exact fun row => congrFun (hinjective hencode) row
+  refine List.ext_getElem (by rw [hmessage, hmessage']) fun i hi hi' => ?_
+  have hrow : i / code.lanes < 2 ^ (code.messageLog - code.lanesLog) := by
+    rw [Nat.div_lt_iff_lt_mul hlanespos, ← hwords, ← hmessage]
+    exact hi
+  have h := hlane (i % code.lanes) (Nat.mod_lt _ hlanespos) ⟨i / code.lanes, hrow⟩
+  rw [show i / code.lanes * code.lanes + i % code.lanes = i from Nat.div_add_mod' i code.lanes,
+    List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hi'] at h
+  exact h
+
+/-- **The messages of a list.** For every word, at most `(threshold code slackLog).list`
+messages of `2 ^ messageLog` words have a codeword that agrees with it at
+`positions - (threshold code slackLog).outside` positions or more. -/
+theorem encard_messages_le {size : ℕ} {code : Code} {slackLog : Option ℕ}
+    (hrange : InRange code slackLog) (hsize : size ≤ 128)
+    (hlog : code.messageLog - code.lanesLog ≤ size) (hlanes : code.lanesLog ≤ code.messageLog)
+    (w : Fin code.positions → List F128) :
+    {message ∈ {message : List F128 | message.length = 2 ^ code.messageLog}
+      | code.positions - (threshold code slackLog).outside
+        ≤ agreement (codeword (NovelBasis.new (· * ·) size) code message) w}.encard
+      ≤ (threshold code slackLog).list :=
+  (listDecodable_codewords _ hrange).encard_messages_le
+    (codeword_injOn hsize hlog hlanes hrange.positions_le) w
+
 /-! ## The levels of a policy -/
 
 /-- The code of the first level of a policy, over the committed message. -/
@@ -534,6 +1065,55 @@ theorem listDecodable_second {logWords dataWords : ℕ} {frame : Vector UInt8 6}
       ((secondCode p).positions - (threshold (secondCode p) (secondSlack p)).outside)
       (threshold (secondCode p) (secondSlack p)).list :=
   listDecodable_level (inRange_of_ofFrame? h).2 Λ
+
+/-- **The basis of a policy that key generation builds has the coordinates of both levels**:
+it has 18 coordinates at most, and the rows of each level are whole. -/
+theorem basis_of_new? {logWords firstRate secondRate queryWork secondFoldLog dataWords : ℕ}
+    {slackLogs : Option Slacks} {p : Policy}
+    (h : Policy.new? logWords firstRate secondRate queryWork secondFoldLog dataWords slackLogs
+      = some p) :
+    p.packedLog ≤ 128 ∧ (firstCode p).lanesLog ≤ (firstCode p).messageLog
+      ∧ (secondCode p).lanesLog ≤ (secondCode p).messageLog := by
+  unfold Policy.new? at h
+  dsimp only at h
+  split at h
+  · next hcheck =>
+    rw [Option.some.injEq] at h
+    subst h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hcheck
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hpacked, hpacked'⟩, -⟩, -⟩, -, hfold'⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hcheck
+    refine ⟨?_, ?_, ?_⟩
+    · show max logWords (arity (dataWords + 2048)) ≤ 128
+      omega
+    · show 4 ≤ max logWords (arity (dataWords + 2048))
+      omega
+    · show secondFoldLog ≤ max logWords (arity (dataWords + 2048)) - 4
+      omega
+  · exact absurd h (by simp)
+
+/-- The basis of a key's policy has the coordinates of both levels. -/
+theorem basis_of_ofFrame? {logWords dataWords : ℕ} {frame : Vector UInt8 6} {p : Policy}
+    (h : Policy.ofFrame? logWords dataWords frame = some p) :
+    p.packedLog ≤ 128 ∧ (firstCode p).lanesLog ≤ (firstCode p).messageLog
+      ∧ (secondCode p).lanesLog ≤ (secondCode p).messageLog := by
+  unfold Policy.ofFrame? at h
+  dsimp only at h
+  rw [Option.filter_eq_some_iff] at h
+  exact basis_of_new? h.1
+
+/-- **The messages of a list, at the first level of a key's policy.** For every word, at most
+as many committed messages as the level's list bound have a codeword, with the verifier's basis,
+that agrees with the word at the positions less those outside the level's threshold, or more. -/
+theorem encard_messages_first_le {logWords dataWords : ℕ} {frame : Vector UInt8 6} {p : Policy}
+    (h : Policy.ofFrame? logWords dataWords frame = some p)
+    (w : Fin (firstCode p).positions → List F128) :
+    {message ∈ {message : List F128 | message.length = 2 ^ p.packedLog}
+      | (firstCode p).positions - (threshold (firstCode p) (firstSlack p)).outside
+        ≤ agreement (codeword (NovelBasis.new (· * ·) p.packedLog) (firstCode p) message)
+          w}.encard
+      ≤ (threshold (firstCode p) (firstSlack p)).list :=
+  encard_messages_le (inRange_of_ofFrame? h).1 (basis_of_ofFrame? h).1 (Nat.sub_le _ _)
+    (basis_of_ofFrame? h).2.1 w
 
 /-! ## The Recovery key
 
