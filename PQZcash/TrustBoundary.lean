@@ -111,6 +111,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Level
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Points
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Policy
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Positions
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Reads
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Recorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Rounds
@@ -3885,3 +3886,27 @@ assert_axioms PQZcash.Hinoki.Composition.chance_mul_le_sampleWeight
 assert_axioms PQZcash.Hinoki.Composition.chance_positionsTest_mul_le
 assert_axioms PQZcash.Hinoki.Composition.chance_positionsTest_le
 assert_axioms PQZcash.Hinoki.Composition.Way.ofWorkPositions_le
+
+-- The class and the tie of the positions of a level's queries
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Positions.lean`): the class has the
+-- term of the round `queries` in `Counts.opening`, with the work of the queries, and its
+-- chance is at most the number of queries times that term. An accepted exchange ran the test
+-- from each level's station, so positions that are in their set at every cut make the log bad
+-- in the class, or give a work that was asked before its digest, or two digests that agree in
+-- their first 32 bytes. For this `Ran` has the run of the second level's queries, in
+-- `Rounds.lean` (`Stepped.of_ite`, in `Walk.lean`), and the number of positions of each level
+-- of a key's policy divides `2 ^ 128` (`positions_dvd_of_policy?`, in `Policy.lean`). The tie
+-- takes `Reads`, `SecondRootAt` and the set at each cut as hypotheses.
+assert_axioms PQZcash.Hinoki.Composition.Opening.Stepped.of_ite
+assert_axioms PQZcash.Hinoki.Composition.Opening.positions_dvd_of_policy?
+assert_axioms PQZcash.Hinoki.Composition.Opening.card_positionsSet_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.queriesAccept_iff
+assert_axioms PQZcash.Hinoki.Composition.Opening.queriesWay_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.asked_positions_succ
+assert_axioms PQZcash.Hinoki.Composition.Opening.positionsTest_of_positions
+assert_axioms PQZcash.Hinoki.Composition.Opening.Positioned.mono
+assert_axioms PQZcash.Hinoki.Composition.Opening.map_position_openedRows
+assert_axioms PQZcash.Hinoki.Composition.Opening.positioned_of_queries
+assert_axioms PQZcash.Hinoki.Composition.Opening.queried_of_ran
+assert_axioms PQZcash.Hinoki.Composition.Opening.queriesWay_bad
+assert_axioms PQZcash.Hinoki.Composition.Opening.queries_bad
