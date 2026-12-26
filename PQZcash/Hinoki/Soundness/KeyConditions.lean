@@ -33,10 +33,9 @@ Proved: each check holds exactly when its hypothesis does (`Relation.productsHav
 `Key.soundnessConditions_iff`).
 
 Not proved: that a key meets the conditions. A compiled circuit that `Relation.parse` takes
-need not. `Relation.parse` reads the number of a product's forms from a key with factored gates
-and does not refuse zero, it takes a query on any equation that has one after it, and it
-compares no slot with a layout. For a given key the checks are computed, and that is a
-computation and not a theorem.
+need not. The small cases of `Checks.lean` have one whose product has no form and one with a
+query on an odd equation, and `Relation.parse` compares no slot with a layout. For a given key
+the checks are computed, and that is a computation and not a theorem.
 -/
 
 namespace PQZcash.Hinoki

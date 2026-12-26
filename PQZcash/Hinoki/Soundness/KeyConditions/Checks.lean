@@ -20,6 +20,11 @@ This file has the functions and no proof, so that a program which runs them impo
 `PQZcash/Hinoki/Fixtures/KeyCheck.lean` runs them on the Recovery key.
 `PQZcash/Hinoki/Soundness/KeyConditions.lean` proves that each check holds exactly when its
 hypothesis does.
+
+## What is checked
+
+`§ Small cases` evaluates each check, when this file is built, on a compiled circuit that has
+the property and on one that does not. Nothing is proved here.
 -/
 
 namespace PQZcash.Hinoki
@@ -66,6 +71,111 @@ has a form, the first equation of each query of a point selection is even, and t
 counts every bit of every slot. It reads the products, the queries and the slots once each. -/
 def soundnessConditions (key : Key) : Bool :=
   key.relation.productsHaveForms && key.relation.evenEquations && key.slotsCounted
+
+end Key
+
+/-! ## Small cases
+
+Each check on a compiled circuit that has its property and on one that does not: `#guard`
+evaluates them when this file is built. The circuits are the small one of
+`PQZcash/Hinoki/Relation/Bytes.lean` and the one with the numbers of the Recovery circuit of
+`PQZcash/Hinoki/Layout.lean`, each changed in one part. These are tests and prove nothing. -/
+
+namespace Relation
+
+-- The small circuit has one product, of three forms, and one query, on the equation 0.
+#guard testRelation.productsHaveForms
+#guard testRelation.evenEquations
+
+/-- The small circuit with no form in its product. -/
+def testFormless : Relation :=
+  { testRelation with products := #[{ equation := 0, forms := [], coefficient := 5 }] }
+
+-- A product with no form is refused. `Relation.parse` takes it: the key has factored gates.
+#guard !testFormless.productsHaveForms
+#guard Relation.parse testFormless.encode = .ok testFormless
+
+/-- The small circuit with a third equation, and with its query on the equations 1 and 2. -/
+def testOdd : Relation :=
+  { testRelation with
+    equations := testRelation.equations.push { constant := 0, linear := [] }
+    selections := testRelation.selections.map fun selection =>
+      { selection with rows := selection.rows.map fun row => { row with equation := 1 } } }
+
+-- A query whose first equation is odd is refused. `Relation.parse` takes it.
+#guard !testOdd.evenEquations
+#guard Relation.parse testOdd.encode = .ok testOdd
+
+/-- A layout on a grid of 8 columns of 128 bits. The witness ends at the bit 512, and the
+integer folds are over the first two columns, so the bit sumcheck counts the first 256 bits. -/
+def testLayout : BitzLayout where
+  grid := { logRows := 7, logColumns := 3 }
+  firstBit := 512
+  pallas := { messages := 0, products := 0, gateRounds := 0 }
+  activeColumns := 2
+  columnBits := 1
+
+/-- The small circuit with one slot more. -/
+def testWithSlot (bit width : ℕ) : Relation :=
+  { testRelation with slots := testRelation.slots.push { bit := bit, width := width } }
+
+-- The two slots of the small circuit are the bits 0 to 11, which are counted. So is a slot that
+-- ends with the second column, and a slot without a bit, wherever it is.
+#guard testLayout.countedBits = 256
+#guard testRelation.slotsCounted testLayout
+#guard (testWithSlot 250 6).slotsCounted testLayout
+#guard (testWithSlot 5000 0).slotsCounted testLayout
+
+-- A slot with a bit in the third column is refused: the folds are not over it.
+#guard !(testWithSlot 250 7).slotsCounted testLayout
+#guard !(testWithSlot 256 1).slotsCounted testLayout
+
+-- With folds over every column, a slot is refused if it has a bit of the pads, which are from
+-- the bit 512 on.
+#guard (testWithSlot 506 6).slotsCounted { testLayout with activeColumns := 8 }
+#guard !(testWithSlot 506 7).slotsCounted { testLayout with activeColumns := 8 }
+
+-- A slot is refused if it has a bit past the grid, whatever the layout says of the witness.
+#guard !(testWithSlot 1020 5).slotsCounted { testLayout with firstBit := 2048, activeColumns := 16 }
+
+end Relation
+
+namespace Key
+
+/-- The key with the numbers of the Recovery key, with one slot more. -/
+def testWithSlot (bit width : ℕ) : Key :=
+  { testRecoveryKey with
+    relation := { testRecovery with
+      slots := testRecovery.slots.push { bit := bit, width := width } } }
+
+-- The key with the numbers of the Recovery key meets the conditions: its slots are the bits 0
+-- to 19, its products have two forms or more, and its queries are on the equation 0.
+#guard testRecoveryKey.soundnessConditions
+
+-- Its integer folds are over 44 columns of `2 ^ 16` bits, which hold the arithmetic witness. A
+-- slot that ends with them is taken, and a slot with a bit of the binary witness, which starts
+-- in the next column, is refused.
+#guard (testRecoveryKey.bitz?.map (·.countedBits)) = some (44 * 2 ^ 16)
+#guard (testWithSlot (44 * 2 ^ 16 - 20) 20).soundnessConditions
+#guard !(testWithSlot (44 * 2 ^ 16 - 20) 21).soundnessConditions
+
+-- With a product that has no form, or with a query on the equations 1 and 2, it is refused.
+#guard !({ testRecoveryKey with
+  relation := { testRecovery with
+    products := testRecovery.products.push { equation := 0, forms := [], coefficient := 0 } } }
+      : Key).soundnessConditions
+#guard !({ testRecoveryKey with
+  relation := { testRecovery with
+    selections := #[{
+      coefficients := []
+      rows := [{ equation := 1, low := [], middle := [], high := [] }] }] } }
+        : Key).soundnessConditions
+
+-- A key without a layout passes the check of the slots, whatever its slots. Here the slot has
+-- a bit of the binary witness, and the key's grid is not the one that key generation gives the
+-- circuit.
+#guard ({ testWithSlot (44 * 2 ^ 16) 1 with logBits := 23 } : Key).bitz?.isNone
+#guard ({ testWithSlot (44 * 2 ^ 16) 1 with logBits := 23 } : Key).slotsCounted
 
 end Key
 
