@@ -69,7 +69,9 @@ import PQZcash.Hinoki.Soundness.Join.Bitz.Pallas
 import PQZcash.Hinoki.Soundness.Join.Bitz.Runs
 import PQZcash.Hinoki.Soundness.Join.Opening
 import PQZcash.Hinoki.Soundness.Join.Opening.Data
+import PQZcash.Hinoki.Soundness.Join.Opening.Log
 import PQZcash.Hinoki.Soundness.Join.Opening.Run
+import PQZcash.Hinoki.Soundness.Join.Opening.Stable
 import PQZcash.Hinoki.Soundness.Join.RingSwitch
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Binary
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bits
@@ -1921,11 +1923,11 @@ assert_axioms PQZcash.Hinoki.Beep.Join.wordOf_dataOf
 assert_axioms PQZcash.Hinoki.Beep.Join.wordOf_dataOf_of_le
 assert_axioms PQZcash.Hinoki.Beep.Join.packedHolds_iff_holdsOf
 
--- The opening of an accepted verifier (`PQZcash/Hinoki/Soundness/Join/Opening.lean`). The packed
--- claim that the ring switch left holds of the message that the proof's root commits to, or the
--- run went wrong in a named way: the binding points or a challenge of the exchange is in its
--- set, or the Merkle extraction is broken at a level. `Beep.RoundByRound` of the key's policy is
--- a hypothesis, and is not proved.
+-- The opening, for an accepted stage (`PQZcash/Hinoki/Soundness/Join/Opening.lean`). The packed
+-- claim of the stage holds of the message that the claim's root commits to, or the run went wrong
+-- in a named way: the binding points or a challenge of the exchange is in its set, or the Merkle
+-- extraction is broken at a level. `Beep.RoundByRound` of the key's policy is a hypothesis, and is
+-- not proved.
 assert_axioms PQZcash.Hinoki.Beep.Join.exchange_claimOf
 assert_axioms PQZcash.Hinoki.Beep.Join.opened_claimOf
 assert_axioms PQZcash.Hinoki.Beep.Join.setsOf_bounded
@@ -1933,3 +1935,28 @@ assert_axioms PQZcash.Hinoki.Beep.Join.holds_or_hit
 assert_axioms PQZcash.Hinoki.Beep.Join.packedHolds_or_wrong
 assert_axioms PQZcash.Hinoki.Beep.Join.ofFrame?_of_policy?
 assert_axioms PQZcash.Hinoki.Beep.Join.encard_bindingSet_le_of_policy?
+
+-- The word that a root commits to, by a log and by a longer one
+-- (`PQZcash/Hinoki/Soundness/Join/Opening/Stable.lean`). The longer log gives the same word,
+-- or two queries collide, or a later query has an answer among the digests that the log and
+-- the root fix.
+assert_axioms PQZcash.Hinoki.Beep.Join.answersOf_append
+assert_axioms PQZcash.Hinoki.Beep.Join.preimage_append
+assert_axioms PQZcash.Hinoki.Beep.Join.preimage_append_or_break
+assert_axioms PQZcash.Hinoki.Beep.Join.digestAt_append_or_break
+assert_axioms PQZcash.Hinoki.Beep.Join.committedRow_append_or_unstable
+assert_axioms PQZcash.Hinoki.Beep.Join.committedWord_append_or_unstable
+
+-- The opening, by the log of a run (`PQZcash/Hinoki/Soundness/Join/Opening/Log.lean`). The
+-- message is a function of the whole log and of the proof's root, seed and binding
+-- evaluations, and the sets are sets for the word that the queries before the binding points
+-- give. The run may then also go wrong by an unstable extraction. That the Merkle checks'
+-- queries are queries of the stage is not proved.
+assert_computable PQZcash.Hinoki.Beep.Join.answersFrom
+assert_computable PQZcash.Hinoki.Beep.Join.pointsOf
+assert_axioms PQZcash.Hinoki.Beep.Join.answersFrom_eq
+assert_axioms PQZcash.Hinoki.Beep.Join.runTables_answersFrom
+assert_axioms PQZcash.Hinoki.Beep.Join.bindingPoints_seededClaim
+assert_axioms PQZcash.Hinoki.Beep.Join.pointsOf_eq
+assert_axioms PQZcash.Hinoki.Beep.Join.mem_queries_beepOpening
+assert_axioms PQZcash.Hinoki.Beep.Join.messageOf_append_or_unstable

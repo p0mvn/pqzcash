@@ -78,7 +78,9 @@ Proved: `packedHolds_or_wrong`, for every pair of logs.
 Not proved: `Beep.RoundByRound` of the key's policy. That each challenge is the answer of the
 query above, which logs to take, and the chance of each way of going wrong are the
 composition's. A set is fixed before its challenge only if the words are read from logs that
-hold no query after the challenge.
+hold no query after the challenge. `PQZcash/Hinoki/Soundness/Join/Opening/Log.lean` has the
+theorem for the log of a run, with the message read from the whole log and the sets from the
+queries before the binding points.
 -/
 
 namespace PQZcash.Hinoki.Beep.Join
