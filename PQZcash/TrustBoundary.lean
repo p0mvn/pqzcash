@@ -73,6 +73,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Composition.Verifier.States
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Terms
@@ -2407,3 +2408,16 @@ assert_axioms PQZcash.Hinoki.Composition.sum_pointsFirst_budget
 assert_axioms PQZcash.Hinoki.Composition.bindingPoints_before
 assert_axioms PQZcash.Hinoki.Composition.ReductionsAsking.breaks_of_accepts
 assert_axioms PQZcash.Hinoki.Composition.ReductionsAsking.soundness_prob_le
+
+-- The committed message, read before a challenge
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Reading.lean`): the message that the log
+-- before a query gives the commitment of the state that the query samples from. The states of
+-- the verifier's four transcripts hold the proof's commitment. In the game that asks for the
+-- binding points first, the reading before a sample from such a state is the message of the
+-- whole log, or the Merkle extraction is unstable from the log before the sample. The chance
+-- of an unstable extraction is not bounded there. `messageAt` is not computable: the message
+-- of a word is chosen.
+assert_axioms PQZcash.Hinoki.Composition.messageAt_eq
+assert_axioms PQZcash.Hinoki.Composition.holdsProof_circuit
+assert_axioms PQZcash.Hinoki.Composition.holdsProof_bitz
+assert_axioms PQZcash.Hinoki.Composition.messageAt_eq_or_unstable
