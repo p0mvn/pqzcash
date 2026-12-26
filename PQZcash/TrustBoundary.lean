@@ -32,6 +32,7 @@ import PQZcash.Hinoki.RingSwitch
 import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
+import PQZcash.Hinoki.Soundness.BinaryGates
 import PQZcash.Hinoki.Soundness.BinaryGates.Bindings
 import PQZcash.Hinoki.Soundness.BinaryGates.Circuit
 import PQZcash.Hinoki.Soundness.BinaryGates.Equality
@@ -1071,6 +1072,22 @@ assert_axioms PQZcash.Hinoki.Pallas.sum_prod_eq_claim
 assert_axioms PQZcash.Hinoki.Pallas.card_batchSet_le_of_size
 
 /-! ## The soundness of the binary circuit's sumcheck (`PQZcash/Hinoki/Soundness/BinaryGates/`) -/
+
+-- The part of the sixth stage before the batch with the arithmetic claim, for a fixed committed
+-- message: if the claim of the binary circuit holds of the message, then the gates hold of the
+-- committed bits and the bound bits agree with what they are bound to, or a challenge is in a
+-- set that is fixed before it is sampled. The claim is the one that an accepted stage leaves.
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.gates_of_binaryClaim
+-- The set of the point that batches the gates has no more than `n |F| ^ (n - 1)` of the
+-- `|F| ^ n` points.
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.card_gateSet_mul_le
+-- The weights that the claim gives the witness bits are those that the gates and the bindings
+-- give them, so the claim is one equation in the committed bits and masks.
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.valueAt_binaryClaim
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.eq_of_claimHolds
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.flat_projectionOf
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.sum_errorAt
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.bindingsHold_iff
 
 -- The steps of the sumcheck over the products of the binary circuit, which the sixth stage runs
 -- first. Each has a set of challenges that is fixed before the challenge is sampled, and a
