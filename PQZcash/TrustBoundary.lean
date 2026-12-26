@@ -3177,11 +3177,13 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bad_of_switchHit
 -- The ties of the sixth stage, in the form that the composition's theorem for `Key.verify`
 -- takes (`StageTies`). They are built from the ties of the binary circuit's classes and those
 -- of the ring switch's three classes. The first are built around the tie of the weights of the
--- bound bits, which is taken and not built. Both take hypotheses that are named and not proved
--- (`BinaryHypotheses`, `SwitchHypotheses`): the state fixes the set of each family, the
--- transcript that the stage starts with is valid, and the reading is right where a block is
--- first touched, or one of the eight events of two queries happened. An accepted stage has one
--- list of steps, so the steps that the join names ask queries of the stage.
+-- bound bits, which is taken and not built. Both take that a reading is right where a block is
+-- first touched, or an event happened (`BinaryHypotheses`, `SwitchHypotheses`). `sixthTies`
+-- gives them the reading `sixthReading`, and takes two hypotheses that are named and not
+-- proved: the queries of the run's BitZ reduction are before those of the sixth stage's
+-- transcript in the log (`ReductionFirst`), and the reading of the weights of the bound bits
+-- is right (`WeightsRead`). An accepted stage has one list of steps, so the steps that the
+-- join names ask queries of the stage.
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.sixthTies
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.ringSwitchTies
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.binaryTies
@@ -3477,3 +3479,16 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.claimAt_eq
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.reductionStart_eq
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.history_of_start
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.reductionStart
+
+-- The reading of the sixth stage, from its three parts: the message, the claim of the BitZ
+-- reduction and the weights of the bound bits. It is right where a block is first touched, or
+-- an event happened, under `ReductionFirst` and a reading of the weights that is right.
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.reads_sixthReading
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.kept_batched
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.kept_weighed
+
+-- For a key without a binary circuit, what the ties of the sixth stage take of the weights of
+-- the bound bits is met: the reading that gives none is right, and the tie has no class.
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightsRead_of_no_circuit
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightsTiesOfNoCircuit
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.binary_eq_none
