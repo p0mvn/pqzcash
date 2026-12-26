@@ -3,8 +3,8 @@
 FINAL (review complete, 2026-12-25).
 
 Reviewed: branch `fv-zk`, working tree of 2026-12-25 (Rust read-only at
-`/home/alex/work/zakura-core`). The reviewer wrote none of the Lean and changed no file but this
-one. Scratch files: `/tmp/claude-1000/s/652850827929/scratchpad/review6/`. Marks: **[ran]** = Lean
+`zakura-core`). The reviewer wrote none of the Lean and changed no file but this
+one. Scratch files: a scratch directory, written `<scratch>` below, not in this PR. Marks: **[ran]** = Lean
 or Rust run on a scratch file; **[read]** = concluded by reading; **[computed]** = arithmetic
 outside Lean.
 
@@ -512,13 +512,13 @@ discloses this. Fix: a pointer in `Blake3.lean` to the ZK tree.
 ## Part C. One cross-check by running the Rust [ran]
 
 Toolchain: `cargo 1.100.1`, the workspace pins `1.97.1` (installed). No network was used
-(`--offline --locked`). Nothing was written under `/home/alex/work/zakura-core`.
+(`--offline --locked`). Nothing was written under `zakura-core`.
 
 **C1. The Rust's own policy test, unmodified source.**
 
 ```
-cd /home/alex/work/zakura-core/common
-CARGO_TARGET_DIR=/tmp/claude-1000/s/652850827929/scratchpad/review6/target \
+cd zakura-core/common
+CARGO_TARGET_DIR=<scratch>/review6/target \
   cargo test --offline --locked -p zakura-hinoki --lib smaller_compact_profile -- --nocapture
 ```
 
@@ -530,7 +530,7 @@ Output: `test pcs::beep::tests::smaller_compact_profile_counts_distinct_queries_
 **C2. The 18 widths in the order the prover searches, from a run of `prove`.** `Policy` is
 `pub(crate)`, so a scratch program that depends on the crate by path cannot call it. I copied
 the workspace without `target` to
-`/tmp/claude-1000/s/652850827929/scratchpad/review6/zcopy/common` (`rsync -a --exclude target`)
+`<scratch>/review6/zcopy/common` (`rsync -a --exclude target`)
 and changed the copy only, in `crates/hinoki/src/pcs/beep/mod.rs`: one `eprintln!` of `bits`
 and the phase as the first line of `Transcript::work` (the only place the opening searches or
 checks a nonce), and one test `review6_recovery_policy_work_bits` that builds
@@ -539,13 +539,13 @@ checks a nonce), and one test `review6_recovery_policy_work_bits` that builds
 commits a message of `29853` words, and calls `prove` and then `verify` of that module.
 
 ```
-cd /tmp/claude-1000/s/652850827929/scratchpad/review6/zcopy/common
-CARGO_TARGET_DIR=/tmp/claude-1000/s/652850827929/scratchpad/review6/target2 \
+cd <scratch>/review6/zcopy/common
+CARGO_TARGET_DIR=<scratch>/review6/target2 \
   cargo test --offline --locked --release -p zakura-hinoki --lib \
   review6_recovery_policy_work_bits -- --nocapture
 ```
 
-Output (log `/tmp/claude-1000/s/652850827929/scratchpad/review6/cargo_test2.log`):
+Output (log `<scratch>/review6/cargo_test2.log`):
 `packed_log=15 data_words=29853`; the prover's 18 calls of `work`, in order,
 
 ```
@@ -571,13 +571,13 @@ compact challenges `pcs/mod.rs:546` and by the opening `pcs/beep/mod.rs:667`) an
 builds the Recovery fixture with the pinned key and `PROFILE`, proves once and verifies:
 
 ```
-cd /tmp/claude-1000/s/652850827929/scratchpad/review6/zcopy/common
-CARGO_TARGET_DIR=/tmp/claude-1000/s/652850827929/scratchpad/review6/target2 \
+cd <scratch>/review6/zcopy/common
+CARGO_TARGET_DIR=<scratch>/review6/target2 \
   cargo test --offline --locked --release -p zakura-orchard --features recovery-circuit \
   --lib recovery_binds_public_inputs -- --nocapture --test-threads=1
 ```
 
-Output (log `/tmp/claude-1000/s/652850827929/scratchpad/review6/cargo_test3.log`; build 49 s,
+Output (log `<scratch>/review6/cargo_test3.log`; build 49 s,
 test 2.5 s, `1 passed`): 414 searches by the prover, in this order,
 
 ```

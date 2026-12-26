@@ -1,9 +1,9 @@
 # Generic geometry: design of the per-key statements
 
-Working note, started 2026-12-25. Not for commit. Companions: [`rust-drift.md`](rust-drift.md)
+Working note, started 2026-12-25. Companions: [`rust-drift.md`](rust-drift.md)
 §0, §2, §3 (the production geometries), [`coverage-general.md`](coverage-general.md) §1, §2, §6
-(the family of placements and the cost estimate). State log: `drafts/generic.draft`. Census
-lines for the new declarations: `drafts/generic-census.draft`.
+(the family of placements and the cost estimate). State log: `generic.draft`. Census
+lines for the new declarations: `generic-census.draft`. Both are working drafts, not in this PR.
 
 Marks: **DONE** (in a file that builds), **PLAN** (decided, not written), **OPEN** (a choice
 that is not mine or not yet made). Numbers marked *computed* come from a script, not from Lean.
@@ -445,7 +445,7 @@ corollaries per key fix only `dataWords` and the search counts.
 
 Phase A, six new files under `PQZcash/Hinoki/ZK/`, each built singly with `--wfail`; no
 `sorry`, no axiom, no `native_decide`; no existing file edited. 136 census lines pass
-(`drafts/generic-census.draft`).
+(`generic-census.draft`).
 
 | File | Lines | Imports | Hash layer below? |
 | --- | ---: | --- | --- |
@@ -473,7 +473,7 @@ Four new files and additions to existing ones (§5.4). No `sorry`, no axiom, no
 `native_decide`. Full build `leap build PQZcash MetaCheck CensusCheck --wfail` passes (271
 modules); the four scripts pass (293 endpoints, all pinned). Against the snapshot taken
 before Phase B: no statement text of an existing declaration changed, one body changed
-(`recovery_work_error_bound_le`), nothing is missing. The log is `drafts/generic.draft`.
+(`recovery_work_error_bound_le`), nothing is missing. The log is `generic.draft`.
 
 | File | Lines | Imports |
 | --- | ---: | --- |

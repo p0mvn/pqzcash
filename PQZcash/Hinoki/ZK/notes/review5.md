@@ -1,8 +1,8 @@
 # Fifth independent review of `PQZcash/Hinoki/ZK`
 
 Reviewed: branch `fv-zk`, working tree of 2026-12-25 (Rust read-only at
-`/home/alex/work/zakura-core`). The reviewer wrote none of the Lean and changed no file but this
-one. Scratch files: `/tmp/claude-1000/s/652850827929/scratchpad/review5/`. Marks: **[ran]** = Lean
+`zakura-core`). The reviewer wrote none of the Lean and changed no file but this
+one. Scratch files: not in this PR. Marks: **[ran]** = Lean
 run on a scratch file; **[read]** = concluded by reading the Lean or the Rust; **[computed]** =
 arithmetic outside Lean.
 
@@ -36,7 +36,7 @@ for no Hinoki circuit (M-A).
 |---|---|---|---|
 | M-A (review 4) | MAJOR, carried over, disclosed | `hread`, `hcirc`, `hrel` (and the limb facts) are hypotheses of the headline; not shown for the compiled relation of Recovery, which has no Lean definition. The instance that discharges them has an empty circuit. | A Lean model of the compiled relation; outside this directory's present scope. |
 | m-A1 | MINOR | `RecoveryFinal.lean:46-47` and `:399-403` still say completeness is conditional on `CoinFreeIndep` and do not name `recovery_final_rom_exhaustion_free_prob_le`. | Two sentences. |
-| m-A2 | MINOR | No theorem in the tree says that the instance at `Geometry.recovery` publishes, although applying the unconditional bound to it type-checks (scratch `A2.lean`, `R5.instance_publishes` [ran]). `PLAN.md` item 6 and `TrustBoundary.lean:5035-5036` say "not shown to publish". | Pin that application. |
+| m-A2 | MINOR | No theorem in the tree says that the instance at `Geometry.recovery` publishes, although applying the unconditional bound to it type-checks (scratch `A2.lean`, `R5.instance_publishes` [ran]). Item 6 of the working plan and `TrustBoundary.lean:5035-5036` say "not shown to publish". | Pin that application. |
 | m-5 (review 4) | MINOR, open, disclosed | attempt count not an output; stop is the prover's flag; pads exactly uniform; cap distances not terms of ε. | — |
 | n-A1 | NOTE | `Policy::new`'s `max(packed_log, ceil_log2(data_words + 2048))` is not in the transcription; harmless at the Recovery sizes. | One line in the header. |
 | n-A2 | NOTE | Only the branch with slacks is transcribed. | One line. |
@@ -45,8 +45,8 @@ for no Hinoki circuit (M-A).
 | n-A5 | NOTE | No ROM endpoint and no retry completeness for the pruned check (stated). | — |
 | n-B1 | NOTE | `PallasRom.lean:28-31` says the final claim of the replay "is not proved"; it is (`PallasFinal.gfold_out_isSome`). | Edit. |
 | n-B2 | NOTE | `RecoveryBridge.lean:36-40` says `PadAddresses` is not connected to a `Bridge`; it is since `BridgeRunLayout`/`PallasLayout`. | Edit. |
-| n-C1 | NOTE | `PROGRESS.md` open question 1 names `hgates`; the headline has `hread`, `hcirc`, `hrel`. | Edit. |
-| n-C2 | NOTE | `PROGRESS.md` open question 2 does not mention the unconditional bound. | Edit. |
+| n-C1 | NOTE | Open question 1 of the progress log names `hgates`; the headline has `hread`, `hcirc`, `hrel`. | Edit. |
+| n-C2 | NOTE | Open question 2 of the progress log does not mention the unconditional bound. | Edit. |
 | n-1, n-2, n-9 (review 4) | NOTE, open | `checks.len()` not evaluated; "compact work is on" depends on the relation having selections; the vacuous miniature is still pinned. | — |
 
 ## Progress
@@ -405,7 +405,7 @@ reachable state; `pallas_built` proves all ten fields from numbers (`leaves` and
 
 **n-B1 (NOTE) — stale sentence in `PallasRom.lean:28-31`.** The header says that the replay
 having a final claim "on every log of the schedule of a batched profile is not proved
-(`notes/drafts/PallasFinalClaim.draft`)". It is proved: `gfold_out_isSome`
+(`PallasFinalClaim.draft`)", a working draft not in this PR. It is proved: `gfold_out_isSome`
 (`PallasFinal.lean:878`), used by `Pallas.incoming_batched`, and `PallasRomOpen.lean:28-35`
 says so. The sentence understates. [read] Fix: replace it by a pointer to `PallasFinal`.
 
@@ -437,7 +437,7 @@ searches differ. Each field is proved, none assumed:
 The injectivity is of byte strings; that two searches could hash the same input because two
 digest blocks coincide is not excluded by `OpenShape` (it asks that the *seeds* `(position,
 index)` differ) and is charged in ε, not here: the seed term of the closed form counts every block of a stage as a
-possible seed (`PLAN.md` item 8, `RecoveryAtWorkBound.lean`).
+possible seed (the working plan, item 8; `RecoveryAtWorkBound.lean`).
 
 ### B9. `ShadowFree.lean` (`SameRuns`), `ShadowParts.lean`, `ShadowFreeRust.lean` 750-865, `ShadowFreeWork.lean` [read]
 
@@ -527,27 +527,27 @@ the right ones.
 
 | Finding | Status | Evidence |
 |---|---|---|
-| M-A `hgates`, `hrel` are hypotheses | **partly; still MAJOR as a limit of the claim** | The final corollary replaces them by `hread` (the circuit reads no pad bit), `hcirc` (it holds on the data bits) and `hrel` on the bits of the witness. The replacement is exact: `Bridge.Packed.gateRel_iff` and `recovery_key_relation_iff_data` are iffs under `D`, `hpk`, `hend`, `Ft`, `hlimb`, which the corollary has (A2). They are still hypotheses; none is shown for the compiled relation of Recovery, which is not defined in Lean. Disclosed in the first paragraph of the docstring, in `PLAN.md` item 2 and in `TrustBoundary.lean:5029-5031`. |
+| M-A `hgates`, `hrel` are hypotheses | **partly; still MAJOR as a limit of the claim** | The final corollary replaces them by `hread` (the circuit reads no pad bit), `hcirc` (it holds on the data bits) and `hrel` on the bits of the witness. The replacement is exact: `Bridge.Packed.gateRel_iff` and `recovery_key_relation_iff_data` are iffs under `D`, `hpk`, `hend`, `Ft`, `hlimb`, which the corollary has (A2). They are still hypotheses; none is shown for the compiled relation of Recovery, which is not defined in Lean. Disclosed in the first paragraph of the docstring, in item 2 of the working plan and in `TrustBoundary.lean:5029-5031`. |
 | M-B completeness conditional on `CoinFreeIndep` | **closed** | `recovery_final_rom_exhaustion_free_prob_le` and `_numeral_` (`RecoveryFinalCompleteFree.lean`): no mathematical hypothesis, `≤ (159/10^4)^c + ε`; the proof of `1036/65509` was read step by step (A6); three standard axioms [ran]. The sharper `1.69e-6` still rests on `CoinFreeIndep` (open, neither proved nor refuted). |
 | m-1 no instance in the tree | **closed** | `FinalInstance.exists_recovery_final_rom_numeric_successOnly_finite_security` has no hypothesis [ran `#check`], pinned (`TrustBoundary.lean`, last block), named artificial. |
 | m-2 no instance with searches publishes | **partly** | `RealPassWork.lean`: two miniatures with six searches, `≥ (1/2)^6` and `≥ (1/2)^19`. At `Geometry.recovery` nothing is in the tree, though one application of the unconditional bound gives it (m-A2, scratch `A2.lean` [ran]). |
 | m-3 `cap = 0` admitted | **closed** | cap fixed at `128` in `finalRealGame`, in the numeric form and in both completeness theorems; `hcap` is gone. |
 | m-4 `bb` free | **closed** | `recoveryBits`, `policyBits_recovery` (`decide +kernel`), compared with the Rust (A1). |
-| m-5 attempt count, stop flag, exact pads, cap distances | **open, disclosed** | unchanged; listed in the headline docstring ("What still differs") and `PLAN.md` item 4. |
+| m-5 attempt count, stop flag, exact pads, cap distances | **open, disclosed** | unchanged; listed in the headline docstring ("What still differs") and item 4 of the working plan. |
 | m-6 stale prose (8 items) | **closed, one residue** | `ShadowFree.lean:17-20`, `Blake3OpenWork.lean:58-64`, `SqueezeRounds.lean:44-52`, `PositionsLoopSqueeze` header: fixed. `assembly.md`: superseded by a dated update (`:1258-1262`), the old rows remain above it. `TrustBoundary.lean:4248` fixed. `1/2^142` now carries its three conditions (`TrustBoundary.lean:4776-4778`). `RecoveryAtWorkComplete.lean:398` now says "and for a large model cap". Residue: m-A1 (the headline's own docstring) and n-B1, n-B2, n-C1, n-C2 below. |
-| m-7 profile rests on a guess | **closed (as disclosure)** | headline docstring `RecoveryFinal.lean:372-375`, `PLAN.md` item 4, `TrustBoundary.lean:5033-5035`. The guess itself stands. |
+| m-7 profile rests on a guess | **closed (as disclosure)** | headline docstring `RecoveryFinal.lean:372-375`, item 4 of the working plan, `TrustBoundary.lean:5033-5035`. The guess itself stands. |
 | n-1 `checks.len()` "was not evaluated" | open | `RecoverySites.lean:85-87` unchanged. |
 | n-2 compact work "on for Recovery" is a reading | partly | The headline docstring says "that of the Rust with compact work" (`RecoveryFinal.lean:379-380`). It does not say that the Rust turns it on when the compiled relation has selections (`circuit/relation/mod.rs:663-665`, `proof/mod.rs:190`), which is a fact about the relation that is not in Lean. |
 | n-3 shape numbers from the fixture | unchanged, disclosed | docstring "The profile". |
 | n-4 unverifiable headers and one context sample | unchanged, disclosed | docstring "The schedule is a reading". |
-| n-5 "about `2^-161`" | obsolete | the number of record is now `1/2^150` at fixed cap and widths; `PROGRESS.md:2375` keeps the old estimate in its log. |
+| n-5 "about `2^-161`" | obsolete | the number of record is now `1/2^150` at fixed cap and widths; the progress log, line 2375, keeps the old estimate. |
 | n-6 simulator witness-free | holds | `finalSimGame` takes no `w`; not re-derived beyond A2. |
 | n-7 discarded attempts covered | holds; now read at the source | B10. |
 | n-8 work hash input | unchanged | not re-read. |
 | n-9 vacuous instance pinned | open | `TrustBoundary.lean:3844` still pins it with its comment. |
-| n-10 binding points from another transcript | closed (as disclosure) | docstring `RecoveryFinal.lean:383-388`, `PLAN.md` item 4. |
+| n-10 binding points from another transcript | closed (as disclosure) | docstring `RecoveryFinal.lean:383-388`, item 4 of the working plan. |
 
-### C2. `PLAN.md`, "Status after the third pass", item by item [read against the Lean]
+### C2. The working plan, "Status after the third pass", item by item [read against the Lean]
 
 - Opening paragraph: the statement, cap `128`, widths from the policy, `1/2^150` at `2^10`
   attempts, `2^64` queries, `2^16` header samples: as in
@@ -581,7 +581,7 @@ all named in a block and their theorems carry `assert_axioms`/`assert_computable
 Blocks `:4522` and `:4769` say completeness is conditional on `CoinFreeIndep`; that is true of
 the theorems they pin, and block `:4874` adds the unconditional ones.
 
-### C4. `PROGRESS.md`, "Open questions for the user" [read]
+### C4. The progress log, "Open questions for the user" [read]
 
 **n-C1 (NOTE).** Question 1 names the hypotheses `hgates` and `Pallas.Relation`; the final
 corollary has `hread`, `hcirc`, `hrel` instead. The substance (a Lean model of the compiled

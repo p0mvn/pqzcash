@@ -2,7 +2,7 @@
 
 Status: COMPLETE. Reviewed: branch `fv-zk`, working tree of 2026-12-25. The reviewer wrote
 none of the Lean and changed no file but this one. Scratch files:
-`/tmp/claude-1000/s/652850827929/scratchpad/review3/`.
+not in this PR.
 
 Marks: **[ran]** = checked by running Lean on a scratch file; **[read]** = concluded by reading
 the Lean or the Rust.
@@ -19,7 +19,7 @@ mean today is bounded by three major gaps, all at least partly disclosed by the 
 * **M2 (MAJOR)** `hgates` and `hrel` hold for no circuit with a gate; `GateRel` quantifies over
   every context and every pad list.
 * **M3 (MAJOR)** Nothing shows an attempt ever passes at Recovery: pivots free, pin failure and
-  step stops unbounded, `CoinFreeIndep` and `hz` unproved; `PLAN.md` counts one open item.
+  step stops unbounded, `CoinFreeIndep` and `hz` unproved; the working plan counts one open item.
 * m1 The observer is not given the number of attempts (timing is outside the statement).
 * m2 The stop of the real game is the prover's flag; `ChunkHalted` is not wired (review 2 m7).
 * m3 `εint = 0` holds for ideal uniform pads; the sampling term is not in ε (review 2 m4).
@@ -27,7 +27,7 @@ mean today is bounded by three major gaps, all at least partly disclosed by the 
 * m5 The "non-vacuous" instances prove `romFailProb < 1` for one simulated interactive
   attempt, not that either hashed game ever publishes.
 * m6 The "Recovery key" form leaves the opening geometry free; no endpoint at `Geometry.recovery`.
-* m7 Stale or loose prose in `PLAN.md`, `PROGRESS.md`, `assembly.md` §19, two census comments.
+* m7 Stale or loose prose in the working plan, the progress log, `assembly.md` §19, two census comments.
 * n1–n5 Notes: degenerate miniatures; the vacuous instance still pinned; `hz` vs constant binding
   points; "computable" is relative to parameters; searches match the Rust, one transcript only.
 
@@ -116,7 +116,7 @@ Evidence **[read]**. `recovery_pallas_rom_full_rust_run_…` and `recovery_key_p
 (`RecoverySource.lean:419`) quantifies over every context `ctx` and every list of pad events,
 not only those along the schedule; it is discharged only at the miniature
 (`RecoveryRomFullPallasMini.lean`), where the binary circuit has no gate and the statement is
-trivially true. `Satisfies` is a free relation. `PROGRESS.md` open question 1 says the same.
+trivially true. `Satisfies` is a free relation. Open question 1 of the progress log says the same.
 
 Meaning. The key form is "for every relation and circuit description for which these two
 facts hold"; that they hold for the Recovery circuit of the Rust is not shown, and the strong
@@ -140,7 +140,7 @@ Evidence **[read]**, with the satisfiability of the numerals **[ran]**.
   (`RecoveryRomRetry.lean:153-165`, `doneFailProb_eq`, `doneFailProb_eq_split`).
   - `checkFailProb`: bounded at Recovery by `recovery_rust_check_fail_indep_prob_le`
     (`RustDecoderLaw.lean:676`), about `1.6893e-6`, **conditional on `CoinFreeIndep`**
-    (unproved; numerical evidence from a C program, `PROGRESS.md:1900-1906`) **and on `hz`**
+    (unproved; numerical evidence from a C program, the progress log, lines 1900-1906) **and on `hz`**
     (the binding points of the header are uniform). `hz` is discharged for no header reading:
     every `HeaderReading` in the tree (`miniReading`, `nvReading`, `pmReading`) has constant
     binding points, for which `hz` is false.
@@ -150,8 +150,8 @@ Evidence **[read]**, with the satisfiability of the numerals **[ran]**.
     exhibited anywhere.
   - `stepStopProb`: "the rate at which the step list stops is not bounded"
     (`TrustBoundary.lean:2088-2089`).
-* `PLAN.md:874-875` says completeness "rests on one unproved statement about query positions".
-  `PROGRESS.md:2039-2042` calls the check bound "Completeness for this decoder".
+* The working plan (lines 874-875) says completeness "rests on one unproved statement about query positions".
+  The progress log (lines 2039-2042) calls the check bound "Completeness for this decoder".
 
 Meaning. The number `1.69e-6` is the failure rate of the public check alone, after a pin
 solve that succeeded and a step list that did not stop, under two unproved hypotheses. No
@@ -159,7 +159,7 @@ statement in the tree gives a positive lower bound on the probability that one a
 designed prover passes at the Recovery geometry. The zero-knowledge theorems are not affected
 as statements; their content at the real parameters is.
 
-Smallest fix. In `PLAN.md` item 4 list the four open items (`CoinFreeIndep`; `hz` for a
+Smallest fix. In item 4 of the working plan list the four open items (`CoinFreeIndep`; `hz` for a
 reading with sampled binding points; pivots on `recoveryS` with a nonzero determinant
 polynomial; a bound on `stepStopProb`). Give one `HeaderReading` whose `z` reads header coins
 and prove `hz` for it, so that the completeness hypotheses and the ZK hypotheses are shown to
@@ -274,15 +274,15 @@ discharged, leaving `R`, `hall`, `piv`, the circuit facts and the budgets.
 
 All **[read]**.
 
-1. `PLAN.md:874-875`, "one unproved statement": see M3.
-2. `PLAN.md:847-878` (status after the third pass) names
+1. The working plan, lines 874-875, "one unproved statement": see M3.
+2. The working plan, lines 847-878 (status after the third pass) names
    `recovery_pallas_rom_full_run_…`, not the `_rust_` forms, says "an abstract decoder (the
    exact one is in hand)" and "The assembled form has no non-degenerate instance yet", and its
    list "what it still does not say" omits the shadow blocks (M1), the prover's flag (m2) and
-   the exactly uniform pads (m3). `PROGRESS.md:2086` calls the instance "non-degenerate"; the
+   the exactly uniform pads (m3). The progress log (line 2086) calls the instance "non-degenerate"; the
    instance has trees of two rows with both rows opened, constant binding points and the
    empty message encoding.
-3. `PLAN.md:3-8`: "Compact joint hiding and the ROM lift are open. No Lean endpoint for either
+3. The working plan, lines 3-8: "Compact joint hiding and the ROM lift are open. No Lean endpoint for either
    is claimed here." Contradicts the status sections of the same file.
 4. `TrustBoundary.lean:3957-3958`: "a passing branch of nonzero probability" does not say that
    the probability is that of one simulated interactive attempt (m5). The titles of
@@ -297,7 +297,7 @@ All **[read]**.
    Recovery prover" (`RecoveryRomWork.lean` has one), "No instance of the Pallas corollary is
    given" (`RecoveryRomFullPallasMini.lean`). It understates; it does not mention the `_rust_`
    endpoints at all.
-7. `PROGRESS.md:2039`: "Completeness for this decoder … about 1.6893·10^-6" is the check
+7. The progress log, line 2039: "Completeness for this decoder … about 1.6893·10^-6" is the check
    alone (M3).
 
 No sentence was found that calls the theorem a statement about "the Rust prover" or that
@@ -475,7 +475,7 @@ quantifier shape (all contexts, all pad lists) is stronger than what a run needs
 | Modelling step | Difference from an implementable designed prover | Class | In ε? |
 |---|---|---|---|
 | Coins of the interactive statement are the decoded laws `ℰ.laws` | none: that is the law of decoded oracle blocks (`tapeErr_zero`) | (a) proved zero | n/a |
-| Pallas coins from 64 bytes mod `p` | none inside the theorem (decoded law); distance to uniform coins `≤ 41·2^-260` proved separately (`recovery_prefixTape_close`, `RustDecoderBias.lean:332`; the number is quoted from `PROGRESS.md`) | (a) | n/a |
+| Pallas coins from 64 bytes mod `p` | none inside the theorem (decoded law); distance to uniform coins `≤ 41·2^-260` proved separately (`recovery_prefixTape_close`, `RustDecoderBias.lean:332`; the number is quoted from the progress log) | (a) | n/a |
 | Pads exactly uniform | an implementation samples; the term of `Sampling.lean` is not threaded | (b) proved elsewhere | no |
 | Cap `K₀`, `K₁` of the positions loops | `≤ 2^-280`, `≤ 2^-380` per loop at Recovery (`LoopCap.lean`); no theorem relates the capped and the uncapped game | (b) | no |
 | At the cap: positions `firstSet` | inside the event above | (b) | no |
@@ -538,7 +538,7 @@ outside it: uniform pads, shadows, the flag.
   compared with the Rust's circuit.
 * `GoodProb*.lean` beyond the statements of the Recovery bounds and `CoinFreeIndep`.
 * `notes/schedule.md` beyond the header and Pallas tables; `notes/assembly.md` §14–§17 in
-  detail (§18–§19 were read); `squeeze.draft`, `nonvacuity.draft`, `open-fidelity.draft`
+  detail (§18–§19 were read); `squeeze.draft`, `nonvacuity.draft`, `open-fidelity.draft` (working drafts, not in this PR)
   beyond what the Lean docstrings quote.
 * A Lean-checked numeral for ε at Recovery, and a scratch corollary at `Geometry.recovery`
   (m6) to confirm joint satisfiability by elaboration.

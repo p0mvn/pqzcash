@@ -1,14 +1,14 @@
 # Review 12: the degree count and completeness at the key switch
 
 Written 2026-12-26. Independent, read-only, focused review of the snapshot
-`scratchpad/review12/snap/`: `DegreeCount.lean`, `CoinFreeDegreeStep.lean`, `CoinFreeDegree.lean`,
+(a scratch copy, not in this PR): `DegreeCount.lean`, `CoinFreeDegreeStep.lean`, `CoinFreeDegree.lean`,
 `KeyOpeningSwitchDegree.lean`, `KeyProfilesSwitchDegree.lean`, the S94 block of
 `TrustBoundary.lean`, the docstring changes of six files, and the prose that reports them
 (`notes/keyswitch-completeness.md`, `notes/generic-geometry.md` §9.4 and §9.5,
-`drafts/generic.draft` [15], `PLAN.md`, `PROGRESS.md`). Nothing was built and nothing was run in
-Lean. Lean line numbers are those of the snapshot; note, `PLAN.md` and `PROGRESS.md` line numbers
-are those of the live files on this date. Scripts and log: `scratchpad/review12/work/`
-(`arith.py`, `arith2.py`, `wide.py`, `log.md`).
+`generic.draft` [15], the working plan, the progress log; these three are not in this PR). Nothing was built and nothing was run in
+Lean. Lean line numbers are those of the snapshot; note, working-plan and progress-log line numbers
+are those of the live files on this date. Scripts and log, scratch files not in this PR:
+`arith.py`, `arith2.py`, `wide.py`, `log.md`.
 
 Result: **1 blocker, 4 should fix, 9 notes.** No Lean statement is false or vacuous as far as I
 checked. The blocker is a blocker only by the second clause of the brief ("a status claim that
@@ -58,10 +58,10 @@ Lean, snapshot (unchanged in the live tree when I looked):
 
 Prose:
 
-- `PLAN.md:877-883`, status paragraph, in bold: "**The key switch has no unconditional
+- The working plan, lines 877-883, status paragraph, in bold: "**The key switch has no unconditional
   completeness statement:** … the statement is conditional on a bound `pS` for that set". The
   same paragraph says "**The key switch now has unconditional completeness of the retry
-  policy**" at `911-912`. Fix: put 877-883 in the past tense or delete it. Also `PLAN.md:888`:
+  policy**" at `911-912`. Fix: put 877-883 in the past tense or delete it. Also the working plan, line 888:
   "`…_exhaustion_prob_le` for the four Recovery keys": the key switch now has one too, in
   another file.
 - `notes/key-profiles.md:13-14` ("Four of the five have a completeness statement; the key
@@ -127,7 +127,7 @@ What says otherwise:
 - `KeyOpeningSwitchDegree.lean:46-49` and `generic-geometry.md:817-819` compare `289/500` with
   the note's `0.5521` and say the sharper count "would change the cap from 162 to 150 and
   nothing else". Both numbers are above what `d = 15` gives with the count that is formalized.
-- `PROGRESS.md:3970-3972` and open question 8 (`:4062-4067`) put "a cap of 162" to the
+- The progress log, lines 3970-3972, and its open question 8 (lines 4062-4067) put "a cap of 162" to the
   designers as what the proved `2^-128` needs.
 
 Smallest fix: `(d := 15)` and the `hN` above in
@@ -140,7 +140,7 @@ the other sizes the least `d` is 10 and gives `0.0172`, `0.0086`, `0.0043` at `2
 
 ### S2. should fix, class (b): the note's constants `0.553` and 150 appear as results without the caveat
 
-- `PROGRESS.md:130`, status table: "S94 | Lean: the degree count at the key switch
+- The progress log, line 130, status table: "S94 | Lean: the degree count at the key switch
   (`pS ≤ 0.553`, unconditional) … | **done**, verified". The Lean has `289/500 = 0.578`. Fix:
   `pS ≤ 289/500`.
 - `notes/keyswitch-completeness.md:48-54` (§0 item 4: "`pS ≤ 0.553`", "`(0.553 + 2/10^30)^c +
@@ -150,7 +150,7 @@ the other sizes the least `d` is 10 and gives `0.0172`, `0.0086`, `0.0043` at `2
   §0 is the result list. Fix: repeat the dated line under §0 item 4.
 
 Where the caveat is present: `KeyOpeningSwitchDegree.lean:46-49`, `TrustBoundary.lean:4768-4770`,
-`generic-geometry.md:817-819`, `PROGRESS.md:3964-3966`, `drafts/generic.draft:430-440`. No Lean
+`generic-geometry.md:817-819`, the progress log (lines 3964-3966), `generic.draft:430-440`. No Lean
 file quotes `0.553` or 150.
 
 ### S3. should fix, class (b): "this key has what the four other production keys have"
@@ -190,22 +190,22 @@ everywhere I looked, and "unconditional" alone only of the number `289/500`
 (`KeyOpeningSwitchDegree.lean:17`, `KeyOpeningSwitch.lean:49`), which has no hypothesis. The
 status prose drops the qualifier:
 
-- `PLAN.md:911-912`: "**The key switch now has unconditional completeness of the retry policy,
+- The working plan, lines 911-912: "**The key switch now has unconditional completeness of the retry policy,
   with a weak constant**".
-- `PROGRESS.md:3932-3934`, `generic-geometry.md:590-592` ("the key switch has an unconditional
+- The progress log (lines 3932-3934), `generic-geometry.md:590-592` ("the key switch has an unconditional
   completeness statement"), `TrustBoundary.lean:4248` ("the unconditional completeness
   statement at the key switch").
 
 `keySwitchKey_profile_exhaustion_prob_le` assumes the facts on the compiled circuit (`hshape`,
 `hread`, `hcirc`, `hrel`, the limbs), proved for no circuit of Hinoki, a trace-dual basis, the
-header and the encodings, and it is about the modelled prover with caps. `PLAN.md:871-872`
+header and the encodings, and it is about the modelled prover with caps. The working plan (lines 871-872)
 says of the other sizes "no positional hypothesis". Fix: the same words here.
 
 ### Notes
 
 - **N1, (b).** The number of differences from the paper proof is given as three
   (`TrustBoundary.lean:4764`), four (`keyswitch-completeness.md:392`), five
-  (`generic-geometry.md:783`) and seven (`drafts/generic.draft:419-430`). The lists are
+  (`generic-geometry.md:783`) and seven (`generic.draft:419-430`). The lists are
   compatible; the counts are not.
 - **N2, (b).** `CoinFreeDegree.lean:28-31`: "A bound that ignores the basis cannot be small …
   and this one is not: it is below `1`". The generic bound is below 1 only at some geometries;

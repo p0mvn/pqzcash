@@ -1,6 +1,6 @@
 # Rust change: the zero-coin reject and the split of proving errors
 
-Written 2026-12-25. Repository `/home/alex/work/zakura-core/common`, local branch
+Written 2026-12-25. Repository `zakura-core/common`, local branch
 `hinoki-zk-placement-s`, at `8fd5d966` (`main`). The changes are uncommitted in the working tree,
 for manual review. Nothing was committed, pushed or fetched.
 
@@ -228,12 +228,12 @@ Per attempt, at the model's profile: H0 at most `94 / 2^128`; the `GF(2^128)` sa
 `e^-128 ≈ 2^-184.7` per search (`placement-s-impact.md` §3). At HEAD the H0 term is `96`, `98` or
 `113` over `2^128` (§1). With no public check in the Rust an attempt fails with probability below
 `2^-120`, so a bound of 2 or 3 attempts already makes exhaustion negligible. That changes when the
-check lands: the model's per-attempt bound is `7 / 10^4` unconditionally (PLAN.md, item 5).
+check lands: the model's per-attempt bound is `7 / 10^4` unconditionally (the working plan, item 5).
 
 ## 5. The differences between the model and the Rust
 
 The rows are those of the docstring of `Recovery.recovery_final_rom_successOnly_finite_security`
-(`RecoveryFinal.lean:273-410`) and of PLAN.md, "What it still does not say", plus what this branch
+(`RecoveryFinal.lean:273-410`) and of the working plan, "What it still does not say", plus what this branch
 adds. Classes: **(a)** the Rust changed to match the model in this branch; **(b)** stays an
 idealization of the model; **(c)** needs the owner's decision.
 
@@ -260,10 +260,10 @@ idealization of the model; **(c)** needs the owner's decision.
 | B9 | An attempt draws both seeds of the salts at its start. The Rust draws the second at the second commitment. | Both are fresh from `SysRng`, independent of the transcript. The time of the draw does not change the law. |
 | B10 | The stop of an attempt is a flag of the prover's message, not shown to be a function of the transcript. | In the Rust every abort is now returned by code that reads only the transcript (`Blake2sTranscript::abort`). The Lean statement is unchanged. |
 | B11 | An answer of the transcript oracle is a block of 64 bytes, and the seed of a search is the first 32 bytes of the block of its first round. | The Rust squeezes 32-byte blocks of BLAKE2Xs (`rust-drift.md` H2: the hash is BLAKE2s, not BLAKE3). The Lean names and block size need an update. The structure and the domain strings are unchanged. |
-| B12 | Chain headers, the framing and the encodings are parameters. The witness-binding chain is in the layout once. The assignment of rounds to chains is a parameter. | Readings (PLAN.md item 4). |
+| B12 | Chain headers, the framing and the encodings are parameters. The witness-binding chain is in the layout once. The assignment of rounds to chains is a parameter. | Readings (the working plan, item 4). |
 | B13 | The view is success-only: the number of attempts and the failed attempts are not an output. | With a real loop the number of attempts shows in the running time. Each failed attempt is a public event of probability below `2^-120` today. `Retry.withCount` exists, but the final corollary is not stated for it. |
 | B14 | Not adaptive, one proof, classical oracles. | Scope of the theorem. |
-| B15 | `hread`, `hcirc`, `hrel`, `hshape` and the limbs are hypotheses about the compiled circuit. | By decision of 2026-12-25 (PLAN.md item 2): the goal is zero knowledge of the proof system, not of the Recovery circuit. |
+| B15 | `hread`, `hcirc`, `hrel`, `hshape` and the limbs are hypotheses about the compiled circuit. | By decision of 2026-12-25 (the working plan, item 2): the goal is zero knowledge of the proof system, not of the Recovery circuit. |
 
 ### (c) Needs the owner's decision
 
@@ -284,7 +284,7 @@ Recovery key on the seeded placement, so that the theorem is about no production
 | C7 | Fixtures and the profile switch in `orchard`. | No fixture was regenerated. The stored proofs and key digests are those of `main`. |
 | C8 | The scope of the zero-coin reject: the Rust tests 94 coins at the model's profile, the model's `zeroBad` 9 (§1). | **(i)** Widen `zeroBad` in the Lean to every fold challenge and scalar: a public predicate, and one more term of at most `85 / 2^128` per attempt in the completeness bounds. `GoodProbRom.lean` (`zeroBad` adds no failure to `goodCheckPruned`) no longer holds as stated. **(ii)** Narrow the Rust to the 9 coins of `H0'`. **(iii)** Leave it: the two provers then differ by a public event of probability at most `85 / 2^128` per attempt. |
 | C9 | The verifier now rejects a zero coin, with no change of the frame or of a domain string (§1). | Ship it with the next format change (the S flag), or alone. Honest proofs are affected with probability at most `113 / 2^128`. |
-| C10 | The cap `c` of the attempts. | No production code calls a Recovery prover, so no constant was chosen. The numeric corollary needs `c ≤ 2^10`. Without the check 2 or 3 suffice (§4). With it, see PLAN.md item 5. |
+| C10 | The cap `c` of the attempts. | No production code calls a Recovery prover, so no constant was chosen. The numeric corollary needs `c ≤ 2^10`. Without the check 2 or 3 suffice (§4). With it, see the working plan, item 5. |
 | C11 | The device prover (`DeviceKey::prove_with_device`) returns `ProveError` too, and has no caller in this workspace. | Firmware that calls it must retry on `Retryable` itself. `prove_with_retries` is in `orchard` and is `pub(crate)`. Move it, or export it, if the firmware should share it. |
 
 ## 6. Build and test results
@@ -293,14 +293,14 @@ Recovery key on the seeded placement, so that the theorem is about no production
 
 `cargo … --offline --locked` does not work in the repository: the pinned dev-dependency
 `zpq-blake2-160 = "=0.5.0-alpha.1"` is not in the offline cache. Every command below ran in a
-mirror workspace, `/tmp/claude-1000/s/652850827929/scratchpad/rust/ws`: copies of the root
+mirror workspace in a scratch directory (not in this PR): copies of the root
 `Cargo.toml`, `Cargo.lock` and `rust-toolchain.toml`, symbolic links to `crates/` and the other
 directories of the repository, and `[patch.crates-io] zpq-blake2-160 = { path = ".../bonsai" }`
 (the local checkout; not verified equal to the published crate). The mirror's lock also pins
 `jobserver 0.1.35` and `zstd 0.13.3`, the cached versions, for the `device-key` feature. So the
 runs are `--offline` and not `--locked` against the repository's lock. The repository's
 `Cargo.toml` and `Cargo.lock` are untouched, and no dependency was added.
-`CARGO_TARGET_DIR=/home/alex/work/zakura-core/common/target/zk-mirror` (ignored by git). The
+`CARGO_TARGET_DIR=zakura-core/common/target/zk-mirror` (ignored by git). The
 toolchains are the local `stable`, `nightly` and `1.97.1` (CI names `1.97.0`).
 
 ### Formatting and lints

@@ -4,7 +4,8 @@
 > (`prune.md`), the switch to the pruned check, the BLAKE2s hash layer (`hash-blake2s.md`) and
 > the geometry-generic statements (`generic-geometry.md`). File and declaration names below may
 > no longer exist, and the Rust revision is `aebabca8`, not `8fd5d966` (`rust-drift.md`). Kept
-> for the reasoning; the current statements are in `PLAN.md`, "Status after the third pass".
+> for the reasoning; the current statements are in the working plan, "Status after the third pass".
+> Files named `*.draft` below are working drafts, not in this PR.
 
 
 Source: zakura-core/common at `aebabca86393697f22f0ab8c85cef682828bb7cf`, crate `crates/hinoki/src`.
@@ -290,7 +291,7 @@ its draw. `Profile.slackBits` is their number, **UNKNOWN** for Recovery.
 
 ## Discrepancies found
 
-- **PLAN.md, package 2.** "Represent derived slots separately" and the `Layout` row are consistent
+- **The working plan, package 2.** "Represent derived slots separately" and the `Layout` row are consistent
   with the code. The plan's table lists the binary gate "linear-term" slot: it masks the initial
   claim, as `pivot-binary.md` already records. The plan does not mention the prover's own terminal
   check after the fp64 rounds (SC:257-259) nor the three public count checks.
@@ -662,7 +663,7 @@ order. (3) `DualBasis` for the basis of the Rust, rows 1–17, work nonces: as b
 
 New files `LaneForest.lean`, `MaskedLanes.lean`, `RecoveryBase.lean`, `RootRows.lean`,
 `RootRowsMini.lean`. No existing `.lean` file changed. They are built by module name and are not
-yet imported by `PQZcash.lean` or `TrustBoundary.lean` (`drafts/rows-census.draft` has the
+yet imported by `PQZcash.lean` or `TrustBoundary.lean` (`rows-census.draft` has the
 imports and the 146 census lines, checked in a scratch file).
 
 **Result.** For the prover `tableModel P H.committed Src (H.model P)`, where `H : Rows …` gives
@@ -723,7 +724,7 @@ the state of the row to the state after the draw of row 17. `Forest.rootTable` i
 masked quotients of row 17 (BZ:293-312 via BZ:545), which are in the same record as the root
 point (BZ:587). `tstep` gives `Source.leaves` the log before that record, so no `Source` has
 these leaves. In the endpoints the two lanes have no leaves. `Forest.root_after` proves the
-identity with them, for the masked quotients that row 17 sends. `drafts/RootRecord.draft` has
+identity with them, for the masked quotients that row 17 sends. `RootRecord.draft` has
 the change to `tstep`, `RootTable` and `rootHolds_of_rootTable` that would connect it. This is a
 gap between the pinned model and the Rust, not an error in the Rust.
 
@@ -738,14 +739,14 @@ no hypothesis. `masked_fold_ne_clear`: with pad bit one the masked fold is `0`, 
 
 **Not done.** Rows 1 to 10 (Pallas gate sumcheck), 12 and 13 (the rounds of the 64-bit
 sumcheck) are the parameter `Rows.other`. The three congruences are not derived from them
-(`drafts/RowsIncoming.draft`). `Rows.columnTerms` and `Rows.foldTerms` are parameters, not the
+(`RowsIncoming.draft`). `Rows.columnTerms` and `Rows.foldTerms` are parameters, not the
 digit tables and the row weights of the Rust.
 
 ### Sixth pass (2026-12-24): fingerprints from the Pallas congruence, rows 11 to 13, the record of row 17
 
 Files: `FingerprintRows.lean`, `Fp64Sum.lean`, `Fp64Rows.lean`, `BridgeRows.lean`,
 `RecoveryBridge.lean`, `BridgeRowsMini.lean`, `RecoveryRomRows.lean` (new), and the patch of
-`drafts/RootRecord.draft` applied to `ClaimTables.lean`, `RecoverySource.lean`, `RootRows.lean`
+`RootRecord.draft` applied to `ClaimTables.lean`, `RecoverySource.lean`, `RootRows.lean`
 and the three miniatures.
 
 **Readings of the Rust that correct or sharpen earlier notes.**
@@ -790,9 +791,9 @@ of rows 2 to 5, 8, 9 alone.
 the source for Hinoki, and `Forest.rootTable` is `Forest.root_after`: the two coordinate lanes
 are in the endpoints. `Forest.root_some`: the public root does not read that record.
 
-**Not done.** Rows 2 to 5, 8, 9 and the Pallas congruence (`drafts/PallasRows.draft`; the two
+**Not done.** Rows 2 to 5, 8, 9 and the Pallas congruence (`PallasRows.draft`; the two
 Pallas files of the Rust were not read). `Bridge.columnTerms` is a parameter. A run-level
-miniature of `Bridge.Layout` (`drafts/BridgeLayoutMini.draft`). `Forest.Sized` and
+miniature of `Bridge.Layout` (`BridgeLayoutMini.draft`). `Forest.Sized` and
 `Forest.Layout` at the Recovery key.
 
 ### Seventh pass (2026-12-24): rows 2 to 5, 8, 9 and the Pallas quotient, read from the Rust
@@ -894,7 +895,7 @@ Limits of the model, to be read with the endpoint `recovery_pallas_rom_successOn
    empty one.
 2. That the replay has a final claim on every log of the schedule of a batched profile is proved
    for the instance of `PallasRowsMini` only (`run_out`). The general statement is in
-   `notes/drafts/PallasFinalClaim.draft`.
+   `PallasFinalClaim.draft`.
 3. The prover of a small-field congruence aborts when the congruence fails or the quotient
    does not fit a `u64` (`pcs/bitz/mod.rs:281-290`, `return None` and `.ok()?`); it does not
    wrap. The model keeps the widths of the quotients as `Rows.Shape`, as before; for

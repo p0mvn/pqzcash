@@ -1,10 +1,10 @@
 # Placement S at the production geometries — a feasibility study
 
-Working note, 2026-12-25. Not for commit. Companion of [`coverage.md`](coverage.md) §4.3 (the
+Working note, 2026-12-25. Companion of [`coverage.md`](coverage.md) §4.3 (the
 design of S and Theorem S), [`rust-drift.md`](rust-drift.md) §0 (no production key has the `2^15`
-geometry any more) and [`../experiments/gate0/RESULTS-S.md`](../experiments/gate0/RESULTS-S.md)
-(Gate 1 at `2^15`). Raw counts and exact commands for everything measured here are in
-[`../experiments/gate0/RESULTS-GENERAL.md`](../experiments/gate0/RESULTS-GENERAL.md).
+geometry any more) and `RESULTS-S.md` of the Gate 0 harness (Gate 1 at `2^15`). Raw counts
+and exact commands for everything measured here are in its `RESULTS-GENERAL.md`. The harness
+and its results files are not in this PR.
 
 Question: can S be generalized from the one geometry it was designed and proved for to the
 geometries the production keys have now, and what would it take?

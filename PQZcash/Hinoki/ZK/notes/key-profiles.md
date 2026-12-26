@@ -5,7 +5,7 @@ the same day in stream S91 (the order of the pad words). Rust: `zakura-core/comm
 `8fd5d966`, paths under `crates/hinoki/src` unless a crate is named. Lean: `KeyProfiles.lean`
 (the profiles and their integers), `KeyProfilesRom.lean` (the statements with the profile
 fixed), and for the order of the pad words `PallasOrder.lean`, `KeyOpeningRomOrder.lean`,
-`KeyProfilesOrder.lean`. Log: `notes/drafts/profiles.draft`.
+`KeyProfilesOrder.lean`. Log: `profiles.draft` (a working draft, not in this PR).
 
 ## 1. Result
 
@@ -216,9 +216,9 @@ Not one of the five profiles is the old `Profile.recovery [2,3,4,5,3]`: N=2 diff
 ## 4. The measurement
 
 Commands, in a scratch copy of `8fd5d966` (`git archive 8fd5d966 | tar -x`), with the probes of
-`notes/drafts/profiles-probe.py.draft`; nothing in the repository was touched:
+`profiles-probe.py.draft` (a working draft, not in this PR); nothing in the repository was touched:
 
-    CARGO_TARGET_DIR=/home/alex/work/zakura-core/common/target/zk-mirror \
+    CARGO_TARGET_DIR=zakura-core/common/target/zk-mirror \
       cargo test --offline --release -p zakura-orchard \
       --features recovery-circuit,test-rigidity --lib --no-run
     <test binary> --exact <test> --test-threads 1 --nocapture
@@ -326,7 +326,7 @@ The proofs (`PallasBridge.lean`, `PallasFinal.lean`):
 
 **One, two and three products are covered alike**: the theorems are for every `Shaped`
 profile, and the step is per product. A scratch check
-(`unbatched/lean/Same.lean`, scratchpad) at profiles with groups `[3]` and `[2, 3]`:
+(`unbatched/lean/Same.lean`, a scratch file not in this PR) at profiles with groups `[3]` and `[2, 3]`:
 `padTotal = messages + 6 * products` (67 and 75) and `Shaped` holds.
 
 ### Hiding (checked, not assumed)

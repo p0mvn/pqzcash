@@ -4,8 +4,9 @@ Stream S88, 2026-12-26. Measurements and paper arguments; nothing in Lean, nothi
 sources. The question is `generic-geometry.md` §9.4 (d): a bound `pS` on the probability, over the
 opened positions only, of `coinFreeBadPruned beta128 keySwitchS (2^13) (2^13)`, and evidence for or
 against `CoinFreeIndepPruned` at `2^16` and `2^17`. The harness is the scratch tree of
-`drop-salts.md` with one more module (`experiments/gate0/coinfree.patch`). Log:
-`drafts/keyswitch-completeness.draft`. Records: `experiments/gate0/results/coinfree/`.
+the salt-dropping study with one more module (`coinfree.patch`). Log:
+`keyswitch-completeness.draft`. Records: `results/coinfree/` of the Gate 0 harness. The study's
+note, the harness, the patch, the log and the records are not in this PR.
 
 **Status, 2026-12-26 (S94, S97).** The title and the paragraph above are those of S88. Since
 then §9 is in Lean, with a better constant than this note computes: `pS ≤ 7/25` at the key
@@ -586,8 +587,8 @@ stops at 0.55, and why the sharp statement stays a hypothesis:
 
 ## Appendix A: commands and files
 
-Scratch root `/tmp/claude-1000/s/652850827929/scratchpad/general`; the binary is the `gate0` example
-built offline as in `drop-salts.md`, with `experiments/gate0/coinfree.patch` applied on top of
+Scratch root: a scratch directory, not in this PR; the binary is the `gate0` example
+built offline as in the salt-dropping study, with `coinfree.patch` applied on top of
 `leaves.patch`. The build directories were deleted at the end.
 
 ```text

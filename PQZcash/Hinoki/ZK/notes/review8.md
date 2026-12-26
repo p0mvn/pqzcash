@@ -2,15 +2,15 @@
 
 Date: 2026-12-26. Reviewer: an agent that did not write the code, read-only.
 
-Subject: the Lean snapshot `scratchpad/review8/snap/` (245 files; every `*.lean` of
+Subject: the Lean snapshot (a scratch copy, not in this PR; 245 files; every `*.lean` of
 `PQZcash/Hinoki/ZK/`, `PQZcash.lean`, `TrustBoundary.lean`), the notes under
-`PQZcash/Hinoki/ZK/notes/`, `PLAN.md`, `PROGRESS.md`, and the Rust working tree of
+`PQZcash/Hinoki/ZK/notes/`, the working plan, the progress log, and the Rust working tree of
 `zakura-core/common` on the branch `hinoki-zk-placement-s` (HEAD `8fd5d966` plus uncommitted
 changes). File and line numbers of Lean files are those of the snapshot.
 
 Method: statements and definitions first; proofs only where the meaning of a statement depends
 on how a definition computes. Nothing was built and no script of the repository was run.
-Numerals were recomputed with Python (`scratchpad/review8/work/num.py` and inline scripts).
+Numerals were recomputed with Python (a scratch script `num.py`, not in this PR, and inline scripts).
 The sections of the generated files that differ by size were compared after renaming
 (`recovery16` / `recovery17` / `keySwitch` to one name) and diffed line by line.
 
@@ -49,9 +49,9 @@ Locations and text:
   (`coinFreeBad_prob_le`, the tier 2 bound, and `coinFree_prune_of_selfTwisted` for a Cantor
   basis) goes through one step, `CoinFreeBound.coinFree_of_indep`: the rows and the values are
   independent **as functionals of the final words** […] That is `queries_low`".
-- `PROGRESS.md:3458-3461`: "Every bound in the tree goes through independence of rows and
+- The progress log, lines 3458-3461: "Every bound in the tree goes through independence of rows and
   values on the final words".
-- The same sentence in `notes/drafts/generic.draft`, entry [14].
+- The same sentence in `generic.draft` (a working draft, not in this PR), entry [14].
 
 What is wrong. The first bound does go through `coinFree_of_indep` (`CoinFreeNovel.lean:435`).
 The tier 2 bound does not. Its path is `coinFreeBadPruned_subset_tier2` (`PruneStruct.lean:96`)
@@ -99,13 +99,13 @@ note, the log and the draft to match.
 
 ### S2 (should fix; b, stale, all four understate). Four status sentences contradict the tree
 
-1. `PLAN.md:851-854`: "the opening searches' bit widths a literal list that review 6 compared
+1. The working plan, lines 851-854: "the opening searches' bit widths a literal list that review 6 compared
    with the compiled Rust (the Lean transcription of the policy formulas was pruned; review 7,
-   S1, asks to restore it)". And `PLAN.md:887-891`: "four should-fix items […] being folded
+   S1, asks to restore it)". And the working plan, lines 887-891: "four should-fix items […] being folded
    into the geometry work". In the snapshot the formulas are restored and pinned
    (`RecoveryPolicyBits.lean`: `ceilLog2`, `johnson`, `foldWork`, `batchWork`, `policyBits`,
    `policyBits_recovery`; `TrustBoundary.lean:4120-4126`), and `TrustBoundary.lean:3623-3624`
-   and `PROGRESS.md:3352-3355` say so. All of S1 to S4 and N1 to N9 of review 7 are done
+   and the progress log, lines 3352-3355, say so. All of S1 to S4 and N1 to N9 of review 7 are done
    (section 2, G).
 2. `notes/generic-geometry.md:11`: "**State: Phase A is DONE** (six new files, §9). Phase B is
    not started." §9.1 to §9.4 of the same note report Phase B and Phase C as done.
@@ -123,7 +123,7 @@ Smallest fix: in 1, "evaluated from a Lean transcription of the policy formulas
 
 ### Notes
 
-**N1 (note; b). `TrustBoundary.lean:4198-4200` and `PROGRESS.md:3431-3433` drop the conditions
+**N1 (note; b). `TrustBoundary.lean:4198-4200` and the progress log, lines 3431-3433, drop the conditions
 of the simulator's attempt bound.** "one attempt of the simulator fails with probability at
 most `187/10^6` (`48/10^6`), for every profile; no witness, relation or circuit fact is a
 hypothesis." The second half is true. "For every profile" is true only with the hypotheses the
@@ -146,7 +146,7 @@ measured keys and not of the Rust's rule. Also `KeyOpeningRomComplete.lean:605-6
 would do.
 
 **N3 (note; b). "Proved it reproduces the Rust widths" is a Lean equality with a literal
-list.** `PROGRESS.md:3352-3353`: "S1 restored `policyBits` and proved it reproduces the Rust
+list.** The progress log, lines 3352-3353: "S1 restored `policyBits` and proved it reproduces the Rust
 widths at `8fd5d966` for all three sizes". The theorems are `policyBits 16 4 6 14 3 8 10 18 =
 recovery16BitsList` and its two twins; that the lists are the Rust's is the measurement of
 `rust-drift.md` §2. `RecoveryPolicyBits.lean:49-57` says this correctly, and is more cautious
@@ -175,7 +175,7 @@ headline `recovery_final_rom_successOnly_finite_security` is that corollary, and
 
 **N7 (note; b). Residue of review 7, N1.** `notes/cantor.md:24` was left as it was ("The
 pruned check then fails only on the field coins", with no sentence on the zero-coin rule);
-`drafts/generic.draft` [9] says it was left to the coordinator. The sentence is true as named.
+`generic.draft` [9] says it was left to the coordinator. The sentence is true as named.
 
 **N8 (note; b). What `T` is in the per-key theorems.** Not an error, and the docstrings say it
 ("the schedule is sizes only and not a site-by-site reading of the Rust",
@@ -340,7 +340,7 @@ sections differ only in the intended numerals.
 
 | Item | Where it is fixed |
 | --- | --- |
-| S1 | `RecoveryPolicyBits.lean` (seven declarations restored, three new theorems); pins `TrustBoundary.lean:4120-4137`. `PLAN.md` not updated (S2.1). |
+| S1 | `RecoveryPolicyBits.lean` (seven declarations restored, three new theorems); pins `TrustBoundary.lean:4120-4137`. The working plan not updated (S2.1). |
 | S2 | `Game.lean:142`, pin `TrustBoundary.lean:4011` |
 | S3 | `RecoveryFinal.lean:454-465`, `Blake2s.lean:73-83`, `hash-blake2s.md:342-346`, `TrustBoundary.lean:3652-3653` |
 | S4 | `RecoveryFinal.lean:330-336`, `TrustBoundary.lean:3646-3651` |
@@ -358,9 +358,9 @@ Prose otherwise: the comments of the Phase A, B and C blocks of `TrustBoundary.l
 (`:3826-3836`, `:3980-4008`, `:4178-4214`) say what the Lean has, apart from S2.3 and N1. They
 keep the three statements apart, say that the profile is a parameter, that the schedule is
 sizes, that the region at `2^17` is not decided, and that there is no unconditional
-completeness at the key switch. `PLAN.md:862-881` is accurate apart from S2.1; its sentence
+completeness at the key switch. The working plan, lines 862-881, is accurate apart from S2.1; its sentence
 "The end-to-end statement now exists at the production sizes" is qualified in the same
-paragraph by what stays a parameter and a hypothesis. The entries of `PROGRESS.md` of
+paragraph by what stays a parameter and a hypothesis. The entries of the progress log of
 2026-12-26 agree with the Lean apart from S1 and N3; the earlier wrong claim on the loop of
 level 0 is corrected there in so many words. Every declaration of the eleven new or extended
 files is named in `TrustBoundary.lean` (by script; 157 lines in the Phase B block, 98 in the
@@ -370,7 +370,7 @@ Phase C block, as the draft says), and `PQZcash.lean` imports the nine new files
 
 - **Proof bodies**, by the method. In particular the copied proof of
   `good_fail_half_prob_le` (`GoodProbLevelHalf.lean:215-634`) was not read; its statement was
-  compared with the original. The generator scripts under `scratchpad/generic/gen/` were not
+  compared with the original. The generator scripts (scratch files, not in this PR) were not
   read; their outputs were compared between sizes instead.
 - **The build, `#print axioms`, the four scripts and the census number 322.** Nothing was
   built or run, as instructed. The counts of pins above are by `grep`.

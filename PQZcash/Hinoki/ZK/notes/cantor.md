@@ -1,14 +1,14 @@
 # A basis equal to its own twist: what it would buy for completeness
 
 Written 2026-12-25. Status of this note: **evidence for the decision "Cantor basis: deferred"**
-(`PLAN.md`, decision 3). It changes no design, no existing Lean file and no Rust. The Lean it
+(the working plan, decision 3). It changes no design, no existing Lean file and no Rust. The Lean it
 refers to is in two new modules that nothing imports:
 
 * `PQZcash/Hinoki/ZK/CoinFreeCantor.lean` (namespace `PQZcash.Hinoki.ZK.CoinFreeCantor`)
 * `PQZcash/Hinoki/ZK/CoinFreeCantorExists.lean` (same namespace)
 
-Census lines: `notes/drafts/cantor-census.draft`. Working log: `notes/drafts/coinfree.draft`
-§15–§17. Status words: **PROVED** (in Lean, axioms `propext`, `Classical.choice`,
+Census lines: `cantor-census.draft`. Working log: `coinfree.draft`
+§15–§17. Both are working drafts, not in this PR. Status words: **PROVED** (in Lean, axioms `propext`, `Classical.choice`,
 `Quot.sound`), **ON PAPER** (argument written here, not in Lean), **CHECKED** (numerical,
 scratch scripts, not in the tree), **CONJECTURE**.
 

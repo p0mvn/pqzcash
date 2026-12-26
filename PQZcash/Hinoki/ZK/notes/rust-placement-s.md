@@ -1,15 +1,15 @@
 # rust-placement-s.md — the structured placement S in the Rust, as a selectable path
 
-State: 2026-12-25. Repository `/home/alex/work/zakura-core/common`, local branch
+State: 2026-12-25. Repository `zakura-core/common`, local branch
 `hinoki-zk-placement-s` at `8fd5d966`. **Nothing is committed.** The working tree holds two
 uncommitted changes, one on top of the other:
 
 1. the zero-coin reject and the split of proving errors (`rust-change.md`, patch
-   `rust-patches/0001-zero-coin-reject-and-error-split.patch`), by an earlier agent;
-2. this change, alone in `rust-patches/0002-placement-s-selectable.patch` (§14).
+   `0001-zero-coin-reject-and-error-split.patch`, not in this PR), by an earlier agent;
+2. this change, alone in the patch `0002-placement-s-selectable.patch` (§14; not in this PR).
 
 No commit, push, fetch, branch switch, stash, reset, checkout or restore was made. No Lean file,
-`PLAN.md` or `PROGRESS.md` was edited. `rust-change.md` was not edited: its table of differences is
+the working plan or the progress log was edited. `rust-change.md` was not edited: its table of differences is
 updated here, in §9.
 
 ## 0. Summary
@@ -300,8 +300,8 @@ of an existing test changed.
 ## 7. Measurements
 
 Machine: AMD Ryzen 7 PRO 8840HS, 16 threads. The timings below were taken while no other
-build or test ran; the counts were partly taken under load. Logs:
-`/tmp/claude-1000/s/652850827929/scratchpad/rust2/{measure,measure2,measure3}.log`.
+build or test ran; the counts were partly taken under load. Logs, scratch files not in this PR:
+`measure.log`, `measure2.log`, `measure3.log`.
 
 ### The runtime of the check
 
@@ -333,7 +333,7 @@ portable carry-less multiplication), 15 openings per size:
 Earlier runs at `2^16` agree: 7.34 ms (9 openings, native), 7.43 ms (200 openings, native, machine
 under load), 45.2 ms (9 openings, stock).
 
-Against the budget of 16.5 ms at `2^16` (5% of a 330 ms prove, `RESULTS-S.md`):
+Against the budget of 16.5 ms at `2^16` (5% of a 330 ms prove, `RESULTS-S.md` of the Gate 0 harness, not in this PR):
 
 * with the instruction, 7.0 ms: 43% of the budget;
 * without it, 45 ms: 2.7 times the budget.
@@ -530,7 +530,7 @@ To regenerate the measurements: §7 and the header of `structured_tests.rs`.
 These are the results before the follow-up to the review. §16 has the counts after it.
 
 Commands were run offline through the mirror workspace of `rust-change.md` §6
-(`/tmp/claude-1000/s/652850827929/scratchpad/rust/ws`, `--offline`, not `--locked`;
+(a scratch directory, `--offline`, not `--locked`;
 `CARGO_TARGET_DIR=…/common/target/zk-mirror`). The repository's `Cargo.toml` and `Cargo.lock` are
 untouched and no dependency was added.
 
@@ -613,14 +613,15 @@ to follow the fragment of `rust-change.md` §7:
 
 ## 14. The patch
 
-`rust-patches/0002-placement-s-selectable.patch` is this change alone: the working tree against
+The patch `0002-placement-s-selectable.patch` (not in this PR) is this change alone: the working tree against
 the tree with patch 0001. How it was made: before my first edit I copied the three crates that
 patch 0001 touches, as they stood (HEAD plus patch 0001), to
-`/tmp/claude-1000/s/652850827929/scratchpad/rust2/base/crates/{hinoki,orchard,halo2_gadgets}`.
+`<scratch>/rust2/base/crates/{hinoki,orchard,halo2_gadgets}`, in a scratch directory not in
+this PR.
 At the end:
 
 ```
-cd /tmp/claude-1000/s/652850827929/scratchpad/rust2/pd     # a -> ../base, b -> the repository
+cd <scratch>/rust2/pd     # a -> ../base, b -> the repository
 for c in halo2_gadgets hinoki orchard; do
   git diff --no-index --no-prefix --no-color a/crates/$c b/crates/$c
 done > 0002.patch
@@ -707,7 +708,7 @@ where the review had 31):
 | M9 | 1 fails: `a_deep_point_of_the_last_fold_…` |
 | M6 | 35 pass (equivalent) |
 
-Scripts and logs: `/tmp/claude-1000/s/652850827929/scratchpad/rust2/` — `mutate.py`, `mutants.sh`,
+Scripts and logs, scratch files not in this PR: `mutate.py`, `mutants.sh`,
 `mutants.txt`, `mutant-*.log`; `scratch_tests.py`, `mutants2.txt` for the table of outcomes.
 
 ### M6 is equivalent: no tape distinguishes it

@@ -2,8 +2,9 @@
 
 Reviewed: branch `fv-zk`, working tree of 2026-12-24, against the Rust at
 `zakura-core/common/crates/hinoki/src`, revision `aebabca8`. The reviewer wrote none of the
-Lean. Nothing under `PQZcash/` was changed. Scratch files that back the claims below are under
-`/tmp/claude-1000/s/652850827929/scratchpad/review2/` (`main/`, `rom/`, `cov/`, `tb/`).
+Lean. Nothing under `PQZcash/` was changed. Scratch files that back the claims below are in a
+scratch directory, not in this PR (`main/`, `rom/`, `cov/`, `tb/`). Files named `*.draft` are
+working drafts and `RESULTS*.md` are results files of the Gate 0 harness; neither is in this PR.
 
 Statements are reviewed as they stood at 2026-12-24 03:03 UTC. At that time the files cited
 were last modified at: `RecoveryRom.lean` 23:32 UTC of the day before, `TrustBoundary.lean`
@@ -105,12 +106,12 @@ Severity as in the brief. BLOCKER: none. MAJOR: 3. MINOR: 11.
   | retries up to `c` times and shows only the passing attempt | one attempt; every failure returns an error (`proof/prover.rs:55-80`) |
 
 - Why it matters: the theorem covers no proof that the pinned Rust publishes. The difference is
-  not cosmetic: `notes/coverage.md:33-41` and `experiments/gate0/RESULTS.md` record that coverage
+  not cosmetic: `notes/coverage.md:33-41` and `RESULTS.md` record that coverage
   is false for the seeded mixer on some public states, and `RESULTS-S.md` (verdict 6, 7) records
   real leaks for placement S when the check is false. The hiding proved here exists because of
   the check and the placement that the Rust does not have.
 - Where it is admitted: `RecoveryCompact.lean:72-74`, `notes/assembly.md:127-128`,
-  `PLAN.md:793-810` ("adopted" for a future revision), `PROGRESS.md:1104`.
+  the working plan, lines 793-810 ("adopted" for a future revision), the progress log, line 1104.
 - Smallest fix: replace the "by reading" sentence, in the docstring, the census block and the
   ledger, by: "The placement S, the check `goodCheck`, the wider zero rejection, the pin solve
   and the retry are not in the Rust at the pinned revision, which uses a seeded mixer and makes
@@ -126,7 +127,7 @@ Severity as in the brief. BLOCKER: none. MAJOR: 3. MINOR: 11.
   1. Opening order. The model opens both trees after the last round and absorbs no salt and no
      sibling. The Rust sends and absorbs the level-0 rows, siblings and salts
      (`pcs/beep/mod.rs:913-932`) before it draws `gamma` (`:954`) and every level-1 challenge.
-     `notes/drafts/first-tree-opening.draft` states that `FSFormat₂` cannot express this.
+     `first-tree-opening.draft` states that `FSFormat₂` cannot express this.
   2. Proof of work. None in the model. The Rust grinds at `proof/prover.rs:63` and at
      `pcs/beep/mod.rs:772, 832, 851, 908, 953`; the nonces are absorbed and published.
   3. Salts. Independent and uniform in the model; derived from one seed by keyed XOF in the
@@ -184,7 +185,7 @@ Severity as in the brief. BLOCKER: none. MAJOR: 3. MINOR: 11.
   and names only `recoverySimulatePrefix`.
 - Fix: pin the `₂` pieces; define the three fields as plain definitions with an `rfl` lemma;
   prove `simLaw` equal to the law of the block-first algorithm; build the reader by slices
-  (`drafts/RomEndpoint.draft` item 1).
+  (`RomEndpoint.draft` item 1).
 
 **m2. No instance; the passing branch is not shown non-empty.**
 
@@ -201,7 +202,7 @@ Severity as in the brief. BLOCKER: none. MAJOR: 3. MINOR: 11.
   (`RESULTS-S.md` section E), not a theorem, and it is for uniform coins (see M3 item 4).
 - The docs say that nothing bounds the pass rate. They do not say that the success-only
   theorem carries no information until a pass rate is known.
-- Fix: the miniature of `drafts/RomEndpoint.draft` item 5, with a geometry that has a query.
+- Fix: the miniature of `RomEndpoint.draft` item 5, with a geometry that has a query.
 
 **m3. The pivots are free and the pin-solve stop belongs to the model only.**
 
@@ -217,13 +218,13 @@ dropped.**
 - `Decoder.laws := blockLaws E.cnt E.dec E.decH` (`RecoveryRom.lean:108`) defines the law of
   the verifier's coins as that of the decoded blocks, so decoding "costs nothing"
   (`tapeErr_zero`). Uniform coins would cost `εh + tapeErr …`
-  (`drafts/RomEndpoint.draft` item 4), not instantiated.
+  (`RomEndpoint.draft` item 4), not instantiated.
 - The prover's pads and private tape are exactly uniform and independent of the oracle
   (`prodLaw (tapes …).prover (uniform (S.PadIdx → F128))`). The Rust expands them from a seed
   with keyed BLAKE3 (`pcs/beep/mod.rs:459, 468-471`). The sampled-Pallas-pad term of
   `recovery_compact_sampled_successOnly_hvzk_error_bound` is not threaded into the ROM
   endpoint.
-- The planned bound (`PLAN.md:79`, `:408-410`) has `εpin + εjoint + εsecret + εsalt + εfresh +
+- The planned bound (the working plan, lines 79 and 408-410) has `εpin + εjoint + εsecret + εsalt + εfresh +
   εsample + εfuel`. The delivered bound has the salt, fresh and junk terms. The others are
   absent by modelling, not zero by proof.
 - Fix: one sentence in the "Scope".
@@ -248,7 +249,7 @@ dropped.**
 
 - `flagHalt Chunk.halted` reads a flag that the prover computes from the public log. It is not
   shown to be a function of the transcript (`RecoveryRom.lean:56-57`,
-  `drafts/RomEndpoint.draft` item 2). The census block omits this.
+  `RomEndpoint.draft` item 2). The census block omits this.
 
 **m8. Wording at the endpoint.**
 
@@ -278,8 +279,8 @@ dropped.**
   `:1511` pins one.
 - `TrustBoundary.lean:917-918`: "`GoodS'` is proved to hold only at a toy geometry with no
   DEEP points and no opened rows"; `:1214` already says otherwise.
-- `PROGRESS.md:1389` "the plan's third endpoint exists" against `PLAN.md:661` "None of the
-  three endpoints of this plan exists yet" and `PLAN.md:7` "the ROM lift [is] open". Given M1
+- The progress log, line 1389, "the plan's third endpoint exists" against the working plan, line 661,
+  "None of the three endpoints of this plan exists yet" and line 7, "the ROM lift [is] open". Given M1
   to M3 the plan's wording is the accurate one.
 
 **m10. Pins that say nothing, and pins that are missing.**
@@ -357,7 +358,7 @@ dropped.**
   (`Prefix.lean:506-513`); the exact capstones name the seeded mixer as out of scope
   (`Interactive.lean:47, 60-63`); `columnBits` is flagged as not determined
   (`Prefix.lean:189-192`).
-- The fifteen drafts under `notes/drafts/` say that they prove nothing or are superseded; none
+- The fifteen working drafts say that they prove nothing or are superseded; none
   is cited as proved.
 
 ## 5. Not reviewed
@@ -376,7 +377,7 @@ dropped.**
 - Byte-level agreement of `Transcript.encode` and of the Merkle node order with the Rust
   beyond the header format; `pcs/beep/commitment.rs`.
 - Whether the harness's Rust transcription of `GoodS'` is the Lean predicate.
-- `PROGRESS.md` lines 80 to 1080 (titles only), `notes/schedule.md`,
+- The progress log, lines 80 to 1080 (titles only), `notes/schedule.md`,
   `notes/placement-s-impact.md`, the `pivot-*.md` notes.
 - Files in progress by other agents: `GoodProb*`, `RankCheckComplete`, `FingerprintRows`,
   `Fp64Sum`, `Fp64Rows`, `RowSlices`, `RowsCong`, `ChunkHalted`, `RecoveryRomRetry`,

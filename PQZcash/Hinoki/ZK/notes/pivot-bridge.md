@@ -1,6 +1,6 @@
 # Pivot record: bridge, fp64 bit sumcheck, row folds, quotients
 
-Rust: `~/work/zakura-core/common/crates/hinoki` at `aebabca8`, read only.
+Rust: `zakura-core/common/crates/hinoki` at `aebabca8`, read only.
 Paths below are relative to `src/`. Lean side: `PQZcash/Hinoki/ZK/Xor.lean`
 (XOR words) and `Round.lean` (additive fp64 round pads).
 

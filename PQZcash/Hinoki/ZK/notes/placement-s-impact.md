@@ -1,8 +1,8 @@
 # Impact of placement S, H0 and `good_S` on code, transcript, keys and fixtures
 
-Status: impact analysis for the decisions of 2026-12-23 (`PLAN.md`, "Decisions on package 4").
+Status: impact analysis for the decisions of 2026-12-23 (the working plan, "Decisions on package 4").
 No code was changed. The design is `notes/coverage.md` §4.3–§5.2.
-`experiments/gate0/RESULTS-S.md` did not exist when this note was written, so no Gate 1 number is
+The Gate 1 results (`RESULTS-S.md` of the Gate 0 harness, not in this PR) did not exist when this note was written, so no Gate 1 number is
 cited here.
 
 Tags: **READ** means seen in the code at the cited lines. **INFERRED** means derived from read code
@@ -10,12 +10,12 @@ by an argument given here. **OPEN** means not settled by the code.
 
 Paths:
 
-- `H:` is `/home/alex/work/zakura-core/common/crates/hinoki/` at `aebabca8` (`main`).
-- `OR:` is `/home/alex/work/zakura-core/common/crates/orchard/` at the same commit.
+- `H:` is `zakura-core/common/crates/hinoki/` at `aebabca8` (`main`).
+- `OR:` is `zakura-core/common/crates/orchard/` at the same commit.
 - `FX:` is the pqzcash branch `origin/fv-fixtures` at `54182a0`, read with `git show`. The
   fixtures and `Capture*.lean` are **not** on `fv-zk`, `main` or `origin/main` (READ:
   `git ls-tree` gives 0 files under `Hinoki/Fixtures/` on each).
-- `ZK:` is `/home/alex/work/pqzcash/PQZcash/Hinoki/ZK/`.
+- `ZK:` is `PQZcash/Hinoki/ZK/` of this repository.
 
 ## 0. Headline findings
 
@@ -308,7 +308,7 @@ Consequences (INFERRED):
   them is after 909 at level 0. That saves only the level-1 folds and final message, not the
   level-1 commitment.
 - Implementation: a prover-only recorder in the `witness.is_some()` branch, or a coin tape like
-  the Gate 0 harness has (`experiments/gate0/RESULTS.md:38-44`). `beep::prove` then evaluates
+  the Gate 0 harness has (its `RESULTS.md`, lines 38-44; not in this PR). `beep::prove` then evaluates
   `good_S` before returning.
 
 Error type. Today:

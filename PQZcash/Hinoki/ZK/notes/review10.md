@@ -1,12 +1,12 @@
 # Review 10: the order of the Pallas pad words
 
 Written 2026-12-26. Independent, read-only, focused review of the snapshot
-`scratchpad/review10/snap/` (`PallasOrder.lean`, `KeyOpeningRomOrder.lean`,
+(a scratch copy, not in this PR: `PallasOrder.lean`, `KeyOpeningRomOrder.lean`,
 `KeyProfilesOrder.lean`, the Phase E block of `TrustBoundary.lean`, `notes/key-profiles.md`
 section 7) against the Rust (`zakura-core/common`, `git show 8fd5d966:<path>`; paths are under
 `crates/hinoki/src`). Nothing was built and nothing was run in Lean or cargo. Lean line numbers
-are those of the snapshot. Scripts and log: `scratchpad/review10/work/` (`slots.py`,
-`weights.py`, `diffend.py`, `log.md`).
+are those of the snapshot. Scripts and log, scratch files not in this PR: `slots.py`,
+`weights.py`, `diffend.py`, `log.md`.
 
 Result: **1 blocker, 0 should fix, 4 notes.** No Lean statement is false or vacuous as far as I
 checked. The blocker is a difference between the model at `rustOrder` and the Rust that the
@@ -79,11 +79,11 @@ compiled relation with `TableFacts`), but no endpoint states it.
 
 Text that this contradicts or leaves incomplete:
 
-* `PLAN.md:894-898`: "The pad-word order is settled (`PallasOrder.lean`,
+* The working plan, lines 894-898: "The pad-word order is settled (`PallasOrder.lean`,
   `KeyProfilesOrder.lean`): the endpoints hold for every order of the pad words in the region,
   in particular the Rust's".
-* `PROGRESS.md:127` (table, S91): "the last listed model-versus-Rust difference at the
-  production profiles", marked done; `PROGRESS.md:3796-3797`: "Still a reading, not a theorem:
+* The progress log, line 127 (table, S91): "the last listed model-versus-Rust difference at the
+  production profiles", marked done; lines 3796-3797: "Still a reading, not a theorem:
   that the Rust prover is the model at `rustOrder` (the index arithmetic and the final-claim
   weights)". With B1 this is not an unproved reading. It is known to fail in the order of the
   terms.
@@ -119,7 +119,7 @@ Smallest fix, one of two.
    in the order of the draws; the Rust lists them by address (`pallas_bridge`,
    `pcs/bitz/mod.rs:346-356`). At the three batched keys the model at `rustOrder` therefore has
    12,288 leaves of each fingerprint tree in another order than the Rust." Replace "settled" in
-   `PLAN.md` and "the last listed model-versus-Rust difference" in `PROGRESS.md`, and add the
+   the working plan and "the last listed model-versus-Rust difference" in the progress log, and add the
    item to `key-profiles.md` section 9.
 
 ### N1. note, class (b): `rustWords` is `Layout::words` only when `batchRounds` is `arity(products)`
@@ -142,7 +142,7 @@ the Rust's `arity(products)`" to the docstrings of `rustWords` and `rustWords_eq
 `key-profiles.md:447-448` ("with `p.groups = [2]` the Rust's order IS the order of the draws.
 This replaces review 9's reading (N1) by a theorem"), `:411-412` and `:47` ("by a theorem"),
 `TrustBoundary.lean:4569-4571` ("a theorem; it replaces review 9's reading"),
-`PROGRESS.md:3794-3795` ("now a theorem (was review 9's reading)"). The theorem
+the progress log, lines 3794-3795 ("now a theorem (was review 9's reading)"). The theorem
 `rustSlots_of_single` is about the Lean list `rustSlots`. That `rustSlots` is the Rust's index
 arithmetic is the reading, as the same texts say elsewhere. The reading is now one definition
 for all profiles in place of a per-key argument; it is not gone. Fix: "reduces review 9's
@@ -151,7 +151,7 @@ reading to the reading of `rustSlots`".
 ### N3. note, class (b): "through `Pallas.Built` only"
 
 `KeyOpeningRomOrder.lean:36-38`: "The order of the pad words enters `TableFacts` through
-`Pallas.Built` only"; same in `key-profiles.md:482-483` and `PROGRESS.md:3784-3785`. The proof
+`Pallas.Built` only"; same in `key-profiles.md:482-483` and the progress log, lines 3784-3785. The proof
 of `pallasAt_tableFacts_of_data` (`:180-199`) also takes the order in
 `pallasAt_gateRel_of_data` and `pallasAt_relation_iff_data`, through `pallasAt_packed O`. Both
 use the packing for an arbitrary `gap` and nothing of the order, so the conclusion stands. Fix:
@@ -242,7 +242,7 @@ profile are at the order of the Rust" is supported. B1 does not touch these keys
 
 ### D. Prose
 
-* "Hiding does not depend on the order, by proof" (`PROGRESS.md:3783-3785`,
+* "Hiding does not depend on the order, by proof" (the progress log, lines 3783-3785,
   `key-profiles.md:479-498`): supported for the family `pallasAt O`, in the sense that each
   endpoint holds for every `O` with the same hypotheses and number. The games do depend on `O`,
   as `key-profiles.md:496-498` says. That the family contains the Rust prover is B1.
@@ -261,18 +261,18 @@ profile are at the order of the Rust" is supported. B1 does not touch these keys
   `Wire::Prove`: outside this change.
 * The generic theorems of `KeyOpeningRom.lean`, `KeyOpeningRomComplete.lean` and
   `Pallas.Built.tableFacts`.
-* `PLAN.md` and `PROGRESS.md` beyond the status paragraph, the S91 row and the S91 entries.
+* The working plan and the progress log beyond the status paragraph, the S91 row and the S91 entries.
 * Whether the Rust tree code places leaf `k` of `Tree::factors` at row `k` of its lane
   (`gkr::AuxiliaryTree`); B1 rests on the reading of `pcs/bitz/mod.rs:570-640` and on the
   existing model (`laneLeaf`), which earlier reviews compared with the Rust.
 
 ## Follow-up after the fix (2026-12-26)
 
-Read-only check of the fix of B1 and of N1 to N4, on the snapshot `scratchpad/review11/snap/`
+Read-only check of the fix of B1 and of N1 to N4, on a new snapshot (a scratch copy, not in this PR)
 (`PallasBridge.lean`, `PallasShape.lean`, `PallasOrder.lean`, `KeyProfilesOrder.lean`,
-`KeyOpeningRomOrder.lean`, `TrustBoundary.lean`; the other files as in `review10/snap/`) and on
+`KeyOpeningRomOrder.lean`, `TrustBoundary.lean`; the other files as in the first snapshot) and on
 the live `notes/key-profiles.md` section 7 (lines 412-627). Nothing was built. Lean line
-numbers are those of the new snapshot. New script: `scratchpad/review10/work/terms.py`; the log
+numbers are those of the new snapshot. New scratch script: `terms.py`; the log
 is continued in `log.md` (steps 10 to 16).
 
 Result: **0 blockers, 0 should fix, 5 notes.** B1 is closed: at `rustOrder`, at all five
@@ -500,7 +500,7 @@ the two (the equality table as one opaque function)".
 * `PallasLayout.lean` ("Scope") and `KeyProfilesRom.lean` (one bullet), which section 7 lists
   as changed in comments: not in the snapshot, not read. Review 10 cited
   `PallasLayout.lean:59-68` under B1.
-* `PLAN.md` and `PROGRESS.md` (the texts listed under B1 and N2, N3): live files, not re-read.
+* The working plan and the progress log (the texts listed under B1 and N2, N3): live files, not re-read.
 * `key-profiles.md` outside section 7 (review 10 cited `:43-48` under B1).
 * As before: `eq_table` against `eqW`; that the Rust tree code has leaf `k` at factor `k`
   beyond `pcs/bitz/mod.rs:570-640`; the correspondence of `witnessBits`, `folds`, `logBits` and

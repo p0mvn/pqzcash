@@ -1,8 +1,8 @@
 # Review 9: the production profiles, the unbatched branch, the fixed-profile endpoints
 
 Written 2026-12-26. Independent, read-only review of the snapshot
-`scratchpad/review9/snap/` (245 files of `ZK/`, `PQZcash.lean`, `TrustBoundary.lean`) against
-the state before the change (`scratchpad/unbatched/before/ZK/`) and against the Rust
+(a scratch copy, not in this PR: 245 files of `ZK/`, `PQZcash.lean`, `TrustBoundary.lean`) against
+the state before the change (a scratch copy of `ZK/`) and against the Rust
 (`zakura-core/common`, `git show 8fd5d966:<path>`; paths below are under `crates/hinoki/src`
 unless a crate is named). Nothing was built and nothing was run in Lean or cargo. Lean line
 numbers are those of the snapshot.
@@ -13,8 +13,8 @@ differs from the Rust's unbatched prover, no copy-paste error between the five k
 numeral that does not re-derive.
 
 One limit on everything called "measured" below: I did not run the probe. I used the output
-files that stream S87 left in `scratchpad/profiles/out/{js2,js5,orchard,sapling,keyswitch}.txt`
-and re-derived from them and from the Rust source by my own scripts (`review9/work/order.py`,
+files that stream S87 left in a scratch directory (`profiles/out/{js2,js5,orchard,sapling,keyswitch}.txt`, not in this PR)
+and re-derived from them and from the Rust source by my own scratch scripts, not in this PR (`order.py`,
 `nr.py`). If those five files are not what the probe printed, the checks marked (M) fall.
 
 ## Findings
@@ -52,7 +52,7 @@ when compact work is off (`pcs/mod.rs:337-339`); the headers are parameters of t
 Text, `TrustBoundary.lean:4391-4393`: "THE ORDER OF THE PALLAS PAD WORDS is that of the draws
 at all five keys, the model's and not the Rust's (`product_start`); that the endpoints hold
 for the Rust's order is NOT CHECKED". Same claim: `KeyProfilesRom.lean:100-101`,
-`PallasLayout.lean:47-56`, `key-profiles.md` sections 1 and 7, `PLAN.md` ("Not in any theorem:
+`PallasLayout.lean:47-56`, `key-profiles.md` sections 1 and 7, the working plan ("Not in any theorem:
 the Rust's pad-word order").
 
 At SaplingRecovery and the key switch the two orders are the same sequence, by reading:
@@ -97,7 +97,7 @@ it does support replacing "was not compared" by "compared on one honest proof pe
 script (review 9)". The script is in my scratch directory and will not survive; the method is
 the paragraph above.
 
-### N3. note, class (b): `PLAN.md:873-874` is stale against the same paragraph
+### N3. note, class (b): the working plan, lines 873-874, is stale against the same paragraph
 
 Text: "(circuit facts, plus sixteen integer facts of the profile, `KeyNumbers`, proved only for
 the old single-relation profile)". The same paragraph, twelve lines down, says the sixteen
@@ -110,7 +110,7 @@ The note's header says "final state after parts 2a, 2b and 2c".
 
 * `:340` "239 of the 245 files of `ZK/` are byte-identical". Against `unbatched/before` the
   snapshot has 234 identical files and 11 changed (5 in docstrings only, 6 in code;
-  `PROGRESS.md:3701-3704` has the right count). 239 is the count after part 2a.
+  the progress log, lines 3701-3704, has the right count). 239 is the count after part 2a.
 * `:270`, `:322` "`RecoverySites.lean:388`": the entry is at `:391` (the docstring of
   `Site.work` grew by three lines in part 2c).
 
@@ -280,9 +280,9 @@ statements of its 18 theorems with `N : KeyNumbers` are unchanged.
   fails `2^16` nonces with probability at most `(1 - 2^-9)^(2^16) ≤ e^-128`.
   `search_terms_le` (`KeyOpeningRomComplete.lean:330`) has the `2^-184` per compact search.
 * G2. The Phase D comment (`TrustBoundary.lean:4344-4397`), the module docstrings of
-  `KeyProfiles.lean` and `KeyProfilesRom.lean`, the last entries of `PROGRESS.md` and the status
-  paragraph of `PLAN.md` agree with the Lean, except S1, N1, N3, N4.
-* G3. Are the "in no theorem" disclosures complete? The four that `PROGRESS.md` lists (the cap
+  `KeyProfiles.lean` and `KeyProfilesRom.lean`, the last entries of the progress log and the status
+  paragraph of the working plan agree with the Lean, except S1, N1, N3, N4.
+* G3. Are the "in no theorem" disclosures complete? The four that the progress log lists (the cap
   gap, the pad-word order, the site order, `labelSites` not read again) are each said in the
   Lean docstrings. I looked for a fifth at the two keys with one product: what else follows
   from `selections = 0` in the prover (`git grep compact_work`, `selections`, `factored`).
@@ -320,7 +320,7 @@ out of scope.
 * **`RealPassAttempt.lean`, `RecoveryRomRustPass.lean`, `RecoveryStops.lean`**: only the lines
   that branch on `p.batched`.
 * **`notes/rust-drift.md` and `notes/generic-geometry.md`**: read only where a claim under
-  review cites them. **`PROGRESS.md`**: the last 250 lines. **`PLAN.md`**: the status
+  review cites them. **The progress log**: the last 250 lines. **The working plan**: the status
   paragraph.
 * **Uniformity of a Pallas pad word.** The Rust draws it with `Fp::from_uniform_bytes` on 64
   bytes (`pcs/bitz/mod.rs:188-198`); the model draws a uniform field element. Not new with this

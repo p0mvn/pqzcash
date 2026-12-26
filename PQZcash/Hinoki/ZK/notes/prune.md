@@ -1,12 +1,10 @@
 # Prune log
 
-Backup of the state before the prune:
-`/home/alex/work/pqzcash-zk-backup-2026-12-25-pre-prune.tar.zst`
+Backup of the state before the prune, a local archive not in this PR:
+`pqzcash-zk-backup-2026-12-25-pre-prune.tar.zst`, next to the repository
 (`PQZcash/Hinoki/ZK`, `PQZcash.lean`, `PQZcash/TrustBoundary.lean`).
-Recover one file, from `/home/alex/work/pqzcash`:
+Recover one file, from the root of the repository:
 `tar -I zstd -xf ../pqzcash-zk-backup-2026-12-25-pre-prune.tar.zst PQZcash/Hinoki/ZK/<File>.lean`
-
-Scratch (may be cleared): `/tmp/claude-1000/s/652850827929/scratchpad/prune/`.
 
 Roots: `RecoveryFinal`, `RecoveryFinalComplete`, `RecoveryFinalCompleteTier2`,
 `RecoveryAtInstance`, `RecoveryAtInstancePublish`, `RealPassWork`, `RoundsToy`, `TraceBasis`,
@@ -404,7 +402,7 @@ constant. The types were not compared as terms.
 ## Notes that point to deleted files or names
 
 Not rewritten. Line numbers of mentions of deleted files; deleted names without line numbers. The
-drafts, the reviews, `PLAN.md` and `PROGRESS.md` are records and also name deleted things.
+drafts, the reviews, the working plan and the progress log are records and also name deleted things.
 
 - `notes/assembly.md`: files: `BridgeRows` 564; `BridgeRowsMini` 565, 610, 632, 634;
   `BridgeRunCompact` 917, 995; `BridgeRunMini` 916, 945, 1019; `ChunkHalted` 667, 731; `ClaimMini`
@@ -508,17 +506,17 @@ drafts, the reviews, `PLAN.md` and `PROGRESS.md` are records and also name delet
   `round_clear_ne_zero`, `rounds_correction`, `schedule_ideal_hvzk_capstone`, `simulatePrefix`,
   `stuck_prob_eq_zero_of_perfectHVZK`, `tables_mini_ideal_hvzk`, `totalWeight_limbs_le`,
   `toy_obligations`.
-- Drafts that name deleted files: `drafts/BridgeLayoutMini.draft`, `drafts/BridgeRunRom.draft`,
-  `drafts/GoodCheck.draft`, `drafts/GoodProb.draft`, `drafts/GoodProbRank.draft`,
-  `drafts/PallasFinalClaim.draft`, `drafts/PallasRows.draft`, `drafts/RomEndpoint.draft`,
-  `drafts/RomMini.draft`, `drafts/RootRecord.draft`, `drafts/RoundLayouts.draft`,
-  `drafts/SimRun.draft`, `drafts/bridge-census.draft`, `drafts/bridgerun-census.draft`,
-  `drafts/coinfree.draft`, `drafts/full-census.draft`, `drafts/full-endpoint.draft`,
-  `drafts/instances-census.draft`, `drafts/instances.draft`, `drafts/nonvac-census.draft`,
-  `drafts/nonvacuity.draft`, `drafts/open-fidelity.draft`, `drafts/open-recovery.draft`,
-  `drafts/pallas-census.draft`, `drafts/pallas2-census.draft`, `drafts/rank-census.draft`,
-  `drafts/rommini-census.draft`, `drafts/shadow-census.draft`, `drafts/simrun-census.draft`,
-  `drafts/squeeze.draft`, `drafts/work-census.draft`.
+- Working drafts (not in this PR) that name deleted files: `BridgeLayoutMini.draft`, `BridgeRunRom.draft`,
+  `GoodCheck.draft`, `GoodProb.draft`, `GoodProbRank.draft`,
+  `PallasFinalClaim.draft`, `PallasRows.draft`, `RomEndpoint.draft`,
+  `RomMini.draft`, `RootRecord.draft`, `RoundLayouts.draft`,
+  `SimRun.draft`, `bridge-census.draft`, `bridgerun-census.draft`,
+  `coinfree.draft`, `full-census.draft`, `full-endpoint.draft`,
+  `instances-census.draft`, `instances.draft`, `nonvac-census.draft`,
+  `nonvacuity.draft`, `open-fidelity.draft`, `open-recovery.draft`,
+  `pallas-census.draft`, `pallas2-census.draft`, `rank-census.draft`,
+  `rommini-census.draft`, `shadow-census.draft`, `simrun-census.draft`,
+  `squeeze.draft`, `work-census.draft`.
 
 `CoinFreeCantorExists.lean`, a file of another agent, names `Novel.cantor_eval_S` and
 `Novel.cantor_restrict` in comments. Both were unused and are deleted.
@@ -532,8 +530,7 @@ again with the roots `RecoveryFinal`, `RecoveryFinalComplete`, `RecoveryFinalCom
 `RecoveryAtInstance`, `RecoveryAtInstancePublish`, `RealPassWork`, `RoundsToy`, `TraceBasis`,
 `PruneCompact`, `PruneComplete`, `PruneStruct`, `CoinFreeCantor`, `CoinFreeCantorExists`.
 
-Copy of the tree before the switch (scratch, may be cleared):
-`/tmp/claude-1000/s/652850827929/scratchpad/switch/before/`. The backup named at the top of
+Copy of the tree before the switch: a scratch copy (may be cleared), not in this PR. The backup named at the top of
 this file is older than the switch and also holds every file and declaration listed here.
 
 ### Counts
@@ -619,7 +616,7 @@ declarations (5 of the 31 had no pin). No pin was added. The moved theorems keep
 
 ### What was checked
 
-Against the copy before the switch, by script (`scratchpad/switch/cmp_pins.py`): of the 2967
+Against the copy before the switch, by a scratch script (`cmp_pins.py`, not in this PR): of the 2967
 pinned names of `ZK/`, the statement of 20 theorems and the body of 3 definitions changed
 (`CompactS.checkOf`, `recoveryAttemptBound`, `recoveryAttemptBoundTier2`); 43 are generated
 names (`casesOn`, `recOn`, `noConfusion`, instances) that the script does not read; the rest

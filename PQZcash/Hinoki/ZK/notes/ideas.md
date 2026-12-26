@@ -7,11 +7,11 @@ pruned check, the hash layer, the geometry decision).
 Status of everything below: **analysis, not proof.** Nothing here was measured or formalized.
 Each claim is tagged **READ** (seen in the code), **PAPER** (an argument given here) or **OPEN**.
 
-Rust paths are `/home/alex/work/zakura-core/common/crates/hinoki/src/` at `8fd5d966`.
+Rust paths are under `zakura-core/common/crates/hinoki/src/` at `8fd5d966`.
 
 ## A. Drop the Merkle leaf salts
 
-> **Phase 1 done, 2026-12-26: `drop-salts.md`.** Level 0: yes, with a paper proof (`t_0 ≥ 8` for
+> **Phase 1 done, 2026-12-26 (its note is not in this PR).** Level 0: yes, with a paper proof (`t_0 ≥ 8` for
 > all coins, measured 15–16). Level 1: typical `t_1 = 7`, but a positions-only family reaches
 > `t_1 = 0` on draws that pass the public check (probability `2^-36` at the key switch, `2^-71`
 > at `2^16`); one positional rule in the check removes it, and the level-1 proof is open. The
@@ -90,7 +90,7 @@ sumcheck messages, the pins and the final words also lie in the span of `A`; whe
 an unopened leaf's lanes was not worked out.
 
 For the **seeded mixer** of the current Rust the same statement has no known proof, for the same
-reason coverage has none (`PLAN.md`, "Package 4: what Gate 0 and the analysis found"). So this
+reason coverage has none (the working plan, "Package 4: what Gate 0 and the analysis found"). So this
 idea is cleanest on a structured placement, which is the order the owner chose.
 
 ### Things that could break it (OPEN)

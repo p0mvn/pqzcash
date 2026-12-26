@@ -11,7 +11,7 @@ Lean: `PQZcash/Hinoki/ZK/Triple.lean` (product operands and sacrifice), `Round.l
 - BZ:179-190 samples it. `beep::random_fields(words*4)` gives F128 values from a BLAKE3 XOF keyed by a
   32-byte `SysRng` seed (`pcs/beep/mod.rs:444-471`). Each group of four values gives 64 bytes, and
   `Fp::from_uniform_bytes` reduces them mod p. So each pad is only *statistically* uniform. That error
-  is the `εsample` term of PLAN.md, and the Lean lemmas assume exact uniform pads.
+  is the `εsample` term of the working plan, and the Lean lemmas assume exact uniform pads.
 - `Layout::prepare` (BZ:191, MP:81-95) then overwrites each triple's third word with `a * b`. The
   products `c` and `c'` are derived words, and their sampled values are discarded.
 - BZ:192-198 stores the pads in the committed witness at `pallas_start()`. The only reader after

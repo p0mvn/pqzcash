@@ -2,7 +2,7 @@
 
 Reviewed: branch `fv-zk`, working tree of 2026-12-25 (279 modules; Rust at `aebabca8`, read-only).
 The reviewer wrote none of the Lean and changed no file but this one. Scratch files:
-`/tmp/claude-1000/s/652850827929/scratchpad/review4/`. Marks: **[ran]** = Lean run on a scratch
+not in this PR. Marks: **[ran]** = Lean run on a scratch
 file; **[read]** = concluded by reading the Lean or the Rust; **[computed]** = arithmetic outside Lean.
 
 ## Summary
@@ -23,7 +23,7 @@ is closed. Two major reservations remain, both carried over from review 3 and bo
 - MINOR m-5 Review 3's m1–m4 open, disclosed: attempt count, stop flag, exact pads, cap distances.
 - MINOR m-6 Stale prose in five places; `1/2^142` quoted twice without its three conditions.
 - MINOR m-7 The headline's profile has a guessed gate-group split and an inferred `columnBits`,
-  named neither in the headline docstring nor in `PLAN.md` item 4.
+  named neither in the headline docstring nor in item 4 of the working plan.
 - NOTES n-1 … n-10. Most relevant: n-2 (the `2^16` compact cap exists in the Rust only with
   `compact_work` on), n-5 ("about `2^-161`" is unproved prose), n-10 (binding points come from
   a separate transcript in the Rust).
@@ -79,7 +79,7 @@ read `placement.address(..)` and `slot.bit + i`; masks are separate claims); it 
 here.
 Smallest fix: restate the headline with `hread`/`hcirc` in place of `hgates` (one application, as
 `Model1.lean` does), and put "two facts about the compiled relation are hypotheses" in the first
-paragraph of the headline docstring. `PLAN.md` item 2 is already accurate.
+paragraph of the headline docstring. Item 2 of the working plan is already accurate.
 
 ### M-B (MAJOR; review 3 M3, partly closed). Completeness is conditional on `CoinFreeIndep` [read; axioms ran]
 Evidence: `recovery_attempt_fail_prob_le` (`RecoveryComplete.lean:233`) and
@@ -95,17 +95,17 @@ about `1.6·10^-2` per attempt, which is enough for exhaustion at `2^10` attempt
 Smallest fix: one theorem applying `recovery_goodCheck_fail_pins_struct_prob_le` at
 `Struct := coinFreeBad` with the new bound, and the exhaustion corollary from it. Every prose
 mention of `17/10^7` or `1.69·10^-6` must keep "under `CoinFreeIndep`" (it does today:
-`PLAN.md` item 5, `complete-recovery.draft`).
+item 5 of the working plan, and `complete-recovery.draft`, a working draft not in this PR).
 
 ### m-1 (MINOR). No instance of a `recovery_at_*` or `recovery_sites_*` theorem is in the tree [ran]
-The hypotheses are satisfiable (W4), with an empty circuit only. `PLAN.md` item 6 now says so.
+The hypotheses are satisfiable (W4), with an empty circuit only. Item 6 of the working plan now says so.
 Fix: pin the model of `Model1.lean` as a theorem and name it as artificial.
 
 ### m-2 (MINOR). No instance with searches shows that the real game publishes [read]
 `RealPass*.lean` bound `fsOpenRealGame`/`fsOpenSeededGame` of `fullProver₃`, with shadow blocks and
 no search (`nv`, `nv_full`, `pm`, `gm`): the bounds concern the games of those instances' theorems,
 at `(1/2)^5` and `(1/2)^18`, one attempt, silent observer. `RecoveryRomWorkPlainMini.lean:36-38`
-says the search instances are not covered. `PLAN.md` item 7 now says so.
+says the search instances are not covered. Item 7 of the working plan now says so.
 Fix: a `RealPass` bound for `workProver₃` at `nvG 11`, or keep the sentence.
 
 ### m-3 (MINOR). `cap = 0` is admitted, and no corollary fixes one `cap` [read, computed]
@@ -125,7 +125,7 @@ Fix: a definition `recoveryBits` with the policy's values and the corollary at i
 The attempt count is not an output; the stop is the prover's flag (`weaveRules` wraps
 `sqRules₃ … x w`); pads are exactly uniform; the distances between capped and uncapped searches
 and loops are proved (`SearchTapeOverflow.lean`, `LoopCap.lean`) but are not terms of ε.
-`PLAN.md` item 4 lists all four.
+Item 4 of the working plan lists all four.
 
 ### m-6 (MINOR). Stale or unconditioned prose [read]
 - `ShadowFree.lean:17-18`: "does not prove `SameRuns` for the prover of the Recovery proof".
@@ -134,8 +134,8 @@ and loops are proved (`SearchTapeOverflow.lean`, `LoopCap.lean`) but are not ter
   for any game" is true of the file, with no pointer to `ShadowFreeRust.lean`.
 - `notes/assembly.md:1180-1256`: "Proof of work: None", "D1 for the five chains: Open", M1–M3 "open".
 - `TrustBoundary.lean:4236`: "the list of the Rust's 414 sites is not a Lean term" (true of that block only).
-- `PLAN.md:853-854`, item 8, and `TrustBoundary.lean:4765`: `1/2^142` without `bb ≤ 24`, `cap ≤ 2^7`,
-  `nh ≤ 2^16` (`PROGRESS.md:2367` has the first two).
+- The working plan, lines 853-854, item 8, and `TrustBoundary.lean:4765`: `1/2^142` without `bb ≤ 24`, `cap ≤ 2^7`,
+  `nh ≤ 2^16` (the progress log, line 2367, has the first two).
 - `recovery_sites_…` docstring: "passes with probability near 1 under `CoinFreeIndep`" omits "and `cap` large".
 Fix: edit the eight sentences.
 
@@ -146,7 +146,7 @@ inferred from a fixture (`Prefix.lean:189-192`). The argument that every split h
 counts "is not formalized" (`Prefix.lean:376-378`). The order of the steps depends on the split;
 whether the positions of the 40 circuit searches do was not checked. `notes/assembly.md:94` lists
 it; the docstring of
-the headline (`RecoveryAtWork.lean`, "What still differs") and `PLAN.md` item 4 do not.
+the headline (`RecoveryAtWork.lean`, "What still differs") and item 4 of the working plan do not.
 Fix: one line in each.
 
 ### Notes
@@ -161,7 +161,7 @@ Fix: one line in each.
 - n-4 [read]. Unverifiable against the Rust: the one 32-byte context sample after `trace` has no
   step (disclosed); the chain headers `stmt`, `hdr`, `hdrO₁`, `hdrO₂`, `frame` are parameters, so
   what is hashed at a chain start is not compared.
-- n-5 [computed]. "about `2^-161`" for a bound counting 414 seeds (`PLAN.md` item 8) is prose,
+- n-5 [computed]. "about `2^-161`" for a bound counting 414 seeds (the working plan, item 8) is prose,
   not Lean; my estimate is `2^-160.2`. The proved lower bound `1/2^158` is loose: the expression
   is at least `2^-153.5` already at `cap = 0`.
 - n-6 [read]. The simulator is witness-free down to definitions: `workSimView₃` takes no `w`,
@@ -183,7 +183,7 @@ Fix: one line in each.
   16-byte samples of header blocks of the model's single transcript. The Rust draws them from a
   separate transcript over root, frame and word count. Both are exactly uniform given the header,
   so the probabilities do not change; the byte layout and domain of the hash input do, and that
-  is a transcript difference (`HeaderSampled.lean:41-47`) missing from `PLAN.md` item 4.
+  is a transcript difference (`HeaderSampled.lean:41-47`) missing from item 4 of the working plan.
 
 ## 3. Proofs read and found sound (question 2)
 
@@ -312,7 +312,7 @@ formats; `356 + 18 + 40 = 414` confirmed from the Rust's own `proof_len` formula
   `FingerprintRows`, `PallasRows`, `PallasSum`, `PallasShape`, `PallasLayout`, `PallasRom*`,
   `RecoveryBridge`, `WorkChainsShape:230-480`, `ShadowFreeRust:760-860`: axioms and statements only.
 - Proof bodies of `CoinFreeBound.coinFreeBad_prob_le`, `CoinFreeNovel`, `CoinFreeTensor`.
-- `full-endpoint.draft` and `nonvacuity.draft` were skimmed by heading and keyword, not read line
+- `full-endpoint.draft` and `nonvacuity.draft` (working drafts) were skimmed by heading and keyword, not read line
   by line; they are logs and their "remaining" sections are superseded by later entries.
 - The files named `RecoveryCompleteFree*`, `RecoveryAtWorkCompleteFree*`, `RecoveryFinal*`,
   `RecoveryAtInstance*`, `RealPassWork*` (in progress, excluded by the brief). If they land,

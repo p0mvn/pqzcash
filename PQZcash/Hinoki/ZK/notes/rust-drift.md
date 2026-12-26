@@ -1,6 +1,6 @@
 # Rust drift: `aebabca8` → `8fd5d966` (branch point of `hinoki-zk-placement-s`)
 
-Written 2026-12-25. Repository `/home/alex/work/zakura-core/common`, crates `crates/hinoki` and
+Written 2026-12-25. Repository `zakura-core/common`, crates `crates/hinoki` and
 `crates/orchard`. Old revision: `aebabca8` (2026-12-22), the one the Lean model and
 `placement-s-impact.md` were written against. New revision: `8fd5d966` (`main`, 225 commits later;
 36 touch `crates/hinoki`, 94 touch `crates/orchard`).
@@ -344,7 +344,7 @@ extracted at both revisions and compared, and the normalized diff was read.
    1,410 views, heights 18/17, widths as in §2. At `2^17`: 1,024 final words, 1,926 views (more than
    the 1,776 pads of S; the pad budget is 2,048), DEEP `[6,6,6,6]`/`[6,5,5]`, a 19-bit search.
    Whether the structure of S extends was not examined. A caution from Gate 1
-   (`experiments/gate0/RESULTS-S.md`, finding 9): on the harness's `2^16` test profile (another
+   (`RESULTS-S.md` of the Gate 0 harness, not in this PR, finding 9): on the harness's `2^16` test profile (another
    geometry: 16 × 16 lanes, 39/34 queries, unslacked) the note's inequalities for `(m_0, m_1)` were
    not sufficient, so a larger geometry is not a change of constants only. The harness's
    `Structured` layout is parametric in the lane counts and block ranges and could serve for
@@ -362,10 +362,10 @@ dev-dependency `zpq-blake2-160 = "=0.5.0-alpha.1"` of `zakura-orchard` (`crates/
 and the local cache has 0.4.0. Nothing was fetched. Builds went through a mirror workspace in the
 scratch directory (copies of the root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`; `crates`
 symlinked to the repository; a `[patch.crates-io]` of that one crate to the local checkout
-`/home/alex/work/zakura-core/bonsai`, which has the same name and version; its identity with the
+`zakura-core/bonsai`, which has the same name and version; its identity with the
 published crate was not verified), `--offline`, target directory
-`/home/alex/work/zakura-core/common/target/zk-mirror`. The recipe is in
-`notes/drafts/rust-change.draft`.
+`zakura-core/common/target/zk-mirror`. The recipe is in
+`rust-change.draft`, a working draft not in this PR.
 
 Two temporary probes were added to the working tree and removed again (the tree equals HEAD,
 `git status` is empty): an `eprintln!` of the `Policy`, its frame, view count and per-level

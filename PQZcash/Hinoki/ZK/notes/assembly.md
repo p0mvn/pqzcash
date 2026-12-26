@@ -4,7 +4,9 @@
 > (`prune.md`), the switch to the pruned check, the BLAKE2s hash layer (`hash-blake2s.md`) and
 > the geometry-generic statements (`generic-geometry.md`). File and declaration names below may
 > no longer exist, and the Rust revision is `aebabca8`, not `8fd5d966` (`rust-drift.md`). Kept
-> for the reasoning; the current statements are in `PLAN.md`, "Status after the third pass".
+> for the reasoning; the current statements are in the working plan, "Status after the third pass".
+> Files named `*.draft` below are working drafts, and `RESULTS-S.md` is a results file of the
+> Gate 0 harness; none of them is in this PR.
 
 
 Files of the first pass: `ZK/RecoveryCompact.lean` (the assembled theorems),
@@ -95,7 +97,7 @@ layout `opening = CompactS.layout D F piv blindSq (replay P header).query`.
 | `hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd` | every header value is the header of possible header coins | A choice of model: `HC := Hd`, `header := fun _ hc => hc`, a law with full support | True for an ideal header handle. It is there because `PrefixGame.Simulated` quantifies over all headers and `Schedule.Honest` over the possible ones. Removing it needs `Interactive` restated for possible headers |
 | `F : CompactS.Frame F128 G Hd OC` (a parameter) | how `Disclosures.Coins` are read from the header and the opening coins; the binding points are a function of the header | `NovelCoins.lean` builds `Disclosures.Coins` from field elements. No `Frame` for the Recovery transcript exists | A definition to be checked against `pcs/beep/mod.rs:243-267` and `:740-995`. That the binding points are a hash of the root, the frame and the word count is not modelled |
 | `ν' : PMF OC` (a parameter) | the law of the opening coins, independent of all other coins, the same in both worlds | the model of the honest verifier | True for public coins. Query grinding and work nonces are not modelled |
-| `hgood` | on every completed simulated prefix and all possible opening coins, `good hd h (hd, pub, oc) = true` implies `GoodS' S (F.coins hd oc) (D.extend (query pub))` | a computable checker with a soundness proof (`GoodCheck.lean`, not on disk when this was written; `notes/drafts/NovelGood.draft`) | Satisfiable for any `good` that is sound. `good := fun _ _ _ => false` satisfies it and makes the theorem empty, so the content is in how often `good` passes: `experiments/gate0/RESULTS-S.md`. `H0'` asks for more than the verifier checks today (`pcs/beep/mod.rs:839-841`); decision 2 on package 4 adopts it |
+| `hgood` | on every completed simulated prefix and all possible opening coins, `good hd h (hd, pub, oc) = true` implies `GoodS' S (F.coins hd oc) (D.extend (query pub))` | a computable checker with a soundness proof (`GoodCheck.lean`, not on disk when this was written; `NovelGood.draft`) | Satisfiable for any `good` that is sound. `good := fun _ _ _ => false` satisfies it and makes the theorem empty, so the content is in how often `good` passes: `RESULTS-S.md`. `H0'` asks for more than the verifier checks today (`pcs/beep/mod.rs:839-841`); decision 2 on package 4 adopts it |
 | `D : LayoutS.DataLayout S (DataIdx p P.witnessWords)` (a parameter) | every committed word sits in a lane-pad or block-pad block, injectively, with its copied pad | `recoveryLayout`, proved from `hwords` | see `hwords` |
 | `hwords : dataWords p P.witnessWords ≤ 30720` (Recovery instance) | the committed vector starts at or after physical word `2048` | arithmetic on the key's counts | True for the upstream fixture: `30231` words, start `2537` (`recovery_dataStart`, with `29364` witness words obtained by subtracting `867`). Zakura's own count is open (`notes/placement-s-impact.md`) |
 | `hp : p = Profile.recovery [2,3,4,5,3] slackBits` (sampled form) | the profile | `notes/schedule.md` | The split of the gate groups is a guess, and `columnBits = 58` is inferred from a fixture |
@@ -185,7 +187,7 @@ privacy budget asks for all visible attempts and aborts.
 1. **The view.** Endpoint 2 bounds the publication of the first passing attempt. For a prover
    that interleaves messages and coins, a view with a failed attempt is not covered: the rows
    sent before the failing coin are covered only if the coins so far extend to good ones
-   (`notes/drafts/StagedWholeView.draft`). The whole view is covered for the coins-first order
+   (`StagedWholeView.draft`). The whole view is covered for the coins-first order
    (`recovery_compact_lateChecked_hvzk_capstone`), which is not the order of the Rust.
 2. **`εjoint` is zero by hypothesis, not bounded.** `hgood` turns the joint term into a public
    check. The probability that `good` fails is a completeness term and is not bounded in Lean.
@@ -331,7 +333,7 @@ Kept apart from hiding, in `RecoveryRetry.lean`.
 
 Open: the three hypotheses of the last theorem for Recovery (no frame, no pivots, no
 polynomial; the binding points are a hash), and any bound on `checkFailProb` (measured in
-`experiments/gate0/RESULTS-S.md`, not proved). `RecoveryRetryMini.mini_exhaustion_eq_zero` is an
+`RESULTS-S.md`, not proved). `RecoveryRetryMini.mini_exhaustion_eq_zero` is an
 instance with every hypothesis proved and the bound zero.
 
 ## 12. For the census, second pass
@@ -452,8 +454,8 @@ coordinate lanes.
 
 1. The two coordinate lanes of the leaf table, because `tstep` gives the leaves the log before
    the record of row 17. `Forest.root_after` is proved and waits for the change of
-   `drafts/RootRecord.draft`. Until then the endpoints are for a leaf table without these lanes.
-2. The three congruences on reachable states (`drafts/RowsIncoming.draft`): the fingerprint
+   `RootRecord.draft`. Until then the endpoints are for a leaf table without these lanes.
+2. The three congruences on reachable states (`RowsIncoming.draft`): the fingerprint
    congruences from the Pallas congruence (integer arithmetic only), the coordinate congruences
    from the rounds of the 64-bit sumcheck, the Pallas congruence from rows 2 to 11.
 3. Rows 1 to 10, 12, 13 as functions (`Rows.other`).
@@ -469,7 +471,7 @@ congruences whose targets read the log. It is at the ideal opening. The gates ar
 
 ### For the census
 
-`drafts/rows-census.draft`: five imports, 89 `assert_axioms` and 57 `assert_computable` lines,
+`rows-census.draft`: five imports, 89 `assert_axioms` and 57 `assert_computable` lines,
 elaborated in a scratch file with `leap lean`. Endpoint names:
 `recovery_rows_ideal_hvzk_capstone`, `recovery_rows_compact_successOnly_hvzk_capstone`.
 
@@ -499,7 +501,7 @@ Three statements are kept apart:
 | Hypothesis | Now |
 | --- | --- |
 | `Pr : PrefixRounds` | built: `Schedule.prefixRounds`, for every schedule. `chunk_take`, `chunk_of_run_done`, `run_done_events`, `decTape_close` |
-| `εh`, `εv` | zero, for the laws `Decoder.laws` of the decoded challenges (`blockLaws`). For uniform coins the cost is `tapeErr` (`drafts/RomEndpoint.draft` item 4) |
+| `εh`, `εv` | zero, for the laws `Decoder.laws` of the decoded challenges (`blockLaws`). For uniform coins the cost is `tapeErr` (`RomEndpoint.draft` item 4) |
 | `H : StepFacts` | proved from `K : PublicFacts P Src` and the relation, as in section 8 |
 | `hall` | stated for the decoding: every header is the header of some challenges |
 | `hgood` | proved: `Decoder.goodS'_of_good`, from `goodCheck` |
@@ -555,11 +557,11 @@ is not a statement about that Rust. (corrected after the second review, 2026-12-
 ### Not done
 
 The miniature (item 6 of the task). A computable reader. The flag as a function of the
-transcript. See `drafts/RomEndpoint.draft`.
+transcript. See `RomEndpoint.draft`.
 
 ### For the census
 
-`drafts/rom-census.draft`: the scratch census, elaborated with `leap lean`. Imports
+`rom-census.draft`: the scratch census, elaborated with `leap lean`. Imports
 `PQZcash.Hinoki.ZK.RecoveryRom`, which imports the other three files. Endpoint names:
 `blake3_rounds_fiatShamir_trees_forget_error_bound`,
 `Recovery.recovery_rounds_successOnly_hvzk_error_bound`,
@@ -570,7 +572,7 @@ transcript. See `drafts/RomEndpoint.draft`.
 
 Files: `FingerprintRows.lean`, `Fp64Sum.lean`, `Fp64Rows.lean`, `BridgeRows.lean`,
 `RecoveryBridge.lean`, `BridgeRowsMini.lean`, `RecoveryRomRows.lean` (new), and the patch of
-`drafts/RootRecord.draft` in `ClaimTables.lean`, `RecoverySource.lean`, `RootRows.lean`,
+`RootRecord.draft` in `ClaimTables.lean`, `RecoverySource.lean`, `RootRows.lean`,
 `RecoverySourceMini.lean`, `TablesMini.lean`, `RootRowsMini.lean`. Sections 13 and 14 stand,
 except where this section says what replaces an item. The prover here is
 `tableModel P (B.rows P).committed Src ((B.rows P).model P)` for a `Bridge B`
@@ -642,11 +644,11 @@ rows and at a bridge. There the root part is proved, from `hbasis`, `hleaves`, `
   `Fp64.Fq2` with one round, for all draws and challenges, from `Inv.columns`, `Inv.round`,
   `Inv.folds` and `Inv.equation`. `defect_single`: the pad of the round is in the public claim.
   This is not a run: `Bridge.Layout` and the endpoints are not instantiated
-  (`drafts/BridgeLayoutMini.draft`).
+  (`BridgeLayoutMini.draft`).
 
 ### What is still not modelled
 
-1. Rows 2 to 5, 8, 9 and the Pallas congruence before row 15 (`drafts/PallasRows.draft`).
+1. Rows 2 to 5, 8, 9 and the Pallas congruence before row 15 (`PallasRows.draft`).
 2. `Bridge.columnTerms` (the digit tables) and `Bridge.pallas` are parameters.
 3. `Bridge.Layout.data`: pads outside the data columns. Holds for a relation with binary-only
    bits; a relation whose pads lie in data columns is outside the model.
@@ -663,7 +665,7 @@ lines 52, 258 and 448 that say the same.
 
 ### For the census
 
-`drafts/bridge-census.draft`: seven imports, 122 `assert_axioms` and 85 `assert_computable`
+`bridge-census.draft`: seven imports, 122 `assert_axioms` and 85 `assert_computable`
 lines (43 with `+choice`), elaborated in a scratch file with `leap lean`. Endpoint names:
 `recovery_bridge_ideal_hvzk_capstone`, `recovery_bridge_compact_successOnly_hvzk_capstone`,
 `recovery_model_rounds_successOnly_hvzk_error_bound`.
@@ -672,8 +674,8 @@ lines (43 with `+choice`), elaborated in a scratch file with `leap lean`. Endpoi
 
 Files: `RankCheckComplete.lean`, `RecoveryRomMiniCheck.lean`, `RecoveryRomPass.lean`,
 `RecoveryRomMini.lean`, `RowSlices.lean`, `ChunkHalted.lean`, `RecoveryRomRetry.lean`. None
-changes a pinned file. Unproved statements: `drafts/RomMini.draft`. Census:
-`drafts/rommini-census.draft`.
+changes a pinned file. Unproved statements: `RomMini.draft`. Census:
+`rommini-census.draft`.
 
 ### The instance
 
@@ -740,7 +742,7 @@ What the instance exercises:
   values of the chunks and the challenges. Conditional on `Kind.Timely` (each step that sends
   values has a challenge) and on `Ready` (the prover is not stuck). `romDecoder_timely` holds at
   the miniature. The statement for the game in rounds of the endpoint is not proved
-  (`drafts/RomMini.draft` item 1).
+  (`RomMini.draft` item 1).
 * Not removed (review2 m1): `Rounds.resample` and `fibreLaw` are still a conditional law, and
   `romLayout` is still `noncomputable`.
 
@@ -776,7 +778,7 @@ What the instance exercises:
 | Completeness in the ROM | Proved with the failure rate as an input |
 | Failure rate | Not bounded here; `GoodProb*.lean` bounds `checkFailProb`; `stepStopProb` is open |
 | Simulated law as an algorithm | Open (`resample`, `romLayout`) |
-| Uniform coins, the Rust opening order | Open (`drafts/RomEndpoint.draft` items 4, 6) |
+| Uniform coins, the Rust opening order | Open (`RomEndpoint.draft` items 4, 6) |
 | `Source.RootRel` for Hinoki's root | Open (review2 M1); another stream |
 
 ## 17. The simulator as an algorithm
@@ -785,8 +787,8 @@ Review finding m1 (`notes/review2.md`): the simulated game of the ROM endpoint r
 `DecodedLayout.simLaw`, defined by conditioning (`Rounds.resample` draws blocks uniformly in a
 fibre of the decoding), and nothing showed that the law is that of an algorithm. Files:
 `SimRun.lean`, `RecoveryRomRun.lean`, `RecoveryRomRunMini.lean`. Pinned names and statements
-are unchanged. Census lines: `notes/drafts/simrun-census.draft`. Unproved statements:
-`notes/drafts/SimRun.draft`.
+are unchanged. Census lines: `simrun-census.draft`. Unproved statements:
+`SimRun.draft`.
 
 ### The function and its randomness
 
@@ -923,7 +925,7 @@ This is the section asked for as "16. Instances"; the numbers 16 and 17 were tak
 written. It is about four new files, `BridgeRunLayout.lean`, `BridgeRunMini.lean`,
 `BridgeRunCompact.lean` and `BridgeRunRecovery.lean`. No existing file was changed. The files
 are not imported by `PQZcash.lean` or `TrustBoundary.lean` yet; the census block is
-`drafts/bridgerun-census.draft`.
+`bridgerun-census.draft`.
 
 Before this pass no bridge endpoint had an instance with every hypothesis proved: §15
 "Non-vacuity" had the invariants at a miniature, not a run, and §15 "What is still not
@@ -986,7 +988,7 @@ What is degenerate in it:
   bits, and the relation `Sat` is that it holds. So `Bridge.Incoming.pallas` holds because the
   relation says so, and the only pair is `((), (true, true))`. Rows 2 to 5, 8 and 9 have the
   clear value zero, so their definedness is trivial. The Pallas rows are the business of
-  `drafts/PallasRows.draft`.
+  `PallasRows.draft`.
 * No binary gate. The bits between the pads are zero.
 * The basis is that of `Checks.exists_dualBasis`: it exists, it is not computed.
 * The opening is the ideal one.
@@ -1026,7 +1028,7 @@ header map and every law of the coins). What is missing is the opening: a geomet
 query of level 0 and 539 data words with `GoodS'`, a `Decoder` for `BridgeRunMini.profile`, a
 row code and a reader. The instances of §16 are typed at `TablesMini.profile` and at `romG`
 with 168 data words, so they cannot be reused as they are, and the task forbade copying
-them. `drafts/BridgeRunRom.draft` has the statement, the list, and the cheapest route: make
+them. `BridgeRunRom.draft` has the statement, the list, and the cheapest route: make
 `romG`, `romBlk`, `romS` generic in the number of block-pad blocks and `romDecoder` generic in
 the profile. No obstruction of principle was found.
 
@@ -1092,7 +1094,7 @@ In both the Rust corrects the weights of the opening at the pad addresses
 |---|---|
 | Bridge ideal endpoint, every hypothesis proved at an instance | Done: `exists_bridge_run_mini_ideal_hvzk` |
 | Bridge compact endpoint at the same instance, passing branch non-empty | Done: `exists_bridge_run_mini_compact_successOnly_hvzk`; the check never fails there |
-| Bridge ROM endpoint at an instance | Open: `drafts/BridgeRunRom.draft` |
+| Bridge ROM endpoint at an instance | Open: `BridgeRunRom.draft` |
 | §15 item 4: the four layouts at the Recovery key | Done for a packed bridge, from the numerals above |
 | §15 item 4: `PadAddresses` connected to a `Bridge` | Done: `PadAddresses.bridge`, `bridge_packed` |
 | The Rust prover's committed bits are those of `runBits` | Not stated |
@@ -1101,7 +1103,7 @@ In both the Rust corrects the weights of the opening at the pad addresses
 
 ### For the census
 
-`drafts/bridgerun-census.draft`: 124 `assert_axioms` and 46 `assert_computable` lines (26 with
+`bridgerun-census.draft`: 124 `assert_axioms` and 46 `assert_computable` lines (26 with
 `+choice`), elaborated together with `leap lean`. Endpoint-named:
 `Recovery.recovery_packed_bridge_ideal_hvzk_capstone` and
 `Recovery.recovery_built_bridge_ideal_hvzk_capstone`. All use `propext`, `Classical.choice`,
@@ -1210,7 +1212,7 @@ error `0`.
 
 ### For the census
 
-`drafts/full-census.draft`, elaborated with `leap lean`. All use `propext`, `Classical.choice`,
+`full-census.draft`, elaborated with `leap lean`. All use `propext`, `Classical.choice`,
 `Quot.sound` only.
 
 ### Searches
@@ -1223,10 +1225,10 @@ nonce, in one transcript with the three stages of the early opening.
 |---|---|
 | D1: a layout with search rounds has `OpenShape` | Done for one transcript: `WorkLayout.openShape`, and `WorkLayout.openShape_openRules` for the stop rules of the schedules |
 | The retry theorem for it, shape proved | Done: `blake3_work_layout_fiatShamir_open_forget_error_bound`, run form `…_run_…`, bound `blake3OpenWorkBound` |
-| D1 for the five chains | Open: the chain of a round has to be read off the schedule (`drafts/full-endpoint.draft` §R1) |
-| D2: a prover in rounds with searches woven in, and its `hint` from the `hint` without searches | Open: `drafts/full-endpoint.draft` §R2 |
+| D1 for the five chains | Open: the chain of a round has to be read off the schedule (`full-endpoint.draft` §R1) |
+| D2: a prover in rounds with searches woven in, and its `hint` from the `hint` without searches | Open: `full-endpoint.draft` §R2 |
 | D3: the Recovery endpoint with searches | Open: §R3; one line after D2 and the chains |
-| The circuit work hash, a cap for the 58 `u64` sites, overflow in completeness | Open: `drafts/open-fidelity.draft` D1, D4, D5 |
+| The circuit work hash, a cap for the 58 `u64` sites, overflow in completeness | Open: `open-fidelity.draft` D1, D4, D5 |
 
 So the assembled endpoint above has no search, and the theorem with searches has no
 Recovery prover.

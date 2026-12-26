@@ -1,9 +1,9 @@
 # Review 7: the statements after the prune, the pruned check, the full zero-coin reject, BLAKE2s and Phase A
 
 Independent review, read-only. Lean was read from the snapshot
-`/tmp/claude-1000/s/652850827929/scratchpad/generic/before/` (236 files), not from the live tree.
+(a scratch copy of 236 files, not in this PR), not from the live tree.
 Line numbers of Lean files are those of the snapshot. Rust was read on the branch
-`hinoki-zk-placement-s` of `/home/alex/work/zakura-core/common` (HEAD `8fd5d966` with its
+`hinoki-zk-placement-s` of `zakura-core/common` (HEAD `8fd5d966` with its
 uncommitted changes). Nothing was built and no proof was checked by a tool. Statements and
 definitions were read; proofs were read only where a statement's meaning depends on how a
 definition computes. The findings of reviews 3 to 6 are not repeated. That `hread`, `hcirc`
@@ -38,7 +38,7 @@ Locations and text:
   transcription."
 - `TrustBoundary.lean:3614-3615`: "the bit widths of the opening searches evaluated from a
   transcription of the Rust's policy".
-- `PLAN.md:851-852`: "the opening searches' bit widths evaluated from the Rust's policy".
+- The working plan, lines 851-852: "the opening searches' bit widths evaluated from the Rust's policy".
 
 What is wrong. The file now has three declarations: the literal list
 `recoveryBitsList := [13, 17, 13, 17, 13, 17, 13, 17, 13, 18, 9, 16, 9, 16, 9, 16, 9, 18]`
@@ -147,9 +147,9 @@ and 28 queries, DEEP `6,6,5,5` and `5,5,5`), the 414-site table, `recoveryBits` 
 the hash suite is that of `8fd5d966`; the zero-coin rule is that of the uncommitted branch. At
 `8fd5d966` the keys have `2^16` or `2^17` words, 38 and 28 queries, 415 searches at N=2, and
 "No production key satisfies `hwords`" (`rust-change.md` C3; `rust-drift.md` §2;
-`PLAN.md:860-862` says "The end-to-end statement is still at the `2^15` geometry, which no
+the working plan, lines 860-862, says "The end-to-end statement is still at the `2^15` geometry, which no
 production key has"). So the object of the headline is a composite that exists at no revision
-of the Rust. `PLAN.md` and a later pin comment (`TrustBoundary.lean:3812-3813`) say so; the
+of the Rust. The working plan and a later pin comment (`TrustBoundary.lean:3812-3813`) say so; the
 docstring that the project tells a reader to start from does not, and its phrases "the Recovery
 proof" and "Numbers of the Recovery key" read as if a current key were meant.
 
@@ -263,7 +263,7 @@ does not.
 - No hypothesis was found that assumes what should be proved. `hall₀`, `Ft`, `hend`, `D` are
   properties of parameters, and the instance proves them.
 - The numerals, recomputed in Python
-  (`/tmp/claude-1000/s/652850827929/scratchpad/review7/num.py`): the 18 opening searches
+  (a scratch script `num.py`, not in this PR): the 18 opening searches
   take `164888594` blocks at the cap 128; all searches `193462686`;
   `T = (n₀ + 978) + (2 n₀ + 1954) + 193462686 = 3 n₀ + 193465618`; at `n₀ = 2^16`
   `T = 193662226`; `c · X · (2^21 + 8 T) = 2^105.53 ≤ 2^106`, so ε is `2^-150.47 ≤ 2^-150`. The

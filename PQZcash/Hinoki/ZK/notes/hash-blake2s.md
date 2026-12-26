@@ -1,7 +1,7 @@
 # The hash layer of the ZK model on the BLAKE2s suite
 
 Written 2026-12-25, before any Lean change (Phase A of the hash switch). Rust: repository
-`/home/alex/work/zakura-core/common`, revision `8fd5d966`; the lines below are those of that
+`zakura-core/common`, revision `8fd5d966`; the lines below are those of that
 revision (`git show HEAD:`; the working tree of the branch `hinoki-zk-placement-s` adds
 `abort`/`failure` to `transcript/mod.rs`, which moves its lines and changes no hash call).
 `rust-drift.md` §1 has the old/new line table. Paths are under `crates/hinoki/src`.

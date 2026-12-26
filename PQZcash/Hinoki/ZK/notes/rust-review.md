@@ -1,12 +1,12 @@
 # Independent review of the uncommitted Rust changes (zero-coin reject, placement S)
 
-Reviewed: `/home/alex/work/zakura-core/common`, branch `hinoki-zk-placement-s`, HEAD `8fd5d966`,
+Reviewed: `zakura-core/common`, branch `hinoki-zk-placement-s`, HEAD `8fd5d966`,
 working tree only (26 modified and 5 untracked `.rs` files, nothing staged,
 `git diff | sha256sum` = `396e7fc8f19fc8bf…`). The repository was not modified. Paths below are
 relative to that repository unless they are absolute. Line numbers are of the working tree.
 
-Reviewer's scratch directory:
-`/tmp/claude-1000/s/652850827929/scratchpad/rust-review/` (log in `log.md`, every run's output
+Reviewer's scratch directory, not in this PR
+(log in `log.md`, every run's output
 in a `.log` file, mutation results in `mutants.txt`). Experiments ran on a private copy of
 `crates/hinoki` in `ws2/` there, never in the repository.
 
@@ -291,8 +291,8 @@ four.
 ## 3. Commands and results
 
 All through the mirror workspace, offline:
-`cd /tmp/claude-1000/s/652850827929/scratchpad/rust/ws`, with
-`CARGO_TARGET_DIR=/home/alex/work/zakura-core/common/target/zk-mirror`. Not `--locked`: in the
+`cd <scratch>/rust/ws` (a scratch directory, not in this PR), with
+`CARGO_TARGET_DIR=zakura-core/common/target/zk-mirror`. Not `--locked`: in the
 repository that fails offline on a crate that is not in the cache.
 
 | Command | Result | Author's claim |
@@ -309,7 +309,7 @@ repository that fails offline on a crate that is not in the cache.
 | the same with `clippy … -- -D warnings` | 28 errors, all on lines the diff does not touch | as `rust-change.md` §6 says; CI runs this crate without `-D warnings` |
 | `git status --short` | 31 entries, all `.rs` | only `.rs` files differ: reproduced |
 | removed lines of `git diff` with a hex literal | none | no pinned byte changed: reproduced |
-| `git archive HEAD` of the three crates into scratch, then `patch -p1` of `rust-patches/0001-…` and `0002-…`, then `diff -r` against the working tree | no difference (only the crates' dangling licence links) | HEAD + 0001 + 0002 is the working tree: reproduced |
+| `git archive HEAD` of the three crates into scratch, then `patch -p1` of the patches `0001-…` and `0002-…` (not in this PR), then `diff -r` against the working tree | no difference (only the crates' dangling licence links) | HEAD + 0001 + 0002 is the working tree: reproduced |
 
 The ignored tests of `structured_tests.rs`, release, stock target
 (`HINOKI_S_SIZE=… cargo test --release -p zakura-hinoki --features device-key --lib structured_tests -- --ignored --nocapture`):

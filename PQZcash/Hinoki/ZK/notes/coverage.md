@@ -1,11 +1,11 @@
 # Coverage of the compact BEEP mask — a pen-and-paper analysis
 
-Working note for package 4 of [`../PLAN.md`](../PLAN.md). Not for commit.
+Working note for package 4 of the project's working plan.
 Source read: `zakura-core/common` at `aebabca8`, `crates/hinoki/src/pcs/beep/{mod,compact_mask}.rs`,
 `pcs/commitment.rs`, `binary_field.rs`, `docs/{protocol,piop}.md`.
-Numerical companions: `experiments/gate0/` (real profile, Rust) and
-`experiments/miniature/` (exhaustive, tiny). My own toy scripts are in
-`/tmp/claude-1000/s/652850827929/scratchpad/coverage/` (`gf16.py`, `toy.py`, `e1.py`–`e5.py`,
+Numerical companions, not in this PR: the Gate 0 harness (real profile, Rust) and a
+miniature (exhaustive, tiny). My own toy scripts are scratch files, not in this PR
+(`gf16.py`, `toy.py`, `e1.py`–`e5.py`,
 `peel.py`, `s2.py`, `s3.py`, `s3peel.py`, `links.py`, `cantor.py`); they
 re-implement the field disclosures of `prove_or_verify` over GF(2^16) at a reduced
 geometry and are throwaway.
@@ -235,7 +235,7 @@ rows with `2^8`, and distinct generic evaluation points are independent on `B^N`
 | `Covers ⟺ rank(A P) =` | 1,126 | 1,127 |
 | left kernel of `A P` | 10 = 5 + 4 + 1 | 9 = 5 + 3 + 1 |
 
-CHECKED: `experiments/gate0/results/honest-small-30100-random.jsonl`, 1,994 honest
+CHECKED: the Gate 0 record `honest-small-30100-random.jsonl` (not in this PR), 1,994 honest
 configurations, all with `rank_a_on_w = 1127`, `rank_ap = 1126`, `identities = 33`
 (28 + 5), `zero_on_w = 4`, `claim = 1`, `leak = 0`. My toy (`e1.py`, 118 disclosures,
 2 DEEP points per fold) gives `rank A = 116 = 118 − 2` and `rank(AP) = 115` on 72

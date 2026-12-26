@@ -266,7 +266,7 @@ Fresh private coins are needed on restart. Prove that both games agree on the hi
 == Choosing the layout
 Keep the seeded mixer if it meets the target. Otherwise prefer a structured placement with a proof. The recorded Recovery fixture would fit 384 extra anchors after block alignment. Confirm the key before using that figure. Compare extra pads within the existing domain before enlarging it.
 
-#source[See `PLAN.md` for the space calculation and retry benchmarks to run. Aim for under 5% overhead, accept up to 10%, and reconsider above 20%. Include discarded attempts.]
+#source[See the project's working plan for the space calculation and retry benchmarks to run. Aim for under 5% overhead, accept up to 10%, and reconsider above 20%. Include discarded attempts.]
 
 #title[10   /   The classical random-oracle model][What happens when the verifier hashes?]
 A real proof contains bytes, salts and Merkle siblings. Fiat–Shamir replaces the verifier’s coin tosses with challenges computed by hashing the transcript. An observer can query the same random oracles before and after receiving the proof. A simulator producing a plausible list of fields still owes a consistent oracle experience.
@@ -311,7 +311,7 @@ Here `idealReal` still generates the private pads, computes each clear message a
 $ "TV"("Real"(x,w),"Sim"(x)) <= Pr["pin failure"] + Pr["good pins and failed inclusion"]. $
 Use the coupled public process up to each event. A concrete numerical result requires separate proofs of those probabilities. A retrying variant needs the separate argument on page 10. The oracle theorem adds the page 11 changes.]
 
-#source[Proposed names are sketches. `PLAN.md` defines the proof order, file boundaries and tests. Efficiency also requires a cost argument. A plain `def` alone gives no time bound.]
+#source[Proposed names are sketches. The project's working plan defines the proof order, file boundaries and tests. Efficiency also requires a cost argument. A plain `def` alone gives no time bound.]
 
 #title[12   /   Research guide][What to borrow, and where to stop]
 == VCVio teaches the proof moves
