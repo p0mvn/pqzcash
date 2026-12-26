@@ -62,8 +62,10 @@ import PQZcash.Hinoki.Soundness.Pallas.Project
 import PQZcash.Hinoki.Soundness.Pallas.Reduce
 import PQZcash.Hinoki.Soundness.Pallas.Selections
 import PQZcash.Hinoki.Soundness.Pallas.Stage
+import PQZcash.Hinoki.Soundness.ProductTree
 import PQZcash.Hinoki.Soundness.ProductTree.Extension
 import PQZcash.Hinoki.Soundness.ProductTree.Layers
+import PQZcash.Hinoki.Soundness.ProductTree.Leaves
 import PQZcash.Hinoki.Soundness.ProductTree.Replay
 import PQZcash.Hinoki.Soundness.ProductTree.Root
 import PQZcash.Hinoki.Soundness.ProductTree.Round
@@ -1277,7 +1279,7 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.TerminalHolds.eval_extension
 -- verifier computes at its vertex, gives the mixed claim of the bridge.
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.mixedHolds_of_data
 
-/-! ## The soundness of the GKR product tree (`PQZcash/Hinoki/Soundness/ProductTree/`) -/
+/-! ## The soundness of the GKR product tree (`PQZcash/Hinoki/Soundness/ProductTree.lean`) -/
 
 -- Tables and their extensions at a point, and the polynomial of a round: its value at a
 -- challenge is the weighted sum of the two tables with a coordinate bound, and its degree is at
@@ -1329,3 +1331,13 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.point_sound
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.extension_reverse
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.root_eq
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.forest_sound
+
+-- The leaves of a committed message are in lanes: those of the witness and of a fold's mask in
+-- the lane of the fold, and those of a congruence in the lane of the congruence. So the product
+-- of a lane's leaves is the product of the leaves that `PQZcash/Hinoki/Bitz/Claim.lean`
+-- computes. If what `Bitz.tree` leaves is the extension of those leaves, the products are what
+-- the verifier takes them to be, or a challenge is in its set.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.prod_leafTable_fold
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.prod_leafTable_congruence
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Shape.shaped
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_of_tree
