@@ -62,6 +62,7 @@ import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Johnson
+import PQZcash.Hinoki.Soundness.Join.Bitz.Leaves
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -1789,3 +1790,11 @@ assert_axioms PQZcash.Hinoki.Composition.choose_div_le_pairError
 assert_axioms PQZcash.Oracle.OracleSpec.Log.hits_append_cons
 assert_axioms PQZcash.Oracle.MultiOracleComp.chance_query_of_some
 assert_axioms PQZcash.Oracle.MultiOracleComp.chance_query_of_none
+
+/-! ## The fifth and fourth stages, joined (`PQZcash/Hinoki/Soundness/Join/Bitz/`) -/
+
+-- The products of the leaves that the product tree proves are those that the bridge takes
+-- (`Leaves.lean`), so the bridge's hypothesis is the first case of the product tree's
+-- dichotomy.
+assert_axioms PQZcash.Hinoki.Bitz.Join.leafProducts_of_products
+assert_axioms PQZcash.Hinoki.Bitz.Join.leafProducts_or_hit
