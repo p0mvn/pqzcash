@@ -74,9 +74,11 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitStates
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitSumcheck
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Data
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Density
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Exchange
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Run
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Sets
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ties
@@ -2986,3 +2988,21 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.join_bad
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.batch_bad
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.Traced.tree_bad
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.traced_of_exchange
+
+-- The fifth stage of a key, as the ties take it (`Run.lean`): an accepted reduction of a key
+-- ran the exchange from the transcript that absorbed the header, which is valid, and a
+-- challenge of the product tree in its set makes the log of any computation that has the
+-- reduction's queries bad in a class of the product tree.
+assert_computable PQZcash.Hinoki.Composition.BitzTie.startOf +choice
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.length_history_startOf
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.length_le_of_mem_header
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.valid_startOf
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.runs_of_bitzReduction
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.tree_bad_of_bitzReduction
+
+-- The fifth stage for a run (`PQZcash/Hinoki/Soundness/Composition/Verifier/Bitz.lean`): for
+-- the stages of an accepted verifier, if the claim of the BitZ reduction holds of the
+-- committed message, what the reduction establishes about the bit sumcheck holds of it, or the
+-- log is bad in a class of the stage. The reading (`ReadsAt`) and the test of primality
+-- (`Bitz.TakesOnlyPrimes`) are hypotheses.
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.mem_queries_verify_of_bitz
