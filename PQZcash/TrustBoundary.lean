@@ -44,6 +44,7 @@ import PQZcash.Hinoki.Soundness.Pallas.Products
 import PQZcash.Hinoki.Soundness.Pallas.Project
 import PQZcash.Hinoki.Soundness.Pallas.Reduce
 import PQZcash.Hinoki.Soundness.Pallas.Selections
+import PQZcash.Hinoki.Soundness.Pallas.Stage
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
@@ -889,11 +890,11 @@ assert_axioms PQZcash.Hinoki.Pallas.runTables_forIn
 assert_axioms PQZcash.Hinoki.Pallas.equations_of_batch
 
 -- The masked Pallas reduction from its challenges' lemmas
--- (`PQZcash/Hinoki/Soundness/Pallas/Reduce.lean`). An accepted reduction of a key is `reduce`
--- from the exchange that the stage starts in. When `reduce` does not refuse, it reads the masked
--- sum of the slots, runs the gate sumcheck on what the batch of the equations leaves, samples the
--- challenge of the projection, and ends the exchange with the projected claim. The projection is
--- not proved.
+-- (`PQZcash/Hinoki/Soundness/Pallas/Reduce.lean`). An accepted reduction of a key is `reduce` from
+-- the exchange that the stage starts in. When `reduce` does not refuse, it reads the masked sum of
+-- the slots, runs the gate sumcheck on what the batch of the equations leaves, samples the
+-- challenge of the projection, and ends the exchange with the projected claim. These statements do
+-- not say what the projection computes: `Project.lean`, below, does.
 assert_axioms PQZcash.Hinoki.Pallas.of_reduce
 assert_axioms PQZcash.Hinoki.Pallas.reduce_of_pallasReduction
 
@@ -1051,3 +1052,14 @@ assert_axioms PQZcash.Hinoki.Pallas.card_projectionSet_le
 assert_axioms PQZcash.Hinoki.Pallas.eq_or_mem_projectionSet
 assert_axioms PQZcash.Hinoki.Pallas.card_projectionSet_le_gateDegrees
 assert_axioms PQZcash.Hinoki.Pallas.eq_or_mem_of_project
+
+-- What joins the steps of the stage (`PQZcash/Hinoki/Soundness/Pallas/Stage.lean`). When each value
+-- that the gate sumcheck ended with is the value of its table at the point, the terminal products
+-- add up to the claim of the gate's tables after all the challenges. The forms that `finish`
+-- batches are counted, and their number bounds the set of the batch's challenge. That every product
+-- has a form is a hypothesis. The stage as one lemma is not there, no challenge is sampled, and no
+-- probability is said.
+assert_axioms PQZcash.Hinoki.Pallas.sentValues_size
+assert_axioms PQZcash.Hinoki.Pallas.map_gateDegrees
+assert_axioms PQZcash.Hinoki.Pallas.sum_prod_eq_claim
+assert_axioms PQZcash.Hinoki.Pallas.card_batchSet_le_of_size
