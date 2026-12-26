@@ -35,7 +35,8 @@ at the work of a block, where the query that holds the root is the digest's, bef
 
 Proved: the bound, for every computation with a budget, the lemmas on what a query holds, and
 `events_of_unstable_at`, for any reading. Not proved here: the number of bytes of the
-opening's messages before its second root, which `ownRootOf` takes as `offset`.
+opening's messages before its second root, which `ownRootOf` takes as `offset`. It is
+`secondRootOffset`, in `PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/SecondRoot.lean`.
 -/
 
 namespace PQZcash.Hinoki.Composition.Opening

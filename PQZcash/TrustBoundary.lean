@@ -106,6 +106,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Policy
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Reads
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Recorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Rounds
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.SecondRoot
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Stage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Ties
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Walk
@@ -3230,7 +3231,7 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_points
 -- opening's second root. A Merkle hash that is such a root has the chance of a pair event, and
 -- an unstable extraction at a cut where a root is held, by any reading, is that event, a
 -- collision, or a hash that is a half of an earlier node. The place of the second root is not
--- proved there.
+-- proved there, but in `SecondRoot.lean` below.
 assert_axioms PQZcash.Hinoki.Composition.Opening.digestOf_append
 assert_axioms PQZcash.Hinoki.Composition.Opening.encode_absorbed_root
 assert_axioms PQZcash.Hinoki.Composition.Opening.digestOf_drop_encode
@@ -3625,3 +3626,21 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.behindWork_batchBefore
 assert_axioms PQZcash.Hinoki.Composition.Opening.tail_of_ran
 assert_axioms PQZcash.Hinoki.Composition.Opening.pointsWay_le
 assert_axioms PQZcash.Hinoki.Composition.Opening.foldPoints_bad
+
+-- The place of the opening's second root
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/SecondRoot.lean`): each step of the
+-- exchange adds a number of bytes to the transcript that the policy fixes, so the transcript
+-- holds `secondRootOffset - 9` bytes when it comes to the root of the second level. That is
+-- `SecondRootAt`, for every policy. The count is of the Lean verifier's `Transcript.encode`.
+assert_computable PQZcash.Hinoki.Composition.Opening.secondRootOffset
+assert_axioms PQZcash.Hinoki.Composition.Opening.length_encode_append
+assert_axioms PQZcash.Hinoki.Composition.Opening.length_encode_singleton
+assert_axioms PQZcash.Hinoki.Composition.Opening.size_work
+assert_axioms PQZcash.Hinoki.Composition.Opening.length_encode_afterBlock
+assert_axioms PQZcash.Hinoki.Composition.Opening.size_points
+assert_axioms PQZcash.Hinoki.Composition.Opening.size_pieces
+assert_axioms PQZcash.Hinoki.Composition.Opening.size_fields
+assert_axioms PQZcash.Hinoki.Composition.Opening.size_fold
+assert_axioms PQZcash.Hinoki.Composition.Opening.size_folds
+assert_axioms PQZcash.Hinoki.Composition.Opening.length_encode_header
+assert_axioms PQZcash.Hinoki.Composition.Opening.secondRootAt
