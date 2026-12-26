@@ -44,9 +44,10 @@ before the challenge, and its size is bounded where it is defined.
 
 ## What is not proved
 
-The dual basis of the trace packing is assumed dual (`Packing.IsDual`), which is not proved of
-the verifier's. Nothing is proved here about the chance that a challenge is in its set, nor that
-a run of the whole verifier gives the run of the stage that the theorem takes.
+The dual basis of the trace packing is assumed dual here (`Packing.IsDual`):
+`PQZcash/Hinoki/Soundness/RingSwitch/Dual.lean` proves it of the verifier's. Nothing is proved
+here about the chance that a challenge is in its set, nor that a run of the whole verifier gives
+the run of the stage that the theorem takes.
 -/
 
 namespace PQZcash.Hinoki.RingSwitch.Join
