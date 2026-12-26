@@ -65,6 +65,7 @@ import PQZcash.Hinoki.Soundness.Pallas.Stage
 import PQZcash.Hinoki.Soundness.ProductTree.Extension
 import PQZcash.Hinoki.Soundness.ProductTree.Layers
 import PQZcash.Hinoki.Soundness.ProductTree.Replay
+import PQZcash.Hinoki.Soundness.ProductTree.Root
 import PQZcash.Hinoki.Soundness.ProductTree.Round
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
@@ -1316,3 +1317,15 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.tree_eq
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.layersState_spec
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.tree_value
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.tree_sound
+
+-- The roots of the lanes are batched at the root point: `Bitz.root` is the extension, at that
+-- point, of the values that the verifier takes the roots to be. An extension that is zero at a
+-- point is of a table that is zero, or a coordinate of the point is in its set, which has at
+-- most one element. So if what `Bitz.tree` leaves, started from `Bitz.root`, is the extension
+-- of a table of leaves, the product of the leaves of each lane is the value that the verifier
+-- takes it to be, or a challenge is in its set.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.ncard_pointBad_le
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.point_sound
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.extension_reverse
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.root_eq
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.forest_sound
