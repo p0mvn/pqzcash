@@ -1078,6 +1078,7 @@ assert_axioms PQZcash.Hinoki.Pallas.card_batchSet_le_of_size
 -- committed bits and the bound bits agree with what they are bound to, or a challenge is in a
 -- set that is fixed before it is sampled. The claim is the one that an accepted stage leaves.
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.gates_of_binaryClaim
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.wellFormed_of_ringSwitchSetup?
 -- The set of the point that batches the gates has no more than `n |F| ^ (n - 1)` of the
 -- `|F| ^ n` points.
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.card_gateSet_mul_le

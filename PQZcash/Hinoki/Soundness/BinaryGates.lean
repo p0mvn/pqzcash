@@ -50,8 +50,9 @@ errors of the gates, which the point separates.
 ## What is proved and what is not
 
 `gates_of_binaryClaim` is about the stage's own `binaryClaim`, with the product of the field
-and the constant that a pass of the verifier gives. `binary_of_reduce` says that the claim of an
-accepted first part of the stage is that one, for a circuit that `Circuit.read?` returned.
+and the constant that a pass of the verifier gives. That the claim of an accepted first part of
+the stage is that one is not proved here. The circuit of a key is one that `Circuit.read?`
+returned, and so well formed (`wellFormed_of_ringSwitchSetup?`).
 
 That the challenges are sampled in this order, each after what its set depends on, is not
 proved here, nor that the weights of the bound bits, which an oracle expands from a seed, are
@@ -683,5 +684,21 @@ theorem gates_of_binaryClaim {setup : Setup} {c : Circuit} {m : BinaryMessages}
     exact ⟨mem_univ _, hgates, herror⟩
 
 /-! ## The claim that the stage leaves -/
+
+/-- **The binary circuit that the stage takes from a key is well formed**: it is one that
+`Circuit.read?` returned. -/
+theorem wellFormed_of_ringSwitchSetup? {key : Key} {setup : Setup} {c : Circuit}
+    (hsetup : key.ringSwitchSetup? = some setup) (hcircuit : setup.circuit = some c) :
+    WellFormed c := by
+  unfold Key.ringSwitchSetup? at hsetup
+  obtain ⟨layout, -, hsetup⟩ := Option.bind_eq_some_iff.mp hsetup
+  split at hsetup
+  · rw [Option.some.injEq] at hsetup
+    rw [← hsetup] at hcircuit
+    exact absurd hcircuit (by simp)
+  · obtain ⟨found, hread, hsetup⟩ := Option.map_eq_some_iff.mp hsetup
+    rw [← hsetup, Option.some.injEq] at hcircuit
+    rw [← hcircuit]
+    exact wellFormed_of_read? hread
 
 end PQZcash.Hinoki.RingSwitch.Gates
