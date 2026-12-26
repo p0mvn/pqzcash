@@ -24,10 +24,11 @@ leaves of that message.
   `Bitz.tree` leaves has the value of the extension of the message's leaves at the tree's
   point.
 
-The challenges are those of the transcript in their order (`map_fst_forestSets`): the
-coordinates of the root point, then for each layer the challenges of its rounds, its sacrifice
-challenge and the challenge that joins its two children, then the challenges of the last block.
-Each has a set of at most two elements (`ncard_le_of_mem_forestSets`), which is of the committed
+`forestSets` lists the challenges in the order of the transcript: the coordinates of the root
+point, then for each layer the challenges of its rounds, its sacrifice challenge and the
+challenge that joins its two children, then the challenges of the last block. Each has a set of
+at most two elements (`ncard_pointBad_le`, `ncard_roundBad_le`, `ncard_joinBad_le`,
+`ncard_batchBad_le`, `RingSwitch.Gates.card_sacrificeSet_le`), which is of the committed
 message, of what the prover sent before the challenge, and of the challenges before it.
 
 The steps are in the files of `PQZcash/Hinoki/Soundness/ProductTree/`: a round and the end of a
