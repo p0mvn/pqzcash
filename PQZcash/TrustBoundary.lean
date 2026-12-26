@@ -3301,8 +3301,9 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.grown_folds
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Rounds.lean`): an accepted exchange
 -- runs from station to station, and for the first batch, the challenge and the batch of a
 -- fold and the batch between the levels the run asked for the proof of work and the block
--- from the round's station, and the block is the round's challenge. `Reads`, that the
--- transcript at a station fixes what came before the round, is a hypothesis of the ties.
+-- from the round's station, and the block is the round's challenge. `Reads`, that the transcript at
+-- a station fixes what came before the round, is a hypothesis of the ties, which
+-- `Opening.reads_parseOf` proves for every round.
 assert_axioms PQZcash.Hinoki.Composition.Opening.grown_positions
 assert_axioms PQZcash.Hinoki.Composition.Opening.grown_queries
 assert_axioms PQZcash.Hinoki.Composition.Opening.length_blockOf
@@ -3359,10 +3360,12 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.binding_bad
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening.lean`). When the opening accepts,
 -- the packed claim holds of the message that the log of a computation gives the proof, or
 -- the log is bad in the class of the binding points, of a round that has a tie or of the
--- points of a fold, or it has an event of two queries. Four hypotheses are named and not
--- proved there: `Beep.RoundByRound`, `Reads` for every round, `SecondRootAt` for the place of
--- the second root, and `PointsFirst` for the log. One way of going wrong stays as it is: the
--- positions of a level's queries in their set.
+-- points of a fold, or it has an event of two queries. Four hypotheses are named there:
+-- `Beep.RoundByRound`, `Reads` for every round, `SecondRootAt` for the place of the second root,
+-- and `PointsFirst` for the log. Each is proved in a file of its own
+-- (`Beep.Analysis.roundByRound_of_policy?`, `Opening.reads_parseOf`, `Opening.secondRootAt`,
+-- `Opening.pointsFirst_logOf`). One way of going wrong stays as it is: the positions of a level's
+-- queries in their set.
 assert_axioms PQZcash.Hinoki.Composition.Opening.tiedWay_le
 assert_axioms PQZcash.Hinoki.Composition.Opening.word_eq_or_unstable
 assert_axioms PQZcash.Hinoki.Composition.Opening.pairBad_leaf
