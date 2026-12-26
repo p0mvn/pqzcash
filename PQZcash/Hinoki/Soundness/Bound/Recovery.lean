@@ -1,3 +1,4 @@
+import PQZcash.Hinoki.Soundness.Bound.KeyNumbers
 import PQZcash.Hinoki.Soundness.Bound.Quotient
 
 /-!
@@ -20,6 +21,9 @@ natural numbers (`PQZcash/Hinoki/Soundness/Bound/Quotient.lean`).
 | witness grid | `2 ^ 16` rows and `2 ^ 6` columns, so `2 ^ 22` bits |
 | binary circuit | 1,049,872 gates, 777,994 of them with a product, placed apart |
 | policy of the opening | `Recovery.policy`, which the key's frame spells |
+
+`Recovery.policy` is in `PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean`, with the same numbers
+as plain values.
 
 They give 51 classes, of 474 challenges and blocks of challenges (`Recovery.length_classes`,
 `Recovery.stages`). One class is empty here: no product has a sacrifice of its own, as the 12
@@ -51,21 +55,22 @@ is about 131 times that term, which takes the level from 127 to 119.
 
 ## Where the counts come from
 
+The numbers are the Recovery key's. `PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean` has them
+as plain values, with `Recovery.hasCounts`, a program that compares them with a key. A key that
+passes has these counts (`Recovery.ofKey?_eq_of_hasCounts`, through `Recovery.ofKey?_eq`).
+
 `Key.testRecoveryKey` (`PQZcash/Hinoki/Key.lean`) has the policy, the grid, the rounds, the
 degree, the products and the factors of these counts, and a binary circuit with these gates and
 products that is placed apart: `#guard` evaluates that when this file is built. It has no counts
 of its own (`Counts.ofKey?` is `none`). The bytes of its binary circuit are empty, so the
-circuit does not read (`RingSwitch.Circuit.read?`), and its compiled circuit has no equations.
-The 26,696 equations are the number of the Recovery key itself, which the key check
-(`PQZcash/Hinoki/Fixtures/KeyCheck.lean`) prints when it loads the key. Only the rounds that
-they take enter the terms (`Recovery.terms_eq_of_arity`).
-
-`Recovery.ofKey?_eq` says what a key must have for `Counts.ofKey?` to give these counts.
+circuit does not read (`RingSwitch.Circuit.read?`), and its compiled circuit has no equations,
+where the Recovery key has 26,696. Only the rounds that the equations take enter the terms
+(`Recovery.terms_eq_of_arity`).
 
 ## What is proved, and what is not
 
-The numbers above, for `Recovery.counts`. No key in the tree is proved to have these counts: the
-Recovery key itself is not in the tree, and the test key has none. Nothing here is a
+The numbers above, for `Recovery.counts`, and that a key which passes the check has these
+counts. That a key passes is a run of a program, and not a theorem. Nothing here is a
 probability.
 -/
 
@@ -93,19 +98,7 @@ namespace Recovery
 
 /-! ## The counts -/
 
-/-- **The policy of the opening of the Recovery key**: a committed message of `2 ^ 15` words, a
-first level of 4 folds at the rate `2 ^ -6` with the slack `2 ^ -14`, a second level of 3 folds
-at the rate `2 ^ -8` with the slack `2 ^ -10`, 18 bits of work for a query challenge, and 30,231
-words of witness and masks. -/
-def policy : Beep.Policy where
-  packedLog := 15
-  first := { lanesLog := 4, inverseRateLog := 6 }
-  second := { lanesLog := 3, inverseRateLog := 8 }
-  queryWork := 18
-  slackLogs := some { first := 14, second := 10 }
-  dataWords := 30231
-
-/-- The frame of the Recovery key spells that policy, for the `2 ^ 15` words of its grid and the
+/-- The frame of the Recovery key spells `policy`, for the `2 ^ 15` words of its grid and the
 30,231 words of its witness and masks. -/
 theorem ofFrame?_eq :
     Beep.Policy.ofFrame? 15 30231 #v[0xcf, 18, 4, 0x76, 3, 0x38] = some policy := by
@@ -159,6 +152,24 @@ theorem ofKey?_eq {key : Key} {setup : RingSwitch.Setup} {c : RingSwitch.Circuit
   rw [Counts.ofKey?_eq_some hsetup hpolicy, hgrid, hcircuit, hequations, hrounds, hdegree, hleft,
     hfactors, Option.map_some, hgates, hproducts, hplaced]
   rfl
+
+/-- **A key that passes the check has these counts.** `hasCounts` compares a key with the
+numbers that `PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean` gives, which are the numbers of
+`counts`. It is a program, which can be run on a key that is too large for a theorem. -/
+theorem ofKey?_eq_of_hasCounts {key : Key} (h : hasCounts key = true) :
+    Counts.ofKey? key = some counts := by
+  unfold hasCounts at h
+  cases hsetup : key.ringSwitchSetup? with
+  | none => simp [hsetup] at h
+  | some setup =>
+    cases hcircuit : setup.circuit with
+    | none => simp [hsetup, hcircuit] at h
+    | some c =>
+      simp only [hsetup, hcircuit, Bool.and_eq_true, beq_iff_eq] at h
+      obtain ⟨⟨⟨⟨⟨⟨hequations, hrounds⟩, hdegree⟩, hleft⟩, hfactors⟩, hpolicy⟩, hgrid,
+        ⟨hgates, hproducts⟩, hplaced⟩ := h
+      exact ofKey?_eq hsetup hpolicy hgrid hcircuit hgates hproducts hplaced hequations hrounds
+        hdegree hleft hfactors
 
 /-- **Only the rounds of the equations enter the terms**: counts with another number of
 equations that takes 15 rounds, from 16,385 to 32,768, have the same terms. -/

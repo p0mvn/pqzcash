@@ -57,6 +57,7 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Pass
 import PQZcash.Hinoki.Soundness.BinaryGates.Sumcheck
 import PQZcash.Hinoki.Soundness.BitSumcheck
 import PQZcash.Hinoki.Soundness.Bound
+import PQZcash.Hinoki.Soundness.Bound.KeyNumbers
 import PQZcash.Hinoki.Soundness.Bound.Opening
 import PQZcash.Hinoki.Soundness.Bound.Quotient
 import PQZcash.Hinoki.Soundness.Bound.Recovery
@@ -3706,13 +3707,17 @@ assert_axioms PQZcash.Hinoki.Composition.pairError_le
 -- (`PQZcash/Hinoki/Soundness/Bound/Recovery.lean`): 51 classes of 474 challenges and blocks,
 -- whose errors sum to between `261 / 2 ^ 128` and `262 / 2 ^ 128`, so to `1 / 2 ^ 119` at most
 -- and to more than `1 / 2 ^ 120`, with the sum of each stage and the largest term. The kernel
--- checks the numbers. The counts are explicit numbers: no key in the tree is proved to have
--- them, and the test key has none.
+-- checks the numbers. The counts are explicit numbers, and the test key has none.
+-- `Recovery.hasCounts` (`PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean`, which has no proof)
+-- is a program that compares a key with the same numbers, as plain values, and a key that
+-- passes has the counts. That a key passes is a run of the program, and not a theorem.
 assert_axioms PQZcash.Hinoki.Composition.Counts.ofKey?_eq_some
 assert_computable PQZcash.Hinoki.Composition.Recovery.policy
 assert_axioms PQZcash.Hinoki.Composition.Recovery.ofFrame?_eq
 assert_computable PQZcash.Hinoki.Composition.Recovery.counts
 assert_axioms PQZcash.Hinoki.Composition.Recovery.ofKey?_eq
+assert_computable PQZcash.Hinoki.Composition.Recovery.hasCounts
+assert_axioms PQZcash.Hinoki.Composition.Recovery.ofKey?_eq_of_hasCounts
 assert_axioms PQZcash.Hinoki.Composition.Recovery.terms_eq_of_arity
 assert_axioms PQZcash.Hinoki.Composition.Recovery.numbers
 assert_axioms PQZcash.Hinoki.Composition.Recovery.length_classes
