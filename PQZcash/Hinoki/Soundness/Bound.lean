@@ -15,12 +15,21 @@ together,
 of Hinoki's verifier as a function of a key. This file evaluates the formula at the numbers of
 the Recovery key, `Recovery.counts`.
 
-## The bound
+## What the level is a bound on
+
+The formula charges every unit of the budget with the sum of all the terms. At the Recovery
+key's counts the 474 terms sum to at most `1 / 2 ^ 119`, and to more than `1 / 2 ^ 120`
+(`Recovery.sum_error_le`, `Recovery.lt_sum_error`). So 119 is the level of the formula's error
+for one unit of the budget, and not a choice. It is not the verifier's error: that depends on
+the budget.
+
+The budget is not the number of queries. The verifier's budget counts a query to the transcript
+oracle three times: it is `(∑ i, q i) + 2 * q .transcript` for `q i` queries to the oracle `i`,
+so at most three times the number of the queries. That costs one bit: the level for a query is
+118.
 
 * `Recovery.epsilon_error_bound`: for every budget, the formula is at most
-  `budget / 2 ^ 119 + pairs * pairError budget`. The 465 terms sum to at most `1 / 2 ^ 119`, and
-  to more than `1 / 2 ^ 120`, so 119 is the level of the formula and not a choice
-  (`Recovery.sum_error_le`, `Recovery.lt_sum_error`).
+  `budget / 2 ^ 119 + pairs * pairError budget`.
 * `Recovery.level_error_bound`: with at most `2 ^ q` queries, for `q` up to 119, the formula is
   at most `1 / 2 ^ (119 - q)`, the 8 pair events included. So it is at most `1 / 2 ^ 55` with
   `2 ^ 64` queries, and `1 / 2 ^ 39` with `2 ^ 80` (`Recovery.level_error_bound_64`,
@@ -36,8 +45,14 @@ the Recovery key, `Recovery.counts`.
 `PQZcash/Hinoki/Soundness/Bound/Opening.lean` the rounds of the opening and the list bounds of
 the Johnson analysis in them. In units of `1 / 2 ^ 128`, the sum is about 261.4: 154 of the
 fifth stage, 69 of the fourth, 13.1 of the binary circuit, 11.5 of the ring switch and 13.8 of
-the opening. The largest single term is `1 / 2 ^ 127`. The formula sums the 465 terms, a union
-bound. The sum is about 131 times the largest term, which takes the level from 127 to 119.
+the opening. The third stage's challenges are of the Pallas base field and add `1 / 2 ^ 118` of
+a unit at most.
+
+The largest single term is `1 / 2 ^ 127`, of a round of the fp64 bit sumcheck. The sum is
+between 130 and 131 times that (`Recovery.sum_error_between_largest`), so the sum over the 474
+terms costs 7 bits. The sum is 2 percent above `1 / 2 ^ 120`, which is why the whole level is
+119 and not 120. With a budget of `2 ^ 64` the largest term alone would give `1 / 2 ^ 63`, and
+the formula gives between `1 / 2 ^ 56` and `1 / 2 ^ 55`.
 
 ## What the bound is, and what it assumes
 
@@ -53,12 +68,6 @@ are no larger than `Beep.Round.setSize`.
 
 ## What the terms leave out
 
-* Three classes of the third stage are not in the list of `Composition.terms`: the challenge of
-  the projection onto the slots, and the mix and the rounds of the check of the products in one
-  batch. They are challenges of the Pallas base field, whose term is `n / 2 ^ 254` at most for
-  sets of `n` elements (`Term.error_pallas_le`). `Recovery.sum_error_add_pallas_le`: `k` such
-  challenges with sets of at most `n` elements leave the sum at most `1 / 2 ^ 119` while `k * n`
-  is `2 ^ 133` at most. No lemma bounds their sets yet.
 * Six of the 8 pair events are counted and not yet stated as events of a log (`pairs`). The
   bound counts all 8.
 * The terms of the third and of the fourth stage count no proof of work, though the verifier
@@ -101,25 +110,20 @@ theorem lt_epsilon {q : ℕ} (hq : q ≤ 120) (n : ℕ) :
         rw [epsilon, Nat.cast_pow, Nat.cast_ofNat]
         exact le_self_add
 
-/-! ## The classes that the list lacks -/
+/-! ## The sum against the largest term -/
 
-/-- **More Pallas challenges leave the level**: `k` challenges of the Pallas base field with
-sets of at most `n` elements, with `k * n ≤ 2 ^ 133`, add `1 / 2 ^ 121` at most, and the sum
-stays `1 / 2 ^ 119` at most. The three classes of the third stage that the list lacks are such
-challenges. -/
-theorem sum_error_add_pallas_le {k n : ℕ} (h : k * n ≤ 2 ^ 133) :
-    (counts.terms.map Term.error).sum + k * (Term.pallas n).error ≤ 1 / 2 ^ 119 := by
-  have hcast : (k : ℚ≥0) * n ≤ 2 ^ 133 := by exact_mod_cast h
-  have hmore : (k : ℚ≥0) * (Term.pallas n).error ≤ 128 / 2 ^ 128 := by
-    calc (k : ℚ≥0) * (Term.pallas n).error ≤ k * (n / 2 ^ 254) :=
-          mul_le_mul_of_nonneg_left (Term.error_pallas_le n) zero_le
-      _ = k * n / 2 ^ 254 := (mul_div_assoc _ _ _).symm
-      _ ≤ 2 ^ 133 / 2 ^ 254 := div_le_div_of_nonneg_right hcast zero_le
-      _ = 128 / 2 ^ 128 := by norm_num
-  calc (counts.terms.map Term.error).sum + k * (Term.pallas n).error
-      ≤ 262 / 2 ^ 128 + 128 / 2 ^ 128 := add_le_add sum_error_between.2.le hmore
-    _ = 390 / 2 ^ 128 := by rw [← add_div]; norm_num
-    _ ≤ 1 / 2 ^ 119 := div_two_pow_add_le (j := 9) 119 (by norm_num)
+/-- **The sum is between 130 and 131 times the largest term**, which is `1 / 2 ^ 127`
+(`error_le_of_mem`, `largest_mem`). -/
+theorem sum_error_between_largest :
+    130 * (1 / 2 ^ 127) < (counts.terms.map Term.error).sum
+      ∧ (counts.terms.map Term.error).sum < 131 * (1 / 2 ^ 127) := by
+  have hlow : (130 : ℚ≥0) * (1 / 2 ^ 127) ≤ 261 / 2 ^ 128 := by
+    rw [mul_one_div, div_le_div_iff₀ (by positivity) (by positivity)]
+    norm_num
+  have hhigh : (262 : ℚ≥0) / 2 ^ 128 = 131 * (1 / 2 ^ 127) := by
+    rw [mul_one_div, div_eq_div_iff (by positivity) (by positivity)]
+    norm_num
+  exact ⟨hlow.trans_lt sum_error_between.1, hhigh ▸ sum_error_between.2⟩
 
 /-! ## The proofs of work that the terms do not count -/
 

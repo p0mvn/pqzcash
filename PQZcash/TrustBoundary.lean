@@ -3703,7 +3703,7 @@ assert_axioms PQZcash.Hinoki.Composition.Counts.sum_error_terms
 assert_axioms PQZcash.Hinoki.Composition.pairError_le
 
 -- The counts of the Recovery key, and the sum of the errors of their terms
--- (`PQZcash/Hinoki/Soundness/Bound/Recovery.lean`): 47 classes of 465 challenges and blocks,
+-- (`PQZcash/Hinoki/Soundness/Bound/Recovery.lean`): 51 classes of 474 challenges and blocks,
 -- whose errors sum to between `261 / 2 ^ 128` and `262 / 2 ^ 128`, so to `1 / 2 ^ 119` at most
 -- and to more than `1 / 2 ^ 120`, with the sum of each stage and the largest term. The kernel
 -- checks the numbers. The counts are explicit numbers: no key in the tree is proved to have
@@ -3758,15 +3758,17 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.round_error_le
 assert_axioms PQZcash.Hinoki.Composition.Recovery.totalError_between
 
 -- The bound (`PQZcash/Hinoki/Soundness/Bound.lean`): the composition's formula at the Recovery
--- key's counts. For every budget it is at most `budget / 2 ^ 119`, and `pairError budget` for
--- each of the 8 pair events. With at most `2 ^ q` queries, for `q` up to 119, it is at most
--- `1 / 2 ^ (119 - q)`: `1 / 2 ^ 55` with `2 ^ 64` queries, and `1 / 2 ^ 39` with `2 ^ 80`. The
--- same holds of every key whose counts are these. These are values of the formula. That the
--- verifier's error is at most the formula is `Reductions.soundness_prob_le`, whose hypotheses
--- are not supplied here: `Recovery.soundness_prob_le` takes them.
+-- key's counts. The formula charges each query of the budget with the sum of the terms, so
+-- `1 / 2 ^ 119` is the error for one query: for every budget the formula is at most
+-- `budget / 2 ^ 119`, and `pairError budget` for each of the 8 pair events. With at most
+-- `2 ^ q` queries, for `q` up to 119, it is at most `1 / 2 ^ (119 - q)`: `1 / 2 ^ 55` with
+-- `2 ^ 64` queries, and `1 / 2 ^ 39` with `2 ^ 80`. The same holds of every key whose counts
+-- are these. These are values of the formula. That the verifier's error is at most the formula
+-- is `Reductions.soundness_prob_le`, whose hypotheses are not supplied here:
+-- `Recovery.soundness_prob_le` takes them.
 assert_axioms PQZcash.Hinoki.Composition.bound_one_div_two_pow
 assert_axioms PQZcash.Hinoki.Composition.Recovery.lt_epsilon
-assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_error_add_pallas_le
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_error_between_largest
 assert_computable PQZcash.Hinoki.Composition.Recovery.classesWithWork
 assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_error_withWork_lt
 assert_axioms PQZcash.Hinoki.Composition.Recovery.terms_eq
