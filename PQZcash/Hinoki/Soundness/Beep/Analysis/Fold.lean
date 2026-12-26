@@ -47,8 +47,9 @@ positions outside the threshold plus one, plus twice the list bound. That is the
 `κ₃` and `κ₂` of Theorem 4.3.
 
 Not proved here: the bound on `Setting.pointsSet`, the paper's `κ₁`. It is the count of the
-paper's Theorem 3.4, which is about the code and a zero evader alone. Nothing here is about
-chance.
+paper's Theorem 3.4, which is about the code and a zero evader alone:
+`PQZcash/Hinoki/Soundness/Beep/Analysis/Deep.lean` takes it from
+`PQZcash/Coding/Pretenders.lean`. Nothing here is about chance.
 -/
 
 namespace PQZcash.Hinoki.Beep.Analysis

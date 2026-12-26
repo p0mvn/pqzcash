@@ -36,6 +36,7 @@ import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
 import PQZcash.Hinoki.Soundness.Beep
+import PQZcash.Hinoki.Soundness.Beep.Analysis.Deep
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Encoder
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Evader
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Fold
@@ -2162,3 +2163,23 @@ assert_axioms PQZcash.Coding.exists_line_of_ne
 assert_axioms PQZcash.Coding.map_defect_eq_zero
 assert_axioms PQZcash.Coding.defect_mem
 assert_axioms PQZcash.Coding.card_mul_le_of_pretenders
+
+-- The points of a fold (`PQZcash/Hinoki/Soundness/Beep/Analysis/Deep.lean`). The count of
+-- `PQZcash/Coding/Pretenders.lean`, for the level's encoder on sequences and the sums with the
+-- rows of the sampled points, bounds the set of a fold's points by the paper's first error of
+-- a fold. No correlated agreement of the code is assumed.
+assert_axioms PQZcash.Hinoki.Beep.Analysis.length_ofFn
+assert_axioms PQZcash.Hinoki.Beep.Analysis.toFn_mem
+assert_axioms PQZcash.Hinoki.Beep.Analysis.toFn_ofFn
+assert_axioms PQZcash.Hinoki.Beep.Analysis.samples_toFn
+assert_axioms PQZcash.Hinoki.Beep.Analysis.encard_samples_eq_zero_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.lane_add
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.lane_smul
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.line_lanes
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.correlated_of_halves
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.pretender_toFn
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.encard_pretenders_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.length_bindLow_div
+assert_axioms PQZcash.Hinoki.Beep.Analysis.getD_bindLow_of_lt
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.deepSet_subset
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.encard_pointsSet_le
