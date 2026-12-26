@@ -1246,10 +1246,11 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.termsValue_fp64Equation
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.small_fp64Equation
 
 -- The integer folds and the two fp64 congruences
--- (`PQZcash/Hinoki/Soundness/Bridge/Terminal.lean`). That the products of the leaves are what
--- the verifier takes them to be is a hypothesis (`LeafProducts`): the product tree is not
--- proved here. Under it, the integers that the masks of the folds hide are the folds of the
--- committed bits, and the terminal of the bit sumcheck holds of the committed message.
+-- (`PQZcash/Hinoki/Soundness/Bridge/Terminal.lean`). That the products of the leaves are what the
+-- verifier takes them to be is a hypothesis (`LeafProducts`): the product tree is not in that file,
+-- and `Bitz.Join.leafProducts_or_hit` gives the hypothesis from it. Under it, the integers that the
+-- masks of the folds hide are the folds of the committed bits, and the terminal of the bit sumcheck
+-- holds of the committed message.
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.prod_witnessLeaves
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.foldSum_eq_unmasked
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.cast_setSum_of_congruence
@@ -1411,7 +1412,8 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.prod_witnessFactors
 -- the pads: the loops of `Bitz.pallasBridge`, `Bitz.fp64Equation` and `CoordinateTerms.append`
 -- are followed as folds, for the bits of their terms. What is left is a hypothesis, `Sized`:
 -- that the claims of the two stages before have no more weights than the layout has pads for,
--- which holds of claims as those stages make them.
+-- which holds of claims as those stages make them: `Bitz.Join.sized_of_runs` proves it of the
+-- claims that the two stages leave.
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.pads_of_padLeaves
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.append_eq
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.terms_fp64Equation
