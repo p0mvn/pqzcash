@@ -107,6 +107,13 @@ public import PQZcash.Hinoki.ZK.KeyOpeningRomComplete
 public import PQZcash.Hinoki.ZK.KeyOpeningSwitchRom
 public import PQZcash.Hinoki.ZK.KeyOpeningSwitch
 public import PQZcash.Hinoki.ZK.GoodProbLevelHalf
+public import PQZcash.Hinoki.ZK.KeyOpeningInstance
+public import PQZcash.Hinoki.ZK.KeyProfiles
+public import PQZcash.Hinoki.ZK.KeyProfilesRom
+public import PQZcash.Hinoki.ZK.KeyOpeningRomPallas
+public import PQZcash.Hinoki.ZK.PallasOrder
+public import PQZcash.Hinoki.ZK.KeyOpeningRomOrder
+public import PQZcash.Hinoki.ZK.KeyProfilesOrder
 public import PQZcash.Hinoki.ZK.KeyOpeningRom
 public import PQZcash.Hinoki.ZK.KeyOpeningSites
 public import PQZcash.Hinoki.ZK.KeyOpeningRust
