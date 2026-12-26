@@ -77,6 +77,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPoint
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
@@ -2337,10 +2338,11 @@ assert_axioms PQZcash.Hinoki.Composition.Stages.Run.queries_verify
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Point.lean`), the first class of the third
 -- stage. The state that a coordinate is sampled from holds the public inputs and the
 -- coordinates before, so a coordinate has one set, of at most one element, and the class has
--- the term of one Pallas challenge. In an accepted run of the game, a batch of values that is
--- zero has every equation's value zero, or the log is bad in the class of a coordinate. The
--- values are any that a function gives from the log before each coordinate's query: that they
--- are the values at a committed message is a hypothesis.
+-- the term of one Pallas challenge. A batch of values that is zero has every equation's value zero,
+-- or a coordinate of the sampled point is in its set. In an accepted run of the game, a coordinate
+-- that is in its set, for the values that a function gives from the log before the coordinate's
+-- query, makes the log bad in the class of the coordinate. That the values are those at a committed
+-- message is not said there.
 assert_computable PQZcash.Hinoki.Composition.afterChallenges
 assert_computable PQZcash.Hinoki.Composition.challengeBlocks
 assert_computable PQZcash.Hinoki.Composition.challengeQueries
@@ -2356,6 +2358,8 @@ assert_axioms PQZcash.Hinoki.Composition.ncard_pointSets_le
 assert_axioms PQZcash.Hinoki.Composition.pointWay_le
 assert_axioms PQZcash.Hinoki.Composition.pointWay_bad
 assert_axioms PQZcash.Hinoki.Composition.mem_queries_game
+assert_axioms PQZcash.Hinoki.Composition.mem_queries_verify_of_point
+assert_axioms PQZcash.Hinoki.Composition.zero_or_mem_of_sampled_batch
 
 -- A computation that asks more before each of its queries (`PQZcash/Oracle/Intercept.lean`).
 -- Against fixed functions it has the result of the computation without, its queries each come
@@ -2646,3 +2650,11 @@ assert_axioms PQZcash.Hinoki.Composition.mix_breaks
 assert_axioms PQZcash.Hinoki.Composition.round_breaks
 assert_axioms PQZcash.Hinoki.Composition.bitSumcheckTies
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_bits_prob_le
+
+-- The third stage's ties, from those of its exchange
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasPoint.lean`): the point that batches
+-- the equations is the point that the transcript samples, and its tie is joined to the stage.
+-- A coordinate in its set, for the committed message of the run, makes the log bad in its
+-- class, or one of the eight events of two queries happened. The stage's part of the
+-- verifier's theorem is built from the ties of its other classes, which stay a hypothesis.
+assert_axioms PQZcash.Hinoki.Composition.point_breaks

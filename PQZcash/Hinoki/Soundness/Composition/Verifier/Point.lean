@@ -368,6 +368,65 @@ theorem pointWay_bad {α : Type} {key : Key} (G : Blake3Comp α) {O : blake3.Tab
   rw [← hstart]
   rfl
 
+/-- **The query of a coordinate of the point is a query of the verifier**, for the stages of an
+accepted run. -/
+theorem mem_queries_verify_of_point {key : Key} {O : blake3.Tables}
+    {publicInputs : List (List Fp)} {bytes : List UInt8} {s : Stages}
+    (hrun : s.Run O key publicInputs bytes) {i : ℕ}
+    (hi : i < arity key.relation.equations.size) :
+    (⟨.transcript, (pointState O s.start i).sampleQuery 64⟩ : blake3.Query)
+      ∈ (key.verify publicInputs bytes).queries O := by
+  have hbatch := (batch_of_challengeBlocks O key.relation publicInputs s.start).2 _
+    (mem_challengeQueries O _ s.start i hi)
+  have hreduction : (⟨.transcript, (pointState O s.start i).sampleQuery 64⟩ : blake3.Query)
+      ∈ (key.pallasReduction publicInputs s.proof s.start).queries O := by
+    unfold Key.pallasReduction
+    rw [queries_bind]
+    exact List.mem_append_left _ hbatch
+  rw [hrun.queries_verify]
+  simp only [List.mem_append]
+  exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hreduction))))
+
+/-- **The batch of the equations at the sampled point.** Fix a value for each equation. If the
+batch of the values, with the weights that `Relation.batch` gives against the oracles `O`, is
+zero, then *either* every equation's value is zero, *or* a coordinate of the sampled point is
+in its set, which the values and the coordinates before fix. The coordinate is the challenge
+that the answer to its sample gives. -/
+theorem zero_or_mem_of_sampled_batch (O : blake3.Tables) (r : Relation)
+    (publicInputs : List (List Fp)) (t : Transcript) (values : ℕ → Fp)
+    (hsum : ∑ j ∈ Finset.range (2 ^ arity r.equations.size),
+      ((r.batch publicInputs t).runTables O).1.equations.getD j 0 * values j = 0) :
+    (∀ j < r.equations.size, values j = 0)
+      ∨ ∃ i < arity r.equations.size,
+        pallasOfBlock (O .transcript ((pointState O t i).sampleQuery 64))
+          ∈ foldSet (arity r.equations.size - i - 1)
+            (tableAt ((challengeBlocks O t i).map pallasOfBlock) values) := by
+  have hlength := length_challengeBlocks O t (arity r.equations.size)
+  obtain ⟨point, hpoint⟩ : ∃ point : List Fp, point
+      = (challengeBlocks O t (arity r.equations.size)).map pallasOfBlock := ⟨_, rfl⟩
+  have hsize : point.length = arity r.equations.size := by
+    rw [hpoint, List.length_map, hlength]
+  rw [(batch_of_challengeBlocks O r publicInputs t).1, ← hpoint] at hsum
+  have hbatch : ∑ j ∈ Finset.range (2 ^ point.length), (eqTable point).getD j 0 * values j
+      = 0 := by
+    rw [hsize]
+    exact hsum
+  rcases Pallas.zeroBelow_or_mem_of_batch hbatch with hzero | ⟨i, hi, hmem⟩
+  · left
+    intro j hj
+    refine hzero j (lt_of_lt_of_le hj ?_)
+    rw [hsize]
+    exact le_two_pow_arity _
+  · right
+    have hi' : i < arity r.equations.size := hsize ▸ hi
+    refine ⟨i, hi', ?_⟩
+    obtain ⟨_, hblock⟩ := List.getElem?_eq_some_iff.mp
+      (getElem?_challengeBlocks O (arity r.equations.size) t i hi')
+    subst hpoint
+    rw [List.getElem_map, hblock, hsize, ← List.map_take,
+      take_challengeBlocks O _ t i hi'.le] at hmem
+    exact hmem
+
 /-- The verifier's queries are queries of the game. -/
 theorem mem_queries_game (key : Key) (A : Adversary) (O : blake3.Tables) {x : blake3.Query}
     (hx : x ∈ (key.verify (A.runTables O).1 (A.runTables O).2).queries O) :

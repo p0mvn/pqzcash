@@ -227,6 +227,19 @@ noncomputable def pallasWrongOf (key : Key) (A : Adversary) (P : KeyParts key)
     (Bitz.Join.slotValues key.relation (bitsOfMessage P (messageOfRun key A O)))
     (Bitz.Bridge.pallasPad P.layout (bitsOfMessage P (messageOfRun key A O)))
 
+/-- A challenge of the third stage's exchange is in its set, for the slots and the pads that
+the committed message of the run gives: the third stage but for the point that batches the
+equations. -/
+noncomputable def pallasRestWrongOf (key : Key) (A : Adversary) (P : KeyParts key)
+    (O : blake3.Tables) (s : Stages) : Prop :=
+  PallasRestWrong key O (A.runTables O).1 s.proof s.start s.pallas
+    (Bitz.Join.slotValues key.relation (bitsOfMessage P (messageOfRun key A O)))
+    (Bitz.Bridge.pallasPad P.layout (bitsOfMessage P (messageOfRun key A O)))
+
+/-- The classes of the third stage but the first: those of its exchange, without the
+coordinates of the point that batches the equations. -/
+def pallasRestClasses (c : Counts) : List Class := c.pallas.tail
+
 /-- A challenge of the fourth stage is in its set, for the bits of the committed message. -/
 noncomputable def bitSumcheckWrongOf (key : Key) (A : Adversary) (P : KeyParts key)
     (O : blake3.Tables) (s : Stages) : Prop :=
