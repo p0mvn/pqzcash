@@ -48,8 +48,9 @@ are the challenges `c` of its exchange (`BitSumcheck.exchange`), which the hypot
 
 * That the test of primality takes only primes (`Bitz.TakesOnlyPrimes`), and that the slots are
   among the bits that the sumcheck counts (`Bridge.SlotsCounted`). Both stay hypotheses.
-* That an accepted run of `Key.verify` gives the three runs of the hypotheses, and the chance
-  that a challenge is in its set. Both are the composition's.
+* The chance that a challenge is in its set, which is the composition's.
+
+That an accepted `Key.verify` gives the three runs of the hypotheses is not proved here.
 -/
 
 namespace PQZcash.Hinoki.Bitz.Join
