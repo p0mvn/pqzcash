@@ -69,6 +69,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Terms
 import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Johnson
 import PQZcash.Hinoki.Soundness.Join.Bitz
@@ -2261,3 +2262,27 @@ assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.holds_or_hit
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.roundByRound
 assert_axioms PQZcash.Hinoki.Beep.Analysis.roundByRound_of_ofFrame?
 assert_axioms PQZcash.Hinoki.Beep.Analysis.roundByRound_of_policy?
+
+/-! ## Composition: the verifier -/
+
+-- The terms of the verifier's error
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Terms.lean`): the classes of challenges of
+-- every stage, in the order of the transcript, each with its count from the key and its term,
+-- and the number of pair events. These are definitions, which evaluate. That a class has the
+-- chance of its term is not proved there, and three classes of the third stage are not in the
+-- list, because no lemma bounds their sets yet.
+assert_computable PQZcash.Hinoki.Composition.Class.terms
+assert_axioms PQZcash.Hinoki.Composition.Class.sum_error_terms
+assert_computable PQZcash.Hinoki.Composition.Term.block
+assert_computable PQZcash.Hinoki.Composition.Term.primes
+assert_computable PQZcash.Hinoki.Composition.Counts.ofKey?
+assert_computable PQZcash.Hinoki.Composition.Counts.pallas
+assert_computable PQZcash.Hinoki.Composition.Counts.bitSumcheck
+assert_computable PQZcash.Hinoki.Composition.Counts.bitz
+assert_computable PQZcash.Hinoki.Composition.BinaryCounts.classes
+assert_computable PQZcash.Hinoki.Composition.Counts.ringSwitch
+assert_computable PQZcash.Hinoki.Composition.Counts.opening
+assert_computable PQZcash.Hinoki.Composition.Counts.classes
+assert_computable PQZcash.Hinoki.Composition.Counts.terms
+assert_computable PQZcash.Hinoki.Composition.terms
+assert_computable PQZcash.Hinoki.Composition.pairs
