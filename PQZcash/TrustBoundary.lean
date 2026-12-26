@@ -64,6 +64,7 @@ import PQZcash.Hinoki.Soundness.Pallas.Selections
 import PQZcash.Hinoki.Soundness.Pallas.Stage
 import PQZcash.Hinoki.Soundness.ProductTree.Extension
 import PQZcash.Hinoki.Soundness.ProductTree.Layers
+import PQZcash.Hinoki.Soundness.ProductTree.Replay
 import PQZcash.Hinoki.Soundness.ProductTree.Round
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
@@ -1305,3 +1306,13 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.batch_sound
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.rounds_sound
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.layer_sound
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.layers_sound
+
+-- `Bitz.tree` replays the product tree with loops. The loops are folds, and for messages with
+-- the shape of an accepted exchange they take the layers as the lemmas above do. So if what
+-- the tree leaves has the value of the extension of a table of leaves at the tree's point,
+-- then the root is the extension, at the root point, of the products of the leaves of each
+-- lane, or a challenge of a layer or of the last block is in its set.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.tree_eq
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.layersState_spec
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.tree_value
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.tree_sound
