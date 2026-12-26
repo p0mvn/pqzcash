@@ -30,6 +30,8 @@ bits (`relationOf`).
   `bitSumcheckWrongOf`, `bitzWrongOf`, `ringSwitchWrongOf` and `openingWrongOf` for `Wrong`,
   and the classes `Counts.pallas`, `Counts.bitSumcheck`, `Counts.bitz`, `sixthClasses` and
   `Counts.opening`.
+  `StageTies.append` puts the ties of two lists of classes together, and `StageTies.ofImp`
+  takes them to a `Wrong` that says no more.
 * `Tied key A P` is the ties of the five stages together, and `Tied.ofStages` builds it from
   five `StageTies`: a run that went wrong in a stage's classes went wrong in the verifier's
   (`Breaks.mono`).
@@ -325,6 +327,49 @@ structure StageTies (key : Key) (A : Adversary) (classes : List Class)
   /-- A challenge of the stage in its set makes the run go wrong. -/
   bad : ∀ (O : blake3.Tables) (s : Stages), s.Run O key (A.runTables O).1 (A.runTables O).2 →
     Wrong O s → Breaks ways (pairEvents ++ extra) (logOf key A O)
+
+/-- **The ties of two lists of classes, one after the other.** The ways and the added events
+of the first come first, and a challenge of either in its set makes the run go wrong. A stage
+whose classes are tied apart is put together with it. -/
+def StageTies.append {classes classes' : List Class}
+    {Wrong Wrong' : blake3.Tables → Stages → Prop} (T : StageTies key A classes Wrong)
+    (T' : StageTies key A classes' Wrong') :
+    StageTies key A (classes ++ classes') (fun O s => Wrong O s ∨ Wrong' O s) where
+  ways := T.ways ++ T'.ways
+  terms_eq := by rw [List.map_append, T.terms_eq, T'.terms_eq, Class.terms_append]
+  le w hw q hq := by
+    rcases List.mem_append.mp hw with hw | hw
+    · exact T.le w hw hq
+    · exact T'.le w hw hq
+  extra := T.extra ++ T'.extra
+  extra_le B hB q hq := by
+    rcases List.mem_append.mp hB with hB | hB
+    · exact T.extra_le B hB hq
+    · exact T'.extra_le B hB hq
+  bad O s hrun hwrong := by
+    rcases hwrong with hwrong | hwrong
+    · refine (T.bad O s hrun hwrong).mono (fun w hw => List.mem_append_left _ hw) fun B hB => ?_
+      rcases List.mem_append.mp hB with hB | hB
+      · exact List.mem_append_left _ hB
+      · exact List.mem_append_right _ (List.mem_append_left _ hB)
+    · refine (T'.bad O s hrun hwrong).mono (fun w hw => List.mem_append_right _ hw)
+        fun B hB => ?_
+      rcases List.mem_append.mp hB with hB | hB
+      · exact List.mem_append_left _ hB
+      · exact List.mem_append_right _ (List.mem_append_right _ hB)
+
+/-- The ties of a stage are ties for the same classes written another way, and for a `Wrong`
+that says no more. -/
+def StageTies.ofImp {classes classes' : List Class}
+    {Wrong Wrong' : blake3.Tables → Stages → Prop} (T : StageTies key A classes Wrong)
+    (hclasses : classes' = classes) (himp : ∀ O s, Wrong' O s → Wrong O s) :
+    StageTies key A classes' Wrong' where
+  ways := T.ways
+  terms_eq := by rw [T.terms_eq, hclasses]
+  le := T.le
+  extra := T.extra
+  extra_le := T.extra_le
+  bad O s hrun hwrong := T.bad O s hrun (himp O s hwrong)
 
 /-! ## The ties of the verifier -/
 

@@ -77,9 +77,12 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasEnds
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPoint
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSplit
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStage
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStates
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
@@ -2595,6 +2598,8 @@ assert_axioms PQZcash.Hinoki.Composition.valid_pallasConstrain
 assert_axioms PQZcash.Hinoki.Composition.valid_pallasMessage
 assert_axioms PQZcash.Hinoki.Composition.valid_pallasMul
 assert_axioms PQZcash.Hinoki.Composition.valid_pallasReduce
+assert_computable PQZcash.Hinoki.Composition.finishPrefix +choice
+assert_axioms PQZcash.Hinoki.Composition.recorded_pallasFinishPrefix
 
 -- What the circuit transcript records of the third stage
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasStage.lean`): two accepted masked
@@ -2655,6 +2660,60 @@ assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_bits_prob_le
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasPoint.lean`): the point that batches
 -- the equations is the point that the transcript samples, and its tie is joined to the stage.
 -- A coordinate in its set, for the committed message of the run, makes the log bad in its
--- class, or one of the eight events of two queries happened. The stage's part of the
--- verifier's theorem is built from the ties of its other classes, which stay a hypothesis.
+-- class, or one of the eight events of two queries happened.
 assert_axioms PQZcash.Hinoki.Composition.point_breaks
+
+-- The states of the third stage's exchange
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasStates.lean`): what the classes of the
+-- exchange's challenges share. A challenge, without and with a proof of work, is the element
+-- that the answer to a sample at a state gives, and the sample's query is one of the game's.
+-- A state has one datum of a part of the exchange that the transcript records: the batch of
+-- the equations, what the part returned, and its forms. So the set of a state is one set, and
+-- a challenge in the set of its datum, for the committed message of the run, makes the log
+-- bad in the class, or one of the eight events of two queries happened.
+assert_axioms PQZcash.Hinoki.Composition.asked_get_bind
+assert_axioms PQZcash.Hinoki.Composition.pallasChallenge_state
+assert_axioms PQZcash.Hinoki.Composition.pallasGrind_state
+assert_axioms PQZcash.Hinoki.Composition.mem_queries_pallasReduction_of_asked
+assert_axioms PQZcash.Hinoki.Composition.mem_queries_game_of_reduce
+assert_axioms PQZcash.Hinoki.Composition.grows_startOf
+assert_axioms PQZcash.Hinoki.Composition.pallasStart_recorded
+assert_axioms PQZcash.Hinoki.Composition.PallasAt.unique
+assert_axioms PQZcash.Hinoki.Composition.ncard_pallasSets_le
+assert_axioms PQZcash.Hinoki.Composition.pallasWay_le
+assert_axioms PQZcash.Hinoki.Composition.state_of_pallas
+assert_axioms PQZcash.Hinoki.Composition.pallas_breaks
+
+-- The classes of the third stage's exchange, one kind at a time
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasSplit.lean`): the stage's hypothesis
+-- about the exchange's seven classes, split into the rounds of the gate sumcheck, the
+-- products' own sacrifices, the projection, the check of the products in one batch, and the
+-- batch of the forms. The ties of the exchange are built from the ties of the five kinds.
+assert_computable PQZcash.Hinoki.Composition.gateClasses
+assert_computable PQZcash.Hinoki.Composition.ownClasses
+assert_computable PQZcash.Hinoki.Composition.projectionClasses
+assert_computable PQZcash.Hinoki.Composition.batchClasses
+assert_computable PQZcash.Hinoki.Composition.formsClasses
+assert_axioms PQZcash.Hinoki.Composition.pallasRestClasses_eq
+
+-- The ties of the projection and of the batch of the forms
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasEnds.lean`): the two challenges of the
+-- third stage's exchange that are sampled once each, behind a proof of work. The part of the
+-- exchange before each is recorded, so a state has one datum, and the sets of the stage's
+-- lemma have at most as many elements as the terminal products have factors, and as there
+-- are forms. A challenge in its set, for the committed message of the run, makes the log bad
+-- in its class, or one of the eight events of two queries happened.
+assert_computable PQZcash.Hinoki.Composition.projectionPrefix +choice
+assert_computable PQZcash.Hinoki.Composition.formsPrefix +choice
+assert_axioms PQZcash.Hinoki.Composition.recorded_projectionPrefix
+assert_axioms PQZcash.Hinoki.Composition.recorded_formsPrefix
+assert_axioms PQZcash.Hinoki.Composition.PallasRan.result_projectionPrefix
+assert_axioms PQZcash.Hinoki.Composition.PallasRan.result_formsPrefix
+assert_axioms PQZcash.Hinoki.Composition.PallasRan.mem_asked_projection
+assert_axioms PQZcash.Hinoki.Composition.mem_asked_finish
+assert_axioms PQZcash.Hinoki.Composition.PallasRan.mem_asked_forms
+assert_axioms PQZcash.Hinoki.Composition.PallasRan.prefix_afterProjection
+assert_axioms PQZcash.Hinoki.Composition.ncard_projectionSets_le
+assert_axioms PQZcash.Hinoki.Composition.ncard_formsSets_le
+assert_axioms PQZcash.Hinoki.Composition.projection_breaks
+assert_axioms PQZcash.Hinoki.Composition.forms_breaks

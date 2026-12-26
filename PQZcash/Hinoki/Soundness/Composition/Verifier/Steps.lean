@@ -1,3 +1,4 @@
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Join.Bitz
@@ -19,10 +20,13 @@ said in one line.
   is in its set, for the message. Each is the alternative of the stage's own lemma, with what
   that lemma names of the run. For the third stage it is in two parts: `PointWrong`, for the
   point that batches the equations, which is the point that the transcript samples, and
-  `PallasRestWrong`, for the challenges of the exchange.
-* `equationsHold_or_pallasWrong` (third stage, `Pallas.equationsHold_or_mem_of_pallasReduction`),
-  `pallasClaim_or_wrong` (fourth, `Bitz.Join.pallasClaim_or_mem`), `bitSumcheckClaim_or_wrong`
-  (fifth, `Bitz.Join.bitSumcheckClaim_or_mem`) and `bitzHolds_or_wrong` (sixth,
+  `PallasRestWrong`, for the challenges of the exchange, one alternative for each kind of
+  class (`GateWrong`, `OwnWrong`, `EtaWrong`, `BatchWrong`, `FormsWrong`). `PallasRan` names
+  the steps of an accepted exchange, each with the state that it ran from.
+* `equationsHold_or_pallasWrong` (third stage, from `gate_claim_or_round_of_reduce` and
+  `zero_or_mem_of_sampled_batch`), `pallasClaim_or_wrong` (fourth,
+  `Bitz.Join.pallasClaim_or_mem`), `bitSumcheckClaim_or_wrong` (fifth,
+  `Bitz.Join.bitSumcheckClaim_or_mem`) and `bitzHolds_or_wrong` (sixth,
   `RingSwitch.Join.bitz_of_packed`): the stage's claim-out holds of the message only if its
   claim-in does, or the stage is wrong.
 
@@ -57,48 +61,129 @@ def PointWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp)) (
         (tableAt ((challengeBlocks O t i).map pallasOfBlock)
           (equationValue key.relation publicInputs slots))
 
+/-- **What an accepted third stage read and sampled**, by name, with the states of the
+exchange between its steps. -/
+structure PallasNames where
+  /-- The masked sum of the slots' values, the stage's first message. -/
+  linear : Pallas.Affine
+  /-- The challenges of the rounds of the gate sumcheck. -/
+  point : List Fp
+  /-- The masked values of the forms at the point. -/
+  factors : Array Pallas.Affine
+  /-- The challenge of the projection. -/
+  eta : Fp
+  /-- The challenge of the batch of the forms. -/
+  final : Fp
+  /-- The exchange after the first message. -/
+  afterMessage : Pallas.Exchange
+  /-- The exchange after the gate sumcheck. -/
+  afterGate : Pallas.Exchange
+  /-- The exchange after the challenge of the projection. -/
+  afterProjection : Pallas.Exchange
+  /-- The exchange before the last challenge. -/
+  before : Pallas.Exchange
+  /-- The exchange at the end. -/
+  last : Pallas.Exchange
+
 open Pallas in
+/-- **The names are those of an accepted third stage**, from the transcript `t`: each step of
+`Pallas.reduce` ran from the state that the step before left, and gave what the names say.
+The last step, `Pallas.finish`, is cut before its challenge (`finishPrefix`). -/
+structure PallasRan (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp))
+    (proof : Proof) (t : Transcript) (output : Pallas.Output) (n : PallasNames) : Prop where
+  /-- The first message. -/
+  message : message.result O
+      (startOf key proof ((key.relation.batch publicInputs t).runTables O).2)
+    = .ok (n.linear, n.afterMessage)
+  /-- The gate sumcheck. -/
+  gate : (gateRounds key.relation ((Affine.public
+      (-((key.relation.batch publicInputs t).runTables O).1.constant)).addScaled n.linear
+      (-1))).result O n.afterMessage = .ok ((n.point, n.factors), n.afterGate)
+  /-- The challenge of the projection, behind its proof of work. -/
+  projection : grind.result O n.afterGate = .ok (n.eta, n.afterProjection)
+  /-- The end of the exchange, before its last challenge. -/
+  ending : finishPrefix.result O n.afterProjection = .ok ((), n.before)
+  /-- The challenge of the batch of the forms, behind its proof of work. -/
+  final : grind.result O n.before = .ok (n.final, n.last)
+  /-- The batch that the stage leaves is the projected one. -/
+  batch : output.batch = (project key.relation n.point n.eta
+    ((key.relation.batch publicInputs t).runTables O).1 n.factors n.linear).1
+  /-- The transcript that the stage leaves is the one at the end. -/
+  transcript : output.transcript = n.last.transcript
+  /-- The forms that the last challenge batches are as many as the layout says. -/
+  forms : n.before.checks.size = formCount key.relation.pallasLayout
+
+open Pallas in
+/-- The challenge of a round of the gate sumcheck is in its set. The masked coefficients of
+the rounds are a witness of the stage's lemma, and not yet what the exchange read. -/
+def GateWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp)) (proof : Proof)
+    (t : Transcript) (output : Pallas.Output) (slots pads : ℕ → Fp) : Prop :=
+  ∃ (n : PallasNames) (rounds : List (Array Affine)),
+    PallasRan key O publicInputs proof t output n
+      ∧ rounds.length = key.relation.gateRounds ∧ n.point.length = key.relation.gateRounds
+      ∧ (∀ masked ∈ rounds, masked.size = key.relation.gateDegree)
+      ∧ ∃ (i : ℕ) (hi : i < n.point.length), n.point[i] ∈ gateTablesRoundSet key.relation
+        ((key.relation.batch publicInputs t).runTables O).1
+        (selectionTables ((key.relation.batch publicInputs t).runTables O).1 slots)
+        slots pads n.linear rounds (n.point.take i)
+
+open Pallas in
+/-- The challenge of a product's own sacrifice is in its set, for a layout without a batch of
+products. The challenges of the checks are a witness of the stage's lemma. -/
+def OwnWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp)) (proof : Proof)
+    (t : Transcript) (output : Pallas.Output) (pads : ℕ → Fp) : Prop :=
+  ∃ (n : PallasNames) (checks : TripleChecks),
+    PallasRan key O publicInputs proof t output n
+      ∧ checks.Sized key.relation.pallasLayout 0
+      ∧ key.relation.pallasLayout.batched = false
+      ∧ checks.Lucky key.relation.pallasLayout 0 pads
+
+open Pallas in
+/-- A challenge of the check of the products in one batch is in its set: a coordinate of the
+mix, a round, or the sacrifice. The challenges of the checks are a witness of the stage's
+lemma. -/
+def BatchWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp)) (proof : Proof)
+    (t : Transcript) (output : Pallas.Output) (pads : ℕ → Fp) : Prop :=
+  ∃ (n : PallasNames) (checks : TripleChecks),
+    PallasRan key O publicInputs proof t output n
+      ∧ checks.Sized key.relation.pallasLayout 0
+      ∧ key.relation.pallasLayout.batched = true
+      ∧ checks.Lucky key.relation.pallasLayout 0 pads
+
+open Pallas in
+/-- The challenge of the projection is in its set. -/
+def EtaWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp)) (proof : Proof)
+    (t : Transcript) (output : Pallas.Output) (slots pads : ℕ → Fp) : Prop :=
+  ∃ n : PallasNames, PallasRan key O publicInputs proof t output n
+    ∧ n.eta ∈ projectionSet (n.linear.eval pads)
+      (sentValues n.factors pads key.relation.gateDegrees.sum)
+      (wordsValue ((key.relation.batch publicInputs t).runTables O).1.words slots)
+      (tableValues key.relation
+        ((key.relation.batch publicInputs t).runTables O).1.equations
+        (selectionTables ((key.relation.batch publicInputs t).runTables O).1 slots)
+        slots n.point)
+
+open Pallas in
+/-- The challenge of the batch of the forms is in its set. -/
+def FormsWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp)) (proof : Proof)
+    (t : Transcript) (output : Pallas.Output) (slots pads : ℕ → Fp) : Prop :=
+  ∃ n : PallasNames, PallasRan key O publicInputs proof t output n
+    ∧ n.final ∈ batchSet pads (wordsValue output.batch.words slots)
+      (project key.relation n.point n.eta
+        ((key.relation.batch publicInputs t).runTables O).1 n.factors n.linear).2
+      n.before.checks.toList
+
 /-- **A challenge of the third stage's exchange is in its set**, for the values of the slots
-and the pads: the alternatives of `Pallas.gate_claim_or_mem_of_reduce`, with what that lemma
-names of the run. The challenge is a round of the gate sumcheck, a challenge of the checks of
-the triples, the challenge of the projection, or the challenge of the batch of the forms. -/
+and the pads, in the order of the stage's classes: a round of the gate sumcheck, a product's
+own sacrifice, the projection, the check of the products in one batch, or the batch of the
+forms. They are the alternatives of `Pallas.gate_claim_or_mem_of_reduce`. -/
 def PallasRestWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp))
     (proof : Proof) (t : Transcript) (output : Pallas.Output) (slots pads : ℕ → Fp) : Prop :=
-  ∃ (linear : Affine) (point : List Fp) (factors : Array Affine) (eta : Fp)
-    (rounds : List (Array Affine)) (checks : TripleChecks) (final : Fp) (before : Exchange),
-    output.batch = (project key.relation point eta
-        ((key.relation.batch publicInputs t).runTables O).1 factors linear).1
-      ∧ rounds.length = key.relation.gateRounds ∧ point.length = key.relation.gateRounds
-      ∧ (∀ masked ∈ rounds, masked.size = key.relation.gateDegree)
-      ∧ factors.size = key.relation.gateDegrees.sum
-      ∧ checks.Sized key.relation.pallasLayout 0
-      ∧ before.checks.size = formCount key.relation.pallasLayout
-      ∧ (∃ e1 e2 e3 last : Exchange,
-        message.result O
-            (startOf key proof ((key.relation.batch publicInputs t).runTables O).2)
-          = .ok (linear, e1)
-        ∧ (gateRounds key.relation ((Affine.public
-            (-((key.relation.batch publicInputs t).runTables O).1.constant)).addScaled linear
-            (-1))).result O e1 = .ok ((point, factors), e2)
-        ∧ grind.result O e2 = .ok (eta, e3)
-        ∧ grind.result O before = .ok (final, last)
-        ∧ output.transcript = last.transcript)
-      ∧ ((∃ (i : ℕ) (hi : i < point.length), point[i] ∈ gateTablesRoundSet key.relation
-          ((key.relation.batch publicInputs t).runTables O).1
-          (selectionTables ((key.relation.batch publicInputs t).runTables O).1 slots)
-          slots pads linear rounds (point.take i))
-        ∨ checks.Lucky key.relation.pallasLayout 0 pads
-        ∨ eta ∈ projectionSet (linear.eval pads)
-          (sentValues factors pads key.relation.gateDegrees.sum)
-          (wordsValue ((key.relation.batch publicInputs t).runTables O).1.words slots)
-          (tableValues key.relation
-            ((key.relation.batch publicInputs t).runTables O).1.equations
-            (selectionTables ((key.relation.batch publicInputs t).runTables O).1 slots)
-            slots point)
-        ∨ final ∈ batchSet pads (wordsValue output.batch.words slots)
-          (project key.relation point eta
-            ((key.relation.batch publicInputs t).runTables O).1 factors linear).2
-          before.checks.toList)
+  GateWrong key O publicInputs proof t output slots pads
+    ∨ OwnWrong key O publicInputs proof t output pads
+    ∨ EtaWrong key O publicInputs proof t output slots pads
+    ∨ BatchWrong key O publicInputs proof t output pads
+    ∨ FormsWrong key O publicInputs proof t output slots pads
 
 /-- **A challenge of the third stage is in its set**, for the values of the slots and the
 pads: a coordinate of the point that batches the equations (`PointWrong`), or a challenge of
@@ -114,7 +199,7 @@ of the slots, zero past the relation's slots, and the pads. If what the stage le
 them, then *either* the equations of the relation hold of the slots' values and the public
 inputs, *or* a challenge of the stage is in its set. It is the stage's own lemma
 (`Pallas.equationsHold_or_mem_of_pallasReduction`), with the point that batches the equations
-as the one that the transcript samples. -/
+as the one that the transcript samples, and the steps of the exchange by name. -/
 theorem equationsHold_or_pallasWrong {O : blake3.Tables} {key : Key}
     {publicInputs : List (List Fp)} {proof : Proof} {t : Transcript} {output : Pallas.Output}
     (h : (key.pallasReduction publicInputs proof t).runTables O = .ok output)
@@ -128,11 +213,32 @@ theorem equationsHold_or_pallasWrong {O : blake3.Tables} {key : Key}
   obtain ⟨linear, point, factors, eta, rounds, checks, final, before, hbatch, hrounds, hpoint,
     hsize, hfactors, hsized, hfinal, ⟨e1, e2, e3, hmessage, hgate, hgrind⟩, hcount, hsound⟩ :=
     gate_claim_or_mem_of_reduce hreduce hforms
+  -- The end of the exchange, cut before its last challenge.
+  obtain ⟨linear', point', factors', eta', e1', e2', e3', hmessage', hgate', hgrind', hfinish,
+    -⟩ := of_reduce hreduce
+  obtain ⟨rfl, rfl⟩ : linear' = linear ∧ e1' = e1 := by
+    have hsame := hmessage'.symm.trans hmessage
+    rw [Except.ok.injEq, Prod.mk.injEq] at hsame
+    exact hsame
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ : (point' = point ∧ factors' = factors) ∧ e2' = e2 := by
+    have hsame := hgate'.symm.trans hgate
+    rw [Except.ok.injEq, Prod.mk.injEq, Prod.mk.injEq] at hsame
+    exact hsame
+  obtain ⟨rfl, rfl⟩ : eta' = eta ∧ e3' = e3 := by
+    have hsame := hgrind'.symm.trans hgrind
+    rw [Except.ok.injEq, Prod.mk.injEq] at hsame
+    exact hsame
+  obtain ⟨before', final', hending, hfinal'⟩ := finishPrefix_of_finish hfinish
+  obtain ⟨hchallenge, -, -, -, -, hchecks⟩ := agree_of_grind hfinal' hfinal
+  have hforms' : before'.checks.size = formCount key.relation.pallasLayout := by
+    rw [hchecks]
+    simpa [startOf, formCount] using hcount
+  have hran : PallasRan key O publicInputs proof t output
+      ⟨linear', point', factors', eta', final', e1', e2', e3', before', last⟩ :=
+    ⟨hmessage, hgate, hgrind, hending, hfinal', hbatch, htranscript, hforms'⟩
   have hwords := (constant_add_wordsValue_of_batch (O := O) (slots := fun _ => 0) key.relation
     publicInputs t (fun _ _ => rfl)).1
   have hfit := fit_of_batch (O := O) key.relation publicInputs t slots hrange heven
-  have hforms' : before.checks.size = formCount key.relation.pallasLayout := by
-    simpa [startOf, formCount] using hcount
   rcases hsound (selectionTables ((key.relation.batch publicInputs t).runTables O).1 slots)
       slots pads (by rw [hwords]; exact hzero) hfit (Eq.symm hholds)
     with hclaim | hround | hlucky | heta | hlast
@@ -142,20 +248,16 @@ theorem equationsHold_or_pallasWrong {O : blake3.Tables} {key : Key}
           ring) with hall | hmem
     · exact .inl hall
     · exact .inr (.inl hmem)
-  · exact .inr (.inr ⟨linear, point, factors, eta, rounds, checks, final, before, hbatch,
-      hrounds, hpoint, hsize, hfactors, hsized, hforms',
-      ⟨e1, e2, e3, last, hmessage, hgate, hgrind, hfinal, htranscript⟩, .inl hround⟩)
-  · exact .inr (.inr ⟨linear, point, factors, eta, rounds, checks, final, before, hbatch,
-      hrounds, hpoint, hsize, hfactors, hsized, hforms',
-      ⟨e1, e2, e3, last, hmessage, hgate, hgrind, hfinal, htranscript⟩, .inr (.inl hlucky)⟩)
-  · exact .inr (.inr ⟨linear, point, factors, eta, rounds, checks, final, before, hbatch,
-      hrounds, hpoint, hsize, hfactors, hsized, hforms',
-      ⟨e1, e2, e3, last, hmessage, hgate, hgrind, hfinal, htranscript⟩,
-      .inr (.inr (.inl heta))⟩)
-  · exact .inr (.inr ⟨linear, point, factors, eta, rounds, checks, final, before, hbatch,
-      hrounds, hpoint, hsize, hfactors, hsized, hforms',
-      ⟨e1, e2, e3, last, hmessage, hgate, hgrind, hfinal, htranscript⟩,
-      .inr (.inr (.inr hlast))⟩)
+  · exact .inr (.inr (.inl ⟨_, rounds, hran, hrounds, hpoint, hsize, hround⟩))
+  · cases hbatched : key.relation.pallasLayout.batched with
+    | false => exact .inr (.inr (.inr (.inl ⟨_, checks, hran, hsized, hbatched, hlucky⟩)))
+    | true =>
+      exact .inr (.inr (.inr (.inr (.inr (.inl ⟨_, checks, hran, hsized, hbatched, hlucky⟩)))))
+  · exact .inr (.inr (.inr (.inr (.inl ⟨_, hran, heta⟩))))
+  · refine .inr (.inr (.inr (.inr (.inr (.inr ⟨_, hran, ?_⟩)))))
+    change final' ∈ batchSet pads _ _ before'.checks.toList
+    rw [hchallenge, hchecks]
+    exact hlast
 
 /-! ## The fourth stage -/
 

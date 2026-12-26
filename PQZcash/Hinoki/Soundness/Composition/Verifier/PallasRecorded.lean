@@ -32,6 +32,9 @@ sampled the same.
   `valid_pallasGrind`), and the tactic `pallas_valid` takes a step apart as `pallas_recorded`
   does.
 
+* `finishPrefix` is the end of the exchange before its last challenge. The transcript records
+  it (`recorded_pallasFinishPrefix`).
+
 ## What is proved, and what is not
 
 Proved: every step of the exchange is recorded, and so is `Pallas.reduce`, for any batch. Not
@@ -366,6 +369,24 @@ theorem recorded_pallasReduce (r : Relation) (batch : Pallas.Batch) :
     pallasFrame.Recorded (Pallas.reduce r batch) := by
   unfold Pallas.reduce
   pallas_recorded
+
+/-! ## The end of the exchange, cut before its last challenge -/
+
+/-- **The end of the exchange before its last challenge**: `Pallas.finish` up to the batch of
+the forms. Every message and every product has been read, and the triples are checked in one
+batch if the layout has one. -/
+def finishPrefix : Pallas.Step Unit :=
+  get >>= fun e =>
+    if e.messages ≠ e.layout.messages ∨ e.products ≠ e.layout.products then Step.refuse
+    else if e.layout.batched then Pallas.checkBatchedProducts else Pure.pure ()
+
+/-- The end of the exchange before its last challenge is recorded. -/
+theorem recorded_pallasFinishPrefix : pallasFrame.Recorded finishPrefix := by
+  unfold finishPrefix
+  refine Frame.Recorded.get_bind ?_ fun e => ?_
+  · rintro e e' ⟨-, hl, hm, hp, -⟩
+    simp only [hl, hm, hp]
+  · pallas_recorded
 
 /-! ## The exchange keeps the transcript valid -/
 
