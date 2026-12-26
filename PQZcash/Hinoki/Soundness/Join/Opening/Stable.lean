@@ -128,6 +128,19 @@ def Unstable (O : blake3.Tables) (old new : blake3.Log) (root : Digest) : Prop :
       ⊕ Collision O .merkleNode (old.keys ++ new.keys)
         ⊕ Hit O (digestTargets (fixedDigests old root)) old.keys new.keys)
 
+/-- An unstable extraction stays unstable with more later queries. -/
+theorem Unstable.mono {O : blake3.Tables} {old new new' : blake3.Log} {root : Digest}
+    (h : Unstable O old new root) (hsub : new.keys ⊆ new'.keys) : Unstable O old new' root := by
+  obtain ⟨hbreak⟩ := h
+  have hkeys : old.keys ++ new.keys ⊆ old.keys ++ new'.keys := fun x hx => by
+    rcases List.mem_append.mp hx with hx | hx
+    · exact List.mem_append_left _ hx
+    · exact List.mem_append_right _ (hsub hx)
+  rcases hbreak with collision | collision | hit
+  · exact ⟨.inl (collision.mono hkeys)⟩
+  · exact ⟨.inr (.inl (collision.mono hkeys))⟩
+  · exact ⟨.inr (.inr (hit.mono hsub))⟩
+
 /-- **A committed row, by a log and by a longer one**: *either* the longer log gives the
 position the row that the log gives, *or* the extraction is unstable. -/
 theorem committedRow_append_or_unstable (O : blake3.Tables) {old new : blake3.Log}

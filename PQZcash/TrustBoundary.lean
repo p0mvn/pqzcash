@@ -1946,6 +1946,7 @@ assert_axioms PQZcash.Hinoki.Beep.Join.answersOf_append
 assert_axioms PQZcash.Hinoki.Beep.Join.preimage_append
 assert_axioms PQZcash.Hinoki.Beep.Join.preimage_append_or_break
 assert_axioms PQZcash.Hinoki.Beep.Join.digestAt_append_or_break
+assert_axioms PQZcash.Hinoki.Beep.Join.Unstable.mono
 assert_axioms PQZcash.Hinoki.Beep.Join.committedRow_append_or_unstable
 assert_axioms PQZcash.Hinoki.Beep.Join.committedWord_append_or_unstable
 
