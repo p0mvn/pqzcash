@@ -64,6 +64,7 @@ import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Johnson
 import PQZcash.Hinoki.Soundness.Join.Bitz.Ends
 import PQZcash.Hinoki.Soundness.Join.Bitz.Leaves
+import PQZcash.Hinoki.Soundness.Join.Bitz.Pallas
 import PQZcash.Hinoki.Soundness.Join.Bitz.Runs
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
@@ -1824,3 +1825,9 @@ assert_axioms PQZcash.Hinoki.Bitz.Join.dot_roundPads
 assert_axioms PQZcash.Hinoki.Bitz.Join.holds_of_terminalHolds
 assert_axioms PQZcash.Hinoki.Bitz.Join.sum_of_batched
 assert_axioms PQZcash.Hinoki.Bitz.Join.mixedHolds_of_batched
+
+-- The claim that the masked Pallas reduction left, for the slots and the pads that the bits of
+-- the committed message give, is the claim that the bridge proves (`Pallas.lean`).
+assert_axioms PQZcash.Hinoki.Bitz.Join.slotValues_of_le
+assert_axioms PQZcash.Hinoki.Bitz.Join.sum_range_eq_of_zero
+assert_axioms PQZcash.Hinoki.Bitz.Join.holds_iff_pallasHolds
