@@ -3066,3 +3066,33 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.scalars_terms
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.map_term_bitzWays
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.grid_counts
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzTies
+
+-- The small lemmas that the files of the fifth stage's ties use: what a step, an item, a
+-- sample or a list of entries is, taken apart.
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.absorbedOf_append
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.absorbedOf_map
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.after_append
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.afterCandidate_step
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.after_nil
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.afterPrime_step
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.candidateOfBlock_lt
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.context_afterBlock
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.flatMap_entries_layer
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.flatMap_entries_rounds
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Grew.refl
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Grew.trans
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Later.of_step
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.length_flatMap_rounds
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.length_of_mem_sampledBytes
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.length_sampledBytes
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_candidateFin_fibre_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ofListLE_encodeU64
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.RawLayer.length_entries
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Runs.mono
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Runs.not_refuse
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Runs.of_get
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Runs.of_pure
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.Runs.of_set
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.runTables_sample8
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.transcript_eq
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.valid_of_steps
