@@ -70,6 +70,7 @@ import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.Recorded
+import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
@@ -2478,3 +2479,26 @@ assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.bind
 assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.forIn
 assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.of_appended
 assert_axioms PQZcash.Hinoki.Composition.Frame.Recorded.of_state
+
+-- What the transcript of the bit sumcheck records
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/BitRecorded.lean`): the fourth stage's
+-- exchange through `Recorded.lean`. A challenge, with the samples that were no element, and a
+-- list of challenges are recorded. Two accepted runs of the exchange from one transcript, on
+-- two decoded proofs and against any oracles, whose histories are comparable, sampled the same
+-- challenges and read the same proof. The ties of the stage's classes are not there.
+assert_computable PQZcash.Hinoki.Composition.sampled16
+assert_axioms PQZcash.Hinoki.Composition.encode_inj
+assert_axioms PQZcash.Hinoki.Composition.of_sampleOr
+assert_axioms PQZcash.Hinoki.Composition.recorded_sampleOr
+assert_axioms PQZcash.Hinoki.Composition.recorded_challenge
+assert_axioms PQZcash.Hinoki.Composition.recorded_challenges
+assert_axioms PQZcash.Hinoki.Composition.grows_absorbAll
+assert_axioms PQZcash.Hinoki.Composition.same_absorbAll
+assert_axioms PQZcash.Hinoki.Composition.of_checkWork
+assert_axioms PQZcash.Hinoki.Composition.grows_checkWork
+assert_axioms PQZcash.Hinoki.Composition.same_checkWork
+assert_axioms PQZcash.Hinoki.Composition.grows_rounds
+assert_axioms PQZcash.Hinoki.Composition.same_rounds
+assert_axioms PQZcash.Hinoki.Composition.grows_exchange
+assert_axioms PQZcash.Hinoki.Composition.same_ite_refuse
+assert_axioms PQZcash.Hinoki.Composition.same_exchange
