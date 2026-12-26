@@ -367,7 +367,7 @@ structure Sets (p : Policy) where
 /-- **The sets are no larger than the errors of the rounds allow.** A set of field elements has
 at most `Round.setSize` of them. A set of positions has at most as many as the positions at
 which a word of the level's list agrees with its codeword, so that at most `Round.setSize` of
-the sets of a level's queries lie in it. -/
+the ways to sample the level's distinct positions stay in it. -/
 def Sets.Bounded {p : Policy} (sets : Sets p) : Prop :=
   (∀ round seen, (sets.elements round seen).encard ≤ (round.setSize p : ℕ))
     ∧ ∀ tier seen, (sets.positions tier seen).card ≤ tier.agreement p

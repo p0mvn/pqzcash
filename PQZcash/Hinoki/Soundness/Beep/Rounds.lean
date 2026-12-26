@@ -33,13 +33,14 @@ than `2 ^ h - 1` points. In the order of the exchange:
 | `fold _ i challenge` | the fold's challenge | fold and sumcheck, `κ_{j,2}` | `(b + 1 + 2 L) / F` |
 | `fold _ i batch` | the batch, `m + 1` elements | batching, `κ_{j,3}` | `L / F` |
 | `pin` | `m'` points, on `2 ^ h` words | out-of-domain samples, `κ'₁` | `L₂² (e h) ^ m' / 2` |
-| `queries first` | the first level's positions | queries, `κ'₂` | `C(n₁ - b₁, Q₁) / C(n₁, Q₁)` |
+| `queries first` | the first level's positions | queries, `κ'₂` | `P(n₁ - b₁, Q₁) / P(n₁, Q₁)` |
 | `join` | the batch between the levels | batching, `κ'₃` | `L₂ / F` |
-| `queries second` | the second level's positions | queries, `κ'₂` | `C(n₂ - b₂, Q₂) / C(n₂, Q₂)` |
+| `queries second` | the second level's positions | queries, `κ'₂` | `P(n₂ - b₂, Q₂) / P(n₂, Q₂)` |
 
 The error of the points of a fold is `(F L)³ (e h) ^ m / (b + 1)²`, with the numbers of the
-fold's level. The folds of the first level come between `batch` and `pin`, and those of the
-second between `join` and `queries second`.
+fold's level. `P(n, Q)` is `n (n - 1) … (n - Q + 1)`, the number of ways to sample `Q` distinct
+positions among `n`, one after another. The folds of the first level come between `batch` and
+`pin`, and those of the second between `join` and `queries second`.
 
 `Round.setSize` and `Round.space` are the two numbers of an error: the most challenges that the
 set of the round has, and the number of values of the challenge. `Round.error` is their
@@ -62,18 +63,22 @@ the folds of a level go through have the level's list bound, so the paper's `L_j
   first. They are the first and the third round of a switch of codes that has no queries, to
   the code of the first level.
 * The paper samples the positions of a level independently, with the error `(1 - b / n) ^ Q`.
-  The exchange samples positions until `Q` of them are distinct, so the positions are a set of
-  `Q`, and all of them are among `n - b` for `C(n - b, Q)` of the `C(n, Q)` sets. That is no
-  more than the paper's error.
+  The exchange samples positions until `Q` of them are distinct. Of the `P(n, Q)` ways to
+  sample `Q` distinct positions, `P(n - b, Q)` stay among `n - b` positions. The quotient is the
+  product of `(n - b - i) / (n - i)` over `i < Q`, which is what the Rust's `distinct_queries`
+  counts, and no more than the paper's error.
 * After the folds of the second level the prover sends the folded message itself, and no new
   commitment. So the second level ends with its queries, which are checked against that
   message, and has no samples and no batch after them.
 
 ## What is here, and what is not
 
-Definitions only. They say what the hypothesis of `PQZcash/Hinoki/Soundness/Beep.lean` bounds,
-and they evaluate. That the opening has these errors is not proved, and neither is anything
-about the chance of a challenge, which belongs to the composition of the stages.
+Definitions, and one check. The definitions say what the hypothesis of
+`PQZcash/Hinoki/Soundness/Beep.lean` bounds, and they evaluate: `§ The errors at a policy` has
+the kernel check, at the two policies of the Rust's tests, that every round has an error of
+`2 ^ work / 2 ^ 128` at most, with the bits of work that the policy asks for in front of it.
+That the opening has these errors is not proved, and neither is anything about the chance of a
+challenge, which belongs to the composition of the stages.
 -/
 
 namespace PQZcash.Hinoki.Beep
@@ -192,10 +197,10 @@ def Round.length (p : Policy) : Round → ℕ
   | .join => 1 + pinSamples p + Tier.first.queries p
 
 /-- **The number of values of a round's challenge.** A challenge of field elements has
-`2 ^ 128` values for each of its elements. The positions of a level's queries are a set of `Q`
-of the `n` positions. -/
+`2 ^ 128` values for each of its elements. The positions of a level's queries are `Q` distinct
+positions of the `n`, sampled one after another, which has `n (n - 1) … (n - Q + 1)` values. -/
 def Round.space (p : Policy) : Round → ℕ
-  | .queries tier => (tier.positions p).choose (tier.queries p)
+  | .queries tier => (tier.positions p).descFactorial (tier.queries p)
   | round => (2 ^ 128) ^ round.length p
 
 /-- **The most challenges that the set of a round has**: the round's error, times the number of
@@ -209,7 +214,7 @@ def Round.setSize (p : Policy) : Round → ℕ
   | .fold tier _ .challenge => tier.outside p + 1 + 2 * tier.list p
   | .fold tier index .batch => tier.list p * (2 ^ 128) ^ tier.samples p index
   | .pin => Tier.second.list p ^ 2 * (2 ^ p.secondLog - 1) ^ pinSamples p / 2
-  | .queries tier => (tier.agreement p).choose (tier.queries p)
+  | .queries tier => (tier.agreement p).descFactorial (tier.queries p)
   | .join => Tier.second.list p * (2 ^ 128) ^ (pinSamples p + Tier.first.queries p)
 
 /-- **The error of a round**: the most challenges of its set, over the number of values of the
@@ -231,5 +236,25 @@ def Round.work (p : Policy) : Round → ℕ
 
 /-- **The sum of the errors of the opening's rounds.** -/
 def totalError (p : Policy) : ℚ≥0 := ((rounds p).map (Round.error p)).sum
+
+/-! ## The errors at a policy
+
+The numbers of an error evaluate in the kernel. A round's error is `2 ^ work / 2 ^ 128` at most
+when its set, times `2 ^ (128 - work)`, is no larger than the number of values of its
+challenge. That holds of every round at the two policies of the Rust's tests
+(`PQZcash/Hinoki/Beep/Policy.lean`). -/
+
+/-- At the policy of the Recovery key but for its number of words, the opening has 27 rounds,
+and each has an error of `2 ^ work / 2 ^ 128` at most. -/
+example :
+    testPolicy.map (fun p => ((rounds p).length, decide (∀ round ∈ rounds p,
+      round.setSize p * 2 ^ (128 - round.work p) ≤ round.space p))) = some (27, true) := by
+  decide +kernel
+
+/-- At the policy with the default slack it has 30 rounds, and each has such an error. -/
+example :
+    testDefaultPolicy.map (fun p => ((rounds p).length, decide (∀ round ∈ rounds p,
+      round.setSize p * 2 ^ (128 - round.work p) ≤ round.space p))) = some (30, true) := by
+  decide +kernel
 
 end PQZcash.Hinoki.Beep

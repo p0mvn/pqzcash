@@ -37,8 +37,8 @@ form, for the list of the committed word.
 
 Not proved: the batches of the folds and the batch between the levels, whose lists are those of
 words that the exchange has folded. `RoundByRound.sound` still takes the whole exchange from the
-paper, the first batch included: what the folds leave is not stated, so there is no claim after
-the first batch to put `candidate_of_firstBatch` in front of.
+paper, the first batch included: the hypothesis is not restated from the claim after the first
+batch on, which is what `candidate_of_firstBatch` would be put in front of.
 -/
 
 namespace PQZcash.Hinoki.Beep
