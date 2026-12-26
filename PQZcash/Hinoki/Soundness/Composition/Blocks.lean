@@ -28,10 +28,10 @@ of the block in any order.
 
 The chance of the test of a block, and that the log of a run has a block in its set, for the
 blocks of any states that do not end with a sample. A state of the verifier before a block ends
-with the nonce of a proof of work, which is absorbed. The bound does not use
-the proof of work: the factor `2 ^ work` of the formula is not proved. That a run of the verifier
-has the queries of its blocks in its log, and that a set of a reduction is fixed by the log
-before its block is touched, is not proved here.
+with the nonce of a proof of work, which is absorbed. The bound does not use the proof of work: the
+factor `2 ^ work` of the formula is proved in `PQZcash/Hinoki/Soundness/Composition/Work.lean`
+(`workHit_prob_le`). That a run of the verifier has the queries of its blocks in its log, and that a
+set of a reduction is fixed by the log before its block is touched, is not proved here.
 -/
 
 namespace PQZcash.Hinoki.Composition
