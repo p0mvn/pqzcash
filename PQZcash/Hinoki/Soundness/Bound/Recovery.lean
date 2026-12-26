@@ -1,0 +1,305 @@
+import PQZcash.Hinoki.Soundness.Bound.Quotient
+
+/-!
+# The terms of the verifier's error at the counts of the Recovery key
+
+`Counts` is what the terms of the verifier's error take from a key
+(`PQZcash/Hinoki/Soundness/Composition/Verifier/Terms.lean`). This file gives the counts of the
+Recovery key as explicit numbers, `Recovery.counts`, and evaluates the sum of the errors of their
+terms: as a whole, and stage by stage. The kernel checks every number, as an inequality of
+natural numbers (`PQZcash/Hinoki/Soundness/Bound/Quotient.lean`).
+
+## The counts
+
+| Count | Value |
+|---|---|
+| equations of the compiled circuit | 18,836, which take 15 rounds |
+| rounds and degree of the gate sumcheck | 15 and 5 |
+| products left after the gate sumcheck | 12, checked in one batch |
+| witness grid | `2 ^ 16` rows and `2 ^ 6` columns, so `2 ^ 22` bits |
+| binary circuit | 1,049,872 gates, 777,994 of them with a product, placed apart |
+| policy of the opening | `Recovery.policy`, which the key's frame spells |
+
+They give 47 classes, of 465 challenges and blocks of challenges (`Recovery.length_classes`,
+`Recovery.stages`).
+
+## The sum
+
+With `F = 2 ^ 128`, the errors of the 465 terms sum to between `261 / F` and `262 / F`
+(`Recovery.sum_error_between`). So the sum is at most `1 / 2 ^ 119`, and more than
+`1 / 2 ^ 120` (`Recovery.sum_error_le`, `Recovery.lt_sum_error`). Stage by stage:
+
+| Stage | Challenges | Sum of the errors | Statement |
+|---|---|---|---|
+| 3, the masked Pallas reduction | 32 | at most `1 / 2 ^ 247` | `Recovery.sum_pallas` |
+| 4, the fp64 bit sumcheck | 47 | `69 / F` | `Recovery.sum_bitSumcheck` |
+| 5, the BitZ reduction | 309 | between `154 / F` and `155 / F` | `Recovery.sum_bitz` |
+| 6, the binary circuit | 26 | `841 / 2 ^ 134`, about `13.1 / F` | `Recovery.sum_binary` |
+| 6, the ring switch | 24 | `23 / 2 ^ 129`, which is `11.5 / F` | `Recovery.sum_ringSwitch` |
+| 7, the opening | 27 | between `13 / F` and `14 / F` | `Recovery.sum_opening` |
+
+So the level rests on the fifth stage, whose 306 challenges of the layers of the product tree
+have `1 / 2 ^ 129` each, and on the fourth, whose 47 terms count no proof of work.
+
+The largest term is `1 / 2 ^ 127`, of a round of the fp64 bit sumcheck
+(`Recovery.error_le_of_mem`, `Recovery.largest_mem`). The formula sums the 465 terms. The sum
+is about 131 times that term, which takes the level from 127 to 119.
+
+## Where the counts come from
+
+`Key.testRecoveryKey` (`PQZcash/Hinoki/Key.lean`) has the policy, the grid, the rounds, the
+degree and the products of these counts, and a binary circuit with these gates and products that
+is placed apart: `#guard` evaluates that when this file is built. It has no counts of its own
+(`Counts.ofKey?` is `none`). The bytes of its binary circuit are empty, so the circuit does not
+read (`RingSwitch.Circuit.read?`), and its compiled circuit has no equations. The 18,836
+equations are the number that `ragu-pcs/hinoki-measurements.md` records for the circuit. Only
+the rounds that they take enter the terms (`Recovery.terms_eq_of_arity`).
+
+`Recovery.ofKey?_eq` says what a key must have for `Counts.ofKey?` to give these counts.
+
+## What is proved, and what is not
+
+The numbers above, for `Recovery.counts`. No key in the tree is proved to have these counts: the
+Recovery key itself is not in the tree, and the test key has none. Nothing here is a
+probability.
+-/
+
+namespace PQZcash.Hinoki.Composition
+
+open scoped NNRat
+
+/-- **The counts of a key, from what the sixth stage takes from it and from its policy.** -/
+theorem Counts.ofKey?_eq_some {key : Key} {setup : RingSwitch.Setup} {policy : Beep.Policy}
+    (hsetup : key.ringSwitchSetup? = some setup) (hpolicy : key.policy? = some policy) :
+    Counts.ofKey? key = some
+      { equations := key.relation.equations.size
+        gateRounds := key.relation.gateRounds
+        gateDegree := key.relation.gateDegree
+        products := key.relation.pallasLayout.products
+        grid := setup.grid
+        binary := setup.circuit.map fun c =>
+          { gates := c.gates, products := c.products, placed := c.placement.isSome }
+        policy := policy } := by
+  rw [Counts.ofKey?, hsetup, hpolicy]
+  rfl
+
+namespace Recovery
+
+/-! ## The counts -/
+
+/-- **The policy of the opening of the Recovery key**: a committed message of `2 ^ 15` words, a
+first level of 4 folds at the rate `2 ^ -6` with the slack `2 ^ -14`, a second level of 3 folds
+at the rate `2 ^ -8` with the slack `2 ^ -10`, 18 bits of work for a query challenge, and 30,231
+words of witness and masks. -/
+def policy : Beep.Policy where
+  packedLog := 15
+  first := { lanesLog := 4, inverseRateLog := 6 }
+  second := { lanesLog := 3, inverseRateLog := 8 }
+  queryWork := 18
+  slackLogs := some { first := 14, second := 10 }
+  dataWords := 30231
+
+/-- The frame of the Recovery key spells that policy, for the `2 ^ 15` words of its grid and the
+30,231 words of its witness and masks. -/
+theorem ofFrame?_eq :
+    Beep.Policy.ofFrame? 15 30231 #v[0xcf, 18, 4, 0x76, 3, 0x38] = some policy := by
+  decide +kernel
+
+/-- **The counts of the Recovery key.** The module's head says where each number comes from. -/
+def counts : Counts where
+  equations := 18836
+  gateRounds := 15
+  gateDegree := 5
+  products := 12
+  grid := { logRows := 16, logColumns := 6 }
+  binary := some { gates := 1049872, products := 777994, placed := true }
+  policy := policy
+
+-- The test key has the policy, the grid, the rounds, the degree and the products of the counts.
+#guard Key.testRecoveryKey.policy? = some policy
+#guard Key.testRecoveryKey.bitz?.map (·.grid) = some counts.grid
+#guard Key.testRecoveryKey.relation.gateRounds = counts.gateRounds
+  ∧ Key.testRecoveryKey.relation.gateDegree = counts.gateDegree
+  ∧ Key.testRecoveryKey.relation.pallasLayout.products = counts.products
+
+-- Its binary circuit has the gates and the products of the counts, and is placed apart.
+#guard Key.testRecoveryKey.relation.binary.map (fun b =>
+    (b.gates, b.products, b.arithmeticBits.isSome))
+  = counts.binary.map (fun b => (b.gates, b.products, b.placed))
+
+-- It has no counts of its own: the bytes of its binary circuit are empty, so the sixth stage
+-- takes nothing from it, and its compiled circuit has no equations.
+#guard (Counts.ofKey? Key.testRecoveryKey).isNone ∧ Key.testRecoveryKey.ringSwitchSetup?.isNone
+  ∧ Key.testRecoveryKey.relation.equations.size = 0
+
+/-- **What a key must have for these counts**: the policy, a setup of the sixth stage with the
+grid and with a binary circuit of these gates and products that is placed apart, and the four
+numbers of its compiled circuit. -/
+theorem ofKey?_eq {key : Key} {setup : RingSwitch.Setup} {c : RingSwitch.Circuit}
+    (hsetup : key.ringSwitchSetup? = some setup) (hpolicy : key.policy? = some policy)
+    (hgrid : setup.grid = { logRows := 16, logColumns := 6 })
+    (hcircuit : setup.circuit = some c) (hgates : c.gates = 1049872)
+    (hproducts : c.products = 777994) (hplaced : c.placement.isSome = true)
+    (hequations : key.relation.equations.size = 18836)
+    (hrounds : key.relation.gateRounds = 15) (hdegree : key.relation.gateDegree = 5)
+    (hleft : key.relation.pallasLayout.products = 12) :
+    Counts.ofKey? key = some counts := by
+  rw [Counts.ofKey?_eq_some hsetup hpolicy, hgrid, hcircuit, hequations, hrounds, hdegree, hleft,
+    Option.map_some, hgates, hproducts, hplaced]
+  rfl
+
+/-- **Only the rounds of the equations enter the terms**: counts with another number of
+equations that takes 15 rounds, from 16,385 to 32,768, have the same terms. -/
+theorem terms_eq_of_arity {c : Counts} (hequations : arity c.equations = 15)
+    (hrest : { c with equations := 18836 } = counts) : c.terms = counts.terms := by
+  have harity : arity counts.equations = 15 := by decide +kernel
+  have hrounds : c.gateRounds = counts.gateRounds :=
+    (congrArg Counts.gateRounds hrest :)
+  have hdegree : c.gateDegree = counts.gateDegree :=
+    (congrArg Counts.gateDegree hrest :)
+  have hproducts : c.products = counts.products :=
+    (congrArg Counts.products hrest :)
+  have hgrid : c.grid = counts.grid :=
+    (congrArg Counts.grid hrest :)
+  have hbinary : c.binary = counts.binary :=
+    (congrArg Counts.binary hrest :)
+  have hpolicy : c.policy = counts.policy :=
+    (congrArg Counts.policy hrest :)
+  simp only [Counts.terms, Counts.classes, Counts.pallas, Counts.sacrifices, Counts.forms,
+    Counts.batched, Counts.bitSumcheck, Counts.bitz, Counts.scalars, Counts.ringSwitch,
+    Counts.opening, hequations, harity, hrounds, hdegree, hproducts, hgrid, hbinary, hpolicy]
+  rfl
+
+/-- What the classes take from the counts: the equations take 15 rounds, the grid has `2 ^ 22`
+bits, the 12 products have one sacrifice and add 31 forms, and the layers of the product tree
+have 306 challenges that are sampled one by one. -/
+theorem numbers :
+    arity counts.equations = 15 ∧ counts.grid.logBits = 22 ∧ counts.sacrifices = 1
+      ∧ counts.forms = 31 ∧ counts.scalars = 306 := by
+  decide +kernel
+
+/-- **The classes of the Recovery key**: 47 classes, of 465 challenges and blocks. -/
+theorem length_classes : counts.classes.length = 47 ∧ counts.terms.length = 465 := by
+  decide +kernel
+
+/-- **The classes, stage by stage**: the classes of each stage, and its challenges and blocks.
+The stages are the third, the fourth, the fifth, the binary circuit, the ring switch and the
+opening. -/
+theorem stages :
+    [counts.pallas, counts.bitSumcheck, counts.bitz, counts.binaryClasses, counts.ringSwitch,
+        counts.opening].map (fun classes => (classes.length, (Class.terms classes).length))
+      = [(4, 32), (2, 47), (4, 309), (7, 26), (3, 24), (27, 27)] := by
+  decide +kernel
+
+/-- No term of the classes has the space 0. -/
+theorem proper_classes : Class.Proper counts.classes := by decide +kernel
+
+/-! ## The sum of the terms -/
+
+/-- **The sum of the terms at the Recovery key's counts** is between `261 / 2 ^ 128` and
+`262 / 2 ^ 128`. -/
+theorem sum_error_between :
+    261 / 2 ^ 128 < (counts.terms.map Term.error).sum
+      ∧ (counts.terms.map Term.error).sum < 262 / 2 ^ 128 := by
+  have h : 261 * (Class.quotient counts.classes).2 < (Class.quotient counts.classes).1 * 2 ^ 128
+      ∧ (Class.quotient counts.classes).1 * 2 ^ 128 < 262 * (Class.quotient counts.classes).2 := by
+    decide +kernel
+  exact ⟨Class.lt_sumError (classes := counts.classes) (a := 261) (k := 128) proper_classes h.1,
+    Class.sumError_lt (classes := counts.classes) (a := 262) (k := 128) proper_classes h.2⟩
+
+/-- **The level of the sum**: the errors of the terms sum to `1 / 2 ^ 119` at most. -/
+theorem sum_error_le : (counts.terms.map Term.error).sum ≤ 1 / 2 ^ 119 :=
+  sum_error_between.2.le.trans (div_two_pow_add_le (j := 9) 119 (by norm_num))
+
+/-- **The level is the formula's**: the errors of the terms sum to more than `1 / 2 ^ 120`. -/
+theorem lt_sum_error : 1 / 2 ^ 120 < (counts.terms.map Term.error).sum :=
+  lt_of_le_of_lt (le_div_two_pow_add (j := 8) 120 (by norm_num)) sum_error_between.1
+
+/-! ## The sum, stage by stage -/
+
+/-- **The third stage**, the masked Pallas reduction: its 32 terms sum to between `1 / 2 ^ 248`
+and `1 / 2 ^ 247`. -/
+theorem sum_pallas :
+    1 / 2 ^ 248 < Class.sumError counts.pallas ∧ Class.sumError counts.pallas ≤ 1 / 2 ^ 247 := by
+  have h : Class.Proper counts.pallas
+      ∧ 1 * (Class.quotient counts.pallas).2 < (Class.quotient counts.pallas).1 * 2 ^ 248
+      ∧ (Class.quotient counts.pallas).1 * 2 ^ 247 ≤ 1 * (Class.quotient counts.pallas).2 := by
+    decide +kernel
+  have hlow := Class.lt_sumError (classes := counts.pallas) (a := 1) (k := 248) h.1 h.2.1
+  have hhigh := Class.sumError_le (classes := counts.pallas) (a := 1) (k := 247) h.1 h.2.2
+  rw [Nat.cast_one] at hlow hhigh
+  exact ⟨hlow, hhigh⟩
+
+/-- **The fourth stage**, the fp64 bit sumcheck: its 47 terms sum to `69 / 2 ^ 128`. The 25
+mixes have `1 / 2 ^ 128` each, and the 22 rounds `2 / 2 ^ 128`. -/
+theorem sum_bitSumcheck : Class.sumError counts.bitSumcheck = 69 / 2 ^ 128 := by
+  have h : Class.Proper counts.bitSumcheck
+      ∧ (Class.quotient counts.bitSumcheck).1 * 2 ^ 128
+        = 69 * (Class.quotient counts.bitSumcheck).2 := by
+    decide +kernel
+  exact Class.sumError_eq (classes := counts.bitSumcheck) (a := 69) (k := 128) h.1 h.2
+
+/-- **The fifth stage**, the BitZ reduction: its 309 terms sum to between `154 / 2 ^ 128` and
+`155 / 2 ^ 128`. The 306 challenges of the layers have `1 / 2 ^ 129` each. -/
+theorem sum_bitz :
+    154 / 2 ^ 128 < Class.sumError counts.bitz ∧ Class.sumError counts.bitz < 155 / 2 ^ 128 := by
+  have h : Class.Proper counts.bitz
+      ∧ 154 * (Class.quotient counts.bitz).2 < (Class.quotient counts.bitz).1 * 2 ^ 128
+      ∧ (Class.quotient counts.bitz).1 * 2 ^ 128 < 155 * (Class.quotient counts.bitz).2 := by
+    decide +kernel
+  exact ⟨Class.lt_sumError (classes := counts.bitz) (a := 154) (k := 128) h.1 h.2.1,
+    Class.sumError_lt (classes := counts.bitz) (a := 155) (k := 128) h.1 h.2.2⟩
+
+/-- **The binary circuit**, in the sixth stage: its 26 terms sum to `841 / 2 ^ 134`, which is
+between `13 / 2 ^ 128` and `14 / 2 ^ 128`. -/
+theorem sum_binary : Class.sumError counts.binaryClasses = 841 / 2 ^ 134 := by
+  have h : Class.Proper counts.binaryClasses
+      ∧ (Class.quotient counts.binaryClasses).1 * 2 ^ 134
+        = 841 * (Class.quotient counts.binaryClasses).2 := by
+    decide +kernel
+  exact Class.sumError_eq (classes := counts.binaryClasses) (a := 841) (k := 134) h.1 h.2
+
+/-- **The ring switch**, in the sixth stage: its 24 terms sum to `23 / 2 ^ 129`. -/
+theorem sum_ringSwitch : Class.sumError counts.ringSwitch = 23 / 2 ^ 129 := by
+  have h : Class.Proper counts.ringSwitch
+      ∧ (Class.quotient counts.ringSwitch).1 * 2 ^ 129
+        = 23 * (Class.quotient counts.ringSwitch).2 := by
+    decide +kernel
+  exact Class.sumError_eq (classes := counts.ringSwitch) (a := 23) (k := 129) h.1 h.2
+
+/-- **The opening**: the terms of its 27 rounds sum to between `13 / 2 ^ 128` and
+`14 / 2 ^ 128`. -/
+theorem sum_opening :
+    13 / 2 ^ 128 < Class.sumError counts.opening
+      ∧ Class.sumError counts.opening < 14 / 2 ^ 128 := by
+  have h : Class.Proper counts.opening
+      ∧ 13 * (Class.quotient counts.opening).2 < (Class.quotient counts.opening).1 * 2 ^ 128
+      ∧ (Class.quotient counts.opening).1 * 2 ^ 128 < 14 * (Class.quotient counts.opening).2 := by
+    decide +kernel
+  exact ⟨Class.lt_sumError (classes := counts.opening) (a := 13) (k := 128) h.1 h.2.1,
+    Class.sumError_lt (classes := counts.opening) (a := 14) (k := 128) h.1 h.2.2⟩
+
+/-! ## The largest term -/
+
+/-- **The largest term**: every term has an error of `1 / 2 ^ 127` at most. -/
+theorem error_le_of_mem {t : Term} (h : t ∈ counts.terms) : t.error ≤ 1 / 2 ^ 127 := by
+  have hall : ∀ c ∈ counts.classes,
+      c.term.space ≠ 0 ∧ c.term.set * 2 ^ 127 ≤ 1 * c.term.denominator := by
+    decide +kernel
+  obtain ⟨c, hc, -, rfl⟩ := Class.mem_terms.mp h
+  have hle := Term.error_le (t := c.term) (a := 1) (k := 127) (hall c hc).1 (hall c hc).2
+  rwa [Nat.cast_one] at hle
+
+/-- A round of the fp64 bit sumcheck has the largest term: `2 / 2 ^ 128`. -/
+theorem largest_mem :
+    Term.bytes16 2 ∈ counts.terms ∧ (Term.bytes16 2).error = 1 / 2 ^ 127 := by
+  refine ⟨Class.mem_terms.mpr ⟨⟨counts.grid.logBits, Term.bytes16 2⟩, ?_, by decide, rfl⟩, ?_⟩
+  · show _ ∈ counts.pallas ++ counts.bitSumcheck ++ counts.bitz ++ _ ++ _ ++ _
+    simp [Counts.bitSumcheck]
+  · have h := Term.error_eq (t := Term.bytes16 2) (a := 1) (k := 127)
+      (Nat.pos_iff_ne_zero.mp (Nat.two_pow_pos 128)) (by decide +kernel)
+    rwa [Nat.cast_one] at h
+
+end Recovery
+
+end PQZcash.Hinoki.Composition

@@ -56,6 +56,8 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Gates
 import PQZcash.Hinoki.Soundness.BinaryGates.Pass
 import PQZcash.Hinoki.Soundness.BinaryGates.Sumcheck
 import PQZcash.Hinoki.Soundness.BitSumcheck
+import PQZcash.Hinoki.Soundness.Bound.Quotient
+import PQZcash.Hinoki.Soundness.Bound.Recovery
 import PQZcash.Hinoki.Soundness.Bridge
 import PQZcash.Hinoki.Soundness.Bridge.Columns
 import PQZcash.Hinoki.Soundness.Bridge.Equation
@@ -3665,3 +3667,63 @@ assert_axioms PQZcash.Hinoki.Composition.length_extra_bitzStageTies
 assert_axioms PQZcash.Hinoki.Composition.length_extra_sixthTies
 assert_axioms PQZcash.Hinoki.Composition.length_extra_openingTiesOf
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_prob_le
+
+/-! ## A concrete bound -/
+
+-- The sum of the terms as a quotient of natural numbers
+-- (`PQZcash/Hinoki/Soundness/Bound/Quotient.lean`): the errors of the terms of a list of
+-- classes, added one fraction at a time with none reduced, so that comparing the sum with
+-- `a / 2 ^ k` is an inequality of natural numbers. It also has the bound of a Pallas
+-- challenge's term and of a pair event with at most `2 ^ q` queries. Nothing there is about a
+-- key.
+assert_axioms PQZcash.Hinoki.Composition.Class.terms_append
+assert_axioms PQZcash.Hinoki.Composition.Class.mem_terms
+assert_computable PQZcash.Hinoki.Composition.Term.denominator
+assert_axioms PQZcash.Hinoki.Composition.Term.denominator_ne_zero
+assert_axioms PQZcash.Hinoki.Composition.Term.error_le
+assert_axioms PQZcash.Hinoki.Composition.Term.error_eq
+assert_axioms PQZcash.Hinoki.Composition.Term.error_pallas_le
+assert_computable PQZcash.Hinoki.Composition.Class.quotient
+assert_axioms PQZcash.Hinoki.Composition.Class.quotient_ne_zero
+assert_axioms PQZcash.Hinoki.Composition.Class.sum_error_eq_quotient
+assert_computable PQZcash.Hinoki.Composition.Class.sumError +choice
+assert_axioms PQZcash.Hinoki.Composition.Class.sumError_append
+assert_axioms PQZcash.Hinoki.Composition.Class.sumError_eq_quotient
+assert_axioms PQZcash.Hinoki.Composition.Class.quotient_pos
+assert_axioms PQZcash.Hinoki.Composition.Class.sumError_le
+assert_axioms PQZcash.Hinoki.Composition.Class.sumError_lt
+assert_axioms PQZcash.Hinoki.Composition.Class.lt_sumError
+assert_axioms PQZcash.Hinoki.Composition.Class.sumError_eq
+assert_axioms PQZcash.Hinoki.Composition.div_two_pow_add_le
+assert_axioms PQZcash.Hinoki.Composition.le_div_two_pow_add
+assert_computable PQZcash.Hinoki.Composition.Counts.binaryClasses
+assert_axioms PQZcash.Hinoki.Composition.Counts.sum_error_terms
+assert_axioms PQZcash.Hinoki.Composition.pairError_le
+
+-- The counts of the Recovery key, and the sum of the errors of their terms
+-- (`PQZcash/Hinoki/Soundness/Bound/Recovery.lean`): 47 classes of 465 challenges and blocks,
+-- whose errors sum to between `261 / 2 ^ 128` and `262 / 2 ^ 128`, so to `1 / 2 ^ 119` at most
+-- and to more than `1 / 2 ^ 120`, with the sum of each stage and the largest term. The kernel
+-- checks the numbers. The counts are explicit numbers: no key in the tree is proved to have
+-- them, and the test key has none.
+assert_axioms PQZcash.Hinoki.Composition.Counts.ofKey?_eq_some
+assert_computable PQZcash.Hinoki.Composition.Recovery.policy
+assert_axioms PQZcash.Hinoki.Composition.Recovery.ofFrame?_eq
+assert_computable PQZcash.Hinoki.Composition.Recovery.counts
+assert_axioms PQZcash.Hinoki.Composition.Recovery.ofKey?_eq
+assert_axioms PQZcash.Hinoki.Composition.Recovery.terms_eq_of_arity
+assert_axioms PQZcash.Hinoki.Composition.Recovery.numbers
+assert_axioms PQZcash.Hinoki.Composition.Recovery.length_classes
+assert_axioms PQZcash.Hinoki.Composition.Recovery.stages
+assert_axioms PQZcash.Hinoki.Composition.Recovery.proper_classes
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_error_between
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_error_le
+assert_axioms PQZcash.Hinoki.Composition.Recovery.lt_sum_error
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_pallas
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_bitSumcheck
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_bitz
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_binary
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_ringSwitch
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_opening
+assert_axioms PQZcash.Hinoki.Composition.Recovery.error_le_of_mem
+assert_axioms PQZcash.Hinoki.Composition.Recovery.largest_mem
