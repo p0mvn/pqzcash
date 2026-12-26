@@ -2522,9 +2522,18 @@ assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
 -- statement accepted that holds of no message is at most the formula at the terms of the key,
 -- the eight events of two queries and those that the ties add, with the budget of the game and
 -- two more queries for each of its queries to the transcript oracle. Not proved, and
--- hypotheses of the theorem: the ties of the challenges to the log (`Tied`), the
--- round-by-round soundness of the opening, that the dual basis is dual, that the test of
--- primality takes only primes, and three conditions on the key.
+-- hypotheses of the theorem: the ties of the challenges to the log, one structure for each of
+-- the five stages (`StageTies`), the round-by-round soundness of the opening, and that the
+-- test of primality takes only primes. The conditions on the key are a check that is
+-- computed for a key, and that the dual basis is dual is proved below this file.
+assert_computable PQZcash.Hinoki.Composition.KeyParts.counts
+assert_computable PQZcash.Hinoki.Composition.sixthClasses
+assert_axioms PQZcash.Hinoki.Composition.KeyParts.ofKey?_eq
+assert_axioms PQZcash.Hinoki.Composition.Class.terms_append
+assert_axioms PQZcash.Hinoki.Composition.KeyParts.terms_eq
+assert_axioms PQZcash.Hinoki.Composition.Breaks.mono
+assert_axioms PQZcash.Hinoki.Composition.Tied.length_extra_ofStages
+assert_axioms PQZcash.Hinoki.Composition.soundness_of_tied_prob_le
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_prob_le
 
 -- What the circuit transcript records of the masked Pallas exchange

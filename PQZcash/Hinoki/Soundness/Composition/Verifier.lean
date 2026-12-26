@@ -1,6 +1,8 @@
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Terms
+import PQZcash.Hinoki.Soundness.KeyConditions
+import PQZcash.Hinoki.Soundness.RingSwitch.Dual
 
 /-!
 # The composition for Hinoki's verifier
@@ -16,37 +18,41 @@ bits (`relationOf`).
 ## How it is put together
 
 * `KeyParts key` is what the stages take from a key: the layout of the BitZ reduction, the
-  setup of the ring switch, and the policy of the opening.
+  setup of the ring switch, and the policy of the opening. `KeyParts.counts` are the counts of
+  the terms for them, and the terms of the key are the terms of their classes
+  (`KeyParts.terms_eq`).
 * The committed message is `Beep.Join.messageOfBytes`, read from the log of the game that asks
-  for the binding points first (`pointsFirst`) and from the bytes of the proof. The four claims
-  (`pallasHolds`, `bitSumcheckHolds`, `bitzHolds`, `packedHolds`) are those of the stages of an
-  accepted run, of that message.
-* `Tied key A P` is what is not proved: the ties. It has the classes, one way of going wrong
-  for each term of `terms key`, the bound on the chance of each, and for each stage that a
-  challenge in its set (`PallasWrong`, `BitSumcheckWrong`, `BitzWrong`, `RingSwitchWrong`) makes
-  the log bad in a class or is an event of two queries. For the opening it has the stage's
-  lemma for the game, under the round-by-round soundness of the policy. The ties may add
-  events of two queries of their own (`Tied.extra`), each with the chance of one: the opening
-  needs one for the root of its second level.
+  for the binding points first (`pointsFirst`) and from the bytes of the proof
+  (`messageOfRun`). The four claims (`pallasHolds`, `bitSumcheckHolds`, `bitzHolds`,
+  `packedHolds`) are those of the stages of an accepted run, of that message.
+* `StageTies key A classes Wrong` is the ties of one stage: what is not proved here, stage by
+  stage. Its docstring says what fills it. The five stages have `pallasWrongOf`,
+  `bitSumcheckWrongOf`, `bitzWrongOf`, `ringSwitchWrongOf` and `openingWrongOf` for `Wrong`,
+  and the classes `Counts.pallas`, `Counts.bitSumcheck`, `Counts.bitz`, `sixthClasses` and
+  `Counts.opening`.
+* `Tied key A P` is the ties of the five stages together, and `Tied.ofStages` builds it from
+  five `StageTies`: a run that went wrong in a stage's classes went wrong in the verifier's
+  (`Breaks.mono`).
 * `reductions` is `ReductionsAsking` for the verifier: the lemmas of the third to the sixth
   stage are proved from the stages' own lemmas (`Verifier/Steps.lean`) and the ties, and the
-  events of two queries are the eight of `pairEvents`, with their proved bounds.
-* `verify_soundness_prob_le` is the bound.
+  events of two queries are the eight of `pairEvents`, with their proved bounds, and those
+  that the ties add.
+* `verify_soundness_prob_le` is the bound, from the ties of the five stages.
 
 ## The hypotheses
 
 Named, and not proved here:
 
-* `Tied key A P`: the ties of every stage. The tie of the point that batches the equations is
-  proved (`PQZcash/Hinoki/Soundness/Composition/Verifier/Point.lean`), and is not yet used to
-  fill its part of `Tied.pallas`.
+* The five `StageTies`. A stage whose ties are proved gives its structure, and the others stay
+  hypotheses. The opening's is taken under the round-by-round soundness of the policy.
 * `Beep.RoundByRound P.policy`, the round-by-round soundness of the opening.
-* `RingSwitch.Packing.IsDual` of the verifier's dual basis.
 * `Bitz.TakesOnlyPrimes`, the test of primality.
-* Three conditions on the key: the slots are among the bits that the bit sumcheck counts
-  (`Bitz.Bridge.SlotsCounted`), every product has a form (`Pallas.ProductsHaveForms`), and the
-  first equation of each query of a point selection is even (`Pallas.Lookup.EvenEquations`).
-  That the indices of the relation are in range is what `Relation.parse` checks.
+* `key.soundnessConditions = true`: three conditions on the key, which are computed for a key
+  (`PQZcash/Hinoki/Soundness/KeyConditions.lean`). That the indices of the relation are in
+  range is what `Relation.parse` checks.
+
+That the verifier's dual basis is dual is proved (`RingSwitch.Dual.isDual_dualBasis`), and is
+used here.
 
 ## The budget
 
@@ -82,6 +88,45 @@ structure KeyParts (key : Key) where
   policy_eq : key.policy? = some policy
 
 variable {key : Key} {A : Adversary}
+
+/-- The counts of the terms, for what the stages take from the key. -/
+def KeyParts.counts (P : KeyParts key) : Counts where
+  equations := key.relation.equations.size
+  gateRounds := key.relation.gateRounds
+  gateDegree := key.relation.gateDegree
+  products := key.relation.pallasLayout.products
+  factors := key.relation.gateDegrees.sum
+  grid := P.setup.grid
+  binary := P.setup.circuit.map fun c =>
+    { gates := c.gates, products := c.products, placed := c.placement.isSome }
+  policy := P.policy
+
+/-- The counts of the key are those of its parts. -/
+theorem KeyParts.ofKey?_eq (P : KeyParts key) : Counts.ofKey? key = some P.counts := by
+  unfold Counts.ofKey?
+  rw [P.setup_eq, P.policy_eq]
+  rfl
+
+/-- The classes of the sixth stage: those of the binary circuit, for a key that has one, and
+those of the ring switch. -/
+def sixthClasses (c : Counts) : List Class :=
+  (c.binary.map BinaryCounts.classes).getD [] ++ c.ringSwitch
+
+/-- The terms of two lists of classes are the terms of the first and then of the second. -/
+theorem Class.terms_append (a b : List Class) :
+    Class.terms (a ++ b) = Class.terms a ++ Class.terms b :=
+  List.flatMap_append
+
+/-- **The terms of the key are the terms of the five stages' classes**, in the order of the
+stages. -/
+theorem KeyParts.terms_eq (P : KeyParts key) :
+    terms key = Class.terms P.counts.pallas ++ Class.terms P.counts.bitSumcheck
+      ++ Class.terms P.counts.bitz ++ Class.terms (sixthClasses P.counts)
+      ++ Class.terms P.counts.opening := by
+  rw [terms, P.ofKey?_eq]
+  change Class.terms P.counts.classes = _
+  rw [Counts.classes, sixthClasses]
+  simp only [Class.terms_append, List.append_assoc]
 
 /-! ## The message, the statement and the claims -/
 
@@ -138,17 +183,108 @@ adversary output, by the log of the game that asks for the binding points first.
 noncomputable def messageOfRun (key : Key) (A : Adversary) (O : blake3.Tables) : List F128 :=
   Beep.Join.messageOfBytes key (logOf key A O) (A.runTables O).2
 
-/-! ## The ties -/
+/-! ## A challenge of a stage is in its set, for the committed message of the run -/
 
-/-- **The ties of the verifier's challenges**, for a key and an adversary: what the composition
-takes that is not proved here.
+/-- A challenge of the third stage is in its set, for the slots and the pads that the
+committed message of the run gives. -/
+noncomputable def pallasWrongOf (key : Key) (A : Adversary) (P : KeyParts key)
+    (O : blake3.Tables) (s : Stages) : Prop :=
+  PallasWrong key O (A.runTables O).1 s.proof s.start s.pallas
+    (Bitz.Join.slotValues key.relation (bitsOfMessage P (messageOfRun key A O)))
+    (Bitz.Bridge.pallasPad P.layout (bitsOfMessage P (messageOfRun key A O)))
 
-`ways` are the classes, one for each term of `terms key`, and `le` bounds the chance of each in
-the game that asks for the binding points first. `extra` are the events of two queries that
-the ties need beyond the eight of `pairEvents`, each with the chance of one. For each stage
-from the third to the sixth, a challenge of the stage in its set, for the committed message of
-the run, makes the log bad in a class, or is an event of two queries. For the opening, the
-stage's lemma for the game is taken, under the round-by-round soundness of the policy. -/
+/-- A challenge of the fourth stage is in its set, for the bits of the committed message. -/
+noncomputable def bitSumcheckWrongOf (key : Key) (A : Adversary) (P : KeyParts key)
+    (O : blake3.Tables) (s : Stages) : Prop :=
+  BitSumcheckWrong key P.layout O s (bitsOfMessage P (messageOfRun key A O))
+
+/-- A challenge of the fifth stage is in its set, for the bits and the masks of the committed
+message. -/
+noncomputable def bitzWrongOf (key : Key) (A : Adversary) (P : KeyParts key)
+    (O : blake3.Tables) (s : Stages) : Prop :=
+  BitzWrong P.layout s (bitsOfMessage P (messageOfRun key A O))
+    (RingSwitch.Packing.masksOf P.layout.endWord
+      (RingSwitch.Packing.wordOf (messageOfRun key A O)))
+
+/-- A challenge of the sixth stage is in its set, for the committed message. -/
+noncomputable def ringSwitchWrongOf (key : Key) (A : Adversary) (P : KeyParts key)
+    (O : blake3.Tables) (s : Stages) : Prop :=
+  RingSwitchWrong key P.setup O s (messageOfRun key A O)
+
+/-- The opening is wrong: the packed claim that the ring switch left does not hold of the
+committed message. For the opening this is the stage's whole lemma, since which challenge is
+in its set depends on where the log is cut. -/
+noncomputable def openingWrongOf (key : Key) (A : Adversary) (O : blake3.Tables) (s : Stages) :
+    Prop :=
+  ¬RingSwitch.Packing.PackedHolds s.switched.packed.weights s.switched.packed.target
+    (messageOfRun key A O)
+
+/-! ## The ties of a stage -/
+
+/-- A run that went wrong among some classes and events went wrong among more. -/
+theorem Breaks.mono {classes classes' : List Way} {pairs pairs' : List (blake3.Log → Prop)}
+    {log : blake3.Log} (h : Breaks classes pairs log) (hclasses : ∀ w ∈ classes, w ∈ classes')
+    (hpairs : ∀ B ∈ pairs, B ∈ pairs') : Breaks classes' pairs' log := by
+  rcases h with ⟨w, hw, hbad⟩ | ⟨B, hB, hbad⟩
+  · exact .inl ⟨w, hclasses w hw, hbad⟩
+  · exact .inr ⟨B, hpairs B hB, hbad⟩
+
+/-- **The ties of one stage**, for a key and an adversary: what the composition takes of the
+stage's challenges that is not proved here. `classes` are the stage's classes in the terms of
+the key, and `Wrong O s` says that a challenge of the stage is in its set, for the stages `s`
+of an accepted run against `O` and the committed message of the run (`messageOfRun`).
+
+To fill it for a stage, supply:
+
+* `ways`: one `Way` for each term of the stage's classes, in the order of
+  `Class.terms classes` (`terms_eq`). For the five stages the classes are `Counts.pallas`,
+  `Counts.bitSumcheck`, `Counts.bitz`, `sixthClasses` and `Counts.opening` of
+  `KeyParts.counts`.
+* `le`: the chance of each way in the game that asks for the binding points first. A lemma
+  for any computation with a budget gives it at `pointsFirst key A`: `Way.ofStates_le` and its
+  three forms, `Way.ofBlocks_le`, `Way.ofWorkBlocks_le`.
+* `extra` and `extra_le`: the events of two queries that the ties need beyond the eight of
+  `pairEvents`, each with chance at most `pairError` of the budget. `digestGuess_prob_le` gives
+  it for a Merkle hash that is a digest read from an earlier query.
+* `bad`: for the stages of an accepted run, `Wrong O s` makes the log of the game that asks
+  for the binding points first bad in a way of the stage, or one of the events happened. A tie
+  that is stated for any computation `G` and a reading as a parameter gives it at
+  `G := pointsFirst key A`, whose queries hold the verifier's (`mem_queries_game`, then
+  `mem_queries_pointsFirst`), and at a reading that is a function of `messageAt key before s`.
+  The tie's hypothesis about the reading is `messageAt_eq_or_unstable`, for a state that holds
+  the proof's commitment (`holdsProof_circuit`, `holdsProof_bitz`, `holdsProof_opening`): the
+  reading is that of the committed message, or the extraction is unstable, which is one of
+  the events of `pairEvents` (`events_of_unstable`). -/
+structure StageTies (key : Key) (A : Adversary) (classes : List Class)
+    (Wrong : blake3.Tables → Stages → Prop) where
+  /-- The ways of going wrong, one for each term of the stage's classes. -/
+  ways : List Way
+  /-- The terms of the ways are the terms of the stage's classes. -/
+  terms_eq : ways.map Way.term = Class.terms classes
+  /-- The chance of a way is at most the number of queries times its term. -/
+  le : ∀ w ∈ ways, ∀ {q : Blake3Oracle → ℕ}, (pointsFirst key A).QueryBound q →
+    ((pointsFirst key A).runRandom []).toOuterMeasure {y | w.Bad y.2}
+      ≤ bound ((∑ i, q i : ℕ) * w.term.error)
+  /-- The events of two queries that the stage adds to the eight of `pairEvents`. -/
+  extra : List (blake3.Log → Prop)
+  /-- The chance of an added event is at most that of two answers that agree. -/
+  extra_le : ∀ B ∈ extra, ∀ {q : Blake3Oracle → ℕ}, (pointsFirst key A).QueryBound q →
+    ((pointsFirst key A).runRandom []).toOuterMeasure {y | B y.2}
+      ≤ bound (pairError (∑ i, q i))
+  /-- A challenge of the stage in its set makes the run go wrong. -/
+  bad : ∀ (O : blake3.Tables) (s : Stages), s.Run O key (A.runTables O).1 (A.runTables O).2 →
+    Wrong O s → Breaks ways (pairEvents ++ extra) (logOf key A O)
+
+/-! ## The ties of the verifier -/
+
+/-- **The ties of the verifier's challenges**, for a key and an adversary: the ties of the five
+stages together. `ways` are the classes, one for each term of `terms key`, and `le` bounds the
+chance of each in the game that asks for the binding points first. `extra` are the events of
+two queries that the ties add to the eight of `pairEvents`. For each stage from the third to
+the sixth, a challenge of the stage in its set, for the committed message of the run, makes
+the log bad in a class, or is an event of two queries. For the opening, the packed claim holds
+of the committed message, or the run went wrong. `Tied.ofStages` builds it from the ties of
+the five stages. -/
 structure Tied (key : Key) (A : Adversary) (P : KeyParts key) where
   /-- The classes of challenges, each a way for a run to go wrong. -/
   ways : List Way
@@ -166,32 +302,82 @@ structure Tied (key : Key) (A : Adversary) (P : KeyParts key) where
       ≤ bound (pairError (∑ i, q i))
   /-- The third stage: a challenge in its set makes the run go wrong. -/
   pallas : ∀ (O : blake3.Tables) (s : Stages),
-    s.Run O key (A.runTables O).1 (A.runTables O).2 →
-    PallasWrong key O (A.runTables O).1 s.proof s.start s.pallas
-        (Bitz.Join.slotValues key.relation (bitsOfMessage P (messageOfRun key A O)))
-        (Bitz.Bridge.pallasPad P.layout (bitsOfMessage P (messageOfRun key A O))) →
+    s.Run O key (A.runTables O).1 (A.runTables O).2 → pallasWrongOf key A P O s →
       Breaks ways (pairEvents ++ extra) (logOf key A O)
   /-- The fourth stage. -/
   bitSumcheck : ∀ (O : blake3.Tables) (s : Stages),
-    s.Run O key (A.runTables O).1 (A.runTables O).2 →
-    BitSumcheckWrong key P.layout O s (bitsOfMessage P (messageOfRun key A O)) →
+    s.Run O key (A.runTables O).1 (A.runTables O).2 → bitSumcheckWrongOf key A P O s →
       Breaks ways (pairEvents ++ extra) (logOf key A O)
   /-- The fifth stage. -/
   bitz : ∀ (O : blake3.Tables) (s : Stages),
-    s.Run O key (A.runTables O).1 (A.runTables O).2 →
-    BitzWrong P.layout s (bitsOfMessage P (messageOfRun key A O))
-        (RingSwitch.Packing.masksOf P.layout.endWord
-          (RingSwitch.Packing.wordOf (messageOfRun key A O))) →
+    s.Run O key (A.runTables O).1 (A.runTables O).2 → bitzWrongOf key A P O s →
       Breaks ways (pairEvents ++ extra) (logOf key A O)
   /-- The sixth stage. -/
   ringSwitch : ∀ (O : blake3.Tables) (s : Stages),
-    s.Run O key (A.runTables O).1 (A.runTables O).2 →
-    RingSwitchWrong key P.setup O s (messageOfRun key A O) →
+    s.Run O key (A.runTables O).1 (A.runTables O).2 → ringSwitchWrongOf key A P O s →
       Breaks ways (pairEvents ++ extra) (logOf key A O)
-  /-- The opening: under the round-by-round soundness of the policy, when the verifier accepts,
-  the packed claim holds of the committed message, or the run went wrong. -/
-  opening : Beep.RoundByRound P.policy → ∀ O : blake3.Tables, Accepts key A O →
-    packedHolds key A O (messageOfRun key A O) ∨ Breaks ways (pairEvents ++ extra) (logOf key A O)
+  /-- The opening: the packed claim holds of the committed message, or the run went wrong. -/
+  opening : ∀ (O : blake3.Tables) (s : Stages),
+    s.Run O key (A.runTables O).1 (A.runTables O).2 → openingWrongOf key A O s →
+      Breaks ways (pairEvents ++ extra) (logOf key A O)
+
+/-- **The ties of the verifier, from the ties of its five stages.** The ways are the stages'
+ways in the order of the stages, with the terms of the key, and so are the added events. A run
+that went wrong in a stage's ways went wrong in the verifier's. -/
+def Tied.ofStages (P : KeyParts key)
+    (pallas : StageTies key A P.counts.pallas (pallasWrongOf key A P))
+    (bitSumcheck : StageTies key A P.counts.bitSumcheck (bitSumcheckWrongOf key A P))
+    (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
+    (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
+    (opening : StageTies key A P.counts.opening (openingWrongOf key A)) : Tied key A P where
+  ways := pallas.ways ++ bitSumcheck.ways ++ bitz.ways ++ ringSwitch.ways ++ opening.ways
+  terms_eq := by
+    rw [List.map_append, List.map_append, List.map_append, List.map_append, pallas.terms_eq,
+      bitSumcheck.terms_eq, bitz.terms_eq, ringSwitch.terms_eq, opening.terms_eq, P.terms_eq]
+  le w hw := by
+    simp only [List.mem_append] at hw
+    rcases hw with (((hw | hw) | hw) | hw) | hw
+    · exact pallas.le w hw
+    · exact bitSumcheck.le w hw
+    · exact bitz.le w hw
+    · exact ringSwitch.le w hw
+    · exact opening.le w hw
+  extra := pallas.extra ++ bitSumcheck.extra ++ bitz.extra ++ ringSwitch.extra ++ opening.extra
+  extra_le B hB := by
+    simp only [List.mem_append] at hB
+    rcases hB with (((hB | hB) | hB) | hB) | hB
+    · exact pallas.extra_le B hB
+    · exact bitSumcheck.extra_le B hB
+    · exact bitz.extra_le B hB
+    · exact ringSwitch.extra_le B hB
+    · exact opening.extra_le B hB
+  pallas O s hrun hwrong :=
+    (pallas.bad O s hrun hwrong).mono (fun w hw => by simp [hw])
+      (fun B hB => by simp only [List.mem_append] at hB ⊢; tauto)
+  bitSumcheck O s hrun hwrong :=
+    (bitSumcheck.bad O s hrun hwrong).mono (fun w hw => by simp [hw])
+      (fun B hB => by simp only [List.mem_append] at hB ⊢; tauto)
+  bitz O s hrun hwrong :=
+    (bitz.bad O s hrun hwrong).mono (fun w hw => by simp [hw])
+      (fun B hB => by simp only [List.mem_append] at hB ⊢; tauto)
+  ringSwitch O s hrun hwrong :=
+    (ringSwitch.bad O s hrun hwrong).mono (fun w hw => by simp [hw])
+      (fun B hB => by simp only [List.mem_append] at hB ⊢; tauto)
+  opening O s hrun hwrong :=
+    (opening.bad O s hrun hwrong).mono (fun w hw => by simp [hw])
+      (fun B hB => by simp only [List.mem_append] at hB ⊢; tauto)
+
+/-- The events that the ties of the five stages add are as many as the stages add. -/
+theorem Tied.length_extra_ofStages (P : KeyParts key)
+    (pallas : StageTies key A P.counts.pallas (pallasWrongOf key A P))
+    (bitSumcheck : StageTies key A P.counts.bitSumcheck (bitSumcheckWrongOf key A P))
+    (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
+    (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
+    (opening : StageTies key A P.counts.opening (openingWrongOf key A)) :
+    (Tied.ofStages P pallas bitSumcheck bitz ringSwitch opening).extra.length
+      = pallas.extra.length + bitSumcheck.extra.length + bitz.extra.length
+        + ringSwitch.extra.length + opening.extra.length := by
+  simp only [Tied.ofStages, List.length_append]
 
 /-! ## The reductions of the verifier -/
 
@@ -201,14 +387,8 @@ claims, the classes of the ties, and the eight events of two queries with those 
 add. The budget is the game's queries, and two more for each of its queries to the transcript
 oracle. -/
 noncomputable def reductions (P : KeyParts key) (T : Tied key A P)
-    (hdual : RingSwitch.Packing.IsDual (RingSwitch.dualBasis (· * ·)))
-    (htest : Bitz.TakesOnlyPrimes)
-    (hslots : Bitz.Bridge.SlotsCounted key.relation P.layout.grid.logBits fun a =>
-      a < P.layout.firstBit ∧ a / P.layout.grid.rows < P.layout.activeColumns)
-    (hforms : Pallas.ProductsHaveForms key.relation) (hrange : key.relation.inRange = true)
-    (heven : ∀ selection ∈ key.relation.selections.toList, Pallas.Lookup.EvenEquations selection)
-    (hyp : Beep.RoundByRound P.policy) {q : Blake3Oracle → ℕ}
-    (hq : (game key A).QueryBound q) :
+    (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
+    (htest : Bitz.TakesOnlyPrimes) {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
     ReductionsAsking (bindingPre key) key A ((∑ i, q i) + 2 * q .transcript) (List F128) where
   committed log out := Beep.Join.messageOfBytes key log out.2
   relation := relationOf key P
@@ -229,7 +409,8 @@ noncomputable def reductions (P : KeyParts key) (T : Tied key A P)
   pallas O haccepts hclaim := by
     obtain ⟨s, -, -, hrun, -⟩ := stages_of_verify haccepts
     obtain ⟨hpallas, hbinary⟩ := hclaim s hrun
-    rcases equationsHold_or_pallasWrong hrun.pallas hforms hrange heven _ _
+    rcases equationsHold_or_pallasWrong hrun.pallas (Key.of_soundnessConditions hkey).1 hrange
+        (Key.of_soundnessConditions hkey).2.1 _ _
         (fun i hi => Bitz.Join.slotValues_of_le key.relation _ hi) hpallas with heq | hwrong
     · exact .inl ⟨heq, hbinary⟩
     · exact .inr (T.pallas O s hrun hwrong)
@@ -238,7 +419,9 @@ noncomputable def reductions (P : KeyParts key) (T : Tied key A P)
     · exact .inr hbreaks
     · refine .inl fun s hrun => ?_
       obtain ⟨hfourth, hbinary⟩ := hclaim s hrun
-      rcases pallasClaim_or_wrong hrun P.layout_eq hslots _ hfourth with h | hwrong
+      rcases pallasClaim_or_wrong hrun P.layout_eq
+          ((Key.of_soundnessConditions hkey).2.2 P.layout P.layout_eq) _ hfourth with
+        h | hwrong
       · exact ⟨h, hbinary⟩
       · exact absurd (T.bitSumcheck O s hrun hwrong) hbreaks
   bitz O haccepts hclaim := by
@@ -253,44 +436,64 @@ noncomputable def reductions (P : KeyParts key) (T : Tied key A P)
     by_cases hbreaks : Breaks T.ways (pairEvents ++ T.extra) (logOf key A O)
     · exact .inr hbreaks
     · refine .inl fun s hrun => ?_
-      rcases bitzHolds_or_wrong hdual hrun P.layout_eq P.setup_eq (hclaim s hrun) with
-        h | hwrong
+      rcases bitzHolds_or_wrong RingSwitch.Dual.isDual_dualBasis hrun P.layout_eq P.setup_eq
+          (hclaim s hrun) with h | hwrong
       · exact h
       · exact absurd (T.ringSwitch O s hrun hwrong) hbreaks
-  opening O haccepts := T.opening hyp O haccepts
+  opening O haccepts := by
+    by_cases hbreaks : Breaks T.ways (pairEvents ++ T.extra) (logOf key A O)
+    · exact .inr hbreaks
+    · refine .inl fun s hrun => ?_
+      by_contra hwrong
+      exact hbreaks (T.opening O s hrun hwrong)
 
-/-- **Soundness of Hinoki's verifier, under the named hypotheses.** Let the game of an
-adversary and the verifier of a key ask at most `q i` queries to each oracle `i`. Then the
-adversary gets the verifier to accept public inputs for which the statement holds of no
-message with probability at most `epsilon budget (terms key) (pairs + T.extra.length)`, where
-the budget is `∑ i, q i + 2 * q .transcript` and `T.extra` are the events of two queries that
-the ties add to the eight of `pairs`.
-
-The hypotheses that are not proved: the ties of the challenges (`Tied`), the round-by-round
-soundness of the opening, that the dual basis is dual, that the test of primality takes only
-primes, and three conditions on the key. -/
-theorem verify_soundness_prob_le (P : KeyParts key) (T : Tied key A P)
-    (hdual : RingSwitch.Packing.IsDual (RingSwitch.dualBasis (· * ·)))
-    (htest : Bitz.TakesOnlyPrimes)
-    (hslots : Bitz.Bridge.SlotsCounted key.relation P.layout.grid.logBits fun a =>
-      a < P.layout.firstBit ∧ a / P.layout.grid.rows < P.layout.activeColumns)
-    (hforms : Pallas.ProductsHaveForms key.relation) (hrange : key.relation.inRange = true)
-    (heven : ∀ selection ∈ key.relation.selections.toList, Pallas.Lookup.EvenEquations selection)
-    (hyp : Beep.RoundByRound P.policy) {q : Blake3Oracle → ℕ}
-    (hq : (game key A).QueryBound q) :
+/-- **Soundness of Hinoki's verifier, from the ties of the verifier.** As
+`verify_soundness_prob_le`, for the ties of the five stages given together. -/
+theorem soundness_of_tied_prob_le (P : KeyParts key) (T : Tied key A P)
+    (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
+    (htest : Bitz.TakesOnlyPrimes) {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
     ((game key A).runRandom []).toOuterMeasure
         {y | y.1.accepted = true ∧ ¬∃ message, relationOf key P y.1.statement message}
       ≤ bound (epsilon ((∑ i, q i) + 2 * q .transcript) (terms key)
         (pairs + T.extra.length)) := by
-  have h := (reductions P T hdual htest hslots hforms hrange heven hyp hq).soundness_prob_le
-  have hterms : (reductions P T hdual htest hslots hforms hrange heven hyp hq).classes.map
-      Way.term = terms key := T.terms_eq
-  have hpairs : (reductions P T hdual htest hslots hforms hrange heven hyp hq).pairs.length
+  have h := (reductions P T hkey hrange htest hq).soundness_prob_le
+  have hterms : (reductions P T hkey hrange htest hq).classes.map Way.term = terms key :=
+    T.terms_eq
+  have hpairs : (reductions P T hkey hrange htest hq).pairs.length
       = pairs + T.extra.length := by
     change (pairEvents ++ T.extra).length = _
     rw [List.length_append, length_pairEvents]
     rfl
   rw [hterms, hpairs] at h
   exact h
+
+/-- **Soundness of Hinoki's verifier, under the named hypotheses.** Let the game of an
+adversary and the verifier of a key ask at most `q i` queries to each oracle `i`. Then the
+adversary gets the verifier to accept public inputs for which the statement holds of no
+message with probability at most `epsilon budget (terms key) (pairs + extra)`, where the
+budget is `∑ i, q i + 2 * q .transcript` and `extra` counts the events of two queries that the
+ties of the five stages add to the eight of `pairs`.
+
+The hypotheses that are not proved: the ties of each of the five stages (`StageTies`), the
+opening's under the round-by-round soundness of the policy, that soundness, that the test of
+primality takes only primes, and the conditions on the key, which are computed for a key. -/
+theorem verify_soundness_prob_le (P : KeyParts key)
+    (pallas : StageTies key A P.counts.pallas (pallasWrongOf key A P))
+    (bitSumcheck : StageTies key A P.counts.bitSumcheck (bitSumcheckWrongOf key A P))
+    (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
+    (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
+    (opening : Beep.RoundByRound P.policy →
+      StageTies key A P.counts.opening (openingWrongOf key A))
+    (hyp : Beep.RoundByRound P.policy) (hkey : key.soundnessConditions = true)
+    (hrange : key.relation.inRange = true) (htest : Bitz.TakesOnlyPrimes)
+    {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
+    ((game key A).runRandom []).toOuterMeasure
+        {y | y.1.accepted = true ∧ ¬∃ message, relationOf key P y.1.statement message}
+      ≤ bound (epsilon ((∑ i, q i) + 2 * q .transcript) (terms key)
+        (pairs + (pallas.extra.length + bitSumcheck.extra.length + bitz.extra.length
+          + ringSwitch.extra.length + (opening hyp).extra.length))) := by
+  have h := soundness_of_tied_prob_le P
+    (Tied.ofStages P pallas bitSumcheck bitz ringSwitch (opening hyp)) hkey hrange htest hq
+  rwa [Tied.length_extra_ofStages] at h
 
 end PQZcash.Hinoki.Composition

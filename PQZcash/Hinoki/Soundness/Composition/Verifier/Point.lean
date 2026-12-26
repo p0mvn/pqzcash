@@ -37,11 +37,12 @@ and the coordinates before fix. This file ties that class to the log of the game
 ## What is proved, and what is not
 
 The tie holds for every key whose domain is shorter than `2 ^ 64` bytes, every computation
-that asks the verifier's queries and every function `table`. Its hypothesis `hvalues` is that
-`table` gives `values` for the log before each of the coordinates' queries. Here `values` are any values. That they are the
-values of the equations at a committed message, and that a message read from the log before a
-query is that message, is not proved here: the composition has to supply a `table` that reads
-the message from the log, and prove that hypothesis for it.
+that asks the verifier's queries and every function `table`. Its hypothesis `hmem` is that the
+coordinate is in the set for the values that `table` gives from the log before its query. The
+lemma of the batch is for any `values`. That they are the values of the equations at a
+committed message, and that a message read from the log before a query is that message, is not
+proved here: the composition has to supply a `table` that reads the message from the log, and
+prove that it gives those values.
 -/
 
 namespace PQZcash.Hinoki.Composition
