@@ -90,6 +90,8 @@ import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
 import PQZcash.Meta.AxiomCheck
+import PQZcash.Oracle.Breaks
+import PQZcash.Oracle.Soundness
 import PQZcash.Polynomial.Agreement
 import PQZcash.Polynomial.MultilinearFold
 import PQZcash.Polynomial.SchwartzZippel
@@ -1648,3 +1650,24 @@ assert_axioms PQZcash.Hinoki.Beep.length_powersFrom
 assert_axioms PQZcash.Hinoki.Beep.length_interleavedWeights
 assert_axioms PQZcash.Hinoki.Beep.candidate_of_firstBatch
 assert_axioms PQZcash.Hinoki.Beep.candidate_of_firstClaim
+
+/-! ## Composition: from the lemmas of the reductions to one probability -/
+
+-- A run against fixed functions leaves the log of a random run (`PQZcash/Oracle/Breaks.lean`),
+-- so a reduction can say in which order the answers were given. With it, the chance of an event
+-- is at most the sum of the chances of finitely many ways for the log to go wrong.
+assert_computable PQZcash.Oracle.MultiOracleComp.logFrom
+assert_axioms PQZcash.Oracle.MultiOracleComp.logFrom_spec
+assert_axioms PQZcash.Oracle.MultiOracleComp.logFrom_of_mem_support
+assert_axioms PQZcash.Oracle.MultiOracleComp.exists_tables_log_of_mem_support
+assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_support
+assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_breaks
+assert_axioms PQZcash.Oracle.MultiOracleComp.hits_prob_le_of_const
+
+-- A verifier that takes its challenges from oracles (`PQZcash/Oracle/Soundness.lean`): the
+-- either-or lemmas of its steps chain, a set that depends only on a run's query is fixed by the
+-- query, the game of an adversary and the verifier has the sum of their budgets, and an
+-- accepted false statement has the chance of a hit for each query.
+assert_axioms PQZcash.Oracle.MultiOracleComp.runTables_soundnessGame
+assert_axioms PQZcash.Oracle.MultiOracleComp.queries_soundnessGame
+assert_axioms PQZcash.Oracle.MultiOracleComp.QueryBound.soundnessGame
