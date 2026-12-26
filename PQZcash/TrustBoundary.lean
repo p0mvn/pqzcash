@@ -69,6 +69,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Terms
 import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Johnson
@@ -2286,3 +2287,9 @@ assert_computable PQZcash.Hinoki.Composition.Counts.classes
 assert_computable PQZcash.Hinoki.Composition.Counts.terms
 assert_computable PQZcash.Hinoki.Composition.terms
 assert_computable PQZcash.Hinoki.Composition.pairs
+
+-- The stages of an accepted verifier
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Stages.lean`): an accepted `Key.verify` is
+-- taken apart into the accepted run of each stage, on what the stage before it left, in the
+-- form that the stages' lemmas take, and these are the stages of `Key.Accepted`.
+assert_axioms PQZcash.Hinoki.Composition.stages_of_verify
