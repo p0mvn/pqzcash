@@ -119,6 +119,11 @@ public import PQZcash.Hinoki.ZK.KeyOpeningRomPallas
 public import PQZcash.Hinoki.ZK.PallasOrder
 public import PQZcash.Hinoki.ZK.KeyOpeningRomOrder
 public import PQZcash.Hinoki.ZK.KeyProfilesOrder
+public import PQZcash.Hinoki.ZK.KeyProfilesSwitchDegree
+public import PQZcash.Hinoki.ZK.KeyOpeningSwitchDegree
+public import PQZcash.Hinoki.ZK.DegreeCount
+public import PQZcash.Hinoki.ZK.CoinFreeDegreeStep
+public import PQZcash.Hinoki.ZK.CoinFreeDegree
 public import PQZcash.Hinoki.ZK.KeyOpeningRom
 public import PQZcash.Hinoki.ZK.KeyOpeningSites
 public import PQZcash.Hinoki.ZK.KeyOpeningRust
@@ -4749,6 +4754,117 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_rustOrder
 assert_axioms PQZcash.Hinoki.ZK.Recovery.saplingRecovery_rustLayoutWords
 assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_rustLayoutWords
 -- END Phase E
+
+-- S94 (`DegreeCount.lean`, `CoinFreeDegreeStep.lean`, `CoinFreeDegree.lean`,
+-- `KeyOpeningSwitchDegree.lean`, `KeyProfilesSwitchDegree.lean`; constants and the simulator and
+-- instance forms revised in S97 after review 12): a count of degrees for the positions, and with
+-- it COMPLETENESS OF THE RETRY POLICY AT THE KEY SWITCH. Kind (2) only; nothing here is hiding,
+-- and nothing is about the Rust. NO HYPOTHESIS ON THE POSITIONS, AND A WEAK CONSTANT; the other
+-- hypotheses of the endpoints stay (the facts on the compiled circuit are assumed).
+-- `DegreeCount.coinFreeBad_degree_prob_le`, `coinFreeBadPruned_degree_prob_le`: for every geometry
+-- and placement and EVERY `d` with `d + queries₁` low coordinates in `lowFinal` and
+-- `queries₀ * 2 <= d * 2^lanes₁`, the part of level 1 without a coin fails with probability at
+-- most `E * 2^(lanes₁-1) + P₂ * E * (2^(lanes₁-1) - 1)`, `E = queries₁ * d / (N₁ + 1 - queries₁)`,
+-- `P₂ = (queries₀ (queries₀ - 1) / 2) / (N₀ + 1 - queries₀)`. `d` IS FREE and the bound grows
+-- with it: the least `d` with the room condition gives the best bound. HYPOTHESIS ON THE BASIS:
+-- `β 0, …, β (n-1)` linearly independent over `ZMod 2` and `N₀, N₁, d * 2^lanes₁, d + queries₁
+-- <= 2^n`; the modulus is not used. It is the paper proof of `notes/keyswitch-completeness.md` §9
+-- with differences listed in `notes/generic-geometry.md` §9.5: the positions are counted as sets
+-- (no law of sequences); the earlier rows are removed by multiplicities of roots, not by a
+-- division; `d` is not fixed to `finalWords - queries₁`; the later rounds are charged to one
+-- event (two positions of level 0 with one value of `Shat β 1`).
+-- `Prune.keySwitch_coinFreeBadPruned_degree_prob_le`: at the key switch (`d = 15`, the least;
+-- `beta128`) the positions fail with probability at most `7/25`. The paper's `d = 31` gives
+-- `0.5521` there and `0.578` with the count formalized; the note's sharper mix with a second
+-- event is not formalized. For a basis equal to its twist the unpruned set has probability about
+-- `58 * 33 / 2^13 = 0.23` (paper), so no count that ignores the basis goes far below `7/25`.
+-- The MEASURED rate is about `1.9/10^6` and is in no statement.
+-- `keySwitch_rom_exhaustion_degree_prob_le`: no proof after `c <= 2^10` attempts with probability
+-- at most `(2801/10^4)^c + 1/2^152`; `keySwitch_rom_exhaustion_degree_cap_prob_le`: at most
+-- `1/2^128` for `70 <= c <= 2^10`. Hypotheses as `keySwitch_rom_exhaustion_prob_le_of` without
+-- `hatt`, with a base field of `q` elements, `2^128 <= q <= 2^256`; THE PROFILE IS A PARAMETER
+-- (`TF`, `hT`, `hsp`, `hsf`). `keySwitch_pallas_rom_exhaustion_degree_prob_le`: the same with `TF`
+-- proved from facts on the compiled circuit, which are assumed.
+-- `keySwitchKey_profile_exhaustion_prob_le`, `keySwitchKey_profile_exhaustion_cap_prob_le`: the
+-- same at the measured profile of the key switch authorization, with the circuit facts assumed.
+-- `keySwitch_sim_attempt_fail_degree_prob_le`, `keySwitch_sim_view_exists`,
+-- `keySwitchKey_profile_sim_view_exists`: one attempt of the simulator returns no view with
+-- probability at most `2801/10^4`, so it returns one for some randomness (no hypothesis at the
+-- profile). `keySwitchKey_instance_exhaustion_prob_le`,
+-- `exists_keySwitchKey_profile_instance_complete`: the hypotheses of kinds (2) and (3) hold
+-- together at the profile for an empty circuit; a consistency check. With these the key switch
+-- has the statements of kind (2) that the four other keys have in Phase D. No form for every
+-- order of the pad words or for the order of the Rust (Phase E; this key has one product).
+-- THE SHARP FORM IS CONDITIONAL: `keySwitch_attempt_fail_indep_prob_le`,
+-- `keySwitch_rom_exhaustion_indep_prob_le`, `keySwitch_pallas_rom_exhaustion_indep_prob_le` give
+-- `(68/10^6)^c + 1/2^152` under `CoinFreeIndepPruned beta128 keySwitchS (2^13) (2^13) 5`, which
+-- is not proved (evidence: the measurement of the note); `Prune.keySwitch_extraWide_prob_le`
+-- (`67/10^6`) has no hypothesis.
+-- BEGIN S94 (degree count, completeness at the key switch)
+-- CoinFreeDegree.lean
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.linearIndependent_domRestrict_mono
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.prodLaw_prob_le_mix
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.le_two_pow_sub
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.weightsIndep_empty
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.coinFree_empty
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.snd_shiftPoint_ne_zero
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.evalPt_shiftPoint_single
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.posLaw_not_round_le
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.posLaw_not_coinFree_le
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.posLaw_not_coinFree_le_of_no_pair
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.coinFreeBad_degree_prob_le
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.coinFreeBadPruned_degree_prob_le
+-- CoinFreeDegreeStep.lean
+assert_computable PQZcash.Hinoki.ZK.DegreeCount.lowSub
+assert_computable PQZcash.Hinoki.ZK.DegreeCount.coordFn
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.coordFn_apply
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.slotRow
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.slotRow_of_lt
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.slotRow_of_not_lt
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.stageFam
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.vecPoly
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.eval_vecPoly
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.tabEv
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.tabEv_apply
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.sum_lowVec
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.natDegree_vecPoly_le
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.coeff_vecPoly
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.evalPt_shiftPoint_eq_tabEv
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.stage_step
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.stage_zero
+-- DegreeCount.lean
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.exists_dual_vector
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.linearIndependent_replace
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.natDegree_det_le
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.coeff_det_of_natDegree_le
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.card_roots_sdiff_add_le
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.card_not_good_succ_le
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.card_not_good_le
+assert_axioms PQZcash.Hinoki.ZK.DegreeCount.posLaw_not_good_le
+-- KeyOpeningSwitchDegree.lean
+assert_axioms PQZcash.Hinoki.ZK.Prune.keySwitch_coinFreeBadPruned_degree_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Prune.keySwitch_wideBoundReal_sum_le
+assert_axioms PQZcash.Hinoki.ZK.Prune.keySwitch_extraWide_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_degree_round_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_degree_cap_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_indep_round_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_attempt_fail_degree_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_attempt_fail_indep_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_rom_exhaustion_degree_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_rom_exhaustion_degree_cap_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_rom_exhaustion_indep_prob_le
+-- KeyProfilesSwitchDegree.lean
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_pallas_rom_exhaustion_degree_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_pallas_rom_exhaustion_indep_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchSimView
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_sim_attempt_fail_degree_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_sim_view_exists
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_profile_exhaustion_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_profile_exhaustion_cap_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_profile_sim_view_exists
+assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_instance_exhaustion_prob_le
+assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_keySwitchKey_profile_instance_complete
+-- END S94
 
 /-! ## The ledger (`Ledger/Model.lean`) -/
 

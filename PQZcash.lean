@@ -114,6 +114,11 @@ public import PQZcash.Hinoki.ZK.KeyOpeningRomPallas
 public import PQZcash.Hinoki.ZK.PallasOrder
 public import PQZcash.Hinoki.ZK.KeyOpeningRomOrder
 public import PQZcash.Hinoki.ZK.KeyProfilesOrder
+public import PQZcash.Hinoki.ZK.KeyProfilesSwitchDegree
+public import PQZcash.Hinoki.ZK.KeyOpeningSwitchDegree
+public import PQZcash.Hinoki.ZK.DegreeCount
+public import PQZcash.Hinoki.ZK.CoinFreeDegreeStep
+public import PQZcash.Hinoki.ZK.CoinFreeDegree
 public import PQZcash.Hinoki.ZK.KeyOpeningRom
 public import PQZcash.Hinoki.ZK.KeyOpeningSites
 public import PQZcash.Hinoki.ZK.KeyOpeningRust
