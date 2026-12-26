@@ -184,6 +184,39 @@ adversary output, by the log of the game that asks for the binding points first.
 noncomputable def messageOfRun (key : Key) (A : Adversary) (O : blake3.Tables) : List F128 :=
   Beep.Join.messageOfBytes key (logOf key A O) (A.runTables O).2
 
+/-- **The reading before a sample is that of the committed message of the run, or an event
+of two queries happened.** Take a sample of the game from a valid state that holds the
+commitment of the proof that the adversary's bytes decode to. *Either* at every cut of the log
+at that sample's entry, the message that the log before gives the state is the committed
+message of the run, *or* the log has one of the eight events of two queries. This is the
+hypothesis about the reading that a tie takes, for the game that asks for the binding points
+first. -/
+theorem reading_or_pair {O : blake3.Tables} {policy : Beep.Policy}
+    (hpolicy : key.policy? = some policy) {proof : Proof}
+    (hdecode : key.decodeProof? (A.runTables O).2 = some proof) {t : Transcript}
+    (ht : t.Valid) {len : ℕ} (hlen : len < 2 ^ 64) (hholds : HoldsProof proof t)
+    (hx : (⟨.transcript, t.sampleQuery len⟩ : blake3.Query) ∈ (game key A).queries O) :
+    (∀ after before : blake3.Log,
+        logOf key A O = after
+            ++ ⟨⟨.transcript, t.sampleQuery len⟩, O .transcript (t.sampleQuery len)⟩ :: before →
+          messageAt key before t = messageOfRun key A O)
+      ∨ ∃ B ∈ pairEvents, B (logOf key A O) := by
+  by_cases hstable : ∀ after before : blake3.Log,
+      logOf key A O = after
+          ++ ⟨⟨.transcript, t.sampleQuery len⟩, O .transcript (t.sampleQuery len)⟩ :: before →
+        messageAt key before t = messageOfRun key A O
+  · exact .inl hstable
+  · right
+    obtain ⟨after, hstable⟩ := not_forall.mp hstable
+    obtain ⟨before, hstable⟩ := not_forall.mp hstable
+    obtain ⟨hlog, hne⟩ := Classical.not_imp.mp hstable
+    have hunstable := (messageAt_eq_or_unstable hpolicy hdecode ht hlen hholds hx
+      hlog).resolve_left hne
+    have hanswers : ∀ e ∈ logOf key A O, O e.1.1 e.1.2 = e.2 :=
+      ((pointsFirst key A).logFrom_spec O (log := []) fun _ he => by cases he).2.2
+    rw [hlog] at hanswers ⊢
+    exact events_of_unstable ht hlen hholds hanswers hunstable
+
 /-! ## A challenge of a stage is in its set, for the committed message of the run -/
 
 /-- A challenge of the third stage is in its set, for the slots and the pads that the

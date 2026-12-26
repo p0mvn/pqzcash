@@ -271,6 +271,35 @@ theorem pallasReduction_recorded {key : Key} {O O' : blake3.Tables}
   rw [Prod.mk.injEq] at hresult
   exact ⟨rfl, rfl, hresult.1, hresult.2, by rw [htranscript, htranscript', hends.1]⟩
 
+/-- Samples of 64 bytes keep the context. -/
+theorem context_afterChallenges (t : Transcript) (blocks : List Block) :
+    (afterChallenges t blocks).context = t.context := by
+  induction blocks generalizing t with
+  | nil => rfl
+  | cons block blocks ih => exact ih (afterChallenge t block)
+
+/-- **The third stage only extends the history**: the transcript that an accepted masked
+Pallas reduction leaves has the context of the one that it took, and a history that starts
+with that one's. -/
+theorem grows_of_pallasReduction {key : Key} {O : blake3.Tables}
+    {publicInputs : List (List Fp)} {proof : Proof} {start : Transcript}
+    {output : Pallas.Output}
+    (h : (key.pallasReduction publicInputs proof start).runTables O = .ok output) :
+    output.transcript.context = start.context
+      ∧ start.history <+: output.transcript.history := by
+  obtain ⟨last, hreduce, -, htranscript⟩ := Pallas.reduce_of_pallasReduction h
+  obtain ⟨hcontext, hprefix⟩ := (recorded_pallasReduce _ _).grows O _ _ last hreduce
+  rw [htranscript]
+  constructor
+  · refine hcontext.trans ?_
+    change (Transcript.absorb _ _).context = _
+    rw [transcript_batch]
+    exact context_afterChallenges _ _
+  · refine List.IsPrefix.trans ?_ hprefix
+    change _ <+: (Transcript.absorb _ _).history
+    rw [transcript_batch, Transcript.history_absorb, history_afterChallenges, List.append_assoc]
+    exact List.prefix_append _ _
+
 /-- **An accepted third stage leaves a valid transcript**, for a key whose domain is shorter
 than `2 ^ 64` bytes: the start is valid, the samples of the batch's point are 64 bytes, and the
 exchange keeps the transcript valid. -/

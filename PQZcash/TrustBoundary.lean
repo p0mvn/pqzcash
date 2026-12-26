@@ -73,6 +73,7 @@ import PQZcash.Hinoki.Soundness.Composition.Recorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitStates
+import PQZcash.Hinoki.Soundness.Composition.Verifier.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
@@ -2543,6 +2544,7 @@ assert_axioms PQZcash.Hinoki.Composition.KeyParts.terms_eq
 assert_axioms PQZcash.Hinoki.Composition.Breaks.mono
 assert_axioms PQZcash.Hinoki.Composition.Tied.length_extra_ofStages
 assert_axioms PQZcash.Hinoki.Composition.soundness_of_tied_prob_le
+assert_axioms PQZcash.Hinoki.Composition.reading_or_pair
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_prob_le
 
 -- What the circuit transcript records of the masked Pallas exchange
@@ -2593,6 +2595,7 @@ assert_axioms PQZcash.Hinoki.Composition.transcript_batch
 assert_axioms PQZcash.Hinoki.Composition.blocks_eq_of_prefixes
 assert_axioms PQZcash.Hinoki.Composition.pallasReduction_recorded
 assert_axioms PQZcash.Hinoki.Composition.valid_of_pallasReduction
+assert_axioms PQZcash.Hinoki.Composition.grows_of_pallasReduction
 
 -- The states that the challenges of the bit sumcheck are sampled from
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/BitStates.lean`): an accepted exchange of
@@ -2611,3 +2614,21 @@ assert_axioms PQZcash.Hinoki.Composition.mix_state
 assert_axioms PQZcash.Hinoki.Composition.round_state
 assert_axioms PQZcash.Hinoki.Composition.same_mixPrefix
 assert_axioms PQZcash.Hinoki.Composition.same_roundPrefix
+
+-- The ties of the fourth stage (`PQZcash/Hinoki/Soundness/Composition/Verifier/BitSumcheck.lean`):
+-- the 25 mixes and the challenges of the rounds of the fp64 bit sumcheck, tied to the log of
+-- the game that asks for the binding points first. A state has one datum of a mix and of a
+-- round, since the transcript records the third stage and the exchange, so each set is one
+-- set, of at most 1 and 2 elements. A challenge in its set makes the log bad in its class, or
+-- one of the eight events of two queries happened. This fills the stage's part of the
+-- verifier's theorem, whose other four stages stay hypotheses.
+assert_axioms PQZcash.Hinoki.Composition.queries_bitSumcheck
+assert_axioms PQZcash.Hinoki.Composition.state_of_bitSumcheck
+assert_axioms PQZcash.Hinoki.Composition.MixAt.unique
+assert_axioms PQZcash.Hinoki.Composition.ncard_mixSets_le
+assert_axioms PQZcash.Hinoki.Composition.RoundAt.unique
+assert_axioms PQZcash.Hinoki.Composition.ncard_roundSets_le
+assert_axioms PQZcash.Hinoki.Composition.mix_breaks
+assert_axioms PQZcash.Hinoki.Composition.round_breaks
+assert_axioms PQZcash.Hinoki.Composition.bitSumcheckTies
+assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_bits_prob_le
