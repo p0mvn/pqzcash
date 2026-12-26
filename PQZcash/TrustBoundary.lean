@@ -99,6 +99,8 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Final
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Policy
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Reads
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Recorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Rounds
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Stage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Ties
@@ -3513,3 +3515,46 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.pin_pos_of_policy?
 -- The ties of the opening, with what is proved taken out of their hypotheses
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Final.lean`).
 assert_axioms PQZcash.Hinoki.Composition.Opening.openingTiesOf
+
+-- The opening's transcript records the steps of its exchange
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Recorded.lean`): a proof of work, a
+-- block of samples, the reading of field elements and of hashes, a fold and the folds of a
+-- level each leave a history that fixes what they returned. The queries of a level are not
+-- there.
+assert_axioms PQZcash.Hinoki.Composition.Opening.agree_of_kept
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_refuseFor
+assert_axioms PQZcash.Hinoki.Composition.Opening.kept_work
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_work
+assert_axioms PQZcash.Hinoki.Composition.Opening.afterBlock_entries
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_points
+assert_axioms PQZcash.Hinoki.Composition.Opening.kept_pieces
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_pieces
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_fields
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_hashes
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_fold
+assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_folds
+
+-- The transcript at a round fixes what the exchange read before
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Reads.lean`): two runs from the
+-- opening's header that come to a round's station with one history read the same before the
+-- round, for the first batch, each challenge of each fold of the first level, the points that
+-- bind the second level and the positions of the first level's queries. That is `Reads` for
+-- the function that gives a history what a run with it read. The rounds after the first
+-- level's queries are not there.
+assert_axioms PQZcash.Hinoki.Composition.Opening.reads_of_fixes
+assert_axioms PQZcash.Hinoki.Composition.Opening.Grown.prefix
+assert_axioms PQZcash.Hinoki.Composition.Opening.FoldsAt.grown
+assert_axioms PQZcash.Hinoki.Composition.Opening.FoldStation.grown
+assert_axioms PQZcash.Hinoki.Composition.Opening.agree_of_headers
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_batched
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_folded
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_rooted
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_pinned
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_claimed
+assert_axioms PQZcash.Hinoki.Composition.Opening.same_foldsAt
+assert_axioms PQZcash.Hinoki.Composition.Opening.fold_of_foldsAt
+assert_axioms PQZcash.Hinoki.Composition.Opening.before_eq_of_foldStation
+assert_axioms PQZcash.Hinoki.Composition.Opening.fixes_batch
+assert_axioms PQZcash.Hinoki.Composition.Opening.fixes_firstFold
+assert_axioms PQZcash.Hinoki.Composition.Opening.fixes_pin
+assert_axioms PQZcash.Hinoki.Composition.Opening.fixes_firstQueries
