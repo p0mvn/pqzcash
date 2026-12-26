@@ -41,6 +41,7 @@ import PQZcash.Hinoki.Soundness.Pallas.Batch
 import PQZcash.Hinoki.Soundness.Pallas.Equations
 import PQZcash.Hinoki.Soundness.Pallas.Gate
 import PQZcash.Hinoki.Soundness.Pallas.Products
+import PQZcash.Hinoki.Soundness.Pallas.Project
 import PQZcash.Hinoki.Soundness.Pallas.Reduce
 import PQZcash.Hinoki.Soundness.Pallas.Selections
 import PQZcash.Hinoki.Step
@@ -1019,3 +1020,34 @@ assert_axioms PQZcash.Hinoki.Pallas.gate_claim_eq_batch
 assert_axioms PQZcash.Hinoki.Pallas.tableAt_zero
 assert_axioms PQZcash.Hinoki.Pallas.fit_selectionTables
 assert_axioms PQZcash.Hinoki.Pallas.fit_of_batch
+
+-- The projection (`PQZcash/Hinoki/Soundness/Pallas/Project.lean`). `project` is two folds, over
+-- the gate groups and over the point selections. For values of the slots that are zero past the
+-- weights, its claim is the claim that it took plus the values that the gate sumcheck ended
+-- with, each with its power of the challenge, and the sum of the slots' values with its weights
+-- is that with the weights that it took plus the values of the gate's tables at the point, each
+-- with the same power. So if the projected claim has the value of the sum with the projected
+-- weights, the claim that it took has the value of the sum with the weights that it took and
+-- each value that was sent is the value of its table, or the challenge is in a set of at most
+-- as many elements as the terminal products have factors.
+assert_axioms PQZcash.Hinoki.Pallas.project_eq
+assert_axioms PQZcash.Hinoki.Pallas.eval_ofCoefficients_append
+assert_axioms PQZcash.Hinoki.Pallas.eval_ofCoefficients_map_range
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_injective
+assert_axioms PQZcash.Hinoki.Pallas.of_weigh
+assert_axioms PQZcash.Hinoki.Pallas.wordsValue_foldl
+assert_axioms PQZcash.Hinoki.Pallas.of_foldl_forms
+assert_axioms PQZcash.Hinoki.Pallas.of_addProduct
+assert_axioms PQZcash.Hinoki.Pallas.of_addRun
+assert_axioms PQZcash.Hinoki.Pallas.of_foldl_addRun
+assert_axioms PQZcash.Hinoki.Pallas.tableAt_groupTable
+assert_axioms PQZcash.Hinoki.Pallas.sum_deltas_eq
+assert_axioms PQZcash.Hinoki.Pallas.of_addGateGroup
+assert_axioms PQZcash.Hinoki.Pallas.of_foldl_addGateGroup
+assert_axioms PQZcash.Hinoki.Pallas.of_foldl_addSelection
+assert_axioms PQZcash.Hinoki.Pallas.length_tableValues
+assert_axioms PQZcash.Hinoki.Pallas.of_project
+assert_axioms PQZcash.Hinoki.Pallas.card_projectionSet_le
+assert_axioms PQZcash.Hinoki.Pallas.eq_or_mem_projectionSet
+assert_axioms PQZcash.Hinoki.Pallas.card_projectionSet_le_gateDegrees
+assert_axioms PQZcash.Hinoki.Pallas.eq_or_mem_of_project
