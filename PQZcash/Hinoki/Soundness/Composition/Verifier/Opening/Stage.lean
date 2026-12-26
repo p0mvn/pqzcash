@@ -22,9 +22,9 @@ of a run (`opening_or_bad`), under the hypotheses that are named below.
 * for the points of a fold and the positions of a level's queries, the class that `UntiedTies`
   gives.
 
-It adds two events of two queries to the eight of `pairEvents`: a Merkle hash that is the
-proof's root at the head of an earlier query of the opening's transcripts, and a Merkle hash
-that is the opening's second root.
+It adds one event of two queries to the eight of `pairEvents`: a Merkle hash that is a root
+which an earlier query of the opening's own transcripts holds (`ownRootOf`), the proof's root
+in a query of the witness binding or the opening's second root.
 
 ## What it takes
 
@@ -103,7 +103,7 @@ noncomputable def wayOf {p : Policy} (hyp : RoundByRound p)
   else untied round
 
 /-- **The ties of the opening**, for a key's parts and an adversary, from the hypotheses of the
-module's head: a class with its term for each round, the two events of the opening's roots,
+module's head: a class with its term for each round, the event of the opening's own roots,
 and, for the stages of an accepted run, that the packed claim holds of the committed message
 of the run or the log of the game that asks for the binding points first went wrong. -/
 noncomputable def openingTies {key : Key} {A : Adversary} (P : KeyParts key)
@@ -140,26 +140,19 @@ noncomputable def openingTies {key : Key} {A : Adversary} (P : KeyParts key)
         rw [term_tiedWay]
         exact tiedWay_le hyp _ parse htied (hbits round hround) hq
       · exact untied.le round hq
-  extra := [DigestGuess headRootOf, DigestGuess (secondRootOf offset)]
+  extra := [DigestGuess (ownRootOf offset)]
   extra_le := by
     intro B hB q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hB
-    rcases hB with rfl | rfl
-    · exact headRoot_prob_le hq (le_refl _)
-    · exact secondRoot_prob_le offset hq (le_refl _)
+    rw [List.mem_singleton.mp hB]
+    exact ownRoot_prob_le offset hq (le_refl _)
   bad := by
     intro O s hrun hwrong
-    have hpair : ∀ B ∈ pairEvents, B ∈ pairEvents
-        ++ [DigestGuess headRootOf, DigestGuess (secondRootOf offset)] :=
-      fun B hB => List.mem_append_left _ hB
     have hbad : PairBad offset (logOf key A O) → Breaks
         ((rounds P.policy).map (wayOf hyp parse untied.way))
-        (pairEvents ++ [DigestGuess headRootOf, DigestGuess (secondRootOf offset)])
-        (logOf key A O) := by
-      rintro (⟨B, hB, h⟩ | h | h)
-      · exact .inr ⟨B, hpair B hB, h⟩
+        (pairEvents ++ [DigestGuess (ownRootOf offset)]) (logOf key A O) := by
+      rintro (⟨B, hB, h⟩ | h)
+      · exact .inr ⟨B, List.mem_append_left _ hB, h⟩
       · exact .inr ⟨_, List.mem_append_right _ List.mem_cons_self, h⟩
-      · exact .inr ⟨_, List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self), h⟩
     obtain ⟨hroot, hseed, hvalues⟩ := Key.packed_of_ringSwitchUsing hrun.switched
     rcases opening_or_bad hyp P.policy_eq hpin hreads hoffset (pointsFirst key A) O hrun.opened
         (fun x hx => mem_queries_pointsFirst key A O (mem_queries_game key A O (by

@@ -24,9 +24,9 @@ evaluations (`Beep.Join.messageOfLog`), *or* the log is bad (`OpeningBad`):
   and the batch of a fold, the batch between the levels, and the points that bind the second
   level;
 * by an event of two queries (`PairBad`): one of the composition's eight (`pairEvents`), or a
-  Merkle hash that is a root which an earlier query of the opening's transcripts holds: the
-  proof's, at the head (`DigestGuess headRootOf`), or the second level's
-  (`DigestGuess (secondRootOf offset)`);
+  Merkle hash that is a root which an earlier query of the opening's own transcripts holds
+  (`DigestGuess (ownRootOf offset)`): the proof's root in a query of the witness binding, or
+  the second level's root in a query of the opening's transcript;
 * by a challenge that has no tie (`Untied`): the points of a fold, or the positions of a
   level's queries, in their set.
 
@@ -43,8 +43,8 @@ a round at the log before a query that touches the round's block. There the read
 whole log's, or the extraction is unstable from that cut: the word of a root is the same by
 both logs, or `Beep.Join.Unstable`, and the binding points are the run's, by `PointsFirst`. An
 unstable extraction is an event of two queries, because the query of the cut, or the query of
-a digest before it, holds the root: the proof's at its head, and the second level's at the
-place `offset`, for a round that comes after that root.
+a digest before it, holds the root: the proof's, by the composition's `rootOf`, and the second
+level's at the place `offset`, for a round that comes after that root.
 
 ## What the lemma takes
 
@@ -139,11 +139,10 @@ example : (Beep.testDefaultPolicy.map fun p =>
   decide +kernel
 
 /-- **An event of two queries**: one of the eight of the composition, or a Merkle hash that is
-a root which an earlier query holds: the root at the head of a query from the transcript of the
-witness binding or from the opening's, or the opening's second root, at the place `offset`. -/
+a root which an earlier query of the opening's own transcripts holds: the proof's root in a
+query of the witness binding, or the opening's second root, at the place `offset`. -/
 def PairBad (offset : ℕ) (log : blake3.Log) : Prop :=
-  (∃ B ∈ pairEvents, B log) ∨ DigestGuess headRootOf log
-    ∨ DigestGuess (secondRootOf offset) log
+  (∃ B ∈ pairEvents, B log) ∨ DigestGuess (ownRootOf offset) log
 
 /-- **A challenge that has no tie is in its set**: the points of a fold, or all the positions
 of a level's queries. -/
@@ -210,33 +209,35 @@ theorem pairBad_right {offset : ℕ} {log : blake3.Log} (h : DigestGuess rightOf
       List.mem_cons_self))))), h⟩
 
 /-- **An unstable extraction for the proof's root is an event of two queries**, at a cut at a
-query to the transcript oracle, if that query or one before it holds the root at its head. -/
+query to the transcript oracle, if that query or one before it holds the root, by the
+composition's reading `rootOf`. -/
 theorem pairBad_of_unstable {O : blake3.Tables} {offset : ℕ} {before after : blake3.Log}
     {entry : Σ x : blake3.Query, blake3.range x.1} {root : Digest}
-    (he : entry.1.1 = .transcript)
-    (hroot : ∃ e' ∈ entry :: before, headRootOf e'.1 = some root)
+    (he : entry.1.1 = .transcript) (hroot : ∃ e' ∈ entry :: before, rootOf e'.1 = some root)
     (hlog : ∀ e' ∈ after ++ entry :: before, O e'.1.1 e'.1.2 = e'.2)
     (h : Unstable O before (after ++ [entry]) root) :
     PairBad offset (after ++ entry :: before) := by
-  rcases events_of_unstable_at headRootOf he hroot hlog h with h | h | h | h | h
+  rcases events_of_unstable_at rootOf he hroot hlog h with h | h | h | h | h
   · exact pairBad_leaf h
   · exact pairBad_node h
-  · exact .inr (.inl h)
+  · exact .inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self))), h⟩
   · exact pairBad_left h
   · exact pairBad_right h
 
-/-- **An unstable extraction for the second root is an event of two queries**, at a cut at a
-query to the transcript oracle, if that query or one before it holds the root at `offset`. -/
-theorem pairBad_of_unstable_second {O : blake3.Tables} {offset : ℕ}
-    {before after : blake3.Log} {entry : Σ x : blake3.Query, blake3.range x.1} {root : Digest}
+/-- **An unstable extraction for a root of the opening's own transcripts is an event of two
+queries**, at a cut at a query to the transcript oracle, if that query or one before it holds
+the root, by `ownRootOf`. -/
+theorem pairBad_of_unstable_own {O : blake3.Tables} {offset : ℕ} {before after : blake3.Log}
+    {entry : Σ x : blake3.Query, blake3.range x.1} {root : Digest}
     (he : entry.1.1 = .transcript) (hroot : HoldsSecond offset root before entry)
     (hlog : ∀ e' ∈ after ++ entry :: before, O e'.1.1 e'.1.2 = e'.2)
     (h : Unstable O before (after ++ [entry]) root) :
     PairBad offset (after ++ entry :: before) := by
-  rcases events_of_unstable_at (secondRootOf offset) he hroot hlog h with h | h | h | h | h
+  rcases events_of_unstable_at (ownRootOf offset) he hroot hlog h with h | h | h | h | h
   · exact pairBad_leaf h
   · exact pairBad_node h
-  · exact .inr (.inr h)
+  · exact .inr h
   · exact pairBad_left h
   · exact pairBad_right h
 
@@ -254,56 +255,45 @@ theorem pairBad_of_broken {O : blake3.Tables} {offset : ℕ} {log : blake3.Log}
   · exact pairBad_node (hasCollision_of_collision hlog hsub collision)
   · exact absurd (hcheck _ hit.mem) hit.fresh
 
-/-! ## The root at the head of a query -/
+/-! ## The root that a query holds -/
 
-/-- A sample from a state of the opening's transcript for a claim holds the claim's root. -/
-theorem headRootOf_sample {p : Policy} {claim : PackedClaim} {extended : List F128}
-    {s : Transcript} (hs : HasHeader p claim extended s) (len : ℕ) :
-    headRootOf ⟨.transcript, s.sampleQuery len⟩ = some claim.root := by
-  obtain ⟨hcontext, trail, htrail⟩ := hs
-  have hhistory : s.history = [] ++ Transcript.Entry.absorbed claim.root.toList
-      :: (((header p claim extended).map Transcript.Entry.absorbed).tail ++ trail) := by
-    rw [htrail]
-    rfl
-  exact digestAtOffset_sample (by rw [hcontext]; rfl) hhistory len
-
-/-- The digest of a state of the opening's transcript for a claim holds the claim's root. -/
-theorem headRootOf_digest {p : Policy} {claim : PackedClaim} {extended : List F128}
+/-- A state of the opening's transcript for a claim holds the claim's commitment. -/
+theorem commitment_of_hasHeader {p : Policy} {claim : PackedClaim} {extended : List F128}
     {s : Transcript} (hs : HasHeader p claim extended s) :
-    headRootOf ⟨.transcript, s.digestQuery⟩ = some claim.root := by
+    commitment? s = some (claim.root, claim.mixerSeed, claim.bindingValues) := by
+  obtain ⟨context, history⟩ := s
   obtain ⟨hcontext, trail, htrail⟩ := hs
-  have hhistory : s.history = [] ++ Transcript.Entry.absorbed claim.root.toList
-      :: (((header p claim extended).map Transcript.Entry.absorbed).tail ++ trail) := by
-    rw [htrail]
-    rfl
-  exact digestAtOffset_digest (by rw [hcontext]; rfl) hhistory
+  dsimp only at hcontext htrail
+  subst hcontext htrail
+  exact commitment?_opening p claim extended trail
 
 /-- A query that touches the opening's transcript for a claim is a query to the transcript
 oracle, and it or a query before it holds the claim's root. -/
 theorem holds_of_touches {p : Policy} {claim : PackedClaim} {extended : List F128}
     {before : blake3.Log} {entry : Σ x : blake3.Query, blake3.range x.1}
     (h : Touches p claim extended before entry.1) :
-    entry.1.1 = .transcript ∧ ∃ e' ∈ entry :: before, headRootOf e'.1 = some claim.root := by
-  obtain ⟨s, hs, hsample | ⟨digest, bits, nonce, hdigest, hwork⟩⟩ := h
+    entry.1.1 = .transcript ∧ ∃ e' ∈ entry :: before, rootOf e'.1 = some claim.root := by
+  obtain ⟨s, hvalid, hs, hsample | ⟨digest, bits, nonce, hdigest, hwork⟩⟩ := h
   · exact ⟨by rw [hsample], entry, List.mem_cons_self, by
       rw [hsample]
-      exact headRootOf_sample hs 16⟩
-  · exact ⟨by rw [hwork], _, List.mem_cons_of_mem _ hdigest, headRootOf_digest hs⟩
+      exact rootOf_sampleQuery hvalid (by norm_num) (commitment_of_hasHeader hs)⟩
+  · exact ⟨by rw [hwork], _, List.mem_cons_of_mem _ hdigest,
+      rootOf_digestQuery hvalid (commitment_of_hasHeader hs)⟩
 
 /-- A query of the block of the binding points is a query to the transcript oracle that holds
 the root. -/
-theorem holds_of_inBlock_binding {p : Policy} {root seed : Digest} {count : ℕ}
+theorem holds_of_inBlock_binding (offset : ℕ) {p : Policy} {root seed : Digest} {count : ℕ}
     {x : blake3.Query} (h : InBlock count (bindingState p root seed) x) :
-    x.1 = .transcript ∧ headRootOf x = some root := by
+    x.1 = .transcript ∧ ownRootOf offset x = some root := by
   obtain ⟨blocks, -, rfl⟩ := h
   refine ⟨rfl, ?_⟩
   have hhistory : (afterSamples (bindingState p root seed) blocks).history
-      = [] ++ Transcript.Entry.absorbed root.toList
+      = Transcript.Entry.absorbed root.toList
         :: ((bindingState p root seed).history.tail ++ blocks.map fun block =>
           Transcript.Entry.sampled (firstBytes 16 (by decide) block).toList) := by
     rw [history_afterSamples]
     rfl
-  exact digestAtOffset_sample (by rw [context_afterSamples]; rfl) hhistory 16
+  exact ownRootOf_binding offset (by rw [context_afterSamples]; rfl) hhistory 16
 
 /-- The root that the exchange read is in what it read before a round that comes after it. -/
 theorem root_before (m : Messages) {round : Round} (h : round.afterRoot = true) :
@@ -398,8 +388,9 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
       obtain ⟨after, entry, before, hlog, hin, hne⟩ := hcut
       have hL' : ∀ e ∈ after ++ entry :: before, O e.1.1 e.1.2 = e.2 := hlog ▸ hL
       rw [hlog] at hne ⊢
-      obtain ⟨he, hroot⟩ := holds_of_inBlock_binding hin
-      exact .inr (.inr (.inr (.inl (pairBad_of_unstable he ⟨entry, List.mem_cons_self, hroot⟩ hL'
+      obtain ⟨he, hroot⟩ := holds_of_inBlock_binding offset hin
+      exact .inr (.inr (.inr (.inl (pairBad_of_unstable_own he
+        ⟨entry, List.mem_cons_self, hroot⟩ hL'
         ((word_eq_or_unstable hL' claim.root _).resolve_left hne)))))
   · -- A challenge of the exchange is in its set.
     rcases h with ⟨round, hround, challenge, hchallenge, hmem⟩ | hpositions
@@ -473,7 +464,7 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
             obtain ⟨after, entry, before, hlog, htouch, hholds, hne⟩ := hcut
             have hL' : ∀ e ∈ after ++ entry :: before, O e.1.1 e.1.2 = e.2 := hlog ▸ hL
             rw [hlog] at hne ⊢
-            exact .inr (.inr (.inr (.inl (pairBad_of_unstable_second (holds_of_touches htouch).1
+            exact .inr (.inr (.inr (.inl (pairBad_of_unstable_own (holds_of_touches htouch).1
               hholds hL' ((word_eq_or_unstable hL' _ _).resolve_left hne)))))
         · have hcut : ∃ after entry before, G.logFrom O [] = after ++ entry :: before
               ∧ Touches policy claim extended.toList before entry.1
