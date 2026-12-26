@@ -67,6 +67,9 @@ import PQZcash.Hinoki.Soundness.Join.Bitz.Ends
 import PQZcash.Hinoki.Soundness.Join.Bitz.Leaves
 import PQZcash.Hinoki.Soundness.Join.Bitz.Pallas
 import PQZcash.Hinoki.Soundness.Join.Bitz.Runs
+import PQZcash.Hinoki.Soundness.Join.Opening
+import PQZcash.Hinoki.Soundness.Join.Opening.Data
+import PQZcash.Hinoki.Soundness.Join.Opening.Run
 import PQZcash.Hinoki.Soundness.Join.RingSwitch
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Binary
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bits
@@ -1892,3 +1895,41 @@ assert_computable PQZcash.Hinoki.RingSwitch.Join.bitOf
 assert_axioms PQZcash.Hinoki.RingSwitch.Join.bitsOf_eq_ite
 assert_axioms PQZcash.Hinoki.RingSwitch.Join.bitsOf_eq_zero
 assert_axioms PQZcash.Hinoki.RingSwitch.Join.setup_of_bitz?
+
+/-! ## The opening, joined to an accepted verifier (`PQZcash/Hinoki/Soundness/Join/Opening/`) -/
+
+-- From an accepted run of the opening for a key to the hypothesis of its soundness
+-- (`PQZcash/Hinoki/Soundness/Join/Opening/Run.lean`). The stage ran `Beep.exchange` with the
+-- weights that it extended and the two binding points. Its rows are rows of the words that two
+-- logs give its two roots, or the Merkle extraction is broken at a level.
+assert_axioms PQZcash.Hinoki.Beep.Join.exchange_of_beepOpeningWithin
+assert_axioms PQZcash.Hinoki.Beep.Join.length_points_samplePoints
+assert_axioms PQZcash.Hinoki.Beep.Join.length_points_bindingPoints
+assert_axioms PQZcash.Hinoki.Beep.Join.length_reconstruct
+assert_axioms PQZcash.Hinoki.Beep.Join.second_width
+assert_axioms PQZcash.Hinoki.Beep.Join.opensFirst_or_broken
+assert_axioms PQZcash.Hinoki.Beep.Join.opensSecond_or_broken
+assert_axioms PQZcash.Hinoki.Beep.Join.opened_or_broken
+
+-- The data words that a committed message hides
+-- (`PQZcash/Hinoki/Soundness/Join/Opening/Data.lean`). The ring switch's claim holds of them
+-- exactly if the opening's claim holds of the committed message.
+assert_axioms PQZcash.Hinoki.Beep.Join.extendedOf_eq
+assert_axioms PQZcash.Hinoki.Beep.Join.length_toList_of_extend
+assert_axioms PQZcash.Hinoki.Beep.Join.length_dataOf
+assert_axioms PQZcash.Hinoki.Beep.Join.wordOf_dataOf
+assert_axioms PQZcash.Hinoki.Beep.Join.wordOf_dataOf_of_le
+assert_axioms PQZcash.Hinoki.Beep.Join.packedHolds_iff_holdsOf
+
+-- The opening of an accepted verifier (`PQZcash/Hinoki/Soundness/Join/Opening.lean`). The packed
+-- claim that the ring switch left holds of the message that the proof's root commits to, or the
+-- run went wrong in a named way: the binding points or a challenge of the exchange is in its
+-- set, or the Merkle extraction is broken at a level. `Beep.RoundByRound` of the key's policy is
+-- a hypothesis, and is not proved.
+assert_axioms PQZcash.Hinoki.Beep.Join.exchange_claimOf
+assert_axioms PQZcash.Hinoki.Beep.Join.opened_claimOf
+assert_axioms PQZcash.Hinoki.Beep.Join.setsOf_bounded
+assert_axioms PQZcash.Hinoki.Beep.Join.holds_or_hit
+assert_axioms PQZcash.Hinoki.Beep.Join.packedHolds_or_wrong
+assert_axioms PQZcash.Hinoki.Beep.Join.ofFrame?_of_policy?
+assert_axioms PQZcash.Hinoki.Beep.Join.encard_bindingSet_le_of_policy?
