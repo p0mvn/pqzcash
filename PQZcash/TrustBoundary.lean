@@ -121,6 +121,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Binary
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Claim
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Fixed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Message
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Start
@@ -3464,3 +3465,15 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.message_or_pair_of_touche
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.message_or_pair_of_inBlock
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.events_of_unstable_of_held
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.holdsProof_of_start
+
+-- The reading of the claim of the BitZ reduction, from the log before a query and a state of
+-- the sixth stage's transcript: the fifth stage's exchange, run again from the start that the
+-- state holds against the answers of the log. It is the claim of the run at a log that holds
+-- the queries of the run's reduction. That the log before a query of the sixth stage's
+-- transcript holds them is the hypothesis `ReductionFirst`, which is not proved: the game that
+-- asks for the binding points first does not give it.
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.reads_claim
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.claimAt_eq
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.reductionStart_eq
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.history_of_start
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.reductionStart
