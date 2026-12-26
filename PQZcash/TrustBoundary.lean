@@ -35,6 +35,7 @@ import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
 import PQZcash.Hinoki.Soundness.Beep
+import PQZcash.Hinoki.Soundness.Beep.Batch
 import PQZcash.Hinoki.Soundness.Beep.Binding
 import PQZcash.Hinoki.Soundness.Beep.Committed
 import PQZcash.Hinoki.Soundness.Beep.Rounds
@@ -1632,3 +1633,16 @@ assert_axioms PQZcash.Hinoki.Beep.exists_ne_zero_of_ne
 assert_axioms PQZcash.Hinoki.Beep.encard_sameSums_le
 assert_axioms PQZcash.Hinoki.Beep.encard_bindingSet_le
 assert_axioms PQZcash.Hinoki.Beep.RoundByRound.encard_bindingSet_le
+
+-- A batch of claims about the messages of a list (`PQZcash/Hinoki/Soundness/Beep/Batch.lean`).
+-- Outside a set of challenges, a message of the list that satisfies the batched claim satisfies
+-- each claim, and for a list of at most `L` messages the set has `L / 2 ^ 128` of the challenges
+-- at most. The first batch of the opening is that, with the list of the committed word.
+assert_axioms PQZcash.Hinoki.Beep.encard_length_eq
+assert_axioms PQZcash.Hinoki.Beep.encard_dot_eq_zero_le
+assert_axioms PQZcash.Hinoki.Beep.holds_of_batch
+assert_axioms PQZcash.Hinoki.Beep.encard_batched_le
+assert_axioms PQZcash.Hinoki.Beep.encard_batchSet_le
+assert_axioms PQZcash.Hinoki.Beep.length_powersFrom
+assert_axioms PQZcash.Hinoki.Beep.length_interleavedWeights
+assert_axioms PQZcash.Hinoki.Beep.candidate_of_firstBatch

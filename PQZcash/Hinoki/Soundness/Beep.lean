@@ -72,7 +72,9 @@ policy decides, and which is not proved here for the policies of keys.
 Proved: an accepted Merkle check opens rows of the committed word, or the prover has a collision
 or a hit (`opensWord_or_break`). At most one candidate has the binding evaluations, outside the
 set of the binding points (`subsingleton_candidates`, `committed_eq_some`). The final test says
-that the last claim holds of the final message (`holdsOf_final`).
+that the last claim holds of the final message (`holdsOf_final`). Two rounds are counted from
+the list bound: the binding points (`PQZcash/Hinoki/Soundness/Beep/Binding.lean`) and the first
+batch (`PQZcash/Hinoki/Soundness/Beep/Batch.lean`).
 
 Not proved: `RoundByRound`, in both fields. The paper's theorem is about its Construction 4.5,
 and the opening differs from it in the three ways that
