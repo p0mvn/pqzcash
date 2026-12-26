@@ -1486,10 +1486,10 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Packing.valueAt_eqTable
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.claimHolds_ofArithmetic_iff
 
 -- The trace packing, for a fixed committed message and a basis that is dual under the trace
--- (`IsDual`, a hypothesis: that the verifier's basis is dual is not proved). If the packed claim
--- holds of the message, then what the opening's sumcheck ended with holds of its bits and
--- masks, or one of the 128 batch weights or the last scalar is in its set. Each set has one
--- element at most. The packed claim holds exactly if its gap is zero.
+-- (`IsDual`, a hypothesis, which `RingSwitch.Dual.isDual_dualBasis` proves of the verifier's
+-- basis). If the packed claim holds of the message, then what the opening's sumcheck ended with
+-- holds of its bits and masks, or one of the 128 batch weights or the last scalar is in its set.
+-- Each set has one element at most. The packed claim holds exactly if its gap is zero.
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.terminal_of_packed
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.card_weightSet_le
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.card_scalarSet_le

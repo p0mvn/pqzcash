@@ -255,8 +255,8 @@ message, as the sum over the witness grid that the product tree takes (`BitzHold
 gates and the bindings of the key's binary circuit hold of the bits (`BinaryHolds`), *or* a
 challenge of the stage is in its set (`Hit`).
 
-The layout is the key's layout of the BitZ reduction. It is for a dual basis that is dual, which
-is not proved of the verifier's. -/
+The layout is the key's layout of the BitZ reduction. It is for a dual basis that is dual, which the
+verifier's is (`RingSwitch.Dual.isDual_dualBasis`). -/
 theorem bitz_of_packed {O : blake3.Tables} {key : Key} (hdual : IsDual (dualBasis (· * ·)))
     {layout : BitzLayout} (hlayout : key.bitz? = some layout) {reduction : Bitz.Reduction}
     {proof : Proof} {output : Output}
