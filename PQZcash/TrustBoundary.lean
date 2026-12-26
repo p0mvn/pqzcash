@@ -93,6 +93,7 @@ import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
 import PQZcash.Meta.AxiomCheck
 import PQZcash.Oracle.Breaks
+import PQZcash.Oracle.Potential
 import PQZcash.Oracle.Preimage
 import PQZcash.Oracle.Soundness
 import PQZcash.Polynomial.Agreement
@@ -1703,10 +1704,9 @@ assert_axioms PQZcash.Hinoki.Composition.uniform_half_le
 
 -- The composition (`PQZcash/Hinoki/Soundness/Composition.lean`). The formula for the error is
 -- a rational number that evaluates, from the budget, the terms of the classes of challenges and
--- the number of events of two answers that agree. Under the hypotheses of `Reductions`, which are
--- the lemmas of the four reductions and of the opening in the common form and the chance of each
--- way for a run to go wrong, the verifier accepts a false statement with probability at most the
--- formula. No lemma of a reduction is proved there.
+-- the number of events of two answers that agree. The game, the ways for a run to go wrong and
+-- the chance of a class of single challenges are there. No lemma of a reduction is proved
+-- there, and no bound on the chance that the verifier accepts a false statement.
 assert_computable PQZcash.Hinoki.Composition.Term.error +choice
 assert_computable PQZcash.Hinoki.Composition.epsilon +choice
 assert_axioms PQZcash.Hinoki.Composition.bound_mono
@@ -1716,3 +1716,17 @@ assert_axioms PQZcash.Hinoki.Composition.bound_epsilon
 assert_axioms PQZcash.Hinoki.Composition.toOuterMeasure_exists_mem_le
 assert_axioms PQZcash.Hinoki.Composition.Way.ofTargets_le
 assert_axioms PQZcash.Hinoki.Composition.uniform_onTranscript_le
+
+-- Events of several answers together (`PQZcash/Oracle/Potential.lean`): the potential method,
+-- and the bound for a family of tests that take several queries each, such as a block of
+-- challenges or a proof of work with the challenge behind it. The chance of a test is not
+-- changed by a fresh answer on average, is 0 or 1 once the log has its answers, and is the chance
+-- from the empty log while the log has none of them. No test of the verifier is built there.
+assert_axioms PQZcash.Oracle.MultiOracleComp.potential_prob_le
+assert_axioms PQZcash.Oracle.MultiOracleComp.chance_query
+assert_axioms PQZcash.Oracle.MultiOracleComp.chance_congr
+assert_axioms PQZcash.Oracle.MultiOracleComp.chance_cons
+assert_axioms PQZcash.Oracle.MultiOracleComp.chance_of_agrees
+assert_axioms PQZcash.Oracle.MultiOracleComp.reaches_of_mem_queries
+assert_axioms PQZcash.Oracle.MultiOracleComp.chance_of_untouched
+assert_axioms PQZcash.Oracle.MultiOracleComp.tests_prob_le
