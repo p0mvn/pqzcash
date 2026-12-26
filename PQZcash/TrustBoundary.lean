@@ -72,6 +72,8 @@ import PQZcash.Hinoki.Soundness.ProductTree.Replay
 import PQZcash.Hinoki.Soundness.ProductTree.Root
 import PQZcash.Hinoki.Soundness.ProductTree.Round
 import PQZcash.Hinoki.Soundness.ProductTree.Weights
+import PQZcash.Hinoki.Soundness.RingSwitch.Batch
+import PQZcash.Hinoki.Soundness.RingSwitch.Table
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
@@ -1404,3 +1406,18 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_of_bitzReductionWithin
 -- clear.
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.holds_of_sum
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_of_gridSum
+
+/-! ## The soundness of the ring switch (`PQZcash/Hinoki/Soundness/RingSwitch/`) -/
+
+-- The batch of the claim of the BitZ reduction with the claim of the binary circuit, for a
+-- fixed committed message: if the batched claim holds of the message, then both claims hold, or
+-- the scalar of the batch is in a set of one element at most, which the two claims and the
+-- message fix. The weights and the gap of the batched claim are those of the first claim plus
+-- the scalar times those of the second.
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.claims_of_batch
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.card_batchSet_le
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.claimGap_batch
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.valueAt_batch
+
+-- Sums with the weights of an array: the verifier's sum of products is one.
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.dot_eq_wsum
