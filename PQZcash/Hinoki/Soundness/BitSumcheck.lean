@@ -259,11 +259,13 @@ def clearColumns (layout : BitzLayout) (bit : ℕ → Bool) (columns : List UInt
   columns.zipIdx.map fun (column, j) =>
     ((Bitz.unmasked bit (layout.columnStart + 64 * j) layout.columnBits column.toNat : ℕ) : Fq2)
 
-/-- **A bit of the committed message, as the sumcheck takes it**: 1 if the bit is set and is in
-one of the layout's active columns, which are the columns that the integer folds of the BitZ
-reduction are over, and 0 if not. The bit at `address` is in column `address / rows`. -/
+/-- **A bit of the committed message, as the sumcheck takes it**: 1 if the bit is set, is a bit
+of the witness, and is in one of the layout's active columns, and 0 if not. A bit of the witness
+is one before `firstBit`, where the pads begin. These are the bits that the integer folds of the
+BitZ reduction are over. The bit at `address` is in column `address / rows`. -/
 def messageBit (layout : BitzLayout) (bit : ℕ → Bool) (address : ℕ) : Fq2 :=
-  if address / layout.grid.rows < layout.activeColumns ∧ bit address = true then 1 else 0
+  if address < layout.firstBit ∧ address / layout.grid.rows < layout.activeColumns
+      ∧ bit address = true then 1 else 0
 
 /-- The table of the sumcheck: the bits of the layout's grid, as the sumcheck takes them. -/
 def messageTable (layout : BitzLayout) (bit : ℕ → Bool) :
