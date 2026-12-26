@@ -8,8 +8,9 @@ The third stage reduces the equations of the compiled circuit to one claim about
 slots (`Hinoki/Pallas.lean`). Its values are affine forms in the pads, and the prover commits to
 the pads with the slots, so a claim of the stage holds of the committed message when its form
 has the right value at the pads. The forms that the exchange asks to be zero hold of the pads
-when they are zero there (`Exchange.Holds`). This file proves the rounds of the stage's
-sumcheck and the sacrifices of its products sound in that sense.
+when they are zero there (`Exchange.Holds`). This file reads a round of the stage's sumcheck
+as a round of a sumcheck with polynomials, and proves the sacrifices of its products and the
+batch of its forms sound in that sense.
 
 * `roundClaim` and `claimAfterRounds` are the claim after one round and after all of them, as
   `gateRounds` computes them from the masked coefficients and the challenges. `sentPolynomial`
@@ -28,13 +29,20 @@ sumcheck and the sacrifices of its products sound in that sense.
   after the rounds. `Multiplied` is what its multiplications leave: the count of the forms, and
   with the products' own sacrifices a challenge for each product.
 
-The challenges are the field elements that the steps return or use. Only `of_sacrifice` says
-which state of the transcript gives one.
+* `of_batchChecks` is the soundness of the batch of the forms, the last challenge of the
+  exchange. For a value that the claim should have at the pads, if the claim has it, then
+  *either* the form that the exchange ended with has it and the forms of the exchange hold of
+  the pads, *or* the challenge is in `batchSet`, the roots of a polynomial with the forms'
+  values for coefficients, at most as many as there are forms (`card_batchSet_le`). `of_finish`
+  states it of `finish`.
+
+The challenges are the field elements that the steps return or use. Only `of_sacrifice`,
+`of_batchChecks` and `of_finish` say which state of the transcript gives one.
 
 Not proved here: that the triples are right when the products are checked in one batch
-(`checkBatchedProducts`); that the forms hold of the pads, which is for the batch of the forms;
-that the groups' values are those of a gate polynomial of the relation, which needs the
-projection onto the slots; and the batch of the equations.
+(`checkBatchedProducts`); that the groups' values are those of a gate polynomial of the
+relation, which needs the projection onto the slots; the batch of the equations; and the stage
+as a whole.
 -/
 
 namespace PQZcash.Hinoki.Pallas
@@ -821,5 +829,156 @@ theorem size_checks_of_gateRounds {r : Relation} {claim : Affine} {e last : Exch
   obtain ⟨added, hadded, hsize⟩ := hmult.checks
   refine ⟨hlayout.trans hmult.layout, hproducts ▸ hmult.products, ?_⟩
   rw [hchecks, Array.size_push, hadded, Array.size_append, hsize, hproducts]
+
+/-! ## The batch of the forms -/
+
+/-- The polynomial with the given coefficients, from the constant one up. -/
+noncomputable def ofCoefficients : List Fp → Polynomial Fp
+  | [] => 0
+  | c :: coefficients => Polynomial.C c + Polynomial.X * ofCoefficients coefficients
+
+/-- A polynomial with one more coefficient than a list has entries has degree at most the list's
+length. -/
+theorem natDegree_ofCoefficients_le (c : Fp) (coefficients : List Fp) :
+    (ofCoefficients (c :: coefficients)).natDegree ≤ coefficients.length := by
+  induction coefficients generalizing c with
+  | nil => simp [ofCoefficients]
+  | cons c' coefficients ih =>
+    rw [ofCoefficients]
+    refine (Polynomial.natDegree_add_le _ _).trans (max_le (by simp) ?_)
+    refine Polynomial.natDegree_mul_le.trans ?_
+    refine (Nat.add_le_add Polynomial.natDegree_X_le (ih c')).trans ?_
+    rw [List.length_cons, Nat.add_comm]
+
+/-- A polynomial that is zero has its coefficients zero. -/
+theorem eq_zero_of_ofCoefficients_eq_zero {coefficients : List Fp}
+    (h : ofCoefficients coefficients = 0) : ∀ c ∈ coefficients, c = 0 := by
+  induction coefficients with
+  | nil => simp
+  | cons c coefficients ih =>
+    rw [ofCoefficients] at h
+    have hconstant : c = 0 := by
+      have := congrArg (fun p => p.coeff 0) h
+      simpa using this
+    rw [hconstant, map_zero, zero_add] at h
+    have hrest := (mul_eq_zero.mp h).resolve_left Polynomial.X_ne_zero
+    intro c' hc'
+    rcases List.mem_cons.mp hc' with rfl | hmem
+    · exact hconstant
+    · exact ih hrest c' hmem
+
+/-- The value at the pads of a batch, from any power on. -/
+theorem eval_batchFrom_eq (value : Affine) (power eta : Fp) (checks : List Affine)
+    (pads : ℕ → Fp) :
+    (batchFrom value power eta checks).eval pads
+      = value.eval pads + power * (ofCoefficients (checks.map (·.eval pads))).eval eta := by
+  induction checks generalizing value power with
+  | nil => simp [batchFrom, ofCoefficients]
+  | cons check checks ih =>
+    rw [batchFrom, ih, Affine.eval_addScaled, List.map_cons, ofCoefficients]
+    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+    ring
+
+/-- **The polynomial of a batch**, for the pads, the value that the batch should have, the form
+that the forms are added to and the forms: its value at the challenge is what the batch is off
+by. -/
+noncomputable def batchPolynomial (pads : ℕ → Fp) (target : Fp) (value : Affine)
+    (checks : List Affine) : Polynomial Fp :=
+  ofCoefficients ((value.eval pads - target) :: checks.map (·.eval pads))
+
+/-- **The set of the batch of the forms**: the roots of the batch's polynomial, when it is not
+zero. -/
+noncomputable def batchSet (pads : ℕ → Fp) (target : Fp) (value : Affine)
+    (checks : List Affine) : Finset Fp :=
+  agreeSet (batchPolynomial pads target value checks) 0
+
+/-- **The set of the batch has at most as many elements as there are forms.** -/
+theorem card_batchSet_le (pads : ℕ → Fp) (target : Fp) (value : Affine)
+    (checks : List Affine) : (batchSet pads target value checks).card ≤ checks.length := by
+  refine card_agreeSet_le ?_ (by simp)
+  refine (natDegree_ofCoefficients_le _ _).trans ?_
+  rw [List.length_map]
+
+/-- **The batch of the forms is sound.** Fix the pads and the value that the batch should have.
+If the batch has that value at the pads, then *either* the form that the forms were added to
+has it and every form is zero at the pads, *or* the challenge is in the batch's set. -/
+theorem eq_and_zero_or_mem_batchSet {value : Affine} {eta : Fp} {checks : List Affine}
+    {pads : ℕ → Fp} {target : Fp} (h : (batchFrom value eta eta checks).eval pads = target) :
+    (value.eval pads = target ∧ ∀ check ∈ checks, check.eval pads = 0)
+      ∨ eta ∈ batchSet pads target value checks := by
+  rw [eval_batchFrom_eq] at h
+  by_cases hzero : batchPolynomial pads target value checks = 0
+  · left
+    have hall := eq_zero_of_ofCoefficients_eq_zero hzero
+    refine ⟨sub_eq_zero.mp (hall _ (List.mem_cons_self ..)), fun check hcheck => ?_⟩
+    exact hall _ (List.mem_cons_of_mem _ (List.mem_map_of_mem hcheck))
+  · right
+    refine mem_agreeSet.mpr ⟨hzero, ?_⟩
+    rw [batchPolynomial, ofCoefficients]
+    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
+      Polynomial.eval_zero]
+    linear_combination h
+
+/-- **The batch of the forms of `batchChecks` is sound.** The challenge is the one that the
+state that it starts in gives, behind its proof of work. Fix the pads and the value that the
+claim should have at them. If the claim has it, then *either* the form that the exchange ended
+with has it and the forms of the exchange hold of the pads, *or* the challenge is in the batch's
+set, which the pads, the value, the form and the forms of the exchange fix. -/
+theorem of_batchChecks {value : Affine} {words : ℕ} {e last : Exchange} {claim : Claim}
+    (h : (batchChecks value words).result O e = .ok (claim, last)) :
+    ∃ eta : Fp, grind.result O e = .ok (eta, last)
+      ∧ (batchFrom value eta eta e.checks.toList).claim? words = some claim
+      ∧ ∀ (pads : ℕ → Fp) (target : Fp), claim.eval pads = target →
+        (value.eval pads = target ∧ e.Holds pads)
+          ∨ eta ∈ batchSet pads target value e.checks.toList := by
+  obtain ⟨eta, state, hgrind, h⟩ := Step.of_result_bind h
+  rw [Step.result_bind, Step.result_get] at h
+  dsimp only at h
+  split at h
+  · rename_i found hfound
+    rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have hreads := reads_of_grind hgrind
+    rw [hreads.checks] at hfound
+    refine ⟨eta, hgrind, hfound, fun pads target hclaim => ?_⟩
+    rw [Affine.eval_claim? hfound] at hclaim
+    rcases eq_and_zero_or_mem_batchSet hclaim with ⟨hvalue, hzero⟩ | hmem
+    · exact .inl ⟨hvalue, fun check hcheck => hzero check (Array.mem_toList_iff.mpr hcheck)⟩
+    · exact .inr hmem
+  · rw [Step.result_refuse] at h
+    exact absurd h (by simp)
+
+/-- **The batch of the forms of `finish` is sound.** When `finish` does not refuse, every
+message and every product has been read, and the batch starts in the state after the check of
+the products in one batch, or in the state that `finish` starts in without that check. -/
+theorem of_finish {value : Affine} {e last : Exchange} {claim : Claim}
+    (h : (finish value).result O e = .ok (claim, last)) :
+    e.messages = e.layout.messages ∧ e.products = e.layout.products
+      ∧ ∃ (checked : Exchange) (eta : Fp),
+        (e.layout.batched = true → ∃ u, checkBatchedProducts.result O e = .ok (u, checked))
+        ∧ (e.layout.batched = false → checked = e)
+        ∧ grind.result O checked = .ok (eta, last)
+        ∧ ∀ (pads : ℕ → Fp) (target : Fp), claim.eval pads = target →
+          (value.eval pads = target ∧ checked.Holds pads)
+            ∨ eta ∈ batchSet pads target value checked.checks.toList := by
+  unfold finish at h
+  rw [Step.result_bind, Step.result_get] at h
+  dsimp only at h
+  split at h
+  · rw [Step.result_bind, Step.result_refuse] at h
+    exact absurd h (by simp)
+  · rename_i hread
+    have hcounts : e.messages = e.layout.messages ∧ e.products = e.layout.products := by
+      constructor <;> by_contra hne <;> exact hread (by simp [hne])
+    refine ⟨hcounts.1, hcounts.2, ?_⟩
+    split at h
+    · rename_i hbatched
+      obtain ⟨u, checked, hchecked, h⟩ := Step.of_result_bind h
+      obtain ⟨eta, hgrind, -, hsound⟩ := of_batchChecks h
+      exact ⟨checked, eta, fun _ => ⟨u, hchecked⟩,
+        fun hfalse => absurd hbatched (by rw [hfalse]; simp), hgrind, hsound⟩
+    · rename_i hbatched
+      obtain ⟨eta, hgrind, -, hsound⟩ := of_batchChecks h
+      exact ⟨e, eta, fun htrue => absurd htrue hbatched, fun _ => rfl, hgrind, hsound⟩
 
 end PQZcash.Hinoki.Pallas

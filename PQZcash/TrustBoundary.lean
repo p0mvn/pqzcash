@@ -830,7 +830,9 @@ assert_axioms PQZcash.Hinoki.Key.logBits_of_bitz?
 -- of the degree of the gate sumcheck, if the claim after the rounds is the polynomial's value
 -- at the challenges, the claim before them is its sum over the cube or the challenge of some
 -- round is in a set of at most that degree's number of elements. A sacrifice leaves its triple
--- right, for pads that its forms hold of, or its challenge is the one value in its set.
+-- right, for pads that its forms hold of, or its challenge is the one value in its set. The
+-- batch of the forms leaves the forms zero at the pads and the last form with the value that
+-- the claim has, or its challenge is a root of a polynomial of the forms' values.
 assert_axioms PQZcash.Hinoki.Pallas.result_forIn
 assert_axioms PQZcash.Hinoki.Pallas.result_forIn_pure
 assert_axioms PQZcash.Hinoki.Pallas.result_lift
@@ -856,3 +858,10 @@ assert_axioms PQZcash.Hinoki.Pallas.Multiplied.of_mul
 assert_axioms PQZcash.Hinoki.Pallas.two_le_gateDegree
 assert_axioms PQZcash.Hinoki.Pallas.of_gateRounds
 assert_axioms PQZcash.Hinoki.Pallas.size_checks_of_gateRounds
+assert_axioms PQZcash.Hinoki.Pallas.natDegree_ofCoefficients_le
+assert_axioms PQZcash.Hinoki.Pallas.eq_zero_of_ofCoefficients_eq_zero
+assert_axioms PQZcash.Hinoki.Pallas.eval_batchFrom_eq
+assert_axioms PQZcash.Hinoki.Pallas.card_batchSet_le
+assert_axioms PQZcash.Hinoki.Pallas.eq_and_zero_or_mem_batchSet
+assert_axioms PQZcash.Hinoki.Pallas.of_batchChecks
+assert_axioms PQZcash.Hinoki.Pallas.of_finish
