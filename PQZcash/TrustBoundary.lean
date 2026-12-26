@@ -34,6 +34,7 @@ import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
 import PQZcash.Hinoki.Soundness.BitSumcheck
 import PQZcash.Hinoki.Soundness.Lookup
+import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
 import PQZcash.Hinoki.Soundness.Pallas
 import PQZcash.Hinoki.Soundness.Pallas.Batch
@@ -932,3 +933,12 @@ assert_axioms PQZcash.Hinoki.Pallas.Lookup.sum_tables_eq_sum_added
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.rounds_of_mem
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.inRange_of_parse
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.of_inRange
+
+-- The two equations of a query in the relation (`Hinoki/Soundness/Lookup/Equations.lean`).
+-- Where each query has its own pair of equations, an even one and the next, what the selection
+-- adds to the pair is what that query selects, so the two equations hold only for the table's
+-- point at the index. That the queries have such pairs is two hypotheses (`EvenEquations`,
+-- `OwnEquations`) that `Relation.parse` does not check.
+assert_axioms PQZcash.Hinoki.Pallas.Lookup.added_of_own
+assert_axioms PQZcash.Hinoki.Pallas.Lookup.plain_of_added
+assert_axioms PQZcash.Hinoki.Pallas.Lookup.tagged_of_added
