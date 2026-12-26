@@ -67,6 +67,7 @@ import PQZcash.Hinoki.Soundness.Join.Bitz.Ends
 import PQZcash.Hinoki.Soundness.Join.Bitz.Leaves
 import PQZcash.Hinoki.Soundness.Join.Bitz.Pallas
 import PQZcash.Hinoki.Soundness.Join.Bitz.Runs
+import PQZcash.Hinoki.Soundness.Join.RingSwitch.Binary
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bits
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bitz
 import PQZcash.Hinoki.Soundness.Lookup
@@ -1860,7 +1861,17 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Join.setup_of_bitz?
 
 -- The claim of the BitZ reduction, of a committed message: the sum over every bit of the witness
 -- grid that `ProductTree.products_of_gridSum` takes as its third hypothesis (`BitzHolds`). It is
--- the claim that the ring switch takes, for what the sixth stage takes from a key. So the
--- product tree's lemma holds with the bits, their values and the masks read from the message,
--- and with no hypothesis about them but `BitzHolds`.
+-- the claim that the ring switch takes, for what the sixth stage takes from a key.
 assert_axioms PQZcash.Hinoki.RingSwitch.Join.bitzHolds_iff_claimHolds
+
+-- The first part of the sixth stage, with the binary circuit behind it, for fixed committed
+-- bits and masks. An accepted part ran its steps, each from a state of the exchange that is
+-- named: the sumcheck over the products, the weights of the bound bits and the scalar of the
+-- batch. If the batched claim holds, then the claim of the BitZ reduction holds and the gates
+-- and the bindings of the binary circuit hold of the bits, or the scalar of the batch is in its
+-- set, or a challenge of the sumcheck over the products is in one of its six sets.
+assert_computable PQZcash.Hinoki.RingSwitch.Join.bindingStep
+assert_computable PQZcash.Hinoki.RingSwitch.Join.BinarySteps.claim
+assert_axioms PQZcash.Hinoki.RingSwitch.Join.claims_of_reduces
+assert_axioms PQZcash.Hinoki.RingSwitch.Join.reduces_of_reduce
+assert_axioms PQZcash.Hinoki.RingSwitch.Join.of_bindingStep
