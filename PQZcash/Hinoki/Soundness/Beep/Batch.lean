@@ -27,8 +27,7 @@ list of the committed word, the extended weights, and the weights of the two bin
 The word, the claim and the points are all fixed before the batch is sampled.
 `candidate_of_firstBatch` is the round in the common form: if a message of the list satisfies
 the batched claim, then *either* it is a candidate of which the packed claim holds, *or* the
-batch is in its set. `encard_firstBatchSet_le`: for a key's policy the set has at most
-`Round.setSize` of the round `batch`.
+batch is in its set. `candidate_of_firstClaim` is the same with the verifier's `firstClaim`.
 
 ## What is proved, and what is not
 
@@ -317,5 +316,30 @@ theorem candidate_of_firstBatch {p : Policy}
       holds_of_batch (by rw [List.length_map]; exact hbatch) hset hmessage hbatched
     rw [List.map_map] at hvalues
     exact Or.inl ⟨⟨hmessage, hvalues⟩, htarget⟩
+
+/-- **The first batch, with the verifier's own claim.** The batched claim is `firstClaim` before
+any fold, and the weights are those that `Folded.weights` starts from: if a message of the
+word's list satisfies that claim, then *either* it has the proof's binding evaluations at the
+binding points and the packed claim holds of it, *or* the batch is in its set. -/
+theorem candidate_of_firstClaim {p : Policy}
+    {word : Fin (Johnson.firstCode p).positions → List F128}
+    {extended bindingPoints batch : List F128} {target : F128}
+    {bindingValues : Vector UInt8 32} (hbatch : batch.length = bindingPoints.length + 1)
+    {message : List F128} (hmessage : message ∈ listOf p word)
+    (hbatched : dot (· * ·)
+        (batchWeights (· * ·) extended batch
+          (bindingPoints.map
+            (interleavedWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.packedLog
+              p.first.lanesLog)))
+        message
+      = firstClaim (· * ·) target bindingValues batch []) :
+    (message ∈ candidates p word bindingPoints (bindingClaims bindingValues)
+        ∧ HoldsOf extended target message)
+      ∨ batch ∈ batchSet (listOf p word) extended target
+        (bindingPoints.map
+          (interleavedWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.packedLog
+            p.first.lanesLog))
+        (bindingClaims bindingValues) :=
+  candidate_of_firstBatch hbatch hmessage hbatched
 
 end PQZcash.Hinoki.Beep

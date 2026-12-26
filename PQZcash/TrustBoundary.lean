@@ -1647,3 +1647,4 @@ assert_axioms PQZcash.Hinoki.Beep.encard_batchSet_le
 assert_axioms PQZcash.Hinoki.Beep.length_powersFrom
 assert_axioms PQZcash.Hinoki.Beep.length_interleavedWeights
 assert_axioms PQZcash.Hinoki.Beep.candidate_of_firstBatch
+assert_axioms PQZcash.Hinoki.Beep.candidate_of_firstClaim
