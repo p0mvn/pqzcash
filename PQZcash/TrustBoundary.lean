@@ -36,6 +36,7 @@ import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
 import PQZcash.Hinoki.Soundness.Beep
+import PQZcash.Hinoki.Soundness.Beep.Analysis
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Deep
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Encoder
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Evader
@@ -2219,3 +2220,19 @@ assert_axioms PQZcash.Hinoki.Beep.Analysis.shape_of_fold
 assert_axioms PQZcash.Hinoki.Beep.Analysis.shape_of_folds
 assert_axioms PQZcash.Hinoki.Beep.Analysis.getD_foldSamples
 assert_axioms PQZcash.Hinoki.Beep.Analysis.shape_of_exchange
+
+-- The sets of the opening's challenges (`PQZcash/Hinoki/Soundness/Beep/Analysis.lean`).
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.valid
+assert_axioms PQZcash.Hinoki.Beep.Analysis.ranges_of_ofFrame?
+assert_axioms PQZcash.Hinoki.Beep.Analysis.interleavedOf_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.encard_partSet_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.getElem?_foldsBefore_of_lt
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.getD_foldsBefore
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.length_foldsBefore
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.mem_partSet
+assert_axioms PQZcash.Hinoki.Beep.Analysis.partSize_eq
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.second_words
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.first_words
+assert_axioms PQZcash.Hinoki.Beep.Analysis.secondLog_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.encard_listOf_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Ranges.sets_bounded
