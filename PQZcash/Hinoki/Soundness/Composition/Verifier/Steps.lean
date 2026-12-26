@@ -1,4 +1,4 @@
-import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasNamed
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSacrificed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Join.Bitz
@@ -138,14 +138,18 @@ def GateWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp)) (p
 
 open Pallas in
 /-- The challenge of a product's own sacrifice is in its set, for a layout without a batch of
-products. The challenges of the checks are a witness of the stage's lemma. -/
+products. The challenge is one that the gate sumcheck sampled (`SampledBetween`), from the
+state after the first message. -/
 def OwnWrong (key : Key) (O : blake3.Tables) (publicInputs : List (List Fp)) (proof : Proof)
     (t : Transcript) (output : Pallas.Output) (pads : ℕ → Fp) : Prop :=
-  ∃ (n : PallasNames) (checks : TripleChecks),
-    PallasRan key O publicInputs proof t output n
-      ∧ checks.Sized key.relation.pallasLayout 0
-      ∧ key.relation.pallasLayout.batched = false
-      ∧ checks.Lucky key.relation.pallasLayout 0 pads
+  ∃ n : PallasNames, PallasRan key O publicInputs proof t output n
+    ∧ key.relation.pallasLayout.batched = false
+    ∧ ∃ j < key.relation.pallasLayout.products, ∃ tau : Fp,
+      SampledBetween O n.afterMessage n.afterGate
+          (asked (gateRounds key.relation ((Affine.public
+            (-((key.relation.batch publicInputs t).runTables O).1.constant)).addScaled n.linear
+            (-1))) O n.afterMessage) tau
+        ∧ tau ∈ sacrificeSet pads (key.relation.pallasLayout.productStart j)
 
 open Pallas in
 /-- A challenge of the check of the products in one batch is in its set: a coordinate of the
@@ -250,7 +254,7 @@ theorem equationsHold_or_pallasWrong {O : blake3.Tables} {key : Key}
   have hfit := fit_of_batch (O := O) key.relation publicInputs t slots hrange heven
   rcases hsound (selectionTables ((key.relation.batch publicInputs t).runTables O).1 slots)
       slots pads (by rw [hwords]; exact hzero) hfit (Eq.symm hholds)
-    with hclaim | hround | hlucky | heta | hlast
+    with hclaim | hround | hown | hlucky | heta | hlast
   · rcases zero_or_mem_of_sampled_batch O key.relation publicInputs t
         (equationValue key.relation publicInputs slots) (by
           rw [← gate_claim_eq_batch key.relation publicInputs t _ hzero hforms hfit, ← hclaim]
@@ -258,10 +262,9 @@ theorem equationsHold_or_pallasWrong {O : blake3.Tables} {key : Key}
     · exact .inl hall
     · exact .inr (.inl hmem)
   · exact .inr (.inr (.inl ⟨_, hran, hround⟩))
-  · cases hbatched : key.relation.pallasLayout.batched with
-    | false => exact .inr (.inr (.inr (.inl ⟨_, checks, hran, hsized, hbatched, hlucky⟩)))
-    | true =>
-      exact .inr (.inr (.inr (.inr (.inr (.inl ⟨_, checks, hran, hsized, hbatched, hlucky⟩)))))
+  · obtain ⟨hbatched, j, -, hj, tau, hsampled, hmem⟩ := hown
+    exact .inr (.inr (.inr (.inl ⟨_, hran, hbatched, j, hj, tau, hsampled, hmem⟩)))
+  · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨_, checks, hran, hsized, hlucky.1, hlucky.2⟩)))))
   · exact .inr (.inr (.inr (.inr (.inl ⟨_, hran, heta⟩))))
   · refine .inr (.inr (.inr (.inr (.inr (.inr ⟨_, hran, ?_⟩)))))
     change final' ∈ batchSet pads _ _ before'.checks.toList

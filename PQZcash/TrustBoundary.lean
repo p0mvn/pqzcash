@@ -80,8 +80,10 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasEnds
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasGate
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasNamed
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasOwn
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPoint
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSacrificed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSplit
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStates
@@ -2682,6 +2684,7 @@ assert_axioms PQZcash.Hinoki.Composition.ncard_pallasSets_le
 assert_axioms PQZcash.Hinoki.Composition.pallasWay_le
 assert_axioms PQZcash.Hinoki.Composition.state_of_pallas
 assert_axioms PQZcash.Hinoki.Composition.pallas_breaks
+assert_axioms PQZcash.Hinoki.Composition.pallasState_breaks
 
 -- The classes of the third stage's exchange, one kind at a time
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasSplit.lean`): the stage's hypothesis
@@ -2723,8 +2726,7 @@ assert_axioms PQZcash.Hinoki.Composition.forms_breaks
 -- sample's query is one of the step's. The gate sumcheck is its rounds and then its terminal
 -- products, and the rounds are sound with the round that went wrong as what the exchange ran:
 -- the claim before it, the challenges before it and its masked coefficients are what the part
--- of the exchange before the round's challenge returned. `gate_claim_or_round_of_reduce` is
--- the stage's lemma for `Pallas.reduce` with that round in place of a witness.
+-- of the exchange before the round's challenge returned.
 assert_axioms PQZcash.Hinoki.Composition.result_forIn_cut
 assert_axioms PQZcash.Hinoki.Composition.asked_get_bind
 assert_axioms PQZcash.Hinoki.Composition.pallasChallenge_state
@@ -2747,7 +2749,6 @@ assert_axioms PQZcash.Hinoki.Composition.GateRoundRan.mono
 assert_axioms PQZcash.Hinoki.Composition.gateRoundsBefore_sound
 assert_axioms PQZcash.Hinoki.Composition.of_gateProducts
 assert_axioms PQZcash.Hinoki.Composition.card_gateRoundSetAt_le
-assert_axioms PQZcash.Hinoki.Composition.gate_claim_or_round_of_reduce
 
 -- The ties of the rounds of the gate sumcheck
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasGate.lean`): the part of the exchange
@@ -2765,9 +2766,37 @@ assert_axioms PQZcash.Hinoki.Composition.gate_breaks
 
 -- The ties of the third stage, with what is tied
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasTies.lean`): the stage's ties from
--- those of the checks of the products' triples, which stay hypotheses. The ties of the point
--- that batches the equations, of the rounds of the gate sumcheck, of the projection and of
--- the batch of the forms are proved, and add no event of two queries. The verifier's theorem
--- is restated with them.
-assert_axioms PQZcash.Hinoki.Composition.length_extra_pallasTiesOfTriples
+-- those of the check of the products in one batch, which stay a hypothesis. The ties of the
+-- point that batches the equations, of the rounds of the gate sumcheck, of the products' own
+-- sacrifices, of the projection and of the batch of the forms are proved, and add no event of
+-- two queries. The verifier's theorem is restated with them.
+assert_axioms PQZcash.Hinoki.Composition.length_extra_pallasTiesOfBatch
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_exchange_prob_le
+
+-- The products' own sacrifices, as what the exchange sampled
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasSacrificed.lean`). Without a batch, a
+-- multiplication samples the challenge of its product's sacrifice from a state of the
+-- exchange, and the sample's query is one of the step's. So for pads that the forms after the
+-- gate sumcheck hold of, the triple of each product is right, or the gate sumcheck sampled a
+-- challenge that is in the set of the product's sacrifice. `gate_claim_or_round_of_reduce` is
+-- the stage's lemma for `Pallas.reduce` with the round of the gate sumcheck and the challenge
+-- of a product's own sacrifice as what the exchange ran, in place of witnesses.
+assert_axioms PQZcash.Hinoki.Composition.SampledBetween.mono
+assert_axioms PQZcash.Hinoki.Composition.Sacrificed.of_same
+assert_axioms PQZcash.Hinoki.Composition.Sacrificed.refl
+assert_axioms PQZcash.Hinoki.Composition.Sacrificed.of_reads
+assert_axioms PQZcash.Hinoki.Composition.Sacrificed.mono
+assert_axioms PQZcash.Hinoki.Composition.Sacrificed.trans
+assert_axioms PQZcash.Hinoki.Composition.sampled_of_mul
+assert_axioms PQZcash.Hinoki.Composition.Sacrificed.of_mul
+assert_axioms PQZcash.Hinoki.Composition.sacrificed_of_gateProducts
+assert_axioms PQZcash.Hinoki.Composition.sacrificed_of_gateRounds
+assert_axioms PQZcash.Hinoki.Composition.gate_claim_or_round_of_reduce
+
+-- The ties of the products' own sacrifices
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/PallasOwn.lean`): the set of a sacrifice is
+-- fixed by the pads and the product, and has one element. The challenge of a product's
+-- sacrifice in its set, for the committed message of the run, makes the log bad in the
+-- product's class, or one of the eight events of two queries happened.
+assert_axioms PQZcash.Hinoki.Composition.ncard_ownSets
+assert_axioms PQZcash.Hinoki.Composition.own_breaks

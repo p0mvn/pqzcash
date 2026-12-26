@@ -25,6 +25,8 @@ exchange's challenges share: the queries of the exchange, and the datum that a s
 * `pallas_breaks`: in an accepted run, a challenge in the set of its datum, for the bits of
   the committed message of the run, makes the log bad in the class, or one of the eight events
   of two queries happened.
+* `pallasState_breaks` is the same for a set that the bits of the message fix, without a
+  datum.
 
 ## What is proved, and what is not
 
@@ -299,6 +301,39 @@ theorem pallas_breaks (P : KeyParts key) {O : blake3.Tables} {s : Stages}
       ⟨O, (A.runTables O).1, s.proof, s.start, mid, entries, hrun.starts, hprefix, rfl, ht,
         rfl, rfl⟩, ?_⟩
     change _ ∈ S (bitsOfMessage P (messageAt key before t)) _
+    rw [hread after before hlog]
+    exact hmem
+  · exact .inr hpair
+
+/-- **A challenge of the exchange in a set that the message fixes makes the run go wrong.** In
+an accepted run, take a state `t` with the context of the verifier's start, whose history
+starts with that one's and is a start of the history that the third stage leaves, and from
+which the exchange samples. If the challenge that the answer gives is in a set that the bits
+of the committed message of the run give, then *either* the log of the game that asks for the
+binding points first is bad in the class of those sets, *or* one of the eight events of two
+queries happened. -/
+theorem pallasState_breaks (P : KeyParts key) {O : blake3.Tables} {s : Stages}
+    (hdomain : key.header.domain.length < 2 ^ 64)
+    (hrun : s.Run O key (A.runTables O).1 (A.runTables O).2) {t : Transcript}
+    (hcontext : t.context = s.start.context) (hfrom : s.start.history <+: t.history)
+    (hto : t.history <+: s.pallas.transcript.history)
+    (hasked : (⟨.transcript, t.sampleQuery 64⟩ : blake3.Query)
+      ∈ asked (Pallas.reduce key.relation
+          ((key.relation.batch (A.runTables O).1 s.start).runTables O).1) O
+        (Pallas.startOf key s.proof
+          ((key.relation.batch (A.runTables O).1 s.start).runTables O).2))
+    {S : (ℕ → Bool) → Set Fp} (n : ℕ)
+    (hmem : pallasOfBlock (O .transcript (t.sampleQuery 64))
+      ∈ S (bitsOfMessage P (messageOfRun key A O))) :
+    (Way.ofPallasStates (fun log state => S (bitsAt key P log state)) n).Bad (logOf key A O)
+      ∨ ∃ B ∈ pairEvents, B (logOf key A O) := by
+  obtain ⟨hvalid, hholds⟩ := state_of_pallas hdomain hrun hcontext hfrom hto
+  have hquery := mem_queries_game_of_reduce hrun hasked
+  rcases reading_or_pair P.policy_eq hrun.decodes hvalid (len := 64) (by norm_num) hholds
+    hquery with hread | hpair
+  · refine .inl (Way.ofStates_bad (pointsFirst key A) O hvalid
+      (mem_queries_pointsFirst key A O hquery) fun after before hlog => ?_)
+    change _ ∈ S (bitsOfMessage P (messageAt key before t))
     rw [hread after before hlog]
     exact hmem
   · exact .inr hpair
