@@ -21,8 +21,9 @@ policy. This file has those numbers of the Recovery key, as plain values, and
 | `Recovery.policy` | the policy of the opening |
 
 This file has the numbers and the function and no proof, so that a program which runs the
-function imports none. `PQZcash/Hinoki/Soundness/Bound/Recovery.lean` proves that a key which
-passes has the counts that the bound is evaluated at (`Recovery.ofKey?_eq_of_hasCounts`).
+function imports none: `PQZcash/Hinoki/Fixtures/KeyCheck.lean` runs it on the Recovery key.
+`PQZcash/Hinoki/Soundness/Bound/Recovery.lean` proves that a key which passes has the counts
+that the bound is evaluated at (`Recovery.ofKey?_eq_of_hasCounts`).
 
 ## What is checked
 

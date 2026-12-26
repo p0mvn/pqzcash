@@ -56,8 +56,10 @@ is about 131 times that term, which takes the level from 127 to 119.
 ## Where the counts come from
 
 The numbers are the Recovery key's. `PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean` has them
-as plain values, with `Recovery.hasCounts`, a program that compares them with a key. A key that
-passes has these counts (`Recovery.ofKey?_eq_of_hasCounts`, through `Recovery.ofKey?_eq`).
+as plain values, with `Recovery.hasCounts`, a program that compares them with a key. The key
+check (`PQZcash/Hinoki/Fixtures/KeyCheck.lean`) runs it on the Recovery key, which is too large
+to commit. A key that passes has these counts (`Recovery.ofKey?_eq_of_hasCounts`, through
+`Recovery.ofKey?_eq`).
 
 `Key.testRecoveryKey` (`PQZcash/Hinoki/Key.lean`) has the policy, the grid, the rounds, the
 degree, the products and the factors of these counts, and a binary circuit with these gates and
@@ -70,8 +72,8 @@ where the Recovery key has 26,696. Only the rounds that the equations take enter
 ## What is proved, and what is not
 
 The numbers above, for `Recovery.counts`, and that a key which passes the check has these
-counts. That a key passes is a run of a program, and not a theorem. Nothing here is a
-probability.
+counts. That the Recovery key passes is a run of a program, the key check, and not a theorem.
+Nothing here is a probability.
 -/
 
 namespace PQZcash.Hinoki.Composition

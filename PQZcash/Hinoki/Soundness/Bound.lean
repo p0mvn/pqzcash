@@ -41,8 +41,8 @@ so at most three times the number of the queries. That costs one bit: the level 
   `Counts.ofKey? key = some Recovery.counts`.
 * `Recovery.key_error_bound_of_check`, `Recovery.key_query_error_bound_of_check` and
   `Recovery.key_level_error_bound_of_check` take in its place that the key passes
-  `Recovery.hasCounts`: the comparison with the Recovery key's numbers, as a program
-  (`PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean`).
+  `Recovery.hasCounts` (`PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean`): the comparison
+  with the Recovery key's numbers that the key check runs on the key.
 * `Recovery.soundness_prob_le` and `Recovery.soundness_prob_le_of_check` are the bound as a
   probability, from the composition's theorem.
 
@@ -85,9 +85,10 @@ are no larger than `Beep.Round.setSize`.
 ## What is proved, and what is not
 
 The inequalities above, which are about rational numbers, and that a key which passes
-`Recovery.hasCounts` has the counts. That a key passes is a run of a program and not a theorem:
-the Recovery key is too large to commit. `Key.testRecoveryKey` has no counts, as the bytes of
-its binary circuit are empty. Nothing but
+`Recovery.hasCounts` has the counts. That the Recovery key passes is a run of a program and not
+a theorem: the key is too large to commit, and the key check
+(`PQZcash/Hinoki/Fixtures/KeyCheck.lean`) runs the comparison on it. `Key.testRecoveryKey` has
+no counts, as the bytes of its binary circuit are empty. Nothing but
 `Recovery.soundness_prob_le` and `Recovery.soundness_prob_le_of_check` is a probability, and
 those are the composition's theorem under its hypotheses.
 -/

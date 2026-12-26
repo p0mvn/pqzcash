@@ -3710,7 +3710,8 @@ assert_axioms PQZcash.Hinoki.Composition.pairError_le
 -- checks the numbers. The counts are explicit numbers, and the test key has none.
 -- `Recovery.hasCounts` (`PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean`, which has no proof)
 -- is a program that compares a key with the same numbers, as plain values, and a key that
--- passes has the counts. That a key passes is a run of the program, and not a theorem.
+-- passes has the counts. That a key passes is a run of the program, and not a theorem: the
+-- key check (`PQZcash/Hinoki/Fixtures/KeyCheck.lean`) runs it on the Recovery key.
 assert_axioms PQZcash.Hinoki.Composition.Counts.ofKey?_eq_some
 assert_computable PQZcash.Hinoki.Composition.Recovery.policy
 assert_axioms PQZcash.Hinoki.Composition.Recovery.ofFrame?_eq
