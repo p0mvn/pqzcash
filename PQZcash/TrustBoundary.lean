@@ -107,6 +107,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Composition.Verifier.States
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Steps
@@ -3114,3 +3115,23 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Blocks.plainWay_le
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_one
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bad_of_challenge
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bad_of_fields
+
+-- The steps of the sixth stage, with their queries and their transcripts. An accepted stage for
+-- a key ran its steps, and the queries of those that sample a challenge are queries of the
+-- stage. Every step of the stage only extends the transcript and keeps it valid. The first part
+-- is a run of what leads to its end, the rounds of a sumcheck are taken apart at any round, and
+-- the trace packing at its block of 128 and at its last scalar.
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.firstLead
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.asks_of_ringSwitch
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.asks_of_run
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.reduces_of_runs
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.queries_run
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.firstLead_of_reduces
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.keeps_firstLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.scalar_of_rounds
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.keeps_roundLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.of_traceExchange
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.keeps_challenge
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.keeps_binaryExchange
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.keeps_traceValues
