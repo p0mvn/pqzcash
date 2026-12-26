@@ -44,15 +44,16 @@ bits (`relationOf`).
 Named, and not proved here:
 
 * The five `StageTies`. A stage whose ties are proved gives its structure, and the others stay
-  hypotheses. The opening's is taken under the round-by-round soundness of the policy.
-* `Beep.RoundByRound P.policy`, the round-by-round soundness of the opening.
+  hypotheses.
 * `Bitz.TakesOnlyPrimes`, the test of primality.
 * `key.soundnessConditions = true`: three conditions on the key, which are computed for a key
   (`PQZcash/Hinoki/Soundness/KeyConditions.lean`). That the indices of the relation are in
   range is what `Relation.parse` checks.
 
 That the verifier's dual basis is dual is proved (`RingSwitch.Dual.isDual_dualBasis`), and is
-used here.
+used here. The round-by-round soundness of the opening is proved for the policy of a key
+(`Beep.Analysis.roundByRound_of_policy?`), so the opening's ties can use it, and it is not a
+hypothesis here.
 
 ## The budget
 
@@ -213,7 +214,9 @@ noncomputable def ringSwitchWrongOf (key : Key) (A : Adversary) (P : KeyParts ke
 
 /-- The opening is wrong: the packed claim that the ring switch left does not hold of the
 committed message. For the opening this is the stage's whole lemma, since which challenge is
-in its set depends on where the log is cut. -/
+in its set depends on where the log is cut. The lemma takes the round-by-round soundness of
+the policy, which is proved for the policy of a key
+(`Beep.Analysis.roundByRound_of_policy?`). -/
 noncomputable def openingWrongOf (key : Key) (A : Adversary) (O : blake3.Tables) (s : Stages) :
     Prop :=
   ¬RingSwitch.Packing.PackedHolds s.switched.packed.weights s.switched.packed.target
@@ -474,26 +477,24 @@ message with probability at most `epsilon budget (terms key) (pairs + extra)`, w
 budget is `∑ i, q i + 2 * q .transcript` and `extra` counts the events of two queries that the
 ties of the five stages add to the eight of `pairs`.
 
-The hypotheses that are not proved: the ties of each of the five stages (`StageTies`), the
-opening's under the round-by-round soundness of the policy, that soundness, that the test of
-primality takes only primes, and the conditions on the key, which are computed for a key. -/
+The hypotheses that are not proved: the ties of each of the five stages (`StageTies`), that
+the test of primality takes only primes, and the conditions on the key, which are computed for
+a key. -/
 theorem verify_soundness_prob_le (P : KeyParts key)
     (pallas : StageTies key A P.counts.pallas (pallasWrongOf key A P))
     (bitSumcheck : StageTies key A P.counts.bitSumcheck (bitSumcheckWrongOf key A P))
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
-    (opening : Beep.RoundByRound P.policy →
-      StageTies key A P.counts.opening (openingWrongOf key A))
-    (hyp : Beep.RoundByRound P.policy) (hkey : key.soundnessConditions = true)
-    (hrange : key.relation.inRange = true) (htest : Bitz.TakesOnlyPrimes)
-    {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
+    (opening : StageTies key A P.counts.opening (openingWrongOf key A))
+    (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
+    (htest : Bitz.TakesOnlyPrimes) {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
     ((game key A).runRandom []).toOuterMeasure
         {y | y.1.accepted = true ∧ ¬∃ message, relationOf key P y.1.statement message}
       ≤ bound (epsilon ((∑ i, q i) + 2 * q .transcript) (terms key)
         (pairs + (pallas.extra.length + bitSumcheck.extra.length + bitz.extra.length
-          + ringSwitch.extra.length + (opening hyp).extra.length))) := by
+          + ringSwitch.extra.length + opening.extra.length))) := by
   have h := soundness_of_tied_prob_le P
-    (Tied.ofStages P pallas bitSumcheck bitz ringSwitch (opening hyp)) hkey hrange htest hq
+    (Tied.ofStages P pallas bitSumcheck bitz ringSwitch opening) hkey hrange htest hq
   rwa [Tied.length_extra_ofStages] at h
 
 end PQZcash.Hinoki.Composition

@@ -2523,9 +2523,9 @@ assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
 -- the eight events of two queries and those that the ties add, with the budget of the game and
 -- two more queries for each of its queries to the transcript oracle. Not proved, and
 -- hypotheses of the theorem: the ties of the challenges to the log, one structure for each of
--- the five stages (`StageTies`), the round-by-round soundness of the opening, and that the
--- test of primality takes only primes. The conditions on the key are a check that is
--- computed for a key, and that the dual basis is dual is proved below this file.
+-- the five stages (`StageTies`), and that the test of primality takes only primes. The
+-- conditions on the key are a check that is computed for a key. That the dual basis is dual
+-- and the round-by-round soundness of the opening are proved below this file.
 assert_computable PQZcash.Hinoki.Composition.KeyParts.counts
 assert_computable PQZcash.Hinoki.Composition.sixthClasses
 assert_axioms PQZcash.Hinoki.Composition.KeyParts.ofKey?_eq
