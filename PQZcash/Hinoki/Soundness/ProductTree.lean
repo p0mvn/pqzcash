@@ -30,16 +30,18 @@ layers (`Replay.lean`), the roots of the lanes at the root point (`Root.lean`), 
 their lanes (`Leaves.lean`), the weights of `Bitz.claim` (`Weights.lean`), and those weights as
 the claim about the leaves (`Linear.lean`).
 
-`Shape` and `Fits` are hypotheses: that an accepted exchange has messages of that shape, and
-that the layout of a key and the congruences of an accepted exchange fit, are not proved here.
-One part of `Fits` is proved nowhere yet: that every leaf of a tree which is linear in a bit is
-linear in a bit of the pads. What the products of the leaves say about the integers of the
-reduction is not in this file, and no chance is bounded here.
+The messages of an accepted exchange have the shape (`Shape.of_exchange`,
+`shape_of_bitzReductionWithin`). `Fits` is a hypothesis. An accepted exchange gives two of its
+parts (`Fits.of_read`), and the stage gives that a congruence has no more leaves than two lanes
+hold (`Key.of_bitzReductionWithin`). That the layout of a key has the others is not proved here,
+and one is proved nowhere yet: that every leaf of a tree which is linear in a bit is linear in
+a bit of the pads. What the products of the leaves say about the integers of the reduction is
+not in this file, and no chance is bounded here.
 -/
 
 namespace PQZcash.Hinoki.Bitz.ProductTree
 
-open PQZcash.Fields
+open PQZcash.Fields PQZcash.Oracle
 
 /-- **The shape of the messages of the product tree**, as an accepted exchange reads them: the
 root point has a coordinate for each coordinate of a lane, the layers have the numbers of
@@ -74,6 +76,158 @@ theorem Shape.shaped {grid : Grid} {m : Messages} (h : Shape grid m) :
   refine shaped_of_map m.layers _ ?_
   rw [h.layers, h.length_layers, layerRounds, List.range'_succ, List.range'_eq_map_range]
 
+/-! ## An accepted exchange -/
+
+/-- A block of sampled fields has as many as were asked for. -/
+theorem length_of_fields {O : blake3.Tables} :
+    ∀ {count : ℕ} {e last : Exchange} {out : List F128},
+      (fields count).result O e = .ok (out, last) → out.length = count
+  | 0, e, last, out, h => by
+    rw [fields, Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1]
+    rfl
+  | count + 1, e, last, out, h => by
+    rw [fields] at h
+    obtain ⟨current, state, -, h⟩ := Step.of_result_bind h
+    obtain ⟨sampled, state, -, h⟩ := Step.of_result_bind h
+    obtain ⟨_, state, -, h⟩ := Step.of_result_bind h
+    obtain ⟨rest, state, hrest, h⟩ := Step.of_result_bind h
+    rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1, List.length_cons, length_of_fields hrest]
+
+/-- A block of challenges has as many as were asked for. -/
+theorem length_of_challenge {O : blake3.Tables} {count : ℕ} {e last : Exchange}
+    {out : List F128} (h : (challenge count).result O e = .ok (out, last)) :
+    out.length = count := by
+  rw [challenge] at h
+  split at h
+  · rename_i hzero
+    rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1, hzero]
+    rfl
+  · obtain ⟨current, state, -, h⟩ := Step.of_result_bind h
+    split at h
+    · obtain ⟨checked, state, -, h⟩ := Step.of_result_bind h
+      split at h
+      · obtain ⟨_, state, -, h⟩ := Step.of_result_bind h
+        exact length_of_fields h
+      · exact absurd h (by intro h'; cases h')
+    · rw [Step.result_refuse] at h
+      exact absurd h (by simp)
+
+/-- There are as many rounds as were asked for. -/
+theorem length_of_rounds {O : blake3.Tables} :
+    ∀ {count : ℕ} {e last : Exchange} {out : List Round},
+      (rounds count).result O e = .ok (out, last) → out.length = count
+  | 0, e, last, out, h => by
+    rw [rounds, Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1]
+    rfl
+  | count + 1, e, last, out, h => by
+    rw [rounds] at h
+    obtain ⟨first, state, -, h⟩ := Step.of_result_bind h
+    obtain ⟨rest, state, hrest, h⟩ := Step.of_result_bind h
+    rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1, List.length_cons, length_of_rounds hrest]
+
+/-- A layer has as many rounds as were asked for. -/
+theorem rounds_of_layer {O : blake3.Tables} {count : ℕ} {e last : Exchange} {out : Layer}
+    (h : (layer count).result O e = .ok (out, last)) : out.rounds.length = count := by
+  rw [layer] at h
+  obtain ⟨rounds, state, hrounds, h⟩ := Step.of_result_bind h
+  obtain ⟨left, state, -, h⟩ := Step.of_result_bind h
+  obtain ⟨right, state, -, h⟩ := Step.of_result_bind h
+  obtain ⟨tau, state, -, h⟩ := Step.of_result_bind h
+  split at h
+  · rw [Step.result_refuse] at h
+    exact absurd h (by simp)
+  · obtain ⟨first, state, -, h⟩ := Step.of_result_bind h
+    obtain ⟨second, state, -, h⟩ := Step.of_result_bind h
+    obtain ⟨join, state, -, h⟩ := Step.of_result_bind h
+    rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1]
+    exact length_of_rounds hrounds
+
+/-- The layers have the numbers of rounds that were asked for. -/
+theorem rounds_of_layers {O : blake3.Tables} :
+    ∀ {counts : List ℕ} {e last : Exchange} {out : List Layer},
+      (layers counts).result O e = .ok (out, last) → out.map (·.rounds.length) = counts
+  | [], e, last, out, h => by
+    rw [layers, Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1]
+    rfl
+  | count :: counts, e, last, out, h => by
+    rw [layers] at h
+    obtain ⟨first, state, hfirst, h⟩ := Step.of_result_bind h
+    obtain ⟨rest, state, hrest, h⟩ := Step.of_result_bind h
+    rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1, List.map_cons, rounds_of_layer hfirst, rounds_of_layers hrest]
+
+/-- **The messages of an accepted exchange have the shape of the product tree.** -/
+theorem Shape.of_exchange {O : blake3.Tables} {attempts : ℕ} {layout : BitzLayout}
+    {fits : List ℕ → Bool} {e last : Exchange} {m : Messages}
+    (h : (exchange attempts layout fits).result O e = .ok (m, last)) : Shape layout.grid m := by
+  unfold exchange at h
+  obtain ⟨folds, state, -, h⟩ := Step.of_result_bind h
+  obtain ⟨bridge, state, -, h⟩ := Step.of_result_bind h
+  obtain ⟨found, state, -, h⟩ := Step.of_result_bind h
+  obtain ⟨quotients, state, -, h⟩ := Step.of_result_bind h
+  split at h
+  · rw [Step.result_refuse] at h
+    exact absurd h (by simp)
+  · obtain ⟨point, state, hpoint, h⟩ := Step.of_result_bind h
+    obtain ⟨layers, state, hlayers, h⟩ := Step.of_result_bind h
+    obtain ⟨batch, state, hbatch, h⟩ := Step.of_result_bind h
+    obtain ⟨current, state, -, h⟩ := Step.of_result_bind h
+    split at h
+    · rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+      rw [← h.1]
+      exact ⟨length_of_challenge hpoint, rounds_of_layers hlayers, length_of_challenge hbatch⟩
+    · rw [Step.result_refuse] at h
+      exact absurd h (by simp)
+
+/-- The messages of an accepted exchange from the circuit transcript have the shape of the
+product tree. -/
+theorem Shape.of_runExchange {O : blake3.Tables} {attempts : ℕ} {layout : BitzLayout}
+    {fits : List ℕ → Bool} {frame : Vector UInt8 6} {compactWork : Bool} {proof : Proof}
+    {circuit : Transcript} {output : Output}
+    (h : (runExchange attempts layout fits frame compactWork proof circuit).runTables O
+      = .ok output) : Shape layout.grid output.messages := by
+  rw [runTables_runExchange] at h
+  generalize (circuit.sample 32).runTables O = first at h
+  obtain ⟨context, sampled⟩ := first
+  dsimp only at h
+  split at h
+  · rename_i messages last hresult
+    rw [Except.ok.injEq] at h
+    rw [← h]
+    exact Shape.of_exchange hresult
+  · exact absurd h (by simp)
+
+/-- **The messages of an accepted BitZ reduction have the shape of the product tree**, for the
+layout of the key. -/
+theorem shape_of_bitzReductionWithin {O : blake3.Tables} {key : Key} {attempts : ℕ}
+    {pallas : Pallas.Claim} {terminal : BitSumcheck.Terminal} {proof : Proof}
+    {circuit : Transcript} {layout : BitzLayout} {reduction : Reduction}
+    (hlayout : key.bitz? = some layout)
+    (h : (key.bitzReductionWithin attempts pallas terminal proof circuit).runTables O
+      = some (.ok reduction)) :
+    Shape layout.grid reduction.exchange.messages := by
+  rw [Key.runTables_bitzReductionWithin O hlayout] at h
+  cases hexchange : (runExchange attempts layout
+      (Bitz.fits layout (Inputs.of layout.grid pallas terminal proof.bits)) key.frame
+      key.relation.compactWork proof circuit).runTables O with
+  | error refusal =>
+    rw [hexchange] at h
+    exact absurd h (by simp [Except.map])
+  | ok output =>
+    rw [hexchange] at h
+    simp only [Except.map, Option.some.injEq, Except.ok.injEq] at h
+    rw [← h]
+    exact Shape.of_runExchange hexchange
+
+/-! ## The fit -/
+
 /-- **What the product tree takes of the layout, of the folds and of the congruences.** The
 folds are over columns of the grid, and there is a masked fold for each of those columns and
 each of the two folds. The leaves of a fold's mask are no more than a lane has rows, there is a
@@ -97,6 +251,30 @@ structure Fits (p : Powers) (layout : BitzLayout) (x : Inputs) (m : Messages) : 
   /-- A leaf of a tree that is linear in a bit is linear in a bit of the pads. -/
   pads : ∀ tree ∈ trees (· * ·) p layout x m, ∀ factor ∈ tree.factors, ∀ b,
     factor.bit = some b → layout.firstBit ≤ b ∧ b < layout.endWord * 128
+
+/-- **The fit, with what an accepted exchange read.** An accepted exchange read a masked fold
+for each column that the folds are over and each of the two folds, and three primes, so there
+are five congruences, which have a lane each in a grid of three columns or more. -/
+theorem Fits.of_read {p : Powers} {layout : BitzLayout} {x : Inputs} {m : Messages}
+    {fits : List ℕ → Bool} (hread : Read layout fits m)
+    (hactive : layout.activeColumns ≤ layout.grid.columns)
+    (hbits : layout.foldBits ≤ layout.grid.rows) (hcolumns : 5 ≤ 2 * layout.grid.columns)
+    (hleaves : ∀ factors ∈ congruences p layout x m, factors.size ≤ 2 * layout.grid.rows)
+    (hgrid : layout.endWord * 128 ≤ layout.grid.rows * layout.grid.columns)
+    (hpads : ∀ tree ∈ trees (· * ·) p layout x m, ∀ factor ∈ tree.factors, ∀ b,
+      factor.bit = some b → layout.firstBit ≤ b ∧ b < layout.endWord * 128) :
+    Fits p layout x m where
+  active := hactive
+  folds := hread.folds_length
+  foldBits := hbits
+  lanes := by
+    have hsize : (congruences p layout x m).size = m.primes.length + 2 := by
+      simp [congruences, fingerprints, fp64Congruences]
+    rw [hsize, hread.primes_length]
+    exact hcolumns
+  leaves := hleaves
+  grid := hgrid
+  pads := hpads
 
 /-- **The products of the leaves are what the verifier takes them to be.** For each fold and
 each column that the folds are over, the product of the witness's leaves times the product of

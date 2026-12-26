@@ -1362,3 +1362,12 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.holds_iff_leaves
 -- committed message, the products of the leaves are what the verifier takes them to be, or a
 -- challenge is in its set.
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_sound
+
+-- The messages of an accepted exchange have the shape that the soundness of the product tree
+-- takes: a root point of a coordinate for each coordinate of a lane, layers with the numbers of
+-- rounds that the grid gives, and a challenge of the last block for each form of a layer. And
+-- an accepted exchange gives two parts of the fit: the number of the masked folds, and a lane
+-- for each congruence.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Shape.of_exchange
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.shape_of_bitzReductionWithin
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Fits.of_read
