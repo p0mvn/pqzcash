@@ -1646,8 +1646,9 @@ assert_computable PQZcash.Hinoki.Beep.breakOfOpening +choice
 -- The challenges of the opening, in the order of `Beep.exchange`, each with the round of the BEEP
 -- paper that it is and its error from the numbers of the policy
 -- (`PQZcash/Hinoki/Soundness/Beep/Rounds.lean`). The errors are rational numbers that evaluate:
--- the kernel checks them at the two policies of the Rust's tests. That the opening has these
--- errors is not proved.
+-- the kernel checks them at the two policies of the Rust's tests. That the opening has these errors
+-- is `Beep.RoundByRound`, which `Beep.Analysis.roundByRound_of_policy?` proves for the policy of a
+-- key.
 assert_computable PQZcash.Hinoki.Beep.rounds
 assert_computable PQZcash.Hinoki.Beep.Round.space
 assert_computable PQZcash.Hinoki.Beep.Round.setSize
@@ -1659,7 +1660,8 @@ assert_computable PQZcash.Hinoki.Beep.totalError +choice
 -- `RoundByRound` (`PQZcash/Hinoki/Soundness/Beep.lean`). An accepted Merkle check opens rows of
 -- the word that the root commits to, or there is a break. Outside the set of the binding points,
 -- one message at most of the word's list has the binding evaluations. In an accepted exchange the
--- last claim holds of the final message. The hypothesis is not proved.
+-- last claim holds of the final message. The hypothesis is proved for the policy of a key
+-- (`Beep.Analysis.roundByRound_of_policy?`).
 assert_computable PQZcash.Hinoki.Beep.committedWord +choice
 assert_axioms PQZcash.Hinoki.Beep.length_committedWord
 assert_axioms PQZcash.Hinoki.Beep.opensWord_committedWord
@@ -1944,8 +1946,8 @@ assert_axioms PQZcash.Hinoki.Beep.Join.packedHolds_iff_holdsOf
 -- The opening, for an accepted stage (`PQZcash/Hinoki/Soundness/Join/Opening.lean`). The packed
 -- claim of the stage holds of the message that the claim's root commits to, or the run went wrong
 -- in a named way: the binding points or a challenge of the exchange is in its set, or the Merkle
--- extraction is broken at a level. `Beep.RoundByRound` of the key's policy is a hypothesis, and is
--- not proved.
+-- extraction is broken at a level. `Beep.RoundByRound` of the key's policy is a hypothesis there,
+-- and `Beep.Analysis.roundByRound_of_policy?` proves it.
 assert_axioms PQZcash.Hinoki.Beep.Join.exchange_claimOf
 assert_axioms PQZcash.Hinoki.Beep.Join.opened_claimOf
 assert_axioms PQZcash.Hinoki.Beep.Join.setsOf_bounded
