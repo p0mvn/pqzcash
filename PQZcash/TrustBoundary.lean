@@ -92,6 +92,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Walk
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatched
@@ -3252,3 +3253,32 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.Worked.mono
 assert_axioms PQZcash.Hinoki.Composition.Opening.Sampled.mono
 assert_axioms PQZcash.Hinoki.Composition.Opening.workWay_bad
 assert_axioms PQZcash.Hinoki.Composition.Opening.blockWay_bad
+
+-- The steps of the opening's exchange, one by one
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Walk.lean`): what a proof of work, a
+-- block of samples and the reading of messages do to the transcript and which queries they
+-- ask, and that every step grows the transcript by entries shorter than `2 ^ 64` bytes.
+assert_axioms PQZcash.Hinoki.Composition.Opening.Stepped.of_result
+assert_axioms PQZcash.Hinoki.Composition.Opening.Stepped.bind
+assert_axioms PQZcash.Hinoki.Composition.Opening.result_set
+assert_axioms PQZcash.Hinoki.Composition.Opening.result_modify
+assert_axioms PQZcash.Hinoki.Composition.Opening.Grown.of_eq
+assert_axioms PQZcash.Hinoki.Composition.Opening.Grown.trans
+assert_axioms PQZcash.Hinoki.Composition.Opening.Grown.valid
+assert_axioms PQZcash.Hinoki.Composition.Opening.Grown.context
+assert_axioms PQZcash.Hinoki.Composition.Opening.Grown.history
+assert_axioms PQZcash.Hinoki.Composition.Opening.afterBlock_eq
+assert_axioms PQZcash.Hinoki.Composition.Opening.result_points
+assert_axioms PQZcash.Hinoki.Composition.Opening.asked_points
+assert_axioms PQZcash.Hinoki.Composition.Opening.grown_points
+assert_axioms PQZcash.Hinoki.Composition.Opening.sampled_of_stepped
+assert_axioms PQZcash.Hinoki.Composition.Opening.walk_work
+assert_axioms PQZcash.Hinoki.Composition.Opening.grown_work
+assert_axioms PQZcash.Hinoki.Composition.Opening.worked_of_stepped
+assert_axioms PQZcash.Hinoki.Composition.Opening.walk_pieces
+assert_axioms PQZcash.Hinoki.Composition.Opening.grown_pieces
+assert_axioms PQZcash.Hinoki.Composition.Opening.grown_fields
+assert_axioms PQZcash.Hinoki.Composition.Opening.grown_hashes
+assert_axioms PQZcash.Hinoki.Composition.Opening.startsBlock_of_hashes
+assert_axioms PQZcash.Hinoki.Composition.Opening.grown_fold
+assert_axioms PQZcash.Hinoki.Composition.Opening.grown_folds
