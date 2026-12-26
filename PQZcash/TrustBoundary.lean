@@ -39,6 +39,7 @@ import PQZcash.Meta.AxiomCheck
 import PQZcash.Polynomial.Agreement
 import PQZcash.Polynomial.MultilinearFold
 import PQZcash.Polynomial.SchwartzZippel
+import PQZcash.Polynomial.Sumcheck
 
 /-!
 # Trust boundary, build-checked
@@ -761,3 +762,33 @@ assert_axioms PQZcash.Hinoki.Capture.accepted_beepRun
 -- The key check takes the claim of the BitZ reduction and the answers of the binary circuit
 -- from an earlier run. The run is still the verifier's.
 assert_axioms PQZcash.Hinoki.Capture.beepRunUsing_answerWith
+
+/-! ## The soundness of the sumchecks (`PQZcash/Polynomial/Sumcheck.lean`) -/
+
+-- The sumcheck, round by round. If the claim after a round is true, the claim before it is true
+-- or the challenge is where the prover's polynomial agrees with the honest one without being
+-- it: a set of at most `d` elements, fixed before the challenge. All the rounds follow, for any
+-- family of honest polynomials, and a polynomial in `n` variables gives such a family.
+assert_axioms PQZcash.Polynomial.mem_agreeSet
+assert_axioms PQZcash.Polynomial.card_agreeSet_le
+assert_axioms PQZcash.Polynomial.Sumcheck.round
+assert_axioms PQZcash.Polynomial.Sumcheck.round_of_sum
+assert_axioms PQZcash.Polynomial.Sumcheck.card_roundSet_le
+assert_axioms PQZcash.Polynomial.Sumcheck.claim_eq_or_mem
+assert_axioms PQZcash.Polynomial.Sumcheck.claim_eq_or_mem_of_sum
+assert_axioms PQZcash.Polynomial.eval_quadraticRound
+assert_axioms PQZcash.Polynomial.quadraticRound_zero_add_one
+assert_axioms PQZcash.Polynomial.natDegree_quadraticRound_le
+assert_axioms PQZcash.Polynomial.eval_fixFirst
+assert_axioms PQZcash.Polynomial.degreeOf_fixFirst_le
+assert_axioms PQZcash.Polynomial.sum_vertex_succ
+assert_axioms PQZcash.Polynomial.eval_roundPolynomial
+assert_axioms PQZcash.Polynomial.eval_roundPolynomial_zero_add_one
+assert_axioms PQZcash.Polynomial.natDegree_roundPolynomial_le
+assert_axioms PQZcash.Polynomial.partialSum_eq_eval
+assert_axioms PQZcash.Polynomial.Sumcheck.isSum_ofMvPolynomial
+assert_axioms PQZcash.Polynomial.sum_eq_or_mem_of_claimAfter
+-- The verifier's sumchecks are of products of multilinear extensions of tables.
+assert_axioms PQZcash.Polynomial.degreeOf_extension_mul_le
+assert_axioms PQZcash.Polynomial.sum_extension_mul
+assert_axioms PQZcash.Polynomial.dot_eq_or_mem_of_claimAfter
