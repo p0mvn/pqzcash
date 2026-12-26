@@ -39,7 +39,9 @@ import PQZcash.Hinoki.Soundness.Beep
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Deep
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Encoder
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Evader
+import PQZcash.Hinoki.Soundness.Beep.Analysis.Exchange
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Fold
+import PQZcash.Hinoki.Soundness.Beep.Analysis.States
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Switch
 import PQZcash.Hinoki.Soundness.Beep.Batch
 import PQZcash.Hinoki.Soundness.Beep.Binding
@@ -2183,3 +2185,37 @@ assert_axioms PQZcash.Hinoki.Beep.Analysis.length_bindLow_div
 assert_axioms PQZcash.Hinoki.Beep.Analysis.getD_bindLow_of_lt
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.deepSet_subset
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.encard_pointsSet_le
+
+-- The folds of a level, one after another
+-- (`PQZcash/Hinoki/Soundness/Beep/Analysis/States.lean`): the state in front of each fold, the
+-- sets of its three challenges as functions of that state, their bounds, and the lemma of the
+-- level: a state that is alive after the folds was alive before them, or a challenge of a fold
+-- is in its set.
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.deepWeights_eq
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.length_deepRow
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.zeroEvader_deepRow
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.lanesAt_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.logAt_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.two_mul_widthAt
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.rank_mul_widthAt
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.two_mul_logAt
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.stateAt_congr
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.stateAt_concat
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.foldsWeights_concat
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.weights_stateAt
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.claim_stateAt
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.word_stateAt
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.length_weights_stateAt
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.encard_foldPoints_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.encard_foldChallenge_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.encard_foldBatch_le
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.alive_step
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.Valid.alive_of_stateAt
+
+-- How many challenges an accepted exchange sampled
+-- (`PQZcash/Hinoki/Soundness/Beep/Analysis/Exchange.lean`).
+assert_axioms PQZcash.Hinoki.Beep.Analysis.length_of_points
+assert_axioms PQZcash.Hinoki.Beep.Analysis.shape_of_fold
+assert_axioms PQZcash.Hinoki.Beep.Analysis.shape_of_folds
+assert_axioms PQZcash.Hinoki.Beep.Analysis.getD_foldSamples
+assert_axioms PQZcash.Hinoki.Beep.Analysis.shape_of_exchange
