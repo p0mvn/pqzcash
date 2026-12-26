@@ -40,6 +40,10 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Gates
 import PQZcash.Hinoki.Soundness.BinaryGates.Pass
 import PQZcash.Hinoki.Soundness.BinaryGates.Sumcheck
 import PQZcash.Hinoki.Soundness.BitSumcheck
+import PQZcash.Hinoki.Soundness.Bridge.Layout
+import PQZcash.Hinoki.Soundness.Bridge.Masks
+import PQZcash.Hinoki.Soundness.Bridge.Pallas
+import PQZcash.Hinoki.Soundness.Bridge.Primes
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -1130,3 +1134,41 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Gates.dot_eq_sum
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.length_boundList
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.boundConstant_eq
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.dot_boundSums
+
+/-! ## The soundness of the BitZ bridge (`PQZcash/Hinoki/Soundness/Bridge/`) -/
+
+-- What the layout of a key has, of what the bridge needs: a grid of at most `2 ^ 25` rows, and
+-- between 1 and 63 bits for a column.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.keyLayout_of_bitz?
+
+-- The integer that a mask hides is what was sent plus what the pad adds, and the terms that the
+-- verifier gives the bits of a pad sum to that.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.unmasked_eq
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.cast_setSum_maskTerms
+
+-- The equation of the Pallas bridge (`PQZcash/Hinoki/Soundness/Bridge/Pallas.lean`): the loops
+-- of `Bitz.pallasBridge` leave residues of the Pallas modulus, and in the field the equation
+-- says that the hidden columns recompose the Pallas claim.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.pallasBridge_eq_foldl
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.coefficient_lt_of_mem_pallasBridge
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.target_pallasBridge_lt
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.cast_pallasBridge
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.recomposes_of_bridge
+
+-- The three primes (`PQZcash/Hinoki/Soundness/Bridge/Primes.lean`). The residual of the bridge
+-- is computed from the committed message and what was read before the primes. A fingerprint
+-- that holds says that its prime divides it, it is below `2 ^ 280` in absolute value, and so
+-- at most four primes of 64 bits with the top bit set divide it.
+assert_computable PQZcash.Hinoki.Bitz.Bridge.residual
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.abs_residual_lt
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.dvd_residual_of_fingerprint
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.finite_primeSet
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.ncard_primeSet_le
+-- The same of an accepted stage. That a prime of the stage is in the set rests on the test of
+-- primality taking only primes, which is a hypothesis (`Bitz.TakesOnlyPrimes`). That it divides
+-- the residual, and the size of the set, do not.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.columns_lt_of_bitSumcheckWithin
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.dvd_residual_of_fingerprints
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.ncard_primeSet_residual_le
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.residual_eq_zero_or_mem_primeSet
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.recomposes_or_mem_primeSet
