@@ -3679,7 +3679,6 @@ assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_prob_le
 -- `a / 2 ^ k` is an inequality of natural numbers. It also has the bound of a Pallas
 -- challenge's term and of a pair event for a bound on the queries. Nothing there is about a
 -- key.
-assert_axioms PQZcash.Hinoki.Composition.Class.terms_append
 assert_axioms PQZcash.Hinoki.Composition.Class.mem_terms
 assert_computable PQZcash.Hinoki.Composition.Term.denominator
 assert_axioms PQZcash.Hinoki.Composition.Term.denominator_ne_zero

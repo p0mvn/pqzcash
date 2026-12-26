@@ -34,12 +34,6 @@ open scoped NNRat
 
 /-! ## The terms of classes -/
 
-/-- The terms of two lists of classes, one after the other. -/
-theorem Class.terms_append (l l' : List Class) :
-    Class.terms (l ++ l') = Class.terms l ++ Class.terms l' := by
-  rw [Class.terms, List.flatMap_append]
-  rfl
-
 /-- The terms of a list of classes are the terms of its classes that count a challenge. -/
 theorem Class.mem_terms {classes : List Class} {t : Term} :
     t ∈ Class.terms classes ↔ ∃ c ∈ classes, c.count ≠ 0 ∧ c.term = t := by
