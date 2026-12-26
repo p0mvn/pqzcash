@@ -40,6 +40,7 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Gates
 import PQZcash.Hinoki.Soundness.BinaryGates.Pass
 import PQZcash.Hinoki.Soundness.BinaryGates.Sumcheck
 import PQZcash.Hinoki.Soundness.BitSumcheck
+import PQZcash.Hinoki.Soundness.Bridge.Columns
 import PQZcash.Hinoki.Soundness.Bridge.Layout
 import PQZcash.Hinoki.Soundness.Bridge.Masks
 import PQZcash.Hinoki.Soundness.Bridge.Pallas
@@ -1172,3 +1173,20 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.dvd_residual_of_fingerprints
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.ncard_primeSet_residual_le
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.residual_eq_zero_or_mem_primeSet
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.recomposes_or_mem_primeSet
+
+-- The digits and the 25 columns (`PQZcash/Hinoki/Soundness/Bridge/Columns.lean`). The true
+-- columns of the committed message recombine to the weighted sum of the slots' values and are
+-- below `2 ^ columnBits`, so below the order of the fp64 field.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.sum_limb
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.getD_digits
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.sum_products
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.sum_columnSum
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.columnSum_lt
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.natCast_injOn
+-- The 25 mixes. The set of a mix has at most one element and is fixed by the columns and the
+-- mixes before it: the mix of the last column that is wrong.
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.ncard_mixSet_le
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.errors_eq_zero_or_mem_mixSet
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.columns_eq_or_mem_mixSet
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.pallasHolds_of_columns
+assert_axioms PQZcash.Hinoki.Bitz.Bridge.pallasHolds_or_mem_mixSet
