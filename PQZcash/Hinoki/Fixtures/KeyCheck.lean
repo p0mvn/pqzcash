@@ -87,7 +87,10 @@ It reads the whole file, and it exits with 1 if a check fails. The checks are:
   runs that the Rust refused in that stage, with transcripts that have all the bytes that the
   runs hashed, one of them with the two claims that it had by then.
 * That comparison fails on a capture that is changed in something that it reads
-  (`changedRingSwitchCaptures`, `changedReducedCaptures`).
+  (`changedRingSwitchCaptures`, `changedReducedCaptures`). It fails as well on a capture that
+  leaves out a part that the stage has, on one that records a part that the stage did not get
+  to, on one that says that the run got to the stage where the verifier did not, and with a
+  value less of the rows' weights than the claim has terms.
 * The BEEP opening for the key does what each run did (`Capture.beepMatches`). It is the last
   stage of the one run of the verifier on the run's public inputs and proof
   (`Capture.beepRun`), so it opens the packed claim that the ring switch computed, on the bytes
@@ -237,7 +240,9 @@ of the binary circuit and the batched claim, each by what is changed in it: one 
 of a part of a recorded claim, of the stream of the binding weights or of the point that the
 recorded values are at, a number of weights, and the number of the terms of the claim of the
 binary circuit, which has none. The terms are those of the batched claim: the first, and for the
-value of the rows' weights the last too, which is a term of the pads. -/
+value of the rows' weights the last too, which is a term of the pads. A part that the stage has
+may not be left out either: the weights of a term's columns, the stream of the binding weights,
+or one of the two claims. And the start of that stream has to be hexadecimal. -/
 def changedReducedCaptures (c : Capture) : List (String × Capture) :=
   let withBinary (change : SumClaim → SumClaim) : Capture :=
     { c with claims := { c.claims with binary := c.claims.binary.map change } }
@@ -296,14 +301,23 @@ def changedReducedCaptures (c : Capture) : List (String × Capture) :=
       withWeights fun weights => { weights with start := flipDigit weights.start 0 }),
     ("the number of the weights of the bound bits",
       withWeights fun weights => { weights with length := weights.length + 16 }),
-    ("the point of the recorded values", { c with tablePoint := flipDigit c.tablePoint 0 })]
+    ("the point of the recorded values", { c with tablePoint := flipDigit c.tablePoint 0 }),
+    ("the weights of the columns of the batched claim, to none,",
+      withTerm fun term => { term with columns := { term.columns with entries := none } }),
+    ("the first weights of the bound bits, to what is no hexadecimal,",
+      withWeights fun weights => { weights with start := "zz" }),
+    ("the stream of the binding weights, to none,", { c with bindingWeights := none }),
+    ("the claim of the binary circuit, to none,",
+      { c with claims := { c.claims with binary := none } }),
+    ("the batched claim, to none,", { c with claims := { c.claims with batched := none } })]
 
 /-- Captures that the comparison of the ring switch has to refuse, for a run that the stage
 accepted, each by what is changed in it: what `changedReducedCaptures` changes, one hexadecimal
 digit of a part of the recorded packed claim, of the first and of the last of its weights in the
 stream of BEEP's transcript, of the last byte of the ring switch's stream, and of the proof in
 its mixer seed, in its binding values and in its last byte, the number of the weights, a stream
-with a byte more, and the stages of a run that did not get to the opening. A weight of the
+with a byte more, the stages of a run that did not get to the opening, and a capture without
+the packed claim. A weight of the
 packed claim is 16 bytes of BEEP's stream, behind a frame of 9, after the header and the weights
 of the pads. -/
 def changedRingSwitchCaptures (c : Capture) : List (String × Capture) :=
@@ -333,6 +347,7 @@ def changedRingSwitchCaptures (c : Capture) : List (String × Capture) :=
           else t }),
       ("the stages of the run, to one that did not get to the opening,",
         { c with stages := c.stages.dropLast }),
+      ("the packed claim, to none,", { c with claims := { c.claims with packed := none } }),
       ("the seed of the mixer, in the proof,", { c with proof := flipDigit c.proof 64 }),
       ("the binding values, in the proof,", { c with proof := flipDigit c.proof 128 }),
       ("the last byte of the proof", { c with proof := flipDigit c.proof (c.proof.length - 1) })]
@@ -628,6 +643,11 @@ def main (args : List String) : IO UInt32 := do
       for (what, changed) in changedRingSwitchCaptures capture do
         failed := (← report (!changed.ringSwitchMatches shape openingPrefix switch values)
           s!"{name}: with {what} changed, the ring switch's comparison fails") || failed
+      failed := (← report (!capture.ringSwitchMatches shape openingPrefix switch
+          { values with batched := values.batched.map fun batched =>
+            { batched with rowValues := batched.rowValues.pop } })
+        s!"{name}: with a value less of the rows' weights of the batched claim, the ring \
+          switch's comparison fails") || failed
     | some (.error refusal) =>
       failed := (← report (!(longerStream capture).ringSwitchMatches shape openingPrefix switch
           values)
@@ -647,7 +667,22 @@ def main (args : List String) : IO UInt32 := do
               values)
           s!"{name}: with a batched claim that the run did not get to, the ring switch's \
             comparison fails") || failed
-    | none => pure ()
+        failed := (← report (!{ capture with claims := { capture.claims with
+            binary := capture.claims.arithmetic } }.ringSwitchMatches shape openingPrefix switch
+              values)
+          s!"{name}: with a claim of the binary circuit that the run did not get to, the ring \
+            switch's comparison fails") || failed
+        failed := (← report (!{ capture with
+            bindingWeights := some { seed := "", length := 0, start := "" } }.ringSwitchMatches
+              shape openingPrefix switch values)
+          s!"{name}: with binding weights that the run did not get to, the ring switch's \
+            comparison fails") || failed
+    | none =>
+      failed := (← report
+          (!{ capture with stages := capture.stages ++ [Stage.ringSwitch] }.ringSwitchMatches
+            shape openingPrefix switch values)
+        s!"{name}: recorded as a run that got to the ring switch, the ring switch's comparison \
+          fails") || failed
     -- `Capture.beepAgreesWith`, in its two parts, as above: the opening is the last stage of
     -- the one run, on the packed claim and the bytes that the ring switch left.
     let opened := openingOf verified

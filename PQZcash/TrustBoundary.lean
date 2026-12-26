@@ -422,6 +422,11 @@ assert_axioms PQZcash.Hinoki.Key.runTables_ringSwitchOfBytes
 assert_axioms PQZcash.Hinoki.RingSwitch.Circuit.answer_eq
 assert_axioms PQZcash.Hinoki.RingSwitch.run_mulFast
 
+-- Where a pass reads a form byte by byte, it reads no more wires than the bytes hold, so a
+-- form costs no more work than the bytes are long. The bound leaves out no wire of a form that
+-- ends within the bytes.
+assert_axioms PQZcash.Hinoki.RingSwitch.Circuit.min_wiresLeft
+
 -- A program that runs the stage on proofs that ask the same of the binary circuit may take a
 -- value that was taken before: it is the circuit's answer, and the stage is the verifier's.
 -- What the stage asked, it keeps with the answers.
