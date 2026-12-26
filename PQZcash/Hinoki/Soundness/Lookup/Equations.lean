@@ -67,9 +67,9 @@ theorem sum_map_single {α : Type} (key : α → ℕ) (g : α → Fp) : ∀ (l :
     · have hne : ¬key b = key a := fun h => hnodup.1 (h ▸ List.mem_map.mpr ⟨a, ha, rfl⟩)
       rw [ite_eq_right hne, zero_add, sum_map_single key g l hnodup.2 a ha]
 
-/-- **What a selection adds to the two equations of a query.** Where the first equation of each
-query is even and each query has its own, a query's first equation gets what that query selects
-of the first coordinate, and the next equation what it selects of the second. -/
+/-- What a selection adds to the two equations of a query. Where the first equation of each query
+is even and each query has its own, a query's first equation gets what that query selects of the
+first coordinate, and the next equation what it selects of the second. -/
 theorem added_of_own (selection : Relation.Selection) (v : ℕ → Fp)
     (heven : EvenEquations selection) (hown : OwnEquations selection)
     {row : Relation.SelectionRow} (hrow : row ∈ selection.rows) :

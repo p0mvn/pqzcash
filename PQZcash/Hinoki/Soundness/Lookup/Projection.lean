@@ -79,15 +79,11 @@ where `e` is the query's first equation, `w` the batch's weights of the equation
 `sum_tables_of_batch`. The batch's weights are the table of a sampled point, and the mix is that
 point's first coordinate (`equations_of_batch`). If the first equation of each query is even
 (`EvenEquations`), the two weights of a query differ in the first coordinate alone
-(`equations_pair`), and the sum is the sum over the queries of
-
-```
-w e * selected selection v row 0 + w (e + 1) * selected selection v row 1
-```
-
-which is the sum, over the equations, of the weight times what the selection adds to the equation
-(`added`, `sum_added`, `sum_tables_eq_sum_added`). So the mix needs no set of challenges of its
-own: it is the first coordinate of the batching point, which the lemma of the batch counts.
+(`equations_pair`). The sum is then, over the queries, the weight of each of the query's two
+equations times what the query adds to that equation. That is the sum, over the equations, of the
+weight times what the selection adds to the equation (`added`, `sum_added`,
+`sum_tables_eq_sum_added`). So the mix needs no set of challenges of its own: it is the first
+coordinate of the batching point, which the lemma of the batch counts.
 
 ## What the lemmas need, and what gives it
 
@@ -135,8 +131,8 @@ theorem sum_range_mul (f : ℕ → Fp) (n m : ℕ) :
     rw [Nat.mul_succ, sum_range_add, ih, sum_range_succ]
     exact congrArg _ (sum_congr rfl fun i _ => by rw [Nat.add_comm])
 
-/-- **The weighted sum of the slots**: the sum, over the slots, of the batch's weight of the slot
-times the slot's value. `Output.Holds` has this sum for the stage's output. -/
+/-- The weighted sum of the slots: the sum, over the slots, of the batch's weight of the slot times
+the slot's value. `Output.Holds` has this sum for the stage's output. -/
 def slotSum (words : Array Fp) (v : ℕ → Fp) : Fp :=
   ∑ i ∈ range words.size, words.getD i 0 * v i
 
@@ -259,7 +255,8 @@ def addRow (selection : Relation.Selection) (point : List Fp) (a b c : Fp) (batc
     row.high (highWeights selection point batch.coordinateMix).toList
 
 /-- `projectSelection` is a fold over the queries, each with its entry of the table of the point's
-coordinates after the sixth. -/
+coordinates after the sixth. The lemmas below are about the fold, and the loops are not unfolded
+again. -/
 theorem projectSelection_eq (selection : Relation.Selection) (point : List Fp) (a b c : Fp)
     (batch : Batch) :
     projectSelection selection point a b c batch
@@ -315,9 +312,9 @@ theorem projectSelection_same (selection : Relation.Selection) (point : List Fp)
 
 /-! ## What a query adds -/
 
-/-- **The slots of a selection's queries are below `size`.** The stage adds to the weight of each
-slot of a query, so the batch must have that weight. `Relation.parse` checks it for the number of
-the relation's slots (`of_inRange`). -/
+/-- The slots of a selection's queries are below `size`. The stage adds to the weight of each slot
+of a query, so the batch must have that weight. `Relation.parse` checks it for the number of the
+relation's slots (`of_inRange`). -/
 def SlotsBelow (selection : Relation.Selection) (size : ℕ) : Prop :=
   ∀ row ∈ selection.rows, ∀ slot,
     some slot ∈ row.low ++ row.middle ++ row.high → slot < size
@@ -415,7 +412,7 @@ theorem getD_of_size_le (xs : Array Fp) {i : ℕ} (h : xs.size ≤ i) : xs.getD 
   rw [Array.getD_eq_getD_getElem?, Array.getElem?_eq_none h]
   rfl
 
-/-- **The table of a point is a product.** For two lists of coordinates, the entry
+/-- The table of a point is a product. For two lists of coordinates, the entry
 `i + 2 ^ xs.length * j` of the table of both is the entry `i` of the first list's table times
 the entry `j` of the second's. -/
 theorem getD_eqTable_append_append (xs ys : List Fp) {i : ℕ} (hi : i < 2 ^ xs.length) (j : ℕ) :
@@ -493,7 +490,7 @@ theorem equations_pair (point : List Fp) {e : ℕ} (heven : e % 2 = 0) (x y : Fp
 /-! ## Monomial coefficients and indicators -/
 
 /-- One bit of `monomialCoefficients`: a mask with the bit loses the value of the mask without the
-bit. -/
+bit. It is the body of the fold there, named so that the fold can be taken a bit at a time. -/
 def monomialStep (values : Array Fp) (bit : ℕ) : Array Fp :=
   (Array.range values.size).map fun mask =>
     if mask / 2 ^ bit % 2 = 1 then values.getD mask 0 - values.getD (mask - 2 ^ bit) 0
@@ -649,20 +646,20 @@ theorem sum_contracted (selection : Relation.Selection) (indices : List Fp) (mix
 
 /-! ## The three tables of a selection -/
 
-/-- **The low table of a selection.** At the index `k` of the cube, the pair of masks is `k % 64`
-and the query is `k / 64`. The entry is the query's low group's indicator at the pair's low mask,
-and zero past the last query. -/
+/-- The low table of a selection. At the index `k` of the cube, the pair of masks is `k % 64` and
+the query is `k / 64`. The entry is the query's low group's indicator at the pair's low mask, and
+zero past the last query, where the stage's loop over the queries stops. -/
 def lowTable (selection : Relation.Selection) (v : ℕ → Fp) (k : ℕ) : Fp :=
   (selection.rows[k / 64]?).elim 0 fun row => indicators 3 (group v row.low) (k % 64 % 8)
 
-/-- **The middle table of a selection**: the query's middle group's indicator at the pair's middle
+/-- The middle table of a selection: the query's middle group's indicator at the pair's middle
 mask, and zero past the last query. -/
 def middleTable (selection : Relation.Selection) (v : ℕ → Fp) (k : ℕ) : Fp :=
   (selection.rows[k / 64]?).elim 0 fun row => indicators 3 (group v row.middle) (k % 64 / 8)
 
-/-- **The high table of a selection**: the sum of the weights of the query's two equations, times
-the pair's mixed coefficients against the indicators of the query's high group, and zero past
-the last query. -/
+/-- The high table of a selection: the sum of the weights of the query's two equations, times the
+pair's mixed coefficients against the indicators of the query's high group, and zero past the
+last query. -/
 def highTable (selection : Relation.Selection) (batch : Batch) (v : ℕ → Fp) (k : ℕ) : Fp :=
   (selection.rows[k / 64]?).elim 0 fun row =>
     (batch.equations.getD row.equation 0 + batch.equations.getD (row.equation + 1) 0)
@@ -965,9 +962,8 @@ it, and neither does halo2's verifier. -/
 def EvenEquations (selection : Relation.Selection) : Prop :=
   ∀ row ∈ selection.rows, row.equation % 2 = 0
 
-/-- **The three tables carry what the selection adds to the batched equations.** If the weights of
-the equations are the table of a point, the mix is the point's first coordinate, and the first
-equation of each query is even, the sum of the product of the three tables is the sum over the
+/-- With weights that are the table of a point, the mix that point's first coordinate, and the
+first equation of each query even, the sum of the product of the three tables is the sum over the
 queries of each of its two equations' weight times what the query adds to that equation. -/
 theorem sum_tables_of_batch (selection : Relation.Selection) (batch : Batch) (v : ℕ → Fp)
     {n : ℕ} (hn : 6 ≤ n) (hrows : selection.rows.length ≤ 2 ^ (n - 6)) {weights : List Fp}
@@ -986,8 +982,8 @@ theorem sum_tables_of_batch (selection : Relation.Selection) (batch : Batch) (v 
 
 /-! ## What a selection adds to the equations -/
 
-/-- **The two equations of each query are below `size`.** `Relation.parse` checks it for the
-number of the relation's equations (`of_inRange`). -/
+/-- The two equations of each query are below `size`. `Relation.parse` checks it for the number
+of the relation's equations (`of_inRange`). -/
 def EquationsBelow (selection : Relation.Selection) (size : ℕ) : Prop :=
   ∀ row ∈ selection.rows, row.equation + 1 < size
 
@@ -1053,8 +1049,8 @@ theorem le_foldl_max : ∀ (l : List ℕ) (init : ℕ),
     · exact le_trans (le_max_right _ _) hinit
     · exact hrest x hx
 
-/-- **The gate sumcheck has the rounds for a selection**: six for the pair of masks, and enough
-for the queries. -/
+/-- The gate sumcheck has the rounds for a selection: six for the pair of masks, and enough for
+the queries. -/
 theorem rounds_of_mem {r : Relation} {selection : Relation.Selection}
     (h : selection ∈ r.selections) :
     6 ≤ r.gateRounds ∧ selection.rows.length ≤ 2 ^ (r.gateRounds - 6) := by
@@ -1090,7 +1086,7 @@ theorem inRange_of_parse {bytes : ByteArray} {r : Relation}
     · exact absurd h
         (by simp [bind, Except.bind, hrange, throw, throwThe, MonadExceptOf.throw])
 
-/-- **What `Relation.parse` checks of a selection**: the slots of its queries are slots of the
+/-- What `Relation.parse` checks of a selection: the slots of its queries are slots of the
 relation, and the two equations of each query are equations of the relation. -/
 theorem of_inRange {r : Relation} (h : r.inRange = true) {selection : Relation.Selection}
     (hselection : selection ∈ r.selections) :
