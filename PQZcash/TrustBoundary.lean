@@ -52,6 +52,7 @@ import PQZcash.Hinoki.Soundness.Bridge.Pallas
 import PQZcash.Hinoki.Soundness.Bridge.Primes
 import PQZcash.Hinoki.Soundness.Bridge.Terminal
 import PQZcash.Hinoki.Soundness.Bridge.Weights
+import PQZcash.Hinoki.Soundness.Johnson
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -1468,7 +1469,7 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Packing.at_new
 -- Sums with the weights of an array: the verifier's sum of products is one.
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.dot_eq_wsum
 
-/-! ## The Johnson analysis (`PQZcash/Coding/`) -/
+/-! ## The Johnson analysis (`PQZcash/Coding/`, `PQZcash/Hinoki/Soundness/Johnson.lean`) -/
 
 -- The Johnson bound in the form with agreements (`PQZcash/Coding/Johnson.lean`), for a code that
 -- is any set of words: if any two words agree at no more than `a` of the `n` positions, at most
@@ -1489,10 +1490,10 @@ assert_axioms PQZcash.Coding.Overlap.card_mul_le
 assert_axioms PQZcash.Coding.Overlap.listDecodable
 
 -- Reed–Solomon codes (`PQZcash/Coding/ReedSolomon.lean`): two different words of the code of
--- dimension `k` at distinct points agree at no more than `k - 1` positions, and interleaving
--- keeps that, so the interleaved code has the Johnson bound of the code itself. An evaluation
--- code of independent polynomials of degree less than `k` encodes injectively into that code,
--- and one of `k` such polynomials is all of it.
+-- dimension `k` at distinct points agree at no more than `k - 1` positions, and interleaving keeps
+-- that, so the Johnson bound applies to the interleaved code with the overlap of the code itself.
+-- An evaluation code of independent polynomials of degree less than `k` encodes injectively into
+-- that code, and one of `k` such polynomials is all of it.
 assert_axioms PQZcash.Coding.agreement_evaluation_lt
 assert_axioms PQZcash.Coding.overlap_reedSolomon
 assert_axioms PQZcash.Coding.evaluation_injOn
@@ -1504,3 +1505,35 @@ assert_axioms PQZcash.Coding.combination_injective
 assert_axioms PQZcash.Coding.encode_injective
 assert_axioms PQZcash.Coding.range_encode_eq
 assert_axioms PQZcash.Coding.linearIndependent_of_degree_eq
+
+-- The thresholds of the BEEP levels (`PQZcash/Hinoki/Soundness/Johnson.lean`). The agreement
+-- count of `johnson` meets the hypothesis of the Johnson bound, and its list bound is the
+-- bound's quotient. The default threshold leaves an agreement count that meets it too, with a
+-- quotient of at most the default list bound. So the code of a level, which is the interleaved
+-- Reed–Solomon code at the points of its positions, is list decodable at the threshold that
+-- `security` takes, with that threshold's list bound, and the two levels of every key's policy
+-- are.
+assert_axioms PQZcash.Hinoki.Beep.Johnson.le_ceilSqrt_mul_self
+assert_axioms PQZcash.Hinoki.Beep.Johnson.ceilSqrt_le
+assert_axioms PQZcash.Hinoki.Beep.Johnson.le_divCeil_mul
+assert_axioms PQZcash.Hinoki.Beep.Johnson.divCeil_le
+assert_axioms PQZcash.Hinoki.Beep.Johnson.dimension_eq
+assert_axioms PQZcash.Hinoki.Beep.Johnson.positions_pos
+assert_axioms PQZcash.Hinoki.Beep.Johnson.johnson_eq
+assert_axioms PQZcash.Hinoki.Beep.Johnson.positions_mul_overlap_lt
+assert_axioms PQZcash.Hinoki.Beep.Johnson.agreementAt_le_positions
+assert_axioms PQZcash.Hinoki.Beep.Johnson.listDecodable_agreementAt
+assert_axioms PQZcash.Hinoki.Beep.Johnson.listDecodable_johnson
+assert_axioms PQZcash.Hinoki.Beep.Johnson.defaultJohnson_eq
+assert_axioms PQZcash.Hinoki.Beep.Johnson.default_bound
+assert_axioms PQZcash.Hinoki.Beep.Johnson.listDecodable_default
+assert_axioms PQZcash.Hinoki.Beep.Johnson.outside_add_list_le_two_pow_foldWork
+assert_axioms PQZcash.Hinoki.Beep.Johnson.list_le_two_pow_batchWork
+assert_axioms PQZcash.Hinoki.Beep.Johnson.listDecodable_threshold
+assert_axioms PQZcash.Hinoki.Beep.Johnson.eq_of_fieldOfNat_eq
+assert_axioms PQZcash.Hinoki.Beep.Johnson.fieldOfNat_injective
+assert_axioms PQZcash.Hinoki.Beep.Johnson.listDecodable_level
+assert_axioms PQZcash.Hinoki.Beep.Johnson.inRange_of_new?
+assert_axioms PQZcash.Hinoki.Beep.Johnson.inRange_of_ofFrame?
+assert_axioms PQZcash.Hinoki.Beep.Johnson.listDecodable_first
+assert_axioms PQZcash.Hinoki.Beep.Johnson.listDecodable_second
