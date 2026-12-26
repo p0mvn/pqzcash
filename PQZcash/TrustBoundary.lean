@@ -1397,3 +1397,10 @@ assert_axioms PQZcash.Hinoki.Bitz.ProductTree.claim_of_bitzReductionWithin
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Sized.of_claims
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.Fits.of_bitzReductionWithin
 assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_of_bitzReductionWithin
+
+-- The same from the claim of the reduction as a sum over every bit of the witness grid, each
+-- bit a field element with the weight that the claim's terms give it. This is the form in
+-- which the sixth stage leaves the claim. It is for a message whose bits after the pads are
+-- clear.
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.holds_of_sum
+assert_axioms PQZcash.Hinoki.Bitz.ProductTree.products_of_gridSum

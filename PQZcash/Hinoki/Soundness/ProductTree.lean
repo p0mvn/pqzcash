@@ -17,6 +17,9 @@ leaves of that message.
 * `products_of_bitzReductionWithin`: the same for a BitZ reduction that accepts with the layout
   of a key. The shape and the fit are then proved, from the lengths of the weights in the
   claims that the two stages before it left (`Sized`).
+* `products_of_gridSum`: the same from the claim as a sum over every bit of the witness grid,
+  which is how the sixth stage leaves it, for a message whose bits after the pads are clear
+  (`holds_of_sum`).
 * `holds_iff_leaves`: the claim of `Bitz.claim` holds of the committed message exactly if what
   `Bitz.tree` leaves has the value of the extension of the message's leaves at the tree's
   point.
@@ -614,5 +617,60 @@ theorem products_of_bitzReductionWithin {O : blake3.Tables} {key : Key} {attempt
   rw [claim_of_bitzReductionWithin hlayout h] at hclaim
   exact products_sound bit masks (shape_of_bitzReductionWithin hlayout h)
     (Fits.of_bitzReductionWithin _ hlayout h hsized) hclaim
+
+/-! ## The claim as a sum over the grid -/
+
+/-- **A claim holds of the committed message if its sum over the whole grid is its target**,
+for a message whose bits after the pads are clear. The sum is over `total` bits, each as a
+field element with the weight that the claim gives it. This is the form in which the sixth
+stage leaves the claim of the reduction. -/
+theorem holds_of_sum {claim : SumClaim} {rows bits total : ℕ} {bit : ℕ → Bool}
+    {value masks : ℕ → F128} (hle : bits ≤ total)
+    (hvalue : ∀ address < bits, value address = if bit address then 1 else 0)
+    (hclear : ∀ address, bits ≤ address → address < total → value address = 0)
+    (h : ∑ address ∈ Finset.range total, weight claim rows address * value address
+        + ∑ word ∈ Finset.range claim.maskWeights.size, claim.maskWeights.getD word 0 * masks word
+      = claim.target) :
+    Holds claim rows bits bit masks := by
+  have hsum : ∑ address ∈ Finset.range total, weight claim rows address * value address
+      = ∑ address ∈ Finset.range bits, if bit address then weight claim rows address else 0 := by
+    rw [← Finset.sum_subset (Finset.range_subset_range.mpr hle) (fun address htotal hbits => by
+      rw [hclear address (by simpa using hbits) (Finset.mem_range.mp htotal), mul_zero])]
+    refine Finset.sum_congr rfl fun address haddress => ?_
+    rw [hvalue address (Finset.mem_range.mp haddress)]
+    split <;> simp
+  rw [Holds, ← hsum]
+  exact h
+
+/-- **The soundness of the product tree, for an accepted BitZ reduction, from the sum over the
+grid.** It is `products_of_bitzReductionWithin` with the claim of the reduction as a sum over
+every bit of the witness grid, for a message whose bits after the pads are clear. -/
+theorem products_of_gridSum {O : blake3.Tables} {key : Key} {attempts : ℕ}
+    {pallas : Pallas.Claim} {terminal : BitSumcheck.Terminal} {proof : Proof}
+    {circuit : Transcript} {layout : BitzLayout} {reduction : Reduction}
+    (hlayout : key.bitz? = some layout)
+    (h : (key.bitzReductionWithin attempts pallas terminal proof circuit).runTables O
+      = some (.ok reduction))
+    (bit : ℕ → Bool) (value masks : ℕ → F128) (hsized : Sized layout pallas terminal)
+    (hvalue : ∀ address < layout.endWord * 128, value address = if bit address then 1 else 0)
+    (hclear : ∀ address, layout.endWord * 128 ≤ address →
+      address < 2 ^ layout.grid.logBits → value address = 0)
+    (hsum : ∑ address ∈ Finset.range (2 ^ layout.grid.logBits),
+          weight reduction.claim layout.grid.rows address * value address
+        + ∑ word ∈ Finset.range reduction.claim.maskWeights.size,
+          reduction.claim.maskWeights.getD word 0 * masks word
+      = reduction.claim.target) :
+    Products (Powers.new (· * ·)) layout (Inputs.of layout.grid pallas terminal proof.bits)
+        reduction.exchange.messages bit
+      ∨ Hit (forestSets (Powers.new (· * ·)) layout reduction.exchange.messages masks
+        (leafTable (Powers.new (· * ·)) layout
+          (Inputs.of layout.grid pallas terminal proof.bits) reduction.exchange.messages
+          bit)) := by
+  have hgrid := (Fits.of_bitzReductionWithin (Powers.new (· * ·)) hlayout h hsized).grid
+  have hle : layout.endWord * 128 ≤ 2 ^ layout.grid.logBits := by
+    rw [Grid.logBits, Nat.pow_add]
+    exact hgrid
+  exact products_of_bitzReductionWithin hlayout h bit masks hsized
+    (holds_of_sum hle hvalue hclear hsum)
 
 end PQZcash.Hinoki.Bitz.ProductTree
