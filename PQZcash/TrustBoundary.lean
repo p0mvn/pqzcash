@@ -79,6 +79,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Data
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Density
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Exchange
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Primes
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.PrimesTie
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Run
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Sets
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Steps
@@ -3028,3 +3029,29 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.mem_primesStarts
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesHit_prob_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesBound_eq
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesWay_le
+
+-- The tie of the three primes (`PrimesTie.lean`). A run of the verifier's `Bitz.primes` is a
+-- run of the test of the primes, so three primes of a run that are all accepted, for the log
+-- before the first query after the state that they start from, make the log bad in the class
+-- of the primes. The class accepts the primes of the residual of the bridge, for the reading
+-- and the quotient that the state holds, if at most four integers of 64 bits are among them.
+-- An accepted exchange ran the primes from a valid state that ends with that quotient.
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.prime_test
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_test
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.first_query_of_primes
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_bad
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primeAccept_eq_true
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_primeAccept_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesClass_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_fin_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_of_exchange
+
+-- The lemma of the fifth stage for a run, with every class tied
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Bitz.lean`): if the claim of the BitZ
+-- reduction holds of the committed message, what it establishes about the bit sumcheck holds,
+-- or the log is bad in a class of `bitzWays`, or a work was asked before its digest, or two
+-- digests agree in 32 bytes. The chance of each class is at most the number of queries times
+-- its term. The readings (`ReadsAt`, `ReadsPrimesAt`) and the test of primality
+-- (`Bitz.TakesOnlyPrimes`) are hypotheses.
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_bad_of_bitzReduction
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzWays_le
