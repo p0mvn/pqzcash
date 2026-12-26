@@ -56,6 +56,7 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Gates
 import PQZcash.Hinoki.Soundness.BinaryGates.Pass
 import PQZcash.Hinoki.Soundness.BinaryGates.Sumcheck
 import PQZcash.Hinoki.Soundness.BitSumcheck
+import PQZcash.Hinoki.Soundness.Bound.Opening
 import PQZcash.Hinoki.Soundness.Bound.Quotient
 import PQZcash.Hinoki.Soundness.Bound.Recovery
 import PQZcash.Hinoki.Soundness.Bridge
@@ -3727,3 +3728,30 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_ringSwitch
 assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_opening
 assert_axioms PQZcash.Hinoki.Composition.Recovery.error_le_of_mem
 assert_axioms PQZcash.Hinoki.Composition.Recovery.largest_mem
+
+-- The opening at the Recovery key's policy
+-- (`PQZcash/Hinoki/Soundness/Bound/Opening.lean`): which rounds have the list bounds of the
+-- Johnson analysis in their sets, 4,780 and 430, and the term of each round. For every policy
+-- the work of a batch and of a fold's challenge covers its set, so the term is `1 / 2 ^ 128` at
+-- most. At the Recovery key the largest term of a round is `62237 / 2 ^ 144`, and with no proof
+-- of work the errors of the rounds would sum to between `1 / 2 ^ 109` and `1 / 2 ^ 108`. That
+-- the sets of the rounds are no larger is the hypothesis `Beep.RoundByRound`, which these
+-- numbers assume.
+assert_computable PQZcash.Hinoki.Composition.roundTerm
+assert_axioms PQZcash.Hinoki.Composition.tier_security_eq
+assert_axioms PQZcash.Hinoki.Composition.error_le_of_le_two_pow
+assert_axioms PQZcash.Hinoki.Composition.error_challenge_le
+assert_axioms PQZcash.Hinoki.Composition.error_batch_le
+assert_axioms PQZcash.Hinoki.Composition.error_foldBatch_le
+assert_axioms PQZcash.Hinoki.Composition.error_join_le
+assert_computable PQZcash.Hinoki.Composition.openingUnworked
+assert_axioms PQZcash.Hinoki.Composition.totalError_eq
+assert_axioms PQZcash.Hinoki.Composition.Recovery.thresholds
+assert_axioms PQZcash.Hinoki.Composition.Recovery.listDecodable_first
+assert_axioms PQZcash.Hinoki.Composition.Recovery.listDecodable_second
+assert_axioms PQZcash.Hinoki.Composition.Recovery.rounds_eq
+assert_axioms PQZcash.Hinoki.Composition.Recovery.round_errors
+assert_axioms PQZcash.Hinoki.Composition.Recovery.error_batches
+assert_axioms PQZcash.Hinoki.Composition.Recovery.error_challenges
+assert_axioms PQZcash.Hinoki.Composition.Recovery.round_error_le
+assert_axioms PQZcash.Hinoki.Composition.Recovery.totalError_between
