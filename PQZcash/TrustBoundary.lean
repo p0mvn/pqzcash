@@ -38,6 +38,8 @@ import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
 import PQZcash.Hinoki.Soundness.Pallas
 import PQZcash.Hinoki.Soundness.Pallas.Batch
+import PQZcash.Hinoki.Soundness.Pallas.Equations
+import PQZcash.Hinoki.Soundness.Pallas.Gate
 import PQZcash.Hinoki.Soundness.Pallas.Products
 import PQZcash.Hinoki.Soundness.Pallas.Reduce
 import PQZcash.Hinoki.Step
@@ -967,3 +969,43 @@ assert_axioms PQZcash.Hinoki.Pallas.eval_claimAfterBatchRounds
 assert_axioms PQZcash.Hinoki.Pallas.reads_of_maskAt
 assert_axioms PQZcash.Hinoki.Pallas.of_checkBatchedProducts
 assert_axioms PQZcash.Hinoki.Pallas.triplesAt_or_mem_of_checkBatchedProducts
+
+-- What the relation says of the slots (`PQZcash/Hinoki/Soundness/Pallas/Equations.lean`). The
+-- equations of a relation hold of the slots' values and the public inputs when the value of
+-- every equation is zero, as the Rust's own check of a witness has it. The constant of the
+-- batch of the equations, plus the sum of the slots' values with its weights, is the sum over
+-- the equations of their constants and linear forms with the equations' weights, less the
+-- output slots of the bit products and the public cells.
+assert_axioms PQZcash.Hinoki.Pallas.wordsValue_modify
+assert_axioms PQZcash.Hinoki.Pallas.wordsValue_foldl_modify
+assert_axioms PQZcash.Hinoki.Pallas.runTables_forIn_yield
+assert_axioms PQZcash.Hinoki.Pallas.constant_add_wordsValue_of_batch
+assert_axioms PQZcash.Hinoki.Pallas.sum_getD_mul_filter
+assert_axioms PQZcash.Hinoki.Pallas.sum_zip_eq_sum_getD
+assert_axioms PQZcash.Hinoki.Pallas.sum_zip_equations
+
+-- The gate polynomial (`PQZcash/Hinoki/Soundness/Pallas/Gate.lean`). The gate sumcheck is
+-- honest for the sum over the groups of the products of the tables of a group's forms. The
+-- gate groups take the products of the relation in order, so the sum of the gate's tables over
+-- the cube is the products' part of the batch of the equations. With the constant and the
+-- weights of the batch it is the sum of the equations' values with the equations' weights: if
+-- the gate claim is the sum of the gate's tables, the equations hold of the slots' values, or a
+-- coordinate of the batch's point is in a set of at most one element. That every product has a
+-- form, and what the tables of a point selection are, are named hypotheses.
+assert_axioms PQZcash.Hinoki.Pallas.isSum_tablesSumcheck
+assert_axioms PQZcash.Hinoki.Pallas.claim_tablesSumcheck_nil
+assert_axioms PQZcash.Hinoki.Pallas.claim_tablesSumcheck_all
+assert_axioms PQZcash.Hinoki.Pallas.sum_runValue
+assert_axioms PQZcash.Hinoki.Pallas.sum_prod_groupTables
+assert_axioms PQZcash.Hinoki.Pallas.covers_gateGroups
+assert_axioms PQZcash.Hinoki.Pallas.splitBy_map
+assert_axioms PQZcash.Hinoki.Pallas.of_mem_gateGroups
+assert_axioms PQZcash.Hinoki.Pallas.sum_bitSum_gateGroups
+assert_axioms PQZcash.Hinoki.Pallas.degree_le_gateDegree
+assert_axioms PQZcash.Hinoki.Pallas.three_le_gateDegree
+assert_axioms PQZcash.Hinoki.Pallas.rows_le_two_pow_gateRounds
+assert_axioms PQZcash.Hinoki.Pallas.map_length_gateTables
+assert_axioms PQZcash.Hinoki.Pallas.length_le_gateDegree
+assert_axioms PQZcash.Hinoki.Pallas.sum_groupTablesFrom
+assert_axioms PQZcash.Hinoki.Pallas.sum_gateTables
+assert_axioms PQZcash.Hinoki.Pallas.gate_claim_eq_batch
