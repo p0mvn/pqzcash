@@ -68,6 +68,7 @@ import PQZcash.Hinoki.Soundness.Join.Bitz.Leaves
 import PQZcash.Hinoki.Soundness.Join.Bitz.Pallas
 import PQZcash.Hinoki.Soundness.Join.Bitz.Runs
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bits
+import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bitz
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -1856,3 +1857,10 @@ assert_computable PQZcash.Hinoki.RingSwitch.Join.bitOf
 assert_axioms PQZcash.Hinoki.RingSwitch.Join.bitsOf_eq_ite
 assert_axioms PQZcash.Hinoki.RingSwitch.Join.bitsOf_eq_zero
 assert_axioms PQZcash.Hinoki.RingSwitch.Join.setup_of_bitz?
+
+-- The claim of the BitZ reduction, of a committed message: the sum over every bit of the witness
+-- grid that `ProductTree.products_of_gridSum` takes as its third hypothesis (`BitzHolds`). It is
+-- the claim that the ring switch takes, for what the sixth stage takes from a key. So the
+-- product tree's lemma holds with the bits, their values and the masks read from the message,
+-- and with no hypothesis about them but `BitzHolds`.
+assert_axioms PQZcash.Hinoki.RingSwitch.Join.bitzHolds_iff_claimHolds
