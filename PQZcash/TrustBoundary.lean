@@ -63,6 +63,7 @@ import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Johnson
 import PQZcash.Hinoki.Soundness.Join.Bitz.Leaves
+import PQZcash.Hinoki.Soundness.Join.Bitz.Runs
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -1798,3 +1799,13 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.chance_query_of_none
 -- dichotomy.
 assert_axioms PQZcash.Hinoki.Bitz.Join.leafProducts_of_products
 assert_axioms PQZcash.Hinoki.Bitz.Join.leafProducts_or_hit
+
+-- What the runs before the BitZ reduction give (`Runs.lean`): the challenges of an accepted
+-- exchange of the bit sumcheck are 25 mixes and a point with a coordinate for each of the
+-- grid's `logBits`, a proof announces 25 columns, and the claims that the masked Pallas
+-- reduction and the bit sumcheck leave have the sizes that the product tree's lemma takes.
+assert_axioms PQZcash.Hinoki.Bitz.Join.length_columns
+assert_axioms PQZcash.Hinoki.Bitz.Join.facts_of_exchange
+assert_axioms PQZcash.Hinoki.Bitz.Join.length_point_of_bitSumcheckWithin
+assert_axioms PQZcash.Hinoki.Bitz.Join.claim?_of_pallasReduction
+assert_axioms PQZcash.Hinoki.Bitz.Join.sized_of_runs
