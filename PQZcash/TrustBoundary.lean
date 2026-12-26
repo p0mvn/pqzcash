@@ -61,6 +61,7 @@ import PQZcash.Hinoki.Soundness.Bound.KeyNumbers
 import PQZcash.Hinoki.Soundness.Bound.Opening
 import PQZcash.Hinoki.Soundness.Bound.Quotient
 import PQZcash.Hinoki.Soundness.Bound.Recovery
+import PQZcash.Hinoki.Soundness.Bound.Verifier
 import PQZcash.Hinoki.Soundness.Bridge
 import PQZcash.Hinoki.Soundness.Bridge.Columns
 import PQZcash.Hinoki.Soundness.Bridge.Equation
@@ -3763,17 +3764,30 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.round_error_le
 assert_axioms PQZcash.Hinoki.Composition.Recovery.totalError_between
 
 -- The bound (`PQZcash/Hinoki/Soundness/Bound.lean`): the composition's formula at the Recovery
--- key's counts. The formula charges each query of the budget with the sum of the terms, so
--- `1 / 2 ^ 119` is the error for one query: for every budget the formula is at most
--- `budget / 2 ^ 119`, and `pairError budget` for each of the 8 pair events. With at most
--- `2 ^ q` queries, for `q` up to 119, it is at most `1 / 2 ^ (119 - q)`: `1 / 2 ^ 55` with
--- `2 ^ 64` queries, and `1 / 2 ^ 39` with `2 ^ 80`. The same holds of every key whose counts
--- are these. These are values of the formula. That the verifier's error is at most the formula
--- is `Reductions.soundness_prob_le`, whose hypotheses are not supplied here:
--- `Recovery.soundness_prob_le` takes them.
+-- key's counts. The formula charges each unit of the budget with the sum of the terms, so
+-- `1 / 2 ^ 119` is the error for one unit: for every budget up to `2 ^ 119` the formula is at
+-- most `budget / 2 ^ 119`, with any number of pair events up to `2 ^ 10`. With a budget of at
+-- most `2 ^ q`, for `q` up to 119, it is at most `1 / 2 ^ (119 - q)`: `1 / 2 ^ 55` with a
+-- budget of `2 ^ 64`, and `1 / 2 ^ 39` with `2 ^ 80`. The budget is not the number of queries:
+-- the verifier's counts a query to the transcript oracle three times. With a budget of at most
+-- three times `2 ^ q`, for `q` up to 118, the formula is at most `1 / 2 ^ (118 - q)`. The same
+-- holds of every key whose counts are these. These are values of the formula.
 assert_axioms PQZcash.Hinoki.Composition.bound_one_div_two_pow
+assert_axioms PQZcash.Hinoki.Composition.Recovery.query_error_bound_of_pairs
+assert_axioms PQZcash.Hinoki.Composition.Recovery.level_error_bound_of_pairs
+assert_axioms PQZcash.Hinoki.Composition.Recovery.queries_error_bound_of_pairs
 assert_axioms PQZcash.Hinoki.Composition.Recovery.lt_epsilon
 assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_error_between_largest
 assert_computable PQZcash.Hinoki.Composition.Recovery.classesWithWork
 assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_error_withWork_lt
 assert_axioms PQZcash.Hinoki.Composition.Recovery.terms_eq
+
+-- The verifier's error at the Recovery key's numbers
+-- (`PQZcash/Hinoki/Soundness/Bound/Verifier.lean`): the verifier's theorem with the ties of
+-- the five stages, and the level of the formula. For a key that passes the comparison with the
+-- numbers and a budget of at most `2 ^ bits` queries, for `bits` up to 119, the verifier
+-- accepts a statement that holds of no message with probability at most
+-- `1 / 2 ^ (119 - bits)`. Its hypotheses are those of `verify_soundness_tied_prob_le`, the
+-- comparison, and that the hypotheses about the sixth stage name a thousand events of two
+-- queries at most.
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_prob_le_of_check

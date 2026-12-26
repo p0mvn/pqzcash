@@ -54,9 +54,9 @@ outside the threshold, and not the list bound.
 
 ## What is proved, and what is not
 
-The numbers. That a round's set is no larger than `Beep.Round.setSize` is the hypothesis
-`Beep.RoundByRound` of `PQZcash/Hinoki/Soundness/Beep.lean`, and the terms here assume it.
-Nothing here is a probability.
+The numbers. That a round's set is no larger than `Beep.Round.setSize` is `Beep.RoundByRound`
+of `PQZcash/Hinoki/Soundness/Beep.lean`, which is proved for every policy of a key
+(`Beep.Analysis.roundByRound_of_policy?`). Nothing here is a probability.
 -/
 
 namespace PQZcash.Hinoki.Composition

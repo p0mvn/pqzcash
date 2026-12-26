@@ -28,23 +28,23 @@ oracle three times: it is `(∑ i, q i) + 2 * q .transcript` for `q i` queries t
 so at most three times the number of the queries. That costs one bit: the level for a query is
 118.
 
-* `Recovery.epsilon_error_bound`: for every budget, the formula is at most
-  `budget / 2 ^ 119 + pairs * pairError budget`.
-* `Recovery.query_error_bound`: for every budget up to `2 ^ 119`, the formula is at most
-  `budget / 2 ^ 119`, the 8 pair events included.
-* `Recovery.level_error_bound`: so with at most `2 ^ q` queries, for `q` up to 119, the formula
-  is at most `1 / 2 ^ (119 - q)`. It is at most `1 / 2 ^ 55` with `2 ^ 64` queries, and
-  `1 / 2 ^ 39` with `2 ^ 80` (`Recovery.level_error_bound_64`, `Recovery.level_error_bound_80`).
-  With exactly `2 ^ q` queries it is more than `1 / 2 ^ (120 - q)` (`Recovery.lt_epsilon`).
-* `Recovery.key_error_bound`, `Recovery.key_query_error_bound` and
-  `Recovery.key_level_error_bound` are the same for every key whose counts are these:
-  `Counts.ofKey? key = some Recovery.counts`.
-* `Recovery.key_error_bound_of_check`, `Recovery.key_query_error_bound_of_check` and
-  `Recovery.key_level_error_bound_of_check` take in its place that the key passes
-  `Recovery.hasCounts` (`PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean`): the comparison
-  with the Recovery key's numbers that the key check runs on the key.
-* `Recovery.soundness_prob_le` and `Recovery.soundness_prob_le_of_check` are the bound as a
-  probability, from the composition's theorem.
+* `Recovery.query_error_bound_of_pairs`: for every budget up to `2 ^ 119`, the formula is at
+  most `budget / 2 ^ 119`, with any number of pair events up to `2 ^ 10` included.
+* `Recovery.level_error_bound_of_pairs`: so with a budget of at most `2 ^ q`, for `q` up to 119,
+  the formula is at most `1 / 2 ^ (119 - q)`. It is at most `1 / 2 ^ 55` with a budget of
+  `2 ^ 64`, and `1 / 2 ^ 39` with a budget of `2 ^ 80`.
+* `Recovery.queries_error_bound_of_pairs`: with a budget of at most three times `2 ^ q`, for `q`
+  up to 118, the formula is at most `1 / 2 ^ (118 - q)`. That is the level for `2 ^ q` queries:
+  at most `1 / 2 ^ 54` with `2 ^ 64` queries, and `1 / 2 ^ 38` with `2 ^ 80`.
+* `Recovery.lt_epsilon`: at a budget of exactly `2 ^ q`, for `q` up to 120, the formula is more
+  than `1 / 2 ^ (120 - q)`, whatever the number of pair events.
+* `Recovery.terms_eq`: the terms are these for every key whose counts are these,
+  `Counts.ofKey? key = some Recovery.counts`. A key has them if it passes `Recovery.hasCounts`
+  (`PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean`): the comparison with the Recovery key's
+  numbers that the key check runs on the key.
+* `Recovery.verify_soundness_prob_le_of_check`
+  (`PQZcash/Hinoki/Soundness/Bound/Verifier.lean`) is the bound as a probability for Hinoki's
+  verifier, with a budget of at most `2 ^ bits`: at most `1 / 2 ^ (119 - bits)`.
 
 ## Where the level comes from
 
@@ -64,19 +64,19 @@ the formula gives between `1 / 2 ^ 56` and `1 / 2 ^ 55`.
 ## What the bound is, and what it assumes
 
 The bound is the value of the formula. That the verifier's soundness error is at most the
-formula is the composition's theorem, `Reductions.soundness_prob_le`, for a `Reductions` whose
-classes have these terms and which has 8 pair events. `Reductions` is not built for the verifier
-here. Its fields are the lemmas of the stages, and the chance of each class and of each pair
-event. `Recovery.soundness_prob_le` takes it as a hypothesis.
+formula is the composition's theorem for the verifier, `verify_soundness_tied_prob_le`
+(`PQZcash/Hinoki/Soundness/Composition/Verifier/Tied.lean`), from the hypotheses that it
+names. `Recovery.verify_soundness_prob_le_of_check` puts it together with the level.
 
-The terms assume what the lemmas of the stages bound. For the opening's rounds that is the
-hypothesis `Beep.RoundByRound` (`PQZcash/Hinoki/Soundness/Beep.lean`): the sets of the rounds
-are no larger than `Beep.Round.setSize`.
+The terms are what the lemmas of the stages bound. For the opening's rounds, the sets are no
+larger than `Beep.Round.setSize`, which is proved for every policy of a key
+(`Beep.Analysis.roundByRound_of_policy?`).
 
 ## What the terms leave out
 
-* Six of the 8 pair events are counted and not yet stated as events of a log (`pairs`). The
-  bound counts all 8.
+* `pairs` counts 8 pair events. The ties of the fifth stage and of the opening add one each,
+  and the hypotheses about the sixth stage may name more. Up to `2 ^ 10` of them cost less than
+  one term (`Recovery.query_error_bound_of_pairs`).
 * The terms of the third and of the fourth stage count no proof of work, though the verifier
   asks for 10 bits in front of each round of the fp64 bit sumcheck
   (`Transcript.checkCircuitWork`). `Recovery.sum_error_withWork_lt`: with those bits the sum
@@ -88,9 +88,7 @@ The inequalities above, which are about rational numbers, and that a key which p
 `Recovery.hasCounts` has the counts. That the Recovery key passes is a run of a program and not
 a theorem: the key is too large to commit, and the key check
 (`PQZcash/Hinoki/Fixtures/KeyCheck.lean`) runs the comparison on it. `Key.testRecoveryKey` has
-no counts, as the bytes of its binary circuit are empty. Nothing but
-`Recovery.soundness_prob_le` and `Recovery.soundness_prob_le_of_check` is a probability, and
-those are the composition's theorem under its hypotheses.
+no counts, as the bytes of its binary circuit are empty. Nothing in this file is a probability.
 -/
 
 namespace PQZcash.Hinoki.Composition
@@ -105,6 +103,81 @@ theorem bound_one_div_two_pow (n : ℕ) : bound (1 / 2 ^ n) = 1 / 2 ^ n := by
 namespace Recovery
 
 /-! ## The formula at the counts -/
+
+/-- **The error for a unit of the budget, with any pair events up to `2 ^ 10`**: for every
+budget up to `2 ^ 119`, the formula is at most `budget / 2 ^ 119`, the pair events included.
+The ties of the stages add events to the 8 of `pairs`, which is why the number is free. -/
+theorem query_error_bound_of_pairs {budget n : ℕ} (hbudget : budget ≤ 2 ^ 119)
+    (hn : n ≤ 2 ^ 10) : epsilon budget counts.terms n ≤ budget / 2 ^ 119 := by
+  -- The terms: less than `262 / 2 ^ 128` for each unit of the budget.
+  have hterms : (budget : ℚ≥0) * (counts.terms.map Term.error).sum ≤ budget * (262 / 2 ^ 128) :=
+    mul_le_mul_of_nonneg_left sum_error_between.2.le zero_le
+  -- The pair events: `1 / 2 ^ 128` at most for each unit of the budget.
+  have hpairs : (n : ℚ≥0) * pairError budget ≤ budget * (1 / 2 ^ 128) := by
+    calc (n : ℚ≥0) * pairError budget
+        ≤ 2 ^ 10 * ((budget : ℚ≥0) * (2 ^ 119 : ℕ) / (2 * 2 ^ 256)) :=
+          mul_le_mul (by exact_mod_cast hn) (pairError_le hbudget) zero_le zero_le
+      _ = budget * (2 ^ 10 * 2 ^ 119 / (2 * 2 ^ 256)) := by push_cast; ring
+      _ ≤ budget * (1 / 2 ^ 128) := by
+          refine mul_le_mul_of_nonneg_left ?_ zero_le
+          rw [div_le_div_iff₀ (by positivity) (by positivity)]
+          norm_num
+  calc epsilon budget counts.terms n
+      ≤ budget * (262 / 2 ^ 128) + budget * (1 / 2 ^ 128) := add_le_add hterms hpairs
+    _ = budget * (263 / 2 ^ 128) := by rw [← mul_add, ← add_div]; norm_num
+    _ ≤ budget * (1 / 2 ^ 119) :=
+        mul_le_mul_of_nonneg_left (div_two_pow_add_le (j := 9) 119 (by norm_num)) zero_le
+    _ = budget / 2 ^ 119 := (div_eq_mul_one_div _ _).symm
+
+/-- **The level at the Recovery key's counts, with any pair events up to `2 ^ 10`**: with a
+budget of at most `2 ^ q`, for `q` up to 119, the formula is at most `1 / 2 ^ (119 - q)`, the
+pair events included. -/
+theorem level_error_bound_of_pairs {budget q n : ℕ} (hq : q ≤ 119) (hbudget : budget ≤ 2 ^ q)
+    (hn : n ≤ 2 ^ 10) : epsilon budget counts.terms n ≤ 1 / 2 ^ (119 - q) := by
+  have hcast : (budget : ℚ≥0) ≤ 2 ^ q := by exact_mod_cast hbudget
+  have hsplit : (2 : ℚ≥0) ^ 119 = 2 ^ q * 2 ^ (119 - q) := by
+    rw [← pow_add, Nat.add_sub_cancel' hq]
+  calc epsilon budget counts.terms n
+      ≤ budget / 2 ^ 119 :=
+        query_error_bound_of_pairs (hbudget.trans (Nat.pow_le_pow_right (by decide) hq)) hn
+    _ ≤ 2 ^ q / 2 ^ 119 := div_le_div_of_nonneg_right hcast zero_le
+    _ = 1 / 2 ^ (119 - q) := by rw [hsplit, ← div_div, div_self (by positivity)]
+
+/-- **The level in queries, with any pair events up to `2 ^ 10`**: for a budget of at most three
+times `2 ^ q`, for `q` up to 118, the formula is at most `1 / 2 ^ (118 - q)`. The verifier's
+budget counts a query to the transcript three times, so it is at most three times the number of
+the queries, and this is the level for that number. -/
+theorem queries_error_bound_of_pairs {budget q n : ℕ} (hq : q ≤ 118)
+    (hbudget : budget ≤ 3 * 2 ^ q) (hn : n ≤ 2 ^ 10) :
+    epsilon budget counts.terms n ≤ 1 / 2 ^ (118 - q) := by
+  have hmax : budget ≤ 2 ^ 120 :=
+    hbudget.trans ((Nat.mul_le_mul (by decide : 3 ≤ 4)
+      (Nat.pow_le_pow_right (by decide) hq)).trans (by norm_num))
+  have hcast : (budget : ℚ≥0) ≤ 3 * 2 ^ q := by exact_mod_cast hbudget
+  have hsplit : (2 : ℚ≥0) ^ 118 = 2 ^ q * 2 ^ (118 - q) := by
+    rw [← pow_add, Nat.add_sub_cancel' hq]
+  -- The terms: less than `262 / 2 ^ 128` for each unit of the budget.
+  have hterms : (budget : ℚ≥0) * (counts.terms.map Term.error).sum ≤ budget * (262 / 2 ^ 128) :=
+    mul_le_mul_of_nonneg_left sum_error_between.2.le zero_le
+  -- The pair events: `2 / 2 ^ 128` at most for each unit of the budget.
+  have hpairs : (n : ℚ≥0) * pairError budget ≤ budget * (2 / 2 ^ 128) := by
+    calc (n : ℚ≥0) * pairError budget
+        ≤ 2 ^ 10 * ((budget : ℚ≥0) * (2 ^ 120 : ℕ) / (2 * 2 ^ 256)) :=
+          mul_le_mul (by exact_mod_cast hn) (pairError_le hmax) zero_le zero_le
+      _ = budget * (2 ^ 10 * 2 ^ 120 / (2 * 2 ^ 256)) := by push_cast; ring
+      _ ≤ budget * (2 / 2 ^ 128) := by
+          refine mul_le_mul_of_nonneg_left ?_ zero_le
+          rw [div_le_div_iff₀ (by positivity) (by positivity)]
+          norm_num
+  calc epsilon budget counts.terms n
+      ≤ budget * (262 / 2 ^ 128) + budget * (2 / 2 ^ 128) := add_le_add hterms hpairs
+    _ = budget * (264 / 2 ^ 128) := by rw [← mul_add, ← add_div]; norm_num
+    _ ≤ 3 * 2 ^ q * (264 / 2 ^ 128) := mul_le_mul_of_nonneg_right hcast zero_le
+    _ = 2 ^ q * (792 / 2 ^ 128) := by ring
+    _ ≤ 2 ^ q * (1 / 2 ^ 118) :=
+        mul_le_mul_of_nonneg_left (div_two_pow_add_le (j := 10) 118 (by norm_num)) zero_le
+    _ = 1 / 2 ^ (118 - q) := by
+        rw [mul_one_div, hsplit, ← div_div, div_self (by positivity)]
 
 /-- **The level is the formula's**: at a budget of exactly `2 ^ q`, for `q` up to 120, the
 formula is more than `1 / 2 ^ (120 - q)`, whatever the number of pair events. -/
