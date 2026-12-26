@@ -89,6 +89,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Trace
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ways
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Merkle
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatched
@@ -3192,3 +3193,32 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_joinBlocks
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_fourBlocks
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_betaBlocks
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.dense_points
+
+/-! ## The ties of the opening (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/`) -/
+
+-- The Merkle events of the opening, as events of a log
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Merkle.lean`). Two leaves or two
+-- nodes with the same hash, and a Merkle hash that is a half of an earlier node or the root
+-- that an earlier transcript query holds: each has the chance of a pair event, for any
+-- computation with a budget. An unstable extraction is one of them, for a log whose first
+-- query after the cut holds the root. That a run has such a query is not proved there.
+assert_axioms PQZcash.Hinoki.Composition.Opening.hits_prob_le_of_length
+assert_axioms PQZcash.Hinoki.Composition.Opening.hits_prob_le_choose
+assert_axioms PQZcash.Hinoki.Composition.Opening.ncard_images_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.card_digest
+assert_axioms PQZcash.Hinoki.Composition.Opening.uniform_onMerkle_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.collision_prob_le_pairError
+assert_axioms PQZcash.Hinoki.Composition.Opening.leafCollision_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.nodeCollision_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.merkleHits_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.leftHit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.rightHit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.rootHit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Opening.digestOf_append
+assert_axioms PQZcash.Hinoki.Composition.Opening.encode_absorbed_root
+assert_axioms PQZcash.Hinoki.Composition.Opening.digestOf_drop
+assert_axioms PQZcash.Hinoki.Composition.Opening.digestOf_drop_encode
+assert_axioms PQZcash.Hinoki.Composition.Opening.rootOf_binding
+assert_axioms PQZcash.Hinoki.Composition.Opening.rootOf_opening
+assert_axioms PQZcash.Hinoki.Composition.Opening.hasCollision_of_collision
+assert_axioms PQZcash.Hinoki.Composition.Opening.bad_of_unstable
