@@ -62,6 +62,7 @@ import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Johnson
+import PQZcash.Hinoki.Soundness.Join.Bitz
 import PQZcash.Hinoki.Soundness.Join.Bitz.Ends
 import PQZcash.Hinoki.Soundness.Join.Bitz.Leaves
 import PQZcash.Hinoki.Soundness.Join.Bitz.Pallas
@@ -1831,3 +1832,13 @@ assert_axioms PQZcash.Hinoki.Bitz.Join.mixedHolds_of_batched
 assert_axioms PQZcash.Hinoki.Bitz.Join.slotValues_of_le
 assert_axioms PQZcash.Hinoki.Bitz.Join.sum_range_eq_of_zero
 assert_axioms PQZcash.Hinoki.Bitz.Join.holds_iff_pallasHolds
+
+-- The two steps (`PQZcash/Hinoki/Soundness/Join/Bitz.lean`), for the three runs as the
+-- verifier chains them. If the claim that the BitZ reduction leaves holds of the committed
+-- message, then the terminal of the bit sumcheck holds of it and the hidden columns recompose
+-- the Pallas claim, or a challenge of the product tree or the three primes are in their sets.
+-- If those two hold, the claim that the masked Pallas reduction left holds, or the challenge
+-- of a round or one of the 25 mixes is in its set. The sets have at most 2, 4, 2 and 1
+-- elements. `Bitz.TakesOnlyPrimes` and `Bridge.SlotsCounted` are hypotheses.
+assert_axioms PQZcash.Hinoki.Bitz.Join.bitSumcheckClaim_or_mem
+assert_axioms PQZcash.Hinoki.Bitz.Join.pallasClaim_or_mem
