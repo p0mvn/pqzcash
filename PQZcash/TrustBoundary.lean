@@ -64,6 +64,7 @@ import PQZcash.Hinoki.Soundness.Bound
 import PQZcash.Hinoki.Soundness.Bound.KeyNumbers
 import PQZcash.Hinoki.Soundness.Bound.Limits
 import PQZcash.Hinoki.Soundness.Bound.Opening
+import PQZcash.Hinoki.Soundness.Bound.Queries
 import PQZcash.Hinoki.Soundness.Bound.Quotient
 import PQZcash.Hinoki.Soundness.Bound.ReadKey
 import PQZcash.Hinoki.Soundness.Bound.Recovery
@@ -4385,3 +4386,14 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_runs
 assert_axioms PQZcash.Hinoki.Composition.acceptsInstance_of_verify
 assert_axioms PQZcash.Hinoki.Composition.acceptsInstance_of_game
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_instance_prob_le
+
+-- The three together, with the rule of the public inputs
+-- (`PQZcash/Hinoki/Soundness/Bound/Queries.lean`): for a key that is read from its bytes and
+-- passes the check, with at most `2 ^ bits` queries in all, the event with a limit met and the
+-- verifier within larger limits accepting a false statement each have probability at most
+-- `1 / 2 ^ (118 - bits)`. A unit of the budget costs at most `264 / 2 ^ 128` and
+-- `1 / 2 ^ 130` for the limits, and a query at most three units.
+assert_axioms PQZcash.Hinoki.Composition.Recovery.epsilon_le_of_pairs_of_le
+assert_axioms PQZcash.Hinoki.Composition.Recovery.queries_error_bound_with_limits
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_read_prob_le_of_queries
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_prob_le_of_queries
