@@ -20,7 +20,14 @@ A compiled circuit that `Relation.parse` returns passes the first two: the reade
 product with fewer than two forms and a query on an odd equation
 (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`). `Relation.evenEquations` is defined with
 the reader, in `PQZcash/Hinoki/Relation/Bytes.lean`. The third is about the key's layout, and
-the reader does not check it.
+no reader checks it: halo2's compiler places every slot among the counted bits by the way it
+allots them, and no line of it tests that.
+
+Without the third the two verifiers differ as well. For a slot with a limb outside the witness
+grid, halo2's indexes its table of weights out of range (`evaluate_weights`,
+`proof/reductions/fp64_bit_sumcheck.rs:228`), and the Lean one counts the limb for nothing
+(`weightColumns`, in `PQZcash/Hinoki/BitWeights.lean`). A key that passes the check has no such
+slot.
 
 This file has the functions and no proof, so that a program which runs them imports none:
 `PQZcash/Hinoki/Fixtures/KeyCheck.lean` runs them on the Recovery key.

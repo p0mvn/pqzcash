@@ -337,7 +337,7 @@ or a binding names a bit that there is not. The wires are not read.
 
 It is `none` as well if the first witness bit and the number of bits add up to `2 ^ 64` or more.
 halo2's verifier adds the two in a machine word before it looks at the placement, and refuses
-every proof if the sum does not fit (`project`, `proof/reductions/binary_sumcheck.rs:584`),
+every proof if the sum does not fit (`project`, `proof/reductions/binary_sumcheck.rs:580`),
 where `reduce` compares the end of the placement alone. Key generation keeps the sum at most
 the number of witness bits: it is that number for a circuit that is not placed apart, from a
 checked sum (`circuit/relation/mod.rs:773-776`), and below an end that fits 32 bits for one that

@@ -42,14 +42,19 @@ counts, whatever its bytes.
 
 ## What is proved, and what is not
 
-Proved: the first four rows of the table, that the binary section of a key that is read is
-what the reader counts in its bytes, and that the degree of the gate sumcheck of a key that is
-read is the one that halo2 computes (`KeyFile.gateDegree_of_key`).
+Proved: the first four rows of the table, that the compiled circuit of a key that is read
+passed every check of `Relation.read` (`KeyFile.checked_of_key`), among them that its binary
+section is what the reader counts in its bytes, and that the degree of the gate sumcheck of a
+key that is read is the one that halo2 computes (`KeyFile.gateDegree_of_key`).
 
 Not proved: `Key.slotsCounted` for a key that is read. It compares the slots with the layout
 that the key derives, and no reader checks it: halo2's compiler places every slot among the
 counted bits, and no line of it tests that. It is computed for a key, as
-`PQZcash/Hinoki/Fixtures/KeyCheck.lean` computes it for the Recovery key.
+`PQZcash/Hinoki/Fixtures/KeyCheck.lean` computes it for the Recovery key. The readers refuse a
+shape that a type of halo2, a test, or the one place that makes the shape rules out, and the
+slots are placed in many places. For a key without the condition the two verifiers differ,
+which `PQZcash/Hinoki/Soundness/KeyConditions/Checks.lean` describes, and the theorems are not
+about such a key.
 -/
 
 namespace PQZcash.Hinoki.Capture

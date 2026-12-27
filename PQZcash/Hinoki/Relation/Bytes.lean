@@ -69,9 +69,11 @@ not proved: the key check reads the Recovery key with `parse`. The paths are und
   the other tag for a circuit without derived wires (`BinaryCircuit::absorb`,
   `circuit/binary_circuit/mod.rs:416`), so these would be other bytes for the same circuit.
 
-It does not compare a slot with the bits that the bit sumcheck counts. halo2's compiler places
-every slot among them, and no line of it tests that, so the condition stays one that is
-computed for a key (`Key.slotsCounted`, `PQZcash/Hinoki/Soundness/KeyConditions/Checks.lean`).
+It does not compare a slot with the bits that the bit sumcheck counts. Each shape above is
+ruled out by a type of halo2, by a test, or by the one place of its compiler that makes it. The
+slots are placed in many places of the compiler, which together leave every slot among the
+counted bits, and no line tests that. So the condition stays one that is computed for a key
+(`Key.slotsCounted`, `PQZcash/Hinoki/Soundness/KeyConditions/Checks.lean`).
 
 ## What is proved, and what is checked
 
@@ -90,9 +92,10 @@ and of products (`PQZcash/Hinoki/RingSwitch/Circuit.lean`). Nothing but this rea
 number of bits of the arithmetic witness, which the layout of the BitZ reduction is derived
 from, or the numbers of inputs and of bindings, which nothing reads.
 
-That a compiled circuit that `parse` returns has none of these shapes is proved:
-`inRange_of_parse` in `PQZcash/Hinoki/Soundness/Lookup/Projection.lean` for the first, and
-`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean` for the others.
+That a compiled circuit that `parse` returns has none of these shapes is proved, but for the
+last: `inRange_of_parse` in `PQZcash/Hinoki/Soundness/Lookup/Projection.lean` for the first, and
+`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean` for the next four. The last is refused
+while the binary circuit is read, and no theorem states it apart.
 
 Two compiled circuits that `parse` returns have different bytes
 (`Relation.eq_of_encode_eq_of_parse`). Two that it does not return can have the same: `encode`
@@ -373,7 +376,7 @@ and a circuit with a wire that names a bit or a derived wire that it does not ha
 Of a placement, the number of bits of the arithmetic witness is read, which is its first number
 (`separated_binary.rs:184`). A circuit that has the tag of one with derived wires and no derived
 wire is refused: halo2 writes that tag only for a circuit that has some
-(`circuit/binary_circuit/mod.rs:416`, `:431-439`). -/
+(`circuit/binary_circuit/mod.rs:416`, `:432-440`). -/
 def binaryCircuit (start : ℕ) : Reader BinarySection := do
   let first ← get
   let hasDerived ← tag? "bitz-binary-circuit-v2"
@@ -568,7 +571,7 @@ A circuit without derived wires has another tag, and `derived` is 0.
 
 halo2 checks the form of a derived wire before it adds the wire, against the number of derived
 wires that there are then (`BinaryCircuitBuilder::derive`, `circuit/binary_circuit/mod.rs:635-647`,
-with `validate`, `:590-595`). Its verifier computes the derived wires in their order and indexes
+with `validate`, `:581-594`). Its verifier computes the derived wires in their order and indexes
 those that it has, so for a wire that names itself or a later one the index is out of range
 (`project_constants`, `:188-197`, and `BinaryEvaluation::evaluate` with `evaluate_affine`,
 `proof/reductions/binary_sumcheck.rs:383-396`). `RingSwitch.Circuit.derive` gives such a wire
