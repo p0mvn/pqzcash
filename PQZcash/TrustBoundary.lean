@@ -4098,3 +4098,7 @@ assert_computable PQZcash.Hinoki.Relation.BinarySection.ofBytes
 assert_computable PQZcash.Hinoki.Relation.binaryCounted
 assert_axioms PQZcash.Hinoki.Relation.binary_of_parse
 assert_axioms PQZcash.Hinoki.Capture.KeyFile.binary_of_key
+
+-- The bytes fix a compiled circuit that `Relation.parse` returns. `Relation.encode` is not
+-- injective on all compiled circuits: it writes a number modulo `2 ^ 64`.
+assert_axioms PQZcash.Hinoki.Relation.eq_of_encode_eq_of_parse

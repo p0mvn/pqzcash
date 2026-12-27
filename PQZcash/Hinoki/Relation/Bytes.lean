@@ -80,9 +80,13 @@ from, or the numbers of inputs and of bindings, which nothing reads.
 
 That a compiled circuit that `parse` returns has none of the three shapes is proved:
 `inRange_of_parse` in `PQZcash/Hinoki/Soundness/Lookup/Projection.lean` for the first, and
-`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean` for the other two. It is not proved that
-`parse` takes every encoding of a circuit without them, or that two compiled circuits have
-different bytes.
+`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean` for the other two.
+
+Two compiled circuits that `parse` returns have different bytes
+(`Relation.eq_of_encode_eq_of_parse`). Two that it does not return can have the same: `encode`
+writes a number in 8 bytes, whatever its size, and does not write the counts of the binary
+circuit. It is not proved that `parse` takes every encoding of a circuit without the three
+shapes.
 
 `PQZcash/Hinoki/Fixtures/KeyCheck.lean` reads the Recovery key with `parse`, which has to take
 every byte, and compares `Relation.digest` with the circuit digest that the key and the fixtures
@@ -139,7 +143,12 @@ def putInstanceRule (out : ByteArray) : InstanceRule → ByteArray
 end Relation
 
 open PQZcash.Hinoki.Relation in
-/-- **The bytes of a compiled circuit**, which the circuit digest hashes (`relation_input`). -/
+/-- **The bytes of a compiled circuit**, which the circuit digest hashes (`relation_input`).
+
+Two compiled circuits can have the same bytes. A number is written in 8 bytes, a slot index or a
+cell in 4 and the bits of a declared cell in one, each modulo what the bytes hold, and the counts
+of the binary circuit are not written. Two that `Relation.parse` returns have different bytes
+(`Relation.eq_of_encode_eq_of_parse`). -/
 def Relation.encode (r : Relation) : ByteArray := Id.run do
   let mut out := ByteArray.empty
   for n in [r.bits, r.rows, r.adviceLength, r.slots.size, r.equations.size, r.products.size,
@@ -596,6 +605,18 @@ theorem Relation.encode_of_parse {bytes : ByteArray} {r : Relation}
     · exact absurd h
         (by simp [bind, Except.bind, hrange, throw, throwThe, MonadExceptOf.throw])
 
+/-- **The bytes fix a compiled circuit that `parse` returns.** Two compiled circuits that `parse`
+returns and that have the same bytes are equal: each was read from its bytes, so both were read
+from the same. Without `parse` it fails: `Relation.encode` gives two compiled circuits the same
+bytes if they differ by `2 ^ 64` in a number. -/
+theorem Relation.eq_of_encode_eq_of_parse {bytes₁ bytes₂ : ByteArray} {r₁ r₂ : Relation}
+    (h₁ : Relation.parse bytes₁ = .ok r₁) (h₂ : Relation.parse bytes₂ = .ok r₂)
+    (h : r₁.encode = r₂.encode) : r₁ = r₂ := by
+  have hbytes : bytes₁ = bytes₂ := by
+    rw [← Relation.encode_of_parse h₁, ← Relation.encode_of_parse h₂, h]
+  rw [hbytes, h₂] at h₁
+  exact (Except.ok.inj h₁).symm
+
 /-! ## The circuit digest -/
 
 /-- The context string of the circuit digest (`CIRCUIT_DIGEST_CONTEXT` in
@@ -668,6 +689,11 @@ def testRelation : Relation where
 
 -- The small circuit is read back from its bytes.
 #guard Relation.parse testRelation.encode = .ok testRelation
+
+-- With `2 ^ 64` more witness bits it has the same bytes: the bytes fix a compiled circuit that
+-- is read, and not every compiled circuit.
+#guard ({ testRelation with bits := testRelation.bits + 2 ^ 64 } : Relation).encode
+  = testRelation.encode
 
 /-- The bytes of a binary circuit of two bits with a derived wire, which is the first bit, and
 one gate. The gate's output is the second bit, and its linear form has two wires: the bit
