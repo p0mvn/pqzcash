@@ -16,6 +16,7 @@ import PQZcash.Hinoki.Beep.Mask
 import PQZcash.Hinoki.Beep.Opening
 import PQZcash.Hinoki.BitSumcheck
 import PQZcash.Hinoki.Bitz
+import PQZcash.Hinoki.Bitz.Candidates
 import PQZcash.Hinoki.Bitz.Claim
 import PQZcash.Hinoki.Bitz.Congruence
 import PQZcash.Hinoki.Bitz.Primality
@@ -78,6 +79,7 @@ import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.Limits.Challenge
+import PQZcash.Hinoki.Soundness.Composition.Limits.Prime
 import PQZcash.Hinoki.Soundness.Composition.Positions
 import PQZcash.Hinoki.Soundness.Composition.Preamble
 import PQZcash.Hinoki.Soundness.Composition.Recorded
@@ -4178,4 +4180,27 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.challengeLimit_prob_le
 assert_axioms PQZcash.Hinoki.Composition.Limits.uniform_notElement_le
 assert_axioms PQZcash.Hinoki.Composition.Limits.ncard_notElement_le
 assert_axioms PQZcash.Hinoki.Composition.Limits.bound_pow
+
+-- The limit on the candidates of a prime of the BitZ reduction (`…/Limits/Prime.lean`, with
+-- `PQZcash/Hinoki/Bitz/Candidates.lean`). A candidate will not do if the test of primality
+-- does not take it, or if it is one of the last two integers that the transcript absorbed,
+-- which hold the primes before it. `Bitz.TakesManyCandidates` is a hypothesis: the test takes
+-- one candidate in 23 at least. It follows from a count of the primes between `2 ^ 63` and
+-- `2 ^ 64`, which is not reproduced. With it a candidate will not do with probability at most
+-- `primeMiss`, and a computation ends with `n` such candidates in a row in its log with
+-- probability at most `primeMiss ^ n` for each of its queries: less than `1 / 2 ^ 131` for the
+-- verifier's 2,048 candidates.
+assert_axioms PQZcash.Hinoki.Bitz.takesManyCandidates_of_primes
+assert_axioms PQZcash.Hinoki.Composition.Limits.primeLimit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.primeError_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.uniform_notNewPrime_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.card_notNew_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.card_candidates
+assert_axioms PQZcash.Hinoki.Composition.Limits.candidateOf_form
+assert_axioms PQZcash.Hinoki.Composition.Limits.length_lastAbsorbed_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.lastAbsorbed_withSampled
+assert_axioms PQZcash.Hinoki.Composition.Limits.lastAbsorbed_absorb
+assert_computable PQZcash.Hinoki.Composition.Limits.absorbedValue
+assert_computable PQZcash.Hinoki.Composition.Limits.lastAbsorbed
+assert_computable PQZcash.Hinoki.Composition.Limits.notNewPrime
 
