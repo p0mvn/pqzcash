@@ -11,12 +11,14 @@ Repository `zakura-core/common`, paths under `crates/hinoki/src/` unless they st
 * upstream `origin/main` at `9e958c4c`;
 * commit 1, the zero-coin reject, the split of public aborts from failures and the retry, rebased
   at `51fd6c3e`;
-* **S′ at `c4710d64`**, one commit on `51fd6c3e`, on the local branch `hinoki-zk-placement-s-tz`
+* **S′ at `adc8c024`**, one commit on `51fd6c3e`, on the local branch `hinoki-zk-placement-s-tz`
   (not pushed). Title: `feat(hinoki): the structured mask placement S on the trailing-zero
-  layout, selected per key, with the public check`.
+  layout, selected per key, with the public check`. It is `c4710d64` amended with the fixes of a
+  review (§7). The fixes change no key, frame, digest, transcript or proof, so the measurements of
+  §3 and §4, taken at `c4710d64`, stand.
 
 Marks: **[measured]** printed by a test or a probe of the real key generation; **[read]** in the
-source at `c4710d64`; **[derived]** computed by hand from measured counts with the formula cited.
+source at `adc8c024`; **[derived]** computed by hand from measured counts with the formula cited.
 
 ## 0. Summary
 
@@ -57,14 +59,14 @@ source at `c4710d64`; **[derived]** computed by hand from measured counts with t
 
 | File | Lines (+/−) | What |
 |---|---|---|
-| `pcs/beep/placement_s.rs` (new) | 618 | The placement. `Blocks { cube, home, lane_end, final_words }` (`C`, `H`, `m₁`, `F′`) with `Blocks::occupied(region, data_words, block, floor) = max(region + ⌈a/128⌉, floor)`, `has_home_slots` (the rule's test `K ≤ 120 H`), and `for_key`, which checks G1, G2, R0, R1 and R1c with integers and returns the failing condition by name. `check_region` (16 to 31 whole blocks) and `regions_by_rule` (16..=31). `Layout { active, words, lanes0, lanes1, blocks }`: the message is `words = 2^n` long, the occupied words end at `end() = 128 F′`, the data are the last `active` words before `end()`, and the words from `end()` on are zero. `mask` / `mask_with` place the pads and copies, `extend_weights` gives the weights on the physical words, `on_pads` (tests) the functional on the pads. Unit tests: the members of the design at the counts of the five keys, the refusals, every pad has its own home and cancels from the opening, and the masked message opens to the data. |
+| `pcs/beep/placement_s.rs` (new) | 631 | The placement. `Blocks { cube, home, lane_end, final_words }` (`C`, `H`, `m₁`, `F′`) with `Blocks::occupied(region, data_words, block, floor) = max(region + ⌈a/128⌉, floor)`, `has_home_slots` (the rule's test `K ≤ 120 H`), and `for_key`, which checks G1, G2, R0, R1 and R1c with integers and returns the failing condition by name; R0 cannot fail under the rule for the cube and is kept as a guard. `check_lanes` (16 and 8 lanes), `check_region` (16 to 31 whole blocks) and `regions_by_rule` (16..=31). `Layout { active, words, lanes0, lanes1, blocks }`: the message is `words = 2^n` long, the occupied words end at `end() = 128 F′`, the data are the last `active` words before `end()`, and the words from `end()` on are zero. `mask` / `mask_with` place the pads and copies, and refuse a layout that is not valid before counting its pads, `extend_weights` gives the weights on the physical words, `on_pads` (tests) the functional on the pads. Unit tests: the members of the design at the counts of the five keys, the refusals, every pad has its own home and cancels from the opening, and the masked message opens to the data. |
 | `pcs/beep/public_check.rs` (new) | 716 | The pruned public check, the code of `70382ecb` unchanged except one loop written with an iterator (clippy). Its hand-built tapes moved to the S′ counts: generic tapes of 33 / 26 positions (`spread(33, 100)`, `spread(26, 50)`), the low pair `[2, 3] + spread(31, 100)` and `[0] + spread(25, 50)`, eight cosets in the coset test, and the lane-end cases at 45 and 80 blocks. |
-| `pcs/beep/structured_tests.rs` (new) | 904 | The tests of §2 below, the rank test (M1) and the measurement (M2, M3). |
-| `pcs/beep/mod.rs` | +356 / −51 | `enum Placement { Seeded, Structured(Blocks) }` in the policy (`serde(skip)` under the device features). `Policy::new` is the seeded constructor as before; the range and security checks moved to a private `checked`, which both constructors call. `Policy::new_structured(…, region: Option<usize>, floor: usize) -> Result<Self, &'static str>`: an explicit region in words must be whole blocks in 16..=31; without one the rule takes the least `R` from 16 whose home blocks hold every copied pad, each `R` tried with its own counts (the counts depend on `E`, which depends on `R`). `counts()` gives the queries, DEEP counts and pins as `prove_or_verify` derives them. `occupied_words()` replaces `mask_layout().message_end()` in `final_message_words` and `code_dimension` (equal to it for seeded keys). The frame sets byte 2 to `4 \| (R − 16) << 3 \| 0x80` for S′. `absorb_structured_end` absorbs `E` as a `u64` after `data_words` in `update_key_digest` and in `bind_policy`, for S′ keys only. `Binding::mixer_seed` is an `Option`; `bind` keeps upstream's `opt_f` path; `prepare_message` and `physical_weights` dispatch on the placement, and a binding of the other placement has no weights. The transcript records a tape (points, coins, positions, the level-1 weights) when the key has a check; `beep::prove` runs the check and returns `ProveError::Retryable(PublicAbort::PublicCheck)` when it fails. The verifier does not run it. |
+| `pcs/beep/structured_tests.rs` (new) | 914 | The tests of §2 below, the rank test (M1) and the measurement (M2, M3). |
+| `pcs/beep/mod.rs` | +365 / −51 | `enum Placement { Seeded, Structured(Blocks) }` in the policy (`serde(skip)` under the device features). `Policy::new` is the seeded constructor as before; the range and security checks moved to a private `checked`, which both constructors call. `Policy::new_structured(…, region: Option<usize>, floor: usize) -> Result<Self, &'static str>`: an explicit region in words must be whole blocks in 16..=31, checked after the lanes; without one the rule takes the least `R` from 16 whose home blocks hold every copied pad, each `R` tried with its own counts (the counts depend on `E`, which depends on `R`). `counts()` gives the queries, DEEP counts and pins as `prove_or_verify` derives them. `occupied_words()` replaces `mask_layout().message_end()` in `final_message_words` and `code_dimension` (equal to it for seeded keys). The frame sets byte 2 to `4 \| (R − 16) << 3 \| 0x80` for S′. `absorb_structured_end` absorbs `E` as a `u64` after `data_words` in `update_key_digest` and in `bind_policy`, for S′ keys only. `Binding::mixer_seed` is an `Option`; `bind` keeps upstream's `opt_f` path; `prepare_message` and `physical_weights` dispatch on the placement, and a binding of the other placement has no weights. The transcript records a tape (points, coins, positions, the level-1 weights) when the key has a check; `beep::prove` runs the check and returns `ProveError::Retryable(PublicAbort::PublicCheck)` when it fails. The verifier does not run it. |
 | `pcs/commitment.rs` | +36 | `NovelBasis::factors(log, point)`, the factors whose tensor product is `NovelBasis::at`, for the check; test `basis_vectors_are_the_products_of_their_factors`. |
 | `pcs/mod.rs` | +1 / −1 | `CommittedWitness::mixer_seed: Option<Seed>`. |
 | `proof/proof_encoding.rs` | +13 / −2 | The seed is written if there is one and read only if `key.beep.has_mixer_seed()`: an S′ header is 72 bytes, a seeded one 104. |
-| `proof/keygen.rs` | +61 / −13 | The prefix `beep-mask-pallas-compact-s`, then nothing, `/<words>` or `/<words>/<blocks>`, then `:`. Numbers without a sign or a leading zero. The structured constructor's refusal is the key-generation error. |
+| `proof/keygen.rs` | +64 / −13 | The prefix `beep-mask-pallas-compact-s`, then nothing, `/<words>` or `/<words>/<blocks>`, then `:`. Numbers in plain digits, without a sign or a leading zero; this keeps the numbers plain and does not make a key's ladder unique (`-s:` and `-s/2048:` name one key). The structured constructor's refusal is the key-generation error. |
 | `proof/mod.rs` | +13 | `OpeningProfile::ladder` documents the three forms. |
 | `lowmem/mod.rs` | +7 | `HinokiKey::into_device` asserts that the key has a mixer seed: a device key cannot hold the placement, and the device prover has no check. |
 | `error.rs` | +5 / −6 | `PublicAbort::PublicCheck` documented as the structured placement's check; message "the public check of the structured mask placement failed". |
@@ -72,21 +74,23 @@ source at `c4710d64`; **[derived]** computed by hand from measured counts with t
 | `proof/tests/binary_circuit.rs` | +1 / −1 | Reads the seed of a seeded key. |
 | `crates/orchard/…/ironwood_join_split/testing.rs` | +29 | `recovery_proves_with_the_structured_mask_placement`: the N=2 relation under `beep-mask-pallas-compact-s:6-8~14-10` proves and verifies, has the packed words of the pinned seeded key, a different digest, and each key rejects the other's proof. |
 
-Total 2,844 insertions and 74 deletions, of which about 1,500 lines are tests.
+Total 2,879 insertions and 74 deletions, of which about 1,500 lines are tests.
 
 **Differences from the plan of the note's §8.**
 
 * The floor is not in the frame: it changes `F′` and therefore `E`, which the digest and the
   binding absorb for S′ keys. Two S′ keys that differ only in their floor have the same frame and
-  different digests (tested).
+  different digests and binding points (tested).
 * The region rule does not compute the counts once at `R = 16` and recompute once (§2.1): it
   tries each `R` from 16 with its own counts and takes the first whose home blocks hold the
   copied pads. The result is the same at the five keys; the loop does not rely on the counts
   being monotone in `E`.
 * Inside `new_structured` the policy is first built with a provisional placement that holds only
   the occupied words (`cube = lane_end = 0`), because the counts read only `E`; the real blocks
-  replace it once `for_key` has accepted them. Nothing outside the constructor sees the
-  provisional value.
+  replace it once `for_key` has accepted them. The constructor then recomputes the counts and
+  refuses the key if they differ from the checked ones, so a later change that made the counts
+  read the blocks would refuse keys rather than build unchecked ones. Nothing outside the
+  constructor sees the provisional value.
 * Clippy (1.97) flagged two index loops carried from `70382ecb` (`public_check.rs` step 3 and
   `structured_tests::views`); both are written with iterators now, and the mutants below still
   die.
@@ -107,9 +111,12 @@ refused without a floor (R1) and at floor 49 (R1c)); `a_key_outside_the_family_i
   (63,488 data words stay at `2^16`, one more goes to `2^17`); N=5 refused at region 2,048 (G2)
   and the explicit 2,176 equal to the rule; region 2,560 at N=2 gives (8, 12, 80, 262); regions
   of 2,000, 1,920 and 4,096 words refused; a key without room refused (R1); the key switch without
-  a floor (R1), at floor 49 (R1c), at work 0 with floor 59 (R1c).
+  a floor (R1), at floor 49 (R1c), at work 0 with floor 59 (R1c); sixteen lanes at the second
+  fold refused by the lane condition, with a region by the rule and with a named one.
 * `a_seeded_policy_is_what_it_was_and_differs_from_a_structured_one`: the seeded frames are
-  upstream's bytes; S′ frames and digests; equal `E` and views between S′ and seeded at N=2.
+  upstream's bytes; S′ frames and digests; equal `E` and views between S′ and seeded at N=2; two
+  S′ key switch keys at floors 59 and 60, with one frame, have different digests and different
+  binding points. Deleting the absorb of `E` in `bind_policy` fails this test.
 * `a_structured_opening_verifies_without_a_seed`.
 * **`openings_of_the_two_placements_reject_each_other`, the decisive case**: a seeded key and an
   S′ key with **equal occupied words** (`E` = 7,680, 5,600 data words at `2^13`, ladder `4-7~12-10`),
@@ -345,7 +352,7 @@ the rank test did not draw.
 
 ## 5. Build and test results
 
-At `c4710d64`, each under `systemd-run --user --scope -q -p MemoryMax=24G`:
+At `adc8c024`, each under `systemd-run --user --scope -q -p MemoryMax=24G`:
 
 | command | result |
 |---|---|
@@ -353,9 +360,9 @@ At `c4710d64`, each under `systemd-run --user --scope -q -p MemoryMax=24G`:
 | `cargo check --locked -p zakura-hinoki --all-targets --features device-key,device-prover,multicore,unstable-temporary-products` | clean (only the four existing `halo2_proofs` dead-code warnings) |
 | `cargo clippy --locked -p zakura-hinoki --all-targets --features device-key,device-prover,multicore,unstable-temporary-products --no-deps -- -D warnings` | clean |
 | `cargo check --locked -p zakura-orchard --all-targets --features recovery-circuit,key-switch-device,test-device-key,test-rigidity` | clean |
-| `cargo test --locked -p zakura-hinoki` (debug) | 261 passed, 0 failed, 5 ignored; 156.6 s of tests, 160 s in all |
-| `cargo test --locked --release -p zakura-hinoki --lib pcs::beep::` | 37 passed, 0 failed, 2 ignored; 5.6 s |
-| `cargo test --locked --release -p zakura-orchard --features recovery-circuit,test-rigidity --lib recovery::` | 138 passed, 0 failed; 143.7 s of tests, 197 s in all |
+| `cargo test --locked -p zakura-hinoki` (debug) | 261 passed, 0 failed, 5 ignored; 167.9 s of tests |
+| `cargo test --locked --release -p zakura-hinoki --lib pcs::beep::` | 37 passed, 0 failed, 2 ignored; 6.1 s |
+| `cargo test --locked --release -p zakura-orchard --features recovery-circuit,test-rigidity --lib recovery::` | 138 passed, 0 failed; 147.9 s of tests |
 | `git diff --stat origin/main..HEAD -- ':!*.rs'` | empty |
 
 The five ignored tests of the debug run: the two measurements above, the two release-only tests,
@@ -365,7 +372,7 @@ include `recovery_circuit_and_verifying_key_are_pinned`, `keys_match_the_pinned_
 
 ## 6. To reproduce
 
-`<common>` is a checkout of `common` at `c4710d64`.
+`<common>` is a checkout of `common` at `adc8c024`.
 
 ```sh
 cd <common>
@@ -416,12 +423,12 @@ word the mixer visits, the pad it adds with its scale).
   60 passes too (the key-level test builds it). Floor 59 is what the Lean's `CheckRoomHalf` needs (note §2.3). No production
   key uses it.
 * **The provisional placement** in `new_structured` (§1): the counts are taken from a policy
-  whose placement holds only the occupied words. `counts()` reads nothing else, but a future
-  change that made the security depend on the blocks would make this wrong without a test
-  failing.
+  whose placement holds only the occupied words. `counts()` reads nothing else; the constructor
+  recomputes them with the real blocks and refuses the key if they differ.
 * **Aliases.** `-s:` and `-s/2048:` give the same key at the three `2^16` keys (same frame, same
   `E`); `-s:` and `-s/2176:` at N=5. This is intended: the region is a property of the key, and
-  the suffix only names it.
+  the suffix only names it. The parser's refusal of `+` and of leading zeros keeps the numbers
+  plain; it does not claim one spelling per key.
 * **The check is the prover's.** The verifier does not run it; a prover that skips it loses
   only its own hiding. It is a retryable abort, and no honest opening has failed it (M2).
 * **`into_device` panics** on an S′ key (an `assert!`, as in the old S), since it returns the
