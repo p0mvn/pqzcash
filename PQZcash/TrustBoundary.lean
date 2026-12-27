@@ -174,6 +174,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.States
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Terms
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Tied
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Witness
 import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Composition.WorkTest
 import PQZcash.Hinoki.Soundness.Johnson
@@ -4397,3 +4398,33 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.epsilon_le_of_pairs_of_le
 assert_axioms PQZcash.Hinoki.Composition.Recovery.queries_error_bound_with_limits
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_read_prob_le_of_queries
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_prob_le_of_queries
+
+-- That the hypotheses of the verifier's theorem hold of a key, and that its event is not empty
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Witness.lean`). `smallKey` has every part of a
+-- compiled circuit, derives its three layouts, and passes the checks that the theorem takes of
+-- a key, each by evaluation in the kernel. `falseKey` passes them too, and its one equation is
+-- `1 = 0`, so for it the theorem bounds the chance that the verifier accepts at all. Every game
+-- has a bound on its queries. Neither key has the Recovery key's numbers.
+assert_axioms PQZcash.Oracle.MultiOracleComp.exists_queryBound
+assert_axioms PQZcash.Hinoki.Composition.exists_queryBound_game
+assert_computable PQZcash.Hinoki.Composition.Witness.smallRelation +choice
+assert_computable PQZcash.Hinoki.Composition.Witness.smallKey +choice
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_bitz
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_setup
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_policy
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_conditions
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_inRange
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_domain
+assert_computable PQZcash.Hinoki.Composition.Witness.smallParts +choice
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_soundness_prob_le
+assert_computable PQZcash.Hinoki.Composition.Witness.falseRelation +choice
+assert_computable PQZcash.Hinoki.Composition.Witness.falseKey +choice
+assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_bitz
+assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_setup
+assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_policy
+assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_conditions
+assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_inRange
+assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_domain
+assert_computable PQZcash.Hinoki.Composition.Witness.falseParts +choice
+assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_relation
+assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_accepts_prob_le
