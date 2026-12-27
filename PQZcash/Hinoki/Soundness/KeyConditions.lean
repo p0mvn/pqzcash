@@ -33,7 +33,9 @@ Proved: each check holds exactly when its hypothesis does (`Relation.productsHav
 `Key.soundnessConditions_iff`).
 
 Proved elsewhere: a compiled circuit that `Relation.parse` returns meets the first two
-conditions (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`).
+conditions (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`), so for a key that is read
+from its bytes the check is the check of the slots
+(`PQZcash/Hinoki/Soundness/KeyConditions/Read.lean`).
 
 Not proved: that a key meets the third. `Relation.parse` compares no slot with a layout. For a
 given key the check is computed, as `PQZcash/Hinoki/Fixtures/KeyCheck.lean` computes it for

@@ -61,6 +61,7 @@ import PQZcash.Hinoki.Soundness.Bound
 import PQZcash.Hinoki.Soundness.Bound.KeyNumbers
 import PQZcash.Hinoki.Soundness.Bound.Opening
 import PQZcash.Hinoki.Soundness.Bound.Quotient
+import PQZcash.Hinoki.Soundness.Bound.ReadKey
 import PQZcash.Hinoki.Soundness.Bound.Recovery
 import PQZcash.Hinoki.Soundness.Bound.Verifier
 import PQZcash.Hinoki.Soundness.Bridge
@@ -137,6 +138,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStates
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasTies
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
+import PQZcash.Hinoki.Soundness.Composition.Verifier.ReadKey
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Binary
@@ -177,6 +179,7 @@ import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bitz
 import PQZcash.Hinoki.Soundness.KeyConditions
 import PQZcash.Hinoki.Soundness.KeyConditions.Checks
 import PQZcash.Hinoki.Soundness.KeyConditions.Parse
+import PQZcash.Hinoki.Soundness.KeyConditions.Read
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -4058,3 +4061,31 @@ assert_axioms PQZcash.Hinoki.Relation.foldl_max_two
 assert_axioms PQZcash.Hinoki.Relation.two_le_degree_of_mem_gateGroups
 assert_axioms PQZcash.Hinoki.Relation.gateDegree_eq_halo2GateDegree
 assert_axioms PQZcash.Hinoki.Relation.gateDegree_eq_of_parse
+
+-- What reading a key from the bytes of a key file gives
+-- (`PQZcash/Hinoki/Soundness/KeyConditions/Read.lean`): a domain shorter than `2 ^ 64` bytes,
+-- whose length is read from 8 bytes, a compiled circuit that `Relation.parse` returned, so
+-- with its indices in range, and the check of the conditions equal to the check of the slots.
+-- That the bit sumcheck counts every bit of every slot is not given: no reader checks it.
+assert_axioms PQZcash.Hinoki.Capture.foldr_digits_lt
+assert_axioms PQZcash.Hinoki.Capture.readU64_lt
+assert_axioms PQZcash.Hinoki.Capture.length_toList_loop
+assert_axioms PQZcash.Hinoki.Capture.length_toList
+assert_axioms PQZcash.Hinoki.Capture.KeyInput.size_domain_lt
+assert_axioms PQZcash.Hinoki.Capture.KeyInput.of_key?
+assert_axioms PQZcash.Hinoki.Capture.KeyFile.of_key
+assert_axioms PQZcash.Hinoki.Capture.KeyFile.parse_of_key
+assert_axioms PQZcash.Hinoki.Capture.KeyFile.length_domain_of_key
+assert_axioms PQZcash.Hinoki.Capture.KeyFile.inRange_of_key
+assert_axioms PQZcash.Hinoki.Capture.KeyFile.soundnessConditions_eq_of_key
+assert_axioms PQZcash.Hinoki.Capture.KeyFile.gateDegree_of_key
+
+-- The verifier's two theorems for a key that is read
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/ReadKey.lean` and
+-- `PQZcash/Hinoki/Soundness/Bound/ReadKey.lean`): those of `Tied.lean` and of
+-- `Bound/Verifier.lean` without the hypotheses on the domain and on the range of the indices,
+-- and with the check of the slots in the place of the check of the three conditions. What they
+-- take of the key is that it is read, that it derives its layouts, the check of the slots,
+-- and, for the second, the comparison with the Recovery key's numbers.
+assert_axioms PQZcash.Hinoki.Composition.verify_soundness_read_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_read_prob_le_of_check
