@@ -4047,3 +4047,14 @@ assert_computable PQZcash.Hinoki.Relation.productsHaveTwoForms
 assert_axioms PQZcash.Hinoki.Relation.of_read
 assert_axioms PQZcash.Hinoki.Relation.two_le_length_forms_of_parse
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.evenEquations_of_parse
+
+-- The degree of the gate sumcheck. `Relation.halo2GateDegree` is halo2's formula, line for
+-- line: the greatest degree of a group, and 2 without a group. `Relation.gateDegree`, which
+-- the verifier reads its rounds with, starts its maximum from 2. The two are equal where every
+-- product has two forms at least, so for every compiled circuit that `Relation.parse` returns.
+-- The groups themselves are compared with halo2's at the Recovery circuit, and not proved.
+assert_computable PQZcash.Hinoki.Relation.halo2GateDegree
+assert_axioms PQZcash.Hinoki.Relation.foldl_max_two
+assert_axioms PQZcash.Hinoki.Relation.two_le_degree_of_mem_gateGroups
+assert_axioms PQZcash.Hinoki.Relation.gateDegree_eq_halo2GateDegree
+assert_axioms PQZcash.Hinoki.Relation.gateDegree_eq_of_parse

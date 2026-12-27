@@ -7,7 +7,8 @@ import PQZcash.Hinoki.Soundness.Pallas.Gate
 Of the three conditions that the soundness lemmas take of a key, a compiled circuit that
 `Relation.parse` returns has two: every product has a form (`Pallas.productsHaveForms_of_parse`),
 and the first equation of each query of each point selection is even
-(`Pallas.Lookup.evenEquations_of_parse`).
+(`Pallas.Lookup.evenEquations_of_parse`). It also has the degree of the gate sumcheck that halo2
+computes (`Relation.gateDegree_eq_of_parse`).
 
 ## Why it gives them
 
@@ -17,13 +18,24 @@ and the first equation of each query of each point selection is even
 `PQZcash/Hinoki/Relation/Bytes.lean` gives the lines. A key with factored gates carries the
 number of a product's forms, and one without has two.
 
+## The degree of the gate sumcheck
+
+`Relation.gateDegree` folds `max` over the degrees of the groups from 2. halo2 takes their
+greatest, and 2 if there is no group (`Relation.halo2GateDegree`). The two differ only if there
+is a group and every group has fewer than two forms. A group's degree is the number of forms of
+a product, or 2 for the group of the bit products, so with two forms in every product the two
+are equal.
+
 ## What is proved, and what is not
 
 Proved, for every compiled circuit that `Relation.parse` returns: the two conditions, in the
-form in which the lemma of the third stage takes them.
+form in which the lemma of the third stage takes them, and that `Relation.gateDegree` is
+`Relation.halo2GateDegree`.
 
 Not proved: the third condition, that the bit sumcheck counts every bit of every slot
-(`Key.slotsCounted`). It is about the layout of the key, and the reader does not check it.
+(`Key.slotsCounted`). It is about the layout of the key, and the reader does not check it. Nor
+that `Relation.gateGroups` are the groups of halo2: they follow `Layout::new` and are compared
+with it at the Recovery circuit (`PQZcash/Hinoki/Layout.lean`).
 -/
 
 namespace PQZcash.Hinoki.Relation
@@ -85,6 +97,80 @@ theorem two_le_length_forms_of_parse {bytes : ByteArray} {r : Relation}
   rw [productsHaveTwoForms, Array.all_eq_true_iff_forall_mem] at hforms
   intro product hproduct
   exact of_decide_eq_true (hforms product (Array.mem_toList_iff.mp hproduct))
+
+/-! ## The degree of the gate sumcheck -/
+
+/-- A fold of `max` from 2 over numbers that are 2 at least is their greatest, and 2 for none:
+the default of the fold is below every number, so it does not show. -/
+theorem foldl_max_two {l : List ℕ} (h : ∀ x ∈ l, 2 ≤ x) : l.foldl max 2 = l.max?.getD 2 := by
+  cases l with
+  | nil => rfl
+  | cons a l =>
+    rw [List.foldl_cons, List.max?_cons', Option.getD_some,
+      max_eq_right (h a (List.mem_cons_self ..))]
+
+/-- With two forms at least in every product, every group of the gate sumcheck has a degree of
+2 at least: a group's degree is the number of forms of a product, or 2 for the group of the bit
+products. -/
+theorem two_le_degree_of_mem_gateGroups {r : Relation}
+    (h : ∀ product ∈ r.products.toList, 2 ≤ product.forms.length) :
+    ∀ group ∈ r.gateGroups, 2 ≤ group.degree := by
+  -- The groups of the products: the degree of each is the head of a run of numbers of forms.
+  have hruns : ∀ group ∈ ((r.products.toList.map (·.forms.length)).splitBy (· == ·)).filterMap
+      (fun run => run.head?.map fun degree =>
+        ({ terms := run.length, degree := degree, bitGroups := 0 } : GateGroup)),
+      2 ≤ group.degree := by
+    intro group hgroup
+    obtain ⟨run, hrun, hhead⟩ := List.mem_filterMap.mp hgroup
+    obtain ⟨degree, hdegree, rfl⟩ := Option.map_eq_some_iff.mp hhead
+    have hmem : degree ∈ r.products.toList.map (·.forms.length) := by
+      rw [← List.flatten_splitBy (· == ·) (r.products.toList.map (·.forms.length))]
+      exact List.mem_flatten.mpr ⟨run, hrun, List.mem_of_mem_head? hdegree⟩
+    obtain ⟨product, hproduct, rfl⟩ := List.mem_map.mp hmem
+    exact h product hproduct
+  -- The group of the bit products is the first of them with its degree of 2, or a new one.
+  unfold gateGroups
+  dsimp only
+  split
+  · exact hruns
+  · split
+    · rename_i first rest hgroups
+      rw [hgroups] at hruns
+      split
+      · intro group hgroup
+        rcases List.mem_cons.mp hgroup with rfl | hmem
+        · exact hruns first (List.mem_cons_self ..)
+        · exact hruns group (List.mem_cons_of_mem _ hmem)
+      · intro group hgroup
+        rcases List.mem_cons.mp hgroup with rfl | hmem
+        · exact le_refl 2
+        · exact hruns group hmem
+    · intro group hgroup
+      rw [List.mem_singleton] at hgroup
+      rw [hgroup]
+
+/-- The degree of the gate sumcheck is the one that halo2 computes, for a compiled circuit whose
+products have two forms at least: `gateDegree`, which starts its maximum from 2, is
+`halo2GateDegree`, which takes 2 only without a group. -/
+theorem gateDegree_eq_halo2GateDegree {r : Relation}
+    (h : ∀ product ∈ r.products.toList, 2 ≤ product.forms.length) :
+    r.gateDegree = r.halo2GateDegree := by
+  have hfold : (r.gateGroups.map (·.degree)).foldl max 2
+      = (r.gateGroups.map (·.degree)).max?.getD 2 :=
+    foldl_max_two fun degree hdegree => by
+      obtain ⟨group, hgroup, rfl⟩ := List.mem_map.mp hdegree
+      exact two_le_degree_of_mem_gateGroups h group hgroup
+  unfold gateDegree halo2GateDegree
+  dsimp only
+  rw [hfold]
+  simp only [Array.isEmpty_iff_size_eq_zero]
+
+/-- **A compiled circuit that `Relation.parse` returns has halo2's degree of the gate
+sumcheck**: `gateDegree`, which the verifier here reads its rounds with, is the number that
+`Layout::new` computes from the same groups. -/
+theorem gateDegree_eq_of_parse {bytes : ByteArray} {r : Relation}
+    (h : Relation.parse bytes = .ok r) : r.gateDegree = r.halo2GateDegree :=
+  gateDegree_eq_halo2GateDegree (two_le_length_forms_of_parse h)
 
 end PQZcash.Hinoki.Relation
 
