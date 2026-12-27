@@ -48,6 +48,13 @@ theorem sample_snd_eq_withSampled (O : blake3.Tables) (t : Transcript) (len : �
     ((t.sample len hlen).runTables O).2
       = withSampled t (firstBytes len hlen (O .transcript (t.sampleQuery len))).toList := rfl
 
+/-- A sample of `len` bytes gives the first `len` bytes of the answer to its query, and leaves
+`withSampled` of them. -/
+theorem sample_eq_withSampled (O : blake3.Tables) (t : Transcript) (len : ℕ) (hlen : len ≤ 64) :
+    (t.sample len hlen).runTables O
+      = (firstBytes len hlen (O .transcript (t.sampleQuery len)),
+        withSampled t (firstBytes len hlen (O .transcript (t.sampleQuery len))).toList) := rfl
+
 /-- A sample of fewer than `2 ^ 64` bytes keeps a transcript valid. -/
 theorem valid_withSampled {t : Transcript} (ht : t.Valid) {output : List UInt8}
     (hshort : output.length < 2 ^ 64) : (withSampled t output).Valid := by
