@@ -33,15 +33,17 @@ The openings below model the occupied prefix only (the *prefix model*, note sect
 * `Words B G`, the words of the model, are the `128 * finalWords = E` occupied words. The
   zero words after them are public and outside the model. `TailZero.lean` shows that they need
   no cover: coverage on the message extended by zeros is coverage on the prefix for the
-  observations read on extended words. That these are the observations of the model is not
-  shown there (see its module docstring).
+  observations read on extended words. `TailZeroRows.lean` shows that these are the
+  observations of the model, with zero final rows after the model's.
 * `region` is the pad region of the placement S′ and `words` is `E`, so `dataOf` puts the data
   on the last words of the prefix, at the Rust's `data_start = message_end - data_words`.
 
 So every result at these openings is about the prefix model. `TailZero.lean` proves that the
-message and the final message are the zero extensions of the model's; that the Rust's
-disclosures equal the model's, the naturality of the disclosure maps under the extension, is not
-proved. No Rust revision implements S′ yet; a local branch is in progress.
+message and the final message are the zero extensions of the model's, `TailZeroRows.lean` that
+the disclosures of the message, read on extended words, are the model's, and
+`TailZeroHiding.lean` hiding of one attempt on the message. That the Rust's prover commits to the
+zero extension of the model's words is a reading of `compact_mask.rs`. No Rust revision
+implements S′ yet; a local branch is in progress.
 
 An opening therefore serves one key: `E` depends on the data words through `⌈n / 128⌉`, and the
 queries depend on `E` through the code dimension (`RecoveryPolicyBits.lean`). The occupancy

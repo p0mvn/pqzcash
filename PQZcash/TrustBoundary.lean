@@ -41,6 +41,7 @@ public import PQZcash.Hinoki.ZK.PruneStruct
 public import PQZcash.Hinoki.ZK.RecoveryAtInstancePublish
 public import PQZcash.Hinoki.ZK.RecoveryPolicyBits
 public import PQZcash.Hinoki.ZK.TailZero
+public import PQZcash.Hinoki.ZK.TailZeroHiding
 public import PQZcash.Hinoki.ZK.RecoveryFinal
 public import PQZcash.Hinoki.ZK.RecoveryFinalComplete
 public import PQZcash.Hinoki.ZK.RecoveryAtInstance
@@ -3864,10 +3865,17 @@ assert_axioms PQZcash.Hinoki.ZK.CoinFreeCantor.exists_basis_recovery_pruned_comp
 -- statement-layer block below, per key at the same openings. THE PER-KEY RESULTS AT THE FOUR
 -- RECOVERY KEYS ARE ABOUT THE PREFIX MODEL: the occupied words of the message, not the Rust's
 -- message of `2^n` words. `TailZero.lean` proves that the message and the final message are the
--- zero extensions of the model's; that the Rust's disclosures equal the model's (the naturality
--- of the disclosure maps under the extension) is NOT PROVED. No Rust revision implements S' yet;
--- a local branch is in progress. The 17-block pad region of IronwoodJoinSplit with five inputs
--- under S' is NOT decided by the designers. The sharp positional rate needs
+-- zero extensions of the model's; `TailZeroRows.lean` that the pins and the later disclosures of
+-- the message (geometry `G.withFinal (2^(n-7))`), read on the model's words extended by zeros,
+-- are the model's at the restricted coins with zero final rows after the model's
+-- (`laterRows_comp_extendMsg`), so coverage in the message is coverage in the model
+-- (`covers_extendMsg_iff`); `TailZeroHiding.lean` proves hiding of ONE ATTEMPT on the message
+-- (`placementS_message_late_checked_hvzk_capstone`). The per-key statements are NOT restated on
+-- the message. That the Rust's prover commits to the zero extension of the model's words, and
+-- opens it with the lanes, DEEP counts and queries of the model, is a READING of
+-- `compact_mask.rs`. No Rust revision implements S' yet; a local branch is in progress. The
+-- 17-block pad region of IronwoodJoinSplit with five inputs under S' is NOT decided by the
+-- designers. The sharp positional rate needs
 -- `CoinFreeIndepPruned` at each key; it is a hypothesis of the `_indep_prob_le` theorems of the
 -- statement-layer block and of nothing in this one.
 -- LayoutSFamily.lean
@@ -3951,6 +3959,64 @@ assert_axioms PQZcash.Hinoki.ZK.Disclosures.foldN_compLeft
 assert_axioms PQZcash.Hinoki.ZK.Disclosures.fold_extendWords
 assert_axioms PQZcash.Hinoki.ZK.Disclosures.typeVal_comp_extendFinal
 assert_axioms PQZcash.Hinoki.ZK.Disclosures.finalWords_le_domain
+-- LevelComap.lean
+assert_axioms PQZcash.Hinoki.ZK.Level.unconsTable_compLeft
+assert_axioms PQZcash.Hinoki.ZK.Level.compLeft_unconsTable_symm
+assert_axioms PQZcash.Hinoki.ZK.Level.bracket_comp
+assert_axioms PQZcash.Hinoki.ZK.Level.tens_comp
+assert_axioms PQZcash.Hinoki.ZK.Level.openRow_comp
+assert_axioms PQZcash.Hinoki.ZK.Level.halves_comp
+assert_axioms PQZcash.Hinoki.ZK.Level.foldPair_halves_comp
+assert_axioms PQZcash.Hinoki.ZK.Level.fold1_comp
+assert_axioms PQZcash.Hinoki.ZK.Level.coeffRow0_comp
+assert_axioms PQZcash.Hinoki.ZK.Level.coeffRow2_comp
+assert_computable PQZcash.Hinoki.ZK.Level.Coins.comap
+assert_axioms PQZcash.Hinoki.ZK.Level.evalPt_comp
+assert_axioms PQZcash.Hinoki.ZK.Level.Coins.comap_tail
+assert_axioms PQZcash.Hinoki.ZK.Level.deepRow_comap
+assert_axioms PQZcash.Hinoki.ZK.Level.stepWeight_comap
+assert_axioms PQZcash.Hinoki.ZK.Level.roundRows_comap
+assert_axioms PQZcash.Hinoki.ZK.Level.endWeight_comap
+assert_axioms PQZcash.Hinoki.ZK.Level.foldRows_comap
+-- TailZeroRows.lean
+assert_computable PQZcash.Hinoki.ZK.Disclosures.Geometry.withFinal
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.map_finRange_dite
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.proj_comp_extendFinal
+assert_computable PQZcash.Hinoki.ZK.Disclosures.extendMid
+assert_computable PQZcash.Hinoki.ZK.Disclosures.extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.extendMsg_eq_extendWords
+assert_computable PQZcash.Hinoki.ZK.Disclosures.truncFinal
+assert_computable PQZcash.Hinoki.ZK.Disclosures.truncWords
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.comp_truncWords_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.openRow_comp_extendMid
+assert_computable PQZcash.Hinoki.ZK.Disclosures.Coins.restrict
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.evalPt_comp_extendMid
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.level₀_restrict
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.pinRow_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.J_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.fold₀_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.fold₁_comp_extendMid
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.weight₀_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.weight₁_comp_extendMid
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.foldRows₀_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.switchRows_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.openRows₀_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.foldRows₁_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.finalRows_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.openRows₁_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.laterRows_comp_extendMsg
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.Lmap_eq_zero_iff
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.Lmap_extendMsg_eq_zero_iff
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.covers_extendMsg_iff
+assert_axioms PQZcash.Hinoki.ZK.Disclosures.coversSPruned_extendMsg
+-- TailZeroHiding.lean
+assert_computable PQZcash.Hinoki.ZK.CompactS.Frame.restrict
+assert_computable PQZcash.Hinoki.ZK.CompactS.msgLayout +choice
+assert_axioms PQZcash.Hinoki.ZK.CompactS.msgLayout_sound
+assert_axioms PQZcash.Hinoki.ZK.CompactS.msgLayout_unit
+assert_axioms PQZcash.Hinoki.ZK.CompactS.msgLayout_covers
+assert_axioms PQZcash.Hinoki.ZK.CompactS.placementS_message_late_checked_hvzk_capstone
+assert_axioms PQZcash.Hinoki.ZK.CompactS.placementS_message_late_checked_checked_hvzk_capstone
 -- KeyOpeningFull.lean: the full-message opening of the key switch, which the statements about the
 -- key switch below and at its measured profile (`KeyProfilesRom.lean`) are about.
 assert_computable PQZcash.Hinoki.ZK.Disclosures.Geometry.keySwitch
@@ -4133,8 +4199,10 @@ assert_axioms PQZcash.Hinoki.ZK.Prune.joinSplit5_extraWide_prob_le
 -- key switch completeness is in the degree-count block below: no hypothesis on the positions,
 -- with a weak constant.
 -- (1) Hiding given the check is in the interactive-layer block; nothing here adds to it.
--- The per-key statements at the four Recovery keys are about the PREFIX MODEL: that the Rust's
--- disclosures equal the model's is NOT PROVED (`TailZero.lean`; the interactive-layer block).
+-- The per-key statements at the four Recovery keys are about the PREFIX MODEL: the disclosures
+-- of the Rust's message, read on the model's words extended by zeros, are the model's
+-- (`TailZeroRows.lean`), but these statements are NOT restated on the message, and that the
+-- Rust's prover commits to that extension is a READING (the interactive-layer block).
 -- The 17-block pad region of IronwoodJoinSplit with five inputs under S' is NOT decided by the
 -- designers.
 -- Revisions: the geometries, tree heights, grinding bits, data lengths and search counts of the
@@ -4595,8 +4663,9 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_rom_exhaustion_prob_le_of
 -- `orchardRecovery_profile_rom_finite_security`, `saplingRecovery_profile_rom_finite_security`
 -- and `joinSplit5_profile_rom_finite_security`, at the opening of each key with the placement S'
 -- (the data words of the profile fill 242, 270, 406, 542 blocks, `joinSplit2_dataBlocks` and its
--- siblings): the real and the simulated game are within `1/2^149`, in the PREFIX MODEL (that the
--- Rust's disclosures equal the model's is NOT PROVED; the interactive-layer block);
+-- siblings): the real and the simulated game are within `1/2^149`, in the PREFIX MODEL (NOT
+-- restated on the Rust's message of `2^n` words, whose disclosures on extended words are the
+-- model's; the interactive-layer block);
 -- `keySwitchKey_profile_rom_finite_security` (`2^13` words, the full-message opening): within
 -- `1/2^152`.
 -- Kind (2): `joinSplit2_profile_exhaustion_prob_le`, `orchardRecovery_profile_exhaustion_prob_le`,

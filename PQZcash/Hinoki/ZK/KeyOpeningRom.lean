@@ -104,10 +104,12 @@ and differ only in the numerals of each key.
   BLAKE2s suite, the weights of the cell bindings ask no oracle, the caps of the searches and
   of the loops of the positions are of the model, the binding points are header samples.
 * An adaptive statement, many proofs, a quantum observer, and the prover of the Rust.
-* That the Rust's disclosures at the four Recovery keys equal those of the prefix model of
-  `KeyOpening.lean`. `TailZero.lean` proves the zero extension of the message and of the final
-  message, not the naturality of the disclosure maps under it. No Rust revision implements the
-  placement S′ yet; a local branch is in progress.
+* These statements on the Rust's message of `2 ^ n` words at the four Recovery keys: they are
+  about the prefix model of `KeyOpening.lean`. `TailZeroRows.lean` proves that the disclosures
+  of the message, read on the model's words extended by zeros, are the model's, and
+  `TailZeroHiding.lean` proves hiding of one attempt on the message; that the Rust's prover
+  commits to that extension is a reading. No Rust revision implements the placement S′ yet; a
+  local branch is in progress.
 -/
 
 namespace PQZcash.Hinoki.ZK

@@ -120,10 +120,12 @@ product sumcheck. Two things differ from the other three keys.
 * That a production relation has the profile fixed here: the numbers are literals of one
   build (`KeyProfiles.lean`, "What is not shown"). Nothing pins the digests of the keys of
   OrchardRecovery and SaplingRecovery.
-* That the Rust's disclosures at the four Recovery keys equal those of the prefix model of
-  `KeyOpening.lean`, on which these keys are stated. `TailZero.lean` proves the zero extension
-  of the message and of the final message, not the naturality of the disclosure maps under it.
-  No Rust revision implements the placement S′ yet; a local branch is in progress.
+* These statements on the Rust's message of `2 ^ n` words at the four Recovery keys: they are
+  about the prefix model of `KeyOpening.lean`. `TailZeroRows.lean` proves that the disclosures
+  of the message, read on the model's words extended by zeros, are the model's, and
+  `TailZeroHiding.lean` proves hiding of one attempt on the message; that the Rust's prover
+  commits to that extension is a reading. No Rust revision implements the placement S′ yet; a
+  local branch is in progress.
 * **Completeness at the key switch, in this file.** It is in `KeyProfilesSwitchDegree.lean`:
   `keySwitchKey_profile_exhaustion_prob_le` has no hypothesis on the positions and a weak
   constant, `2801 / 10 ^ 4` per attempt, far above the constants of the four other keys and

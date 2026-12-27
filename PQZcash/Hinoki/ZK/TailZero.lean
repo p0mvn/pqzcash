@@ -34,19 +34,22 @@ model needs from the tail (`notes/s-trailing-zero.md`, section 2.5).
 * `finalWords_le_domain`: at each production key the occupied blocks fit in the final domain
   `2 ^ (n - 7)`, so `extendWords` maps the model of the key into its message.
 
-## What is not shown
+## The disclosures
 
-That the observations of the Rust's message, read on extended words, are the observations `J`
-and `Lmap` of `Disclosures.lean` for the model. `typeVal_comp_extendFinal` and
-`fold_extendWords` are two of the facts this needs. The others are the naturality under
-`LinearMap.compLeft` of `Level.tens`, `Level.openRow`, `Level.stepWeight`, `Level.roundRows`,
-`Level.endWeight`, `Level.foldRows` and `Disclosures.laterRows`, for coins whose functionals of
-final vectors are restricted along `extendFinal`, and the fact that the Rust's extended weights
-are zero on the tail. Until then the prefix model is a reading: the Rust's disclosures are those
-of the model because each is a functional of the occupied words. So this file proves the zero
-extension of the message and of the final message, and the per-key results of
-`KeyOpeningHiding.lean`, `KeyOpeningRom.lean` and `KeyProfilesRom.lean` remain results about the
-prefix model. No Rust revision implements the placement S′ yet; a local branch is in progress.
+`TailZeroRows.lean` proves that the observations of the message, read on extended words, are
+the observations `J` and `Lmap` of `Disclosures.lean` for the model, at the coins read off the
+message's, with zero final rows after the model's (`Disclosures.laterRows_comp_extendMsg`). It
+uses `fold_extendWords` and the naturality of the maps of a level (`LevelComap.lean`).
+`TailZeroHiding.lean` proves hiding of one attempt on the message from the public predicate of
+the model. The per-key results of `KeyOpeningHiding.lean`, `KeyOpeningRom.lean` and
+`KeyProfilesRom.lean` are stated on the prefix model and not restated on the message.
+
+## What remains a reading
+
+That the Rust's prover commits to the zero extension of the model's words, with the data and the
+pads where the model puts them (`compact_mask.rs`), and opens it with the lanes, DEEP counts and
+queries of the model. No Rust revision implements the placement S′ yet; a local branch is in
+progress.
 -/
 
 namespace PQZcash.Hinoki.ZK

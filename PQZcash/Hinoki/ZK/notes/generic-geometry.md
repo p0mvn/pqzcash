@@ -25,8 +25,14 @@ names it gives are those of the tree now.
 **The per-key results are about the prefix model.** At the four Recovery keys the openings
 model the occupied prefix of the message, not the Rust's message of `2^n` words.
 `TailZero.lean` proves that the message and the final message are the zero extensions of the
-model's; that the Rust's disclosures equal the model's (the naturality of the disclosure maps
-under the extension) is not proved. No Rust revision implements S′ yet; a local branch is in
+model's. `TailZeroRows.lean` proves that the pins and the later disclosures of the message,
+opened with the geometry `G.withFinal (2^(n-7))` and read on the model's words extended by zeros,
+are the model's at the restricted coins, with zero final rows after the model's
+(`laterRows_comp_extendMsg`); so coverage in the message is coverage in the model
+(`covers_extendMsg_iff`). `TailZeroHiding.lean` proves hiding of one attempt on the message
+(`placementS_message_late_checked_hvzk_capstone`). The per-key statements are not restated on
+the message, and that the Rust's prover commits to the zero extension of the model's words is a
+reading of `compact_mask.rs`. No Rust revision implements S′ yet; a local branch is in
 progress. The key switch stays at the full-message opening of `8fd5d966`, with the bits of that
 revision.
 

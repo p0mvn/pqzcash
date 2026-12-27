@@ -309,8 +309,25 @@ already has such known-zero words: the home slots with `σ ≥ K` hold 0 (`Layou
 (§5.1) the tail is not a variable of the openings. `TailZero.lean` states the lemma
 (`covers_comp_iff`), the zero extension of the message and of the final message
 (`mem_range_extendWords_iff`, `fold_extendWords`) and point 2 for the final functional
-(`typeVal_comp_extendFinal`). It does not prove that the Rust's disclosures equal the model's:
-the naturality of the other disclosure maps under the extension is not proved.
+(`typeVal_comp_extendFinal`).
+
+**Point 2 for every disclosure is proved** [proved]. `LevelComap.lean` proves that the maps of a
+level (`tens`, `openRow`, `stepWeight`, `roundRows`, `endWeight`, `foldRows`) commute with
+reading the values through a linear map, for the coins whose functionals of the values are read
+through it (`Coins.comap`). `TailZeroRows.lean` applies this to the extension by zeros: open the
+message with the geometry `G.withFinal (2^(n-7))` (the lanes, DEEP counts and queries of the
+model, `f` final words) at coins `κ`; then its pins and later disclosures, read on the model's
+words extended by zeros, are the model's at `κ.restrict`, with `f − F′` zero final rows after the
+model's (`laterRows_comp_extendMsg`). The extended weights only need to agree with the model's
+on extended words; the model's weights extended by zeros do
+(`comp_truncWords_comp_extendMsg`). So coverage in the message is coverage in the model
+(`covers_extendMsg_iff`), `GoodSPruned` at `κ.restrict` gives coverage in the message
+(`coversSPruned_extendMsg`), and `TailZeroHiding.lean` proves one attempt on the message
+perfect HVZK (`placementS_message_late_checked_hvzk_capstone`). What remains a reading: that the
+Rust's prover commits to the zero extension of the model's words with the data and pads where
+the model puts them (points 1 and 3 above), with that geometry, and with extended weights that
+are zero on the tail (`compact_mask.rs:81-95`). The per-key statements are not restated on the
+message.
 
 ## 3. Frame and digest
 

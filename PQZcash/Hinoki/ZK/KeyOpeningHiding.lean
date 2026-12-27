@@ -77,13 +77,24 @@ data fit in its `2 ^ 13` words.
 ## The prefix model
 
 The results at the four Recovery keys are about the prefix model: the openings model the
-occupied prefix of the message, not the Rust's message of `2 ^ n` words. `TailZero.lean` proves
-that the message and the final message are the zero extensions of the model's
-(`mem_range_extendWords_iff`, `fold_extendWords`), and that coverage in the model is coverage
-in the extended message for the observations of the model read on extended words. That the
-Rust's disclosures equal the model's, the naturality of the disclosure maps (`Level.openRow`,
-`Level.stepWeight`, `Level.roundRows`, …) under the extension, is not proved. No Rust revision
-implements the placement S′ yet; a local branch is in progress.
+occupied prefix of the message, not the Rust's message of `2 ^ n` words. The message is opened
+with the geometry `G.withFinal (2 ^ (n - 7))`, into which each key's model fits
+(`Disclosures.finalWords_le_domain`). What links the two is proved:
+
+* the pins and the later disclosures of the message, read on the model's words extended by
+  zeros, are the model's at the coins read off the message's (`Disclosures.Coins.restrict`),
+  with zero final rows after the model's (`Disclosures.laterRows_comp_extendMsg`);
+* coverage in the message is coverage in the model (`Disclosures.covers_extendMsg_iff`), so
+  `GoodSPruned` at those coins gives coverage in the message
+  (`Disclosures.coversSPruned_extendMsg`);
+* one attempt on the message is perfect HVZK
+  (`CompactS.placementS_message_late_checked_hvzk_capstone`).
+
+The per-key statements below are not restated on the message. What remains a reading: that the
+Rust's prover commits to the zero extension of the model's words, with the data and the pads
+where the model puts them (`compact_mask.rs`), and opens it with the lanes, DEEP counts and
+queries of the model. No Rust revision implements the placement S′ yet; a local branch is in
+progress.
 
 At `2 ^ 15` words the general statement is the existing one:
 `KeyOpening.recovery15.layout` is `recoveryLayout` (`recovery15_layout`, by definition), and
@@ -96,10 +107,9 @@ the `example` after it proves the statement of
 The profile `p`, the compiled relation `P`, the tables, the prover model and the facts `H` on
 single steps are parameters and hypotheses: these are statements about the proof system, not
 about one circuit. No hash layer. No probability that an attempt passes. No view that contains a
-failed attempt. That the Rust's disclosures equal those of the prefix model (see above): `TailZero`
-proves the zero extension of the message and of the final message, not the naturality of the
-disclosure maps under it. The region of IronwoodJoinSplit with five inputs is not decided
-(`KeyOpening.lean`).
+failed attempt. No per-key statement on the Rust's message of `2 ^ n` words, and the readings
+that tie it to the prefix model (see above). The region of IronwoodJoinSplit with five inputs is
+not decided (`KeyOpening.lean`).
 -/
 
 namespace PQZcash.Hinoki.ZK
@@ -345,8 +355,8 @@ example
 the data lengths that the opening of the key serves. The other assumptions are unchanged, with
 `GoodSPruned` at `joinSplit2S`.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model"). -/
 theorem joinSplit2_successOnly_pruned_hvzk_capstone
     {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
     {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
@@ -388,8 +398,8 @@ Named assumptions: `hblocks`. `H`, the facts on single steps of the clear prover
 header is possible. It does not cover the hash layer, the probability that an attempt fails, a view
 that contains a failed attempt, or the steps of the list beyond `H`.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model"). -/
 theorem joinSplit2_successOnly_checked_hvzk_capstone
     {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
     {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
@@ -422,8 +432,8 @@ layout `orchardRecoveryLayout`. Conditional on `hblocks`: the committed words fi
 128 words, the data lengths that the opening of the key serves. The other assumptions are unchanged,
 with `GoodSPruned` at `orchardRecoveryS`.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model"). -/
 theorem orchardRecovery_successOnly_pruned_hvzk_capstone
     {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
     {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
@@ -465,8 +475,8 @@ Named assumptions: `hblocks`. `H`, the facts on single steps of the clear prover
 header is possible. It does not cover the hash layer, the probability that an attempt fails, a view
 that contains a failed attempt, or the steps of the list beyond `H`.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model"). -/
 theorem orchardRecovery_successOnly_checked_hvzk_capstone
     {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
     {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
@@ -499,8 +509,8 @@ layout `saplingRecoveryLayout`. Conditional on `hblocks`: the committed words fi
 128 words, the data lengths that the opening of the key serves. The other assumptions are unchanged,
 with `GoodSPruned` at `saplingRecoveryS`.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model"). -/
 theorem saplingRecovery_successOnly_pruned_hvzk_capstone
     {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
     {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
@@ -542,8 +552,8 @@ Named assumptions: `hblocks`. `H`, the facts on single steps of the clear prover
 header is possible. It does not cover the hash layer, the probability that an attempt fails, a view
 that contains a failed attempt, or the steps of the list beyond `H`.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model"). -/
 theorem saplingRecovery_successOnly_checked_hvzk_capstone
     {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
     {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
@@ -576,8 +586,8 @@ theorem saplingRecovery_successOnly_checked_hvzk_capstone
 the data lengths that the opening of the key serves. The other assumptions are unchanged, with
 `GoodSPruned` at `joinSplit5S`. The region of 17 blocks is not decided.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model"). -/
 theorem joinSplit5_successOnly_pruned_hvzk_capstone
     {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
     {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
@@ -620,8 +630,8 @@ header is possible. It does not cover the hash layer, the probability that an at
 that contains a failed attempt, or the steps of the list beyond `H`. The region of 17 blocks is not
 decided.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model"). -/
 theorem joinSplit5_successOnly_checked_hvzk_capstone
     {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
     {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
@@ -765,8 +775,8 @@ the step list 64 uniform bytes reduced modulo the field size, what the retrying 
 within `c * (pallasPadCount p * pallasError)` of the law of the same `retrySimulator`. The bound
 says nothing about how often an attempt fails, and the XOF that gives the bytes is taken as uniform.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model").
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model").
 -/
 theorem joinSplit2_sampled_successOnly_checked_hvzk_error_bound
     {P : Compiled p PallasBaseField Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
@@ -802,8 +812,8 @@ step list 64 uniform bytes reduced modulo the field size, what the retrying prov
 within `c * (pallasPadCount p * pallasError)` of the law of the same `retrySimulator`. The bound
 says nothing about how often an attempt fails, and the XOF that gives the bytes is taken as uniform.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model").
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model").
 -/
 theorem orchardRecovery_sampled_successOnly_checked_hvzk_error_bound
     {P : Compiled p PallasBaseField Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
@@ -839,8 +849,8 @@ step list 64 uniform bytes reduced modulo the field size, what the retrying prov
 within `c * (pallasPadCount p * pallasError)` of the law of the same `retrySimulator`. The bound
 says nothing about how often an attempt fails, and the XOF that gives the bytes is taken as uniform.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model").
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model").
 -/
 theorem saplingRecovery_sampled_successOnly_checked_hvzk_error_bound
     {P : Compiled p PallasBaseField Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
@@ -876,8 +886,8 @@ the step list 64 uniform bytes reduced modulo the field size, what the retrying 
 within `c * (pallasPadCount p * pallasError)` of the law of the same `retrySimulator`. The bound
 says nothing about how often an attempt fails, and the XOF that gives the bytes is taken as uniform.
 
-The statement is about the prefix model: that the Rust's disclosures equal the model's is not
-proved, and no Rust revision implements S′ yet (module docstring, "The prefix model").
+The statement is about the prefix model. The disclosures of the Rust's message, read on the
+model's words extended by zeros, are the model's (module docstring, "The prefix model").
 -/
 theorem joinSplit5_sampled_successOnly_checked_hvzk_error_bound
     {P : Compiled p PallasBaseField Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
