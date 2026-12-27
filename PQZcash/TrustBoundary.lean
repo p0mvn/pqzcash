@@ -4109,3 +4109,10 @@ assert_axioms PQZcash.Hinoki.Relation.eq_of_encode_eq_of_parse
 assert_computable PQZcash.Hinoki.Relation.slotsWithinField
 assert_axioms PQZcash.Hinoki.Relation.width_le_of_parse
 assert_axioms PQZcash.Hinoki.Capture.KeyFile.checked_of_key
+
+-- A derived wire of the binary circuit that names itself or a later derived wire, which halo2
+-- cannot build and the reader refuses. So the derived wires of a compiled circuit that is read
+-- name derived wires before them.
+assert_computable PQZcash.Hinoki.Relation.Reader.derivedInOrder
+assert_computable PQZcash.Hinoki.Relation.BinarySection.derivedInOrder
+assert_axioms PQZcash.Hinoki.Relation.derivedInOrder_of_parse

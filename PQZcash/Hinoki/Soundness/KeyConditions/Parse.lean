@@ -28,6 +28,14 @@ bytes of the section read alone, and refuses a circuit whose section is not what
 (`Relation.binaryCounted`). So for a compiled circuit that is read the counts are a function of
 what is written, and the circuit digest fixes them.
 
+## The derived wires of the binary circuit
+
+`Relation.read` refuses a binary circuit with a derived wire that names itself or a later
+derived wire (`Relation.BinarySection.derivedInOrder`), which halo2 cannot build. halo2's
+verifier computes the derived wires in their order and indexes the ones that it has, and
+`RingSwitch.Circuit.derive` gives a wire that is not yet there the value zero: without the
+refusal the Lean would take a key where halo2 stops.
+
 ## The width of a slot
 
 `Relation.read` refuses a slot wider than 255 bits (`Relation.slotsWithinField`), which halo2
@@ -47,8 +55,9 @@ are equal.
 
 Proved, for every compiled circuit that `Relation.parse` returns: the two conditions, in the
 form in which the lemma of the third stage takes them, that its binary section is what the
-reader gives for the section's bytes, that its slots are 255 bits wide at most, and that
-`Relation.gateDegree` is `Relation.halo2GateDegree`.
+reader gives for the section's bytes, that its derived wires name derived wires before them,
+that its slots are 255 bits wide at most, and that `Relation.gateDegree` is
+`Relation.halo2GateDegree`.
 
 Not proved: the third condition, that the bit sumcheck counts every bit of every slot
 (`Key.slotsCounted`). It is about the layout of the key, and the reader does not check it. Nor
@@ -72,6 +81,8 @@ structure Checked (r : Relation) : Prop where
   binaryCounted : r.binaryCounted = true
   /-- No slot is wider than 255 bits. -/
   slotsWithinField : r.slotsWithinField = true
+  /-- Every derived wire of the binary circuit names only derived wires before itself. -/
+  derivedInOrder : r.binary.all (·.derivedInOrder) = true
 
 /-- A compiled circuit that `Relation.read` returns passed its checks. -/
 theorem of_read {bytes : ByteArray} {r : Relation} (h : Relation.read bytes = .ok r) :
@@ -105,11 +116,16 @@ theorem of_read {bytes : ByteArray} {r : Relation} (h : Relation.read bytes = .o
       exact absurd h (by
         simp [bind, Except.bind, hlast, hforms, heven, hcounted, hslots, throw, throwThe,
           MonadExceptOf.throw])
+    by_cases hderived : relation.binary.all (·.derivedInOrder) = true
+    case neg =>
+      exact absurd h (by
+        simp [bind, Except.bind, hlast, hforms, heven, hcounted, hslots, hderived, throw,
+          throwThe, MonadExceptOf.throw])
     have hr : relation = r := by
-      simpa [bind, Except.bind, hlast, hforms, heven, hcounted, hslots, pure, Except.pure]
-        using h
+      simpa [bind, Except.bind, hlast, hforms, heven, hcounted, hslots, hderived, pure,
+        Except.pure] using h
     rw [← hr]
-    exact ⟨hforms, heven, hcounted, hslots⟩
+    exact ⟨hforms, heven, hcounted, hslots, hderived⟩
 
 /-- What `Relation.parse` returns is what `Relation.read` returned. -/
 theorem read_of_parse {bytes : ByteArray} {r : Relation}
@@ -153,6 +169,17 @@ theorem binary_of_parse {bytes : ByteArray} {r : Relation} (h : Relation.parse b
   have hcounted := (of_read (read_of_parse h)).binaryCounted
   rw [binaryCounted, hbinary] at hcounted
   simpa using hcounted
+
+/-- Every derived wire of the binary circuit of a compiled circuit that `Relation.parse` returns
+names only derived wires before itself. So `RingSwitch.Circuit.derive`, which gives a derived
+wire the value of its form over the derived wires before it, leaves out no wire of such a
+circuit, as halo2's verifier leaves out none. -/
+theorem derivedInOrder_of_parse {bytes : ByteArray} {r : Relation}
+    (h : Relation.parse bytes = .ok r) {binary : BinarySection} (hbinary : r.binary = some binary) :
+    binary.derivedInOrder = true := by
+  have hderived := (of_read (read_of_parse h)).derivedInOrder
+  rw [hbinary] at hderived
+  exact hderived
 
 /-! ## The width of a slot -/
 

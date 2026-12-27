@@ -92,7 +92,9 @@ runs have the constant in a target and the value at two points.
 where their parts end. It checks that the outputs of the gates, the addresses and the bindings
 name bits that there are. It does not read the wires: `Relation.parse` has, for the circuit of a
 key that it returns. A wire that named no bit would count as zero here, where the Rust would
-stop.
+stop. So would a wire of a derived wire that named that derived wire or a later one
+(`Circuit.derive`). `Relation.parse` returns no circuit with either
+(`Relation.BinarySection.derivedInOrder`, in `PQZcash/Hinoki/Relation/Bytes.lean`).
 -/
 
 namespace PQZcash.Hinoki.RingSwitch
@@ -512,7 +514,9 @@ structure Derived where
   next : ℕ
 
 /-- **The values of `count` more derived wires**: each is the value of its affine form, over the
-bits and the derived wires before it. -/
+bits and the derived wires before it. A wire of the form that names a derived wire that is not
+before it counts as zero. The Rust would stop there, and `Relation.parse` returns no circuit
+with such a wire. -/
 def derive (c : Circuit) (slots : Array F128) (unit : F128) : ℕ → Derived → Derived
   | 0, d => d
   | count + 1, d =>

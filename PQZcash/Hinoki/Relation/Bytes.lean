@@ -33,10 +33,12 @@ is there only if the circuit has what it holds.
 `parse` walks the binary circuit to find its end and to count its gates, and keeps its bytes. It
 does not keep the wires of its affine forms, which are most of a key. It reads each one, and
 refuses a circuit with a wire that names no bit of the circuit and none of its derived wires,
-which is the rule of `validate` in
-`halo2_proofs/src/plonk/hinoki/circuit/binary_circuit/mod.rs`. The other numbers of the binary
-circuit are not checked against each other: the outputs of its gates, its inputs, its word
-additions and its bindings.
+and one with a derived wire that names itself or a later derived wire. halo2's `validate`, in
+`halo2_proofs/src/plonk/hinoki/circuit/binary_circuit/mod.rs`, asks for an index below the
+numbers of bits and of derived wires that there are when a form is made: for a derived wire that
+is the second rule, and for a gate the reader asks less, an index below the numbers at the end.
+The other numbers of the binary circuit are not checked against each other: the outputs of its
+gates, its inputs, its word additions and its bindings.
 
 What `parse` keeps of the binary circuit is its first bit, its bytes, and eight numbers that it
 counts in the bytes (`Relation.BinarySection`). `encode` writes the first bit and the bytes, and
@@ -59,6 +61,10 @@ not proved: the key check reads the Recovery key with `parse`. The paths are und
 * A slot wider than 255 bits (`Relation.slotsWithinField`). Every place of halo2's compiler that
   makes a slot gives it the width of a cell, which is a `u8`, of a binding or of a word, which it
   tests, or a constant (`Compiler::view`, `circuit/relation/mod.rs:895`).
+* A derived wire of the binary circuit that names itself or a later derived wire
+  (`Relation.BinarySection.derivedInOrder`). halo2 checks the form of a derived wire against
+  the derived wires that there are before it adds the wire (`BinaryCircuitBuilder::derive`,
+  `circuit/binary_circuit/mod.rs:635`).
 
 It does not compare a slot with the bits that the bit sumcheck counts. halo2's compiler places
 every slot among them, and no line of it tests that, so the condition stays one that is
@@ -331,6 +337,18 @@ def wireNeeds (bytes : ByteArray) (hasDerived : Bool) : ℕ → ℕ → WireNeed
       wireNeeds bytes hasDerived count (position + 4)
         { needs with bits := max needs.bits (leAt bytes position 4 + 1) }
 
+/-- Whether each of the `count` derived wires from byte `position` on names only derived wires
+before itself, where the first of them is the derived wire `index`. A derived wire is an affine
+form: a byte, the number of its wires, and the wires in 5 bytes each. -/
+def derivedInOrder (bytes : ByteArray) : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | count + 1, index, position =>
+    let wires := leAt bytes (position + 1) 8
+    match wireNeeds bytes true wires (position + 9) { bits := 0, derived := 0 } with
+    | some needs =>
+      needs.derived ≤ index && derivedInOrder bytes count (index + 1) (position + 9 + 5 * wires)
+    | none => false
+
 /-- Pass over an affine form of the binary circuit: its constant bit, the number of its wires,
 and the wires, which are 4 bytes each and 5 in a circuit with derived wires. `needs` is what the
 wires before it need of the circuit, and the result is what they and its own need
@@ -538,6 +556,20 @@ reads the first 256 bits of a slot, and its verifier admits a slot of up to 260
 def Relation.slotsWithinField (r : Relation) : Bool :=
   r.slots.all fun slot => slot.width ≤ 255
 
+/-- Whether every derived wire of a binary circuit names only derived wires before itself. The
+derived wires start at byte 30 of the circuit's bytes, after a tag of 22 bytes and their number.
+A circuit without derived wires has another tag, and `derived` is 0.
+
+halo2 checks the form of a derived wire before it adds the wire, against the number of derived
+wires that there are then (`BinaryCircuitBuilder::derive`, `circuit/binary_circuit/mod.rs:635-647`,
+with `validate`, `:590-595`). Its verifier computes the derived wires in their order and indexes
+those that it has, so for a wire that names itself or a later one the index is out of range
+(`project_constants`, `:188-197`, and `BinaryEvaluation::evaluate` with `evaluate_affine`,
+`proof/reductions/binary_sumcheck.rs:383-396`). `RingSwitch.Circuit.derive` gives such a wire
+the value zero. -/
+def Relation.BinarySection.derivedInOrder (binary : Relation.BinarySection) : Bool :=
+  Relation.Reader.derivedInOrder binary.bytes binary.derived 0 30
+
 /-- The binary section that the reader gives for bytes that hold a binary circuit, its placement
 if it has one, and nothing else, with `start` as the first bit: those bytes, and what is counted
 in them. It is `none` if the bytes are not that, read from the first to the last. -/
@@ -559,10 +591,11 @@ def Relation.binaryCounted (r : Relation) : Bool :=
 /-- Read a compiled circuit from its bytes, all of them: bytes after the last part are refused.
 So are shapes that no compiled circuit of halo2 has: a product with fewer than two forms
 (`Relation.productsHaveTwoForms`), a query of a point selection whose first equation is odd
-(`Relation.evenEquations`), and a slot wider than 255 bits (`Relation.slotsWithinField`). The
-binary circuit is counted a second time, in its own bytes, and a circuit whose section is not
-what that gives is refused (`Relation.binaryCounted`). `Relation.parse` checks what this
-reads. -/
+(`Relation.evenEquations`), a slot wider than 255 bits (`Relation.slotsWithinField`), and a
+derived wire of the binary circuit that names itself or a later derived wire
+(`Relation.BinarySection.derivedInOrder`). The binary circuit is counted a second time, in its
+own bytes, and a circuit whose section is not what that gives is refused
+(`Relation.binaryCounted`). `Relation.parse` checks what this reads. -/
 def Relation.read (bytes : ByteArray) : Except String Relation := do
   let (relation, last) ← (Relation.Reader.relation.run bytes).run 0
   if last ≠ bytes.size then
@@ -575,6 +608,8 @@ def Relation.read (bytes : ByteArray) : Except String Relation := do
     throw "the binary circuit, counted in its own bytes, is not what was read"
   if !relation.slotsWithinField then
     throw "a slot of the compiled circuit is wider than 255 bits"
+  if !relation.binary.all (·.derivedInOrder) then
+    throw "a derived wire of the binary circuit names itself or a later derived wire"
   return relation
 
 /-- Whether every index of the Pallas side of a compiled circuit names something that the circuit
@@ -746,6 +781,38 @@ def testWired (slot index : ℕ) (tag : UInt8 := 1) : Relation :=
 
 -- With wires that name the first bit and the derived wire, it is read back.
 #guard Relation.parse (testWired 0 0).encode = .ok (testWired 0 0)
+
+/-- The bytes of a binary circuit of one bit with two derived wires and no gate. The first
+derived wire has one wire, which is the bit `index` for the `kind` 0 and the derived wire `index`
+for the `kind` 1. The second is the first. -/
+def testDerivedBytes (kind : UInt8) (index : ℕ) : ByteArray :=
+  let first :=
+    putU32 ((putU64 ((putU64 "bitz-binary-circuit-v2".toUTF8 2).push 0) 1).push kind) index
+  let second := putU32 ((putU64 (first.push 0) 1).push 1) 0
+  putU64 (putU64 (putU64 (putU64 second 1) 0) 0) 0
+
+/-- The small circuit with that binary circuit. -/
+def testDerived (kind : UInt8) (index : ℕ) : Relation :=
+  { testRelation with
+    binary := some {
+      start := 11
+      bytes := testDerivedBytes kind index
+      bits := 1
+      derived := 2
+      inputs := 0
+      gates := 0
+      products := 0
+      additions := 0
+      bindings := 0
+      arithmeticBits := none } }
+
+-- With a first derived wire that is the bit, it is read back: the second names the first.
+#guard Relation.parse (testDerived 0 0).encode = .ok (testDerived 0 0)
+
+-- With a first derived wire that is itself, or that is the second, it is refused. Both name a
+-- derived wire that the circuit has.
+#guard (Relation.parse (testDerived 1 0).encode).toOption.isNone
+#guard (Relation.parse (testDerived 1 1).encode).toOption.isNone
 
 /-- The bytes of a binary circuit of two bits that is placed apart: no gate, a word addition of
 two input bits, which are a constant and the first bit, a binding, and a placement with an
