@@ -22,6 +22,7 @@ import PQZcash.Hinoki.Bitz.Candidates
 import PQZcash.Hinoki.Bitz.Claim
 import PQZcash.Hinoki.Bitz.Congruence
 import PQZcash.Hinoki.Bitz.Primality
+import PQZcash.Hinoki.Bitz.PrimeCount
 import PQZcash.Hinoki.Capture.Beep
 import PQZcash.Hinoki.Capture.Blake3
 import PQZcash.Hinoki.Capture.Fingerprint
@@ -4428,3 +4429,16 @@ assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_domain
 assert_computable PQZcash.Hinoki.Composition.Witness.falseParts +choice
 assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_relation
 assert_axioms PQZcash.Hinoki.Composition.Witness.falseKey_accepts_prob_le
+
+/-! ## The primes between `2 ^ 63` and `2 ^ 64` (`PQZcash/Hinoki/Bitz/PrimeCount.lean`) -/
+
+-- A lower bound on the number of primes from `2 ^ 63` up to `2 ^ 64`, which are the candidates
+-- of a prime of the BitZ reduction that will do: at least `2 ^ 62 / 49`, one in 49 of the odd
+-- integers there. It is the count in Erdős's proof of Bertrand's postulate. The central
+-- binomial coefficient of `n` is at most a product for the primes up to `2 * n / 3` times
+-- `2 * n` to the number of primes above `n`, and it is more than `4 ^ n / n`. At `n = 2 ^ 63`
+-- all of these are powers of two, and their exponents give the count.
+assert_axioms PQZcash.Hinoki.Bitz.card_primes_ge
+assert_axioms PQZcash.Hinoki.Bitz.two_mul_two_pow_lt
+assert_axioms PQZcash.Hinoki.Bitz.centralBinom_le_mul_pow
+assert_axioms PQZcash.Hinoki.Bitz.prod_small_primes_le
