@@ -8,8 +8,9 @@ Of the three conditions that the soundness lemmas take of a key, a compiled circ
 `Relation.parse` returns has two: every product has a form (`Pallas.productsHaveForms_of_parse`),
 and the first equation of each query of each point selection is even
 (`Pallas.Lookup.evenEquations_of_parse`). It also has the degree of the gate sumcheck that halo2
-computes (`Relation.gateDegree_eq_of_parse`), and the counts of its binary circuit are those of
-its bytes (`Relation.binary_of_parse`).
+computes (`Relation.gateDegree_eq_of_parse`), the counts of its binary circuit are those of
+its bytes (`Relation.binary_of_parse`), and none of its slots is wider than a field element
+(`Relation.width_le_of_parse`).
 
 ## Why it gives them
 
@@ -27,6 +28,13 @@ bytes of the section read alone, and refuses a circuit whose section is not what
 (`Relation.binaryCounted`). So for a compiled circuit that is read the counts are a function of
 what is written, and the circuit digest fixes them.
 
+## The width of a slot
+
+`Relation.read` refuses a slot wider than 255 bits (`Relation.slotsWithinField`), which halo2
+cannot build. The soundness lemmas take the value of a slot as the integer of all of its bits
+(`Bitz.Join.slotValues`), and halo2's `Slot::read` reads the first 256: without the refusal the
+two would differ on a slot of 257 to 260 bits, which both verifiers admit.
+
 ## The degree of the gate sumcheck
 
 `Relation.gateDegree` folds `max` over the degrees of the groups from 2. halo2 takes their
@@ -39,8 +47,8 @@ are equal.
 
 Proved, for every compiled circuit that `Relation.parse` returns: the two conditions, in the
 form in which the lemma of the third stage takes them, that its binary section is what the
-reader gives for the section's bytes, and that `Relation.gateDegree` is
-`Relation.halo2GateDegree`.
+reader gives for the section's bytes, that its slots are 255 bits wide at most, and that
+`Relation.gateDegree` is `Relation.halo2GateDegree`.
 
 Not proved: the third condition, that the bit sumcheck counts every bit of every slot
 (`Key.slotsCounted`). It is about the layout of the key, and the reader does not check it. Nor
@@ -53,11 +61,21 @@ namespace PQZcash.Hinoki.Relation
 
 /-! ## What the reader checks -/
 
-/-- What `Relation.read` checks of a compiled circuit before it returns it: every product has
-two forms at least, the first equation of each query is even, and the binary section is what
-the reader gives for its own bytes. -/
+/-- What `Relation.read` checks of a compiled circuit before it returns it: the shapes that
+halo2 cannot build, and the counts that the bytes do not carry. -/
+structure Checked (r : Relation) : Prop where
+  /-- Every product has two forms at least. -/
+  twoForms : r.productsHaveTwoForms = true
+  /-- The first equation of each query of each point selection is even. -/
+  evenEquations : r.evenEquations = true
+  /-- The binary section is what the reader gives for its own first bit and bytes. -/
+  binaryCounted : r.binaryCounted = true
+  /-- No slot is wider than 255 bits. -/
+  slotsWithinField : r.slotsWithinField = true
+
+/-- A compiled circuit that `Relation.read` returns passed its checks. -/
 theorem of_read {bytes : ByteArray} {r : Relation} (h : Relation.read bytes = .ok r) :
-    r.productsHaveTwoForms = true ∧ r.evenEquations = true ∧ r.binaryCounted = true := by
+    Checked r := by
   unfold Relation.read at h
   cases hrun : (Reader.relation.run bytes).run 0 with
   | error message =>
@@ -67,23 +85,31 @@ theorem of_read {bytes : ByteArray} {r : Relation} (h : Relation.read bytes = .o
     obtain ⟨relation, last⟩ := pair
     rw [hrun] at h
     by_cases hlast : last = bytes.size
-    · by_cases hforms : relation.productsHaveTwoForms = true
-      · by_cases heven : relation.evenEquations = true
-        · by_cases hcounted : relation.binaryCounted = true
-          · have hr : relation = r := by
-              simpa [bind, Except.bind, hlast, hforms, heven, hcounted, pure, Except.pure]
-                using h
-            rw [← hr]
-            exact ⟨hforms, heven, hcounted⟩
-          · exact absurd h (by
-              simp [bind, Except.bind, hlast, hforms, heven, hcounted, throw, throwThe,
-                MonadExceptOf.throw])
-        · exact absurd h (by
-            simp [bind, Except.bind, hlast, hforms, heven, throw, throwThe, MonadExceptOf.throw])
-      · exact absurd h
-          (by simp [bind, Except.bind, hlast, hforms, throw, throwThe, MonadExceptOf.throw])
-    · exact absurd h
-        (by simp [bind, Except.bind, hlast, throw, throwThe, MonadExceptOf.throw])
+    case neg =>
+      exact absurd h (by simp [bind, Except.bind, hlast, throw, throwThe, MonadExceptOf.throw])
+    by_cases hforms : relation.productsHaveTwoForms = true
+    case neg =>
+      exact absurd h
+        (by simp [bind, Except.bind, hlast, hforms, throw, throwThe, MonadExceptOf.throw])
+    by_cases heven : relation.evenEquations = true
+    case neg =>
+      exact absurd h
+        (by simp [bind, Except.bind, hlast, hforms, heven, throw, throwThe, MonadExceptOf.throw])
+    by_cases hcounted : relation.binaryCounted = true
+    case neg =>
+      exact absurd h (by
+        simp [bind, Except.bind, hlast, hforms, heven, hcounted, throw, throwThe,
+          MonadExceptOf.throw])
+    by_cases hslots : relation.slotsWithinField = true
+    case neg =>
+      exact absurd h (by
+        simp [bind, Except.bind, hlast, hforms, heven, hcounted, hslots, throw, throwThe,
+          MonadExceptOf.throw])
+    have hr : relation = r := by
+      simpa [bind, Except.bind, hlast, hforms, heven, hcounted, hslots, pure, Except.pure]
+        using h
+    rw [← hr]
+    exact ⟨hforms, heven, hcounted, hslots⟩
 
 /-- What `Relation.parse` returns is what `Relation.read` returned. -/
 theorem read_of_parse {bytes : ByteArray} {r : Relation}
@@ -110,7 +136,7 @@ with factored gates or without. -/
 theorem two_le_length_forms_of_parse {bytes : ByteArray} {r : Relation}
     (h : Relation.parse bytes = .ok r) :
     ∀ product ∈ r.products.toList, 2 ≤ product.forms.length := by
-  obtain ⟨hforms, -⟩ := of_read (read_of_parse h)
+  have hforms := (of_read (read_of_parse h)).twoForms
   rw [productsHaveTwoForms, Array.all_eq_true_iff_forall_mem] at hforms
   intro product hproduct
   exact of_decide_eq_true (hforms product (Array.mem_toList_iff.mp hproduct))
@@ -124,9 +150,22 @@ section's eight counts, among them the number of bits of the arithmetic witness.
 theorem binary_of_parse {bytes : ByteArray} {r : Relation} (h : Relation.parse bytes = .ok r)
     {binary : BinarySection} (hbinary : r.binary = some binary) :
     BinarySection.ofBytes binary.start binary.bytes = some binary := by
-  obtain ⟨-, -, hcounted⟩ := of_read (read_of_parse h)
+  have hcounted := (of_read (read_of_parse h)).binaryCounted
   rw [binaryCounted, hbinary] at hcounted
   simpa using hcounted
+
+/-! ## The width of a slot -/
+
+/-- No slot of a compiled circuit that `Relation.parse` returns is wider than 255 bits, the
+bits of an element of the Pallas base field. halo2's `Slot::read` reads the first 256 bits of
+a slot, and `Bitz.Join.slotValues` takes the integer of all of its bits: for such a slot they
+read the same bits. -/
+theorem width_le_of_parse {bytes : ByteArray} {r : Relation}
+    (h : Relation.parse bytes = .ok r) : ∀ slot ∈ r.slots.toList, slot.width ≤ 255 := by
+  have hslots := (of_read (read_of_parse h)).slotsWithinField
+  rw [slotsWithinField, Array.all_eq_true_iff_forall_mem] at hslots
+  intro slot hslot
+  exact of_decide_eq_true (hslots slot (Array.mem_toList_iff.mp hslot))
 
 /-! ## The degree of the gate sumcheck -/
 
@@ -222,7 +261,7 @@ a key that is read. -/
 theorem Lookup.evenEquations_of_parse {bytes : ByteArray} {r : Relation}
     (h : Relation.parse bytes = .ok r) :
     ∀ selection ∈ r.selections.toList, Lookup.EvenEquations selection := by
-  obtain ⟨-, heven, -⟩ := Relation.of_read (Relation.read_of_parse h)
+  have heven := (Relation.of_read (Relation.read_of_parse h)).evenEquations
   rw [Relation.evenEquations, Array.all_eq_true_iff_forall_mem] at heven
   intro selection hselection row hrow
   have hrows := heven selection (Array.mem_toList_iff.mp hselection)

@@ -4041,11 +4041,11 @@ assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightsAsk
 
 /-! ## What reading a key from its bytes gives (`PQZcash/Hinoki/Soundness/KeyConditions/`) -/
 
--- Two shapes that the reader of a compiled circuit refuses, because no compiled circuit of
--- halo2 has them (`PQZcash/Hinoki/Relation/Bytes.lean`): a product with fewer than two forms,
--- and a query of a point selection whose first equation is odd. So a compiled circuit that
--- `Relation.parse` returns has two forms at least in every product, and an even first equation
--- in every query (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`).
+-- Shapes that the reader of a compiled circuit refuses, because no compiled circuit of halo2
+-- has them (`PQZcash/Hinoki/Relation/Bytes.lean`). Two of them are a product with fewer than
+-- two forms, and a query of a point selection whose first equation is odd. So a compiled
+-- circuit that `Relation.parse` returns has two forms at least in every product, and an even
+-- first equation in every query (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`).
 assert_computable PQZcash.Hinoki.Relation.productsHaveTwoForms
 assert_axioms PQZcash.Hinoki.Relation.of_read
 assert_axioms PQZcash.Hinoki.Relation.two_le_length_forms_of_parse
@@ -4102,3 +4102,10 @@ assert_axioms PQZcash.Hinoki.Capture.KeyFile.binary_of_key
 -- The bytes fix a compiled circuit that `Relation.parse` returns. `Relation.encode` is not
 -- injective on all compiled circuits: it writes a number modulo `2 ^ 64`.
 assert_axioms PQZcash.Hinoki.Relation.eq_of_encode_eq_of_parse
+
+-- A slot wider than 255 bits, which halo2 cannot build and the reader refuses. So no slot of a
+-- compiled circuit that is read is wider. `KeyFile.checked_of_key` gives every check of the
+-- reader for the compiled circuit of a key that is read.
+assert_computable PQZcash.Hinoki.Relation.slotsWithinField
+assert_axioms PQZcash.Hinoki.Relation.width_le_of_parse
+assert_axioms PQZcash.Hinoki.Capture.KeyFile.checked_of_key

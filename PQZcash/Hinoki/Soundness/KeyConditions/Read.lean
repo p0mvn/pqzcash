@@ -198,6 +198,13 @@ theorem KeyFile.soundnessConditions_eq_of_key {file : KeyFile} {key : Key}
     (Relation.evenEquations_iff _).mpr (Pallas.Lookup.evenEquations_of_parse hparse),
     Bool.true_and, Bool.true_and]
 
+/-- The compiled circuit of a key that is read passed every check of `Relation.read`: it has
+none of the shapes that halo2 cannot build, and its binary section is counted in its own
+bytes. -/
+theorem KeyFile.checked_of_key {file : KeyFile} {key : Key} (h : file.key = .ok key) :
+    Relation.Checked key.relation :=
+  Relation.of_read (Relation.read_of_parse (KeyFile.parse_of_key h))
+
 /-- **The binary section of a key that is read is what the reader gives for the section's own
 first bit and bytes.** So the key's bytes fix the section's eight counts, which
 `Relation.encode` does not write. One of them is the number of bits of the arithmetic witness,

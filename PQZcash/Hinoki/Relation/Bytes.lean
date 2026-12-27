@@ -45,9 +45,9 @@ and refuses a circuit whose section is not what that gives (`Relation.binaryCoun
 
 ## What is refused that halo2 does not write
 
-Beside bytes that are no encoding, `parse` refuses three shapes that no compiled circuit of
-halo2 has. That halo2 writes none of them is read from the Rust, at the lines below, and is not
-proved: the key check reads the Recovery key with `parse`. The paths are under
+Beside bytes that are no encoding, `parse` refuses the shapes below, which no compiled circuit
+of halo2 has. That halo2 writes none of them is read from the Rust, at the lines below, and is
+not proved: the key check reads the Recovery key with `parse`. The paths are under
 `halo2_proofs/src/plonk/hinoki/`.
 
 * An index that names nothing that the circuit has (`Relation.inRange`).
@@ -56,6 +56,9 @@ proved: the key check reads the Recovery key with `parse`. The paths are under
 * A query of a point selection whose first equation is odd (`Relation.evenEquations`). halo2's
   compiler gives each query an even equation and the next (`split_lookup`,
   `circuit/relation/split_lookup.rs:147`).
+* A slot wider than 255 bits (`Relation.slotsWithinField`). Every place of halo2's compiler that
+  makes a slot gives it the width of a cell, which is a `u8`, of a binding or of a word, which it
+  tests, or a constant (`Compiler::view`, `circuit/relation/mod.rs:895`).
 
 It does not compare a slot with the bits that the bit sumcheck counts. halo2's compiler places
 every slot among them, and no line of it tests that, so the condition stays one that is
@@ -78,15 +81,15 @@ and of products (`PQZcash/Hinoki/RingSwitch/Circuit.lean`). Nothing but this rea
 number of bits of the arithmetic witness, which the layout of the BitZ reduction is derived
 from, or the numbers of inputs and of bindings, which nothing reads.
 
-That a compiled circuit that `parse` returns has none of the three shapes is proved:
+That a compiled circuit that `parse` returns has none of these shapes is proved:
 `inRange_of_parse` in `PQZcash/Hinoki/Soundness/Lookup/Projection.lean` for the first, and
-`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean` for the other two.
+`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean` for the others.
 
 Two compiled circuits that `parse` returns have different bytes
 (`Relation.eq_of_encode_eq_of_parse`). Two that it does not return can have the same: `encode`
 writes a number in 8 bytes, whatever its size, and does not write the counts of the binary
-circuit. It is not proved that `parse` takes every encoding of a circuit without the three
-shapes.
+circuit. It is not proved that `parse` takes every encoding of a circuit without the shapes
+that it refuses.
 
 `PQZcash/Hinoki/Fixtures/KeyCheck.lean` reads the Recovery key with `parse`, which has to take
 every byte, and compares `Relation.digest` with the circuit digest that the key and the fixtures
@@ -516,6 +519,25 @@ and the comment on the field at `:21`). -/
 def Relation.evenEquations (r : Relation) : Bool :=
   r.selections.all fun selection => selection.rows.all fun row => row.equation % 2 == 0
 
+/-- Whether every slot is at most 255 bits wide, the bits of an element of the Pallas base field
+(`Fp::NUM_BITS`). halo2 makes a slot in one place (`Compiler::view`,
+`circuit/relation/mod.rs:895-899`), and every caller gives a width that is 255 at most:
+
+* the width of a cell or of a column of a lookup, which is a `u8` (`:917`, `:1138`, `:1191`);
+* 1, or `Fp::NUM_BITS` (`:570`, `:890`, `:969`, `:1079`, `:1234`);
+* fewer bits than a slot that there is (`circuit/relation/split_lookup.rs:211-212`);
+* the bits of a binding, which `bind_range` and `Layout::bound` refuse outside
+  `1..=Fp::NUM_BITS` (`circuit/binary_circuit/mod.rs:481-483`, `circuit/layout.rs:650-652`);
+* a width of a word addition, which is 64 at most: `add_words` refuses another word than one of
+  32 or 64 bits and another number of words than 2 or 3
+  (`circuit/binary_circuit/word_additions.rs:112-114`, `:141-152`).
+
+halo2's `Slot::read` fills four words of 64 bits (`circuit/relation/mod.rs:281-287`), so it
+reads the first 256 bits of a slot, and its verifier admits a slot of up to 260
+(`proof/reductions/fp64_bit_sumcheck.rs:78`). -/
+def Relation.slotsWithinField (r : Relation) : Bool :=
+  r.slots.all fun slot => slot.width ≤ 255
+
 /-- The binary section that the reader gives for bytes that hold a binary circuit, its placement
 if it has one, and nothing else, with `start` as the first bit: those bytes, and what is counted
 in them. It is `none` if the bytes are not that, read from the first to the last. -/
@@ -535,11 +557,12 @@ def Relation.binaryCounted (r : Relation) : Bool :=
     Relation.BinarySection.ofBytes binary.start binary.bytes == some binary
 
 /-- Read a compiled circuit from its bytes, all of them: bytes after the last part are refused.
-So are two shapes that no compiled circuit of halo2 has: a product with fewer than two forms
-(`Relation.productsHaveTwoForms`), and a query of a point selection whose first equation is odd
-(`Relation.evenEquations`). The binary circuit is counted a second time, in its own bytes, and
-a circuit whose section is not what that gives is refused (`Relation.binaryCounted`).
-`Relation.parse` checks what this reads. -/
+So are shapes that no compiled circuit of halo2 has: a product with fewer than two forms
+(`Relation.productsHaveTwoForms`), a query of a point selection whose first equation is odd
+(`Relation.evenEquations`), and a slot wider than 255 bits (`Relation.slotsWithinField`). The
+binary circuit is counted a second time, in its own bytes, and a circuit whose section is not
+what that gives is refused (`Relation.binaryCounted`). `Relation.parse` checks what this
+reads. -/
 def Relation.read (bytes : ByteArray) : Except String Relation := do
   let (relation, last) ← (Relation.Reader.relation.run bytes).run 0
   if last ≠ bytes.size then
@@ -550,6 +573,8 @@ def Relation.read (bytes : ByteArray) : Except String Relation := do
     throw "the first equation of a query of a point selection is odd"
   if !relation.binaryCounted then
     throw "the binary circuit, counted in its own bytes, is not what was read"
+  if !relation.slotsWithinField then
+    throw "a slot of the compiled circuit is wider than 255 bits"
   return relation
 
 /-- Whether every index of the Pallas side of a compiled circuit names something that the circuit
@@ -574,9 +599,8 @@ def Relation.inRange (r : Relation) : Bool :=
 
 /-- **Read a compiled circuit from its bytes.** What `Relation.read` reads is written again, and
 it is refused if that does not give the bytes back. It is also refused if an index of its Pallas
-side names nothing that the circuit has (`Relation.inRange`). `Relation.read` refuses a product
-with fewer than two forms and a query on an odd equation, and counts the binary circuit a second
-time. -/
+side names nothing that the circuit has (`Relation.inRange`). `Relation.read` refuses the other
+shapes that halo2 cannot build, and counts the binary circuit a second time. -/
 def Relation.parse (bytes : ByteArray) : Except String Relation := do
   let relation ← Relation.read bytes
   if !relation.inRange then throw "an index of the compiled circuit is out of range"
@@ -814,6 +838,14 @@ def testPlaced : Relation :=
     selections := longer.selections.map fun selection =>
       { selection with rows := selection.rows.map fun row => { row with equation := 1 } } }
   Relation.parse longer.encode = .ok longer && (Relation.parse odd.encode).toOption.isNone
+
+-- With a slot of 256 bits it is refused: halo2 builds none that is wider than the 255 bits of a
+-- field element. With one of 255 bits it is read back.
+#guard
+  let wide (width : ℕ) : Relation :=
+    { testRelation with slots := #[{ bit := 0, width := 4 }, { bit := 4, width := width }] }
+  Relation.parse (wide 255).encode = .ok (wide 255)
+    && (Relation.parse (wide 256).encode).toOption.isNone
 
 -- Without its last byte, it is refused.
 #guard (Relation.parse
