@@ -42,7 +42,10 @@ structure Geometry where
   lanes₀ : ℕ
   /-- The logarithm of the number of lanes of level 1. -/
   lanes₁ : ℕ
-  /-- The length of the final message. -/
+  /-- The length of the final message: the number of final words that the opening sends. Under
+  the trailing-zero layout this is the number of occupied blocks of 128 words,
+  `message_end / 128`, not the domain `2 ^ final_log` of the final polynomial, whose other
+  words are zero (`KeyOpening.lean`). -/
   finalWords : ℕ
   /-- The number of DEEP points of each round of level 0. -/
   deep₀ : Fin lanes₀ → ℕ
@@ -86,7 +89,9 @@ abbrev Final (B : Type*) (G : Geometry) := Fin G.finalWords → B
 /-- The message of level 1: a table on its lane bits of final vectors. -/
 abbrev Mid (B : Type*) (G : Geometry) := Tab G.lanes₁ (Final B G)
 
-/-- The physical words: a table on the lane bits of level 0 of messages of level 1. -/
+/-- The words of the model: a table on the lane bits of level 0 of messages of level 1, so
+`128 * finalWords` words with 16 and 8 lanes. Under the trailing-zero layout these are the
+occupied prefix of the physical message (`KeyOpening.lean`). -/
 abbrev Words (B : Type*) (G : Geometry) := Tab G.lanes₀ (Mid B G)
 
 /-- The lanes on `L` bits, as a list. -/

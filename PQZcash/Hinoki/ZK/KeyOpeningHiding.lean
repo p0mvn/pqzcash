@@ -2,7 +2,7 @@ module
 
 public import PQZcash.Hinoki.ZK.PruneCompact
 public import PQZcash.Hinoki.ZK.GoodCheckCompact
-public import PQZcash.Hinoki.ZK.KeyOpening
+public import PQZcash.Hinoki.ZK.KeyOpeningFull
 
 @[expose] public section
 
@@ -11,8 +11,8 @@ public import PQZcash.Hinoki.ZK.KeyOpening
 
 `PruneCompact.lean` proves the hiding endpoints of the step list with the compact opening for
 every geometry `G`, placement `S` and data layout `D`, and states them at one size, `2 ^ 15`
-words. This file states them for every `LayoutS.KeyOpening` and at the openings of
-`KeyOpening.lean`: `2 ^ 15`, `2 ^ 16`, `2 ^ 17` words and the key switch.
+words. This file states them for every `LayoutS.KeyOpening`, at the four Recovery keys of
+`KeyOpening.lean` with the placement S′, and at the key switch of `KeyOpeningFull.lean`.
 
 Three statements are kept apart for the proof system. This file has the first only.
 
@@ -50,16 +50,40 @@ For every opening `O` and every number of committed words that fits
 * `opening_successOnly_pruned_hvzk_capstone`, with the check a parameter.
 * `opening_successOnly_checked_hvzk_capstone`.
 
-At a size, with `hwords` in place of `hfit`, three theorems each:
+At a key, with `hblocks` or `hwords` in place of `hfit`, three theorems each:
 `…_successOnly_pruned_hvzk_capstone` with the check a parameter,
 `…_successOnly_checked_hvzk_capstone` with the check `checkOf`, and
 `…_sampled_successOnly_checked_hvzk_error_bound` with the sampled Pallas pads.
 
-| Prefix | Size | `hwords` |
+| Prefix | Opening | Hypothesis on the committed words |
 | --- | --- | --- |
-| `recovery16_` | `2 ^ 16` words | at most `63488` committed words |
-| `recovery17_` | `2 ^ 17` words | at most `128512` |
-| `keySwitch_` | key switch, `2 ^ 13` words | at most `6144` |
+| `joinSplit2_` | 258 blocks, region 2048 | `hblocks`: they fill `242` blocks of 128 |
+| `orchardRecovery_` | 286 blocks, region 2048 | `hblocks`: `270` blocks |
+| `saplingRecovery_` | 422 blocks, region 2048 | `hblocks`: `406` blocks |
+| `joinSplit5_` | 559 blocks, region 2176 | `hblocks`: `542` blocks |
+| `keySwitch_` | key switch, `2 ^ 13` words | `hwords`: at most `6144` |
+
+**Why `hblocks`.** The opening of a Recovery key models the occupied prefix of the message:
+the region, then the data rounded up to blocks of 128 words (`KeyOpening.lean`). Its final
+words, and through them its queries, were computed for one number of data blocks. `hblocks`
+says that the committed words have that number of blocks. With it the data fit
+(`KeyOpening.fit_of_occupied` and the occupancy theorems `KeyOpening.joinSplit2_occupied`, …),
+and they end at the last word of the prefix, as in the trailing-zero layout. The measured data
+words of the four keys, 30916, 34525, 51931 and 69332, satisfy it.
+
+The key switch keeps the opening of the full-message layout and its hypothesis `hwords`: the
+data fit in its `2 ^ 13` words.
+
+## The prefix model
+
+The results at the four Recovery keys are about the prefix model: the openings model the
+occupied prefix of the message, not the Rust's message of `2 ^ n` words. `TailZero.lean` proves
+that the message and the final message are the zero extensions of the model's
+(`mem_range_extendWords_iff`, `fold_extendWords`), and that coverage in the model is coverage
+in the extended message for the observations of the model read on extended words. That the
+Rust's disclosures equal the model's, the naturality of the disclosure maps (`Level.openRow`,
+`Level.stepWeight`, `Level.roundRows`, …) under the extension, is not proved. No Rust revision
+implements the placement S′ yet; a local branch is in progress.
 
 At `2 ^ 15` words the general statement is the existing one:
 `KeyOpening.recovery15.layout` is `recoveryLayout` (`recovery15_layout`, by definition), and
@@ -72,7 +96,9 @@ the `example` after it proves the statement of
 The profile `p`, the compiled relation `P`, the tables, the prover model and the facts `H` on
 single steps are parameters and hypotheses: these are statements about the proof system, not
 about one circuit. No hash layer. No probability that an attempt passes. No view that contains a
-failed attempt. The region of `2 ^ 17` words is not a decision of the designers
+failed attempt. That the Rust's disclosures equal those of the prefix model (see above): `TailZero`
+proves the zero extension of the message and of the final message, not the naturality of the
+disclosure maps under it. The region of IronwoodJoinSplit with five inputs is not decided
 (`KeyOpening.lean`).
 -/
 
@@ -87,9 +113,9 @@ open PQZcash.Fields Schedule LayoutS Disclosures Interactive CompactS Prune
 /-! ## The layouts -/
 
 /-- **The committed vector as data of an opening.** If the committed words and the region fit
-in the physical words, the committed words are the last physical words and none is in the
-region. The committed word with flat index `i` is at the physical word
-`O.words - dataWords p words + i`. -/
+in the words of the model (the occupied prefix of the message), the committed words are the last
+words of the model and none is in the region. The committed word with flat index `i` is at the
+word `O.words - dataWords p words + i` of the model. -/
 def _root_.PQZcash.Hinoki.ZK.LayoutS.KeyOpening.layout (O : KeyOpening) (p : Profile) (words : ℕ)
     (h : dataWords p words + O.region ≤ O.words) : LayoutS.DataLayout O.S (DataIdx p words) :=
   O.dataOf (flatIdx p words) h
@@ -100,17 +126,43 @@ theorem recovery15_layout (p : Profile) (words : ℕ) (h : dataWords p words ≤
       recoveryLayout p words h :=
   rfl
 
-/-- The committed vector as data of the placement at `2 ^ 16` words, for at most `63488`
-committed words: none is below word `2048`. -/
-def recovery16Layout (p : Profile) (words : ℕ) (h : dataWords p words ≤ 63488) :
-    LayoutS.DataLayout recovery16S (DataIdx p words) :=
-  KeyOpening.recovery16.layout p words ((KeyOpening.recovery16_fit _).2 h)
+/-- The committed vector as data of the placement S′ at IronwoodJoinSplit with two inputs, for
+committed words that fill `242` blocks of 128 words: then the region of 2048 words and the data
+occupy the 258 blocks of the opening (`KeyOpening.joinSplit2_occupied`), and the data end at its
+last word. -/
+def joinSplit2Layout (p : Profile) (words : ℕ) (h : (dataWords p words + 127) / 128 = 242) :
+    LayoutS.DataLayout joinSplit2S (DataIdx p words) :=
+  KeyOpening.joinSplit2.layout p words
+    (KeyOpening.joinSplit2.fit_of_occupied
+      ((KeyOpening.joinSplit2_occupied _).2 (by omega)))
 
-/-- The committed vector as data of the placement at `2 ^ 17` words, for at most `128512`
-committed words: none is below word `2560`. -/
-def recovery17Layout (p : Profile) (words : ℕ) (h : dataWords p words ≤ 128512) :
-    LayoutS.DataLayout recovery17S (DataIdx p words) :=
-  KeyOpening.recovery17.layout p words ((KeyOpening.recovery17_fit _).2 h)
+/-- The committed vector as data of the placement S′ at OrchardRecovery, for committed words that
+fill `270` blocks of 128 words: then the region of 2048 words and the data occupy the 286 blocks of
+the opening (`KeyOpening.orchardRecovery_occupied`), and the data end at its last word. -/
+def orchardRecoveryLayout (p : Profile) (words : ℕ) (h : (dataWords p words + 127) / 128 = 270) :
+    LayoutS.DataLayout orchardRecoveryS (DataIdx p words) :=
+  KeyOpening.orchardRecovery.layout p words
+    (KeyOpening.orchardRecovery.fit_of_occupied
+      ((KeyOpening.orchardRecovery_occupied _).2 (by omega)))
+
+/-- The committed vector as data of the placement S′ at SaplingRecovery, for committed words that
+fill `406` blocks of 128 words: then the region of 2048 words and the data occupy the 422 blocks of
+the opening (`KeyOpening.saplingRecovery_occupied`), and the data end at its last word. -/
+def saplingRecoveryLayout (p : Profile) (words : ℕ) (h : (dataWords p words + 127) / 128 = 406) :
+    LayoutS.DataLayout saplingRecoveryS (DataIdx p words) :=
+  KeyOpening.saplingRecovery.layout p words
+    (KeyOpening.saplingRecovery.fit_of_occupied
+      ((KeyOpening.saplingRecovery_occupied _).2 (by omega)))
+
+/-- The committed vector as data of the placement S′ at IronwoodJoinSplit with five inputs, for
+committed words that fill `542` blocks of 128 words: then the region of 2176 words and the data
+occupy the 559 blocks of the opening (`KeyOpening.joinSplit5_occupied`), and the data end at its
+last word. -/
+def joinSplit5Layout (p : Profile) (words : ℕ) (h : (dataWords p words + 127) / 128 = 542) :
+    LayoutS.DataLayout joinSplit5S (DataIdx p words) :=
+  KeyOpening.joinSplit5.layout p words
+    (KeyOpening.joinSplit5.fit_of_occupied
+      ((KeyOpening.joinSplit5_occupied _).2 (by omega)))
 
 /-- The committed vector as data of the placement of the key switch, for at most `6144`
 committed words: none is below word `2048`. -/
@@ -196,7 +248,8 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
 /-- **Hiding for an opening, with the check a parameter.**
 `recovery_compact_successOnly_pruned_hvzk_capstone` for the placement of the opening `O` and
 the layout `O.layout`. Conditional on `hfit`: the committed words and the region of `O` fit in
-its physical words. The other assumptions are unchanged, with `GoodSPruned` at `O.S`. -/
+its words, the occupied prefix of the message. The other assumptions are unchanged, with
+`GoodSPruned` at `O.S`. -/
 theorem opening_successOnly_pruned_hvzk_capstone
     {Part : FinalPub p Fp Fq2 Stmt Hd O.G OC → Type*}
     (hfit : dataWords p P.witnessWords + O.region ≤ O.words) (F : Frame F128 O.G Hd OC)
@@ -219,12 +272,12 @@ theorem opening_successOnly_pruned_hvzk_capstone
         good c) :=
   recovery_compact_successOnly_pruned_hvzk_capstone _ F piv ν' good H hall hgood part c
 
-/-- **Hiding given the check, for an opening.** For every opening `O` whose physical words hold
-the committed words after its region (`hfit`), and for every satisfying witness, what the
-retrying prover publishes has the law of `retrySimulator`. The check of an attempt is the test
-`Prune.goodCheckPruned` (`checkOf`). Named assumptions: `hfit`; `H`, the facts on single steps
-of the clear prover; `hall`, every header is possible. What it does not cover is listed at
-`recovery_compact_successOnly_checked_hvzk_capstone`. -/
+/-- **Hiding given the check, for an opening.** For every opening `O` whose words, the occupied
+prefix of the message, hold the committed words after its region (`hfit`), and for every
+satisfying witness, what the retrying prover publishes has the law of `retrySimulator`. The
+check of an attempt is the test `Prune.goodCheckPruned` (`checkOf`). Named assumptions: `hfit`;
+`H`, the facts on single steps of the clear prover; `hall`, every header is possible. What it
+does not cover is listed at `recovery_compact_successOnly_checked_hvzk_capstone`. -/
 theorem opening_successOnly_checked_hvzk_capstone
     {Part : FinalPub p Fp Fq2 Stmt Hd O.G OC → Type*}
     (hfit : dataWords p P.witnessWords + O.region ≤ O.words) (F : Frame F128 O.G Hd OC)
@@ -286,141 +339,312 @@ example
   opening_successOnly_pruned_hvzk_capstone KeyOpening.recovery15
     ((KeyOpening.recovery15_fit _).2 hwords) F piv ν' good H hall hgood part c
 
-/-- **Hiding at `2 ^ 16` words, with the check a parameter.**
-`recovery_compact_successOnly_pruned_hvzk_capstone` for the placement `recovery16S` and the layout
-`recovery16Layout`. Conditional on `hwords`: there are at most `63488` committed words. The other
-assumptions are unchanged, with `GoodSPruned` at `recovery16S`. -/
-theorem recovery16_successOnly_pruned_hvzk_capstone
-    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.recovery16.pins → F128)}
-    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.recovery16.pins → F128)}
-    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.recovery16.pins → F128)
+/-- **Hiding at IronwoodJoinSplit with two inputs, with the check a parameter.**
+`recovery_compact_successOnly_pruned_hvzk_capstone` for the placement `joinSplit2S` and the layout
+`joinSplit2Layout`. Conditional on `hblocks`: the committed words fill `242` blocks of 128 words,
+the data lengths that the opening of the key serves. The other assumptions are unchanged, with
+`GoodSPruned` at `joinSplit2S`.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+theorem joinSplit2_successOnly_pruned_hvzk_capstone
+    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
+    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
+    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.joinSplit2.pins → F128)
       (Data p P.witnessWords)}
     {C : Committed p P.witnessWords Fp Fq2 Stmt Wit}
-    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.recovery16 OC → Type*}
-    (hwords : dataWords p P.witnessWords ≤ 63488) (F : Frame F128 Geometry.recovery16 Hd OC)
-    (piv : Fin Geometry.recovery16.pins → recovery16S.PadIdx) (ν' : PMF OC)
-    (good : Hd → (Fin Geometry.recovery16.pins → F128) →
-      FinalPub p Fp Fq2 Stmt Hd Geometry.recovery16 OC → Bool)
+    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.joinSplit2 OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242)
+    (F : Frame F128 Geometry.joinSplit2 Hd OC)
+    (piv : Fin Geometry.joinSplit2.pins → joinSplit2S.PadIdx) (ν' : PMF OC)
+    (good : Hd → (Fin Geometry.joinSplit2.pins → F128) →
+      FinalPub p Fp Fq2 Stmt Hd Geometry.joinSplit2 OC → Bool)
     (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
     (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
     (hgood : ∀ x hd h pub oc,
       (publicGame (replay (Why := Why) P header) (schedule p)).SimReachable
         (tapes ν (schedule p)) x hd h pub →
       oc ∈ ν'.support → good hd h (hd, pub, oc) = true →
-        GoodSPruned recovery16S (F.coins hd oc)
-          ((recovery16Layout p P.witnessWords hwords).extend
+        GoodSPruned joinSplit2S (F.coins hd oc)
+          ((joinSplit2Layout p P.witnessWords hblocks).extend
             ((replay (Why := Why) P header).query pub)))
-    (part : ∀ (_ : Hd) (_ : Fin Geometry.recovery16.pins → F128)
-      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.recovery16 OC),
-      (Fin Geometry.recovery16.laterCount → F128) → Part pub) (c : ℕ) :
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.joinSplit2.pins → F128)
+      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.joinSplit2 OC),
+      (Fin Geometry.joinSplit2.laterCount → F128) → Part pub) (c : ℕ) :
     PerfectHVZK Satisfies
       (publishedLaw M (replay (Why := Why) P header) (tapes ν (schedule p))
-        (recovery16Layout p P.witnessWords hwords) F piv ν' good part c)
-      (retrySimulator (replay (Why := Why) P header) ν (recovery16Layout p P.witnessWords hwords)
-        F piv ν' good c) :=
+        (joinSplit2Layout p P.witnessWords hblocks) F piv ν' good part c)
+      (retrySimulator (replay (Why := Why) P header) ν
+        (joinSplit2Layout p P.witnessWords hblocks) F piv ν' good c) :=
   recovery_compact_successOnly_pruned_hvzk_capstone _ F piv ν' good H hall hgood part c
 
-/-- **Hiding given the check at `2 ^ 16` words.** For every profile and compiled relation with at
-most `63488` committed words (`hwords`), and for every satisfying witness, what the retrying
-prover publishes has the law of `retrySimulator`, which takes no witness. The placement is
-`recovery16S`, the layout `recovery16Layout`, and the check of an attempt is the test
-`Prune.goodCheckPruned` (`checkOf`).
+/-- **Hiding given the check at IronwoodJoinSplit with two inputs.** For every profile and compiled
+relation whose committed words fill `242` blocks of 128 words (`hblocks`), and for every satisfying
+witness, what the retrying prover publishes has the law of `retrySimulator`, which takes no witness.
+The placement is `joinSplit2S`, the layout `joinSplit2Layout`, and the check of an attempt is the
+test `Prune.goodCheckPruned` (`checkOf`).
 
-Named assumptions: `hwords`. `H`, the facts on single steps of the clear prover. `hall`, every
-header is possible. It does not cover the hash layer, the probability that an attempt fails, a
-view that contains a failed attempt, or the steps of the list beyond `H`. -/
-theorem recovery16_successOnly_checked_hvzk_capstone
-    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.recovery16.pins → F128)}
-    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.recovery16.pins → F128)}
-    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.recovery16.pins → F128)
+Named assumptions: `hblocks`. `H`, the facts on single steps of the clear prover. `hall`, every
+header is possible. It does not cover the hash layer, the probability that an attempt fails, a view
+that contains a failed attempt, or the steps of the list beyond `H`.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+theorem joinSplit2_successOnly_checked_hvzk_capstone
+    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
+    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
+    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.joinSplit2.pins → F128)
       (Data p P.witnessWords)}
     {C : Committed p P.witnessWords Fp Fq2 Stmt Wit}
-    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.recovery16 OC → Type*}
-    (hwords : dataWords p P.witnessWords ≤ 63488) (F : Frame F128 Geometry.recovery16 Hd OC)
-    (piv : Fin Geometry.recovery16.pins → recovery16S.PadIdx) (ν' : PMF OC)
+    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.joinSplit2 OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242)
+    (F : Frame F128 Geometry.joinSplit2 Hd OC)
+    (piv : Fin Geometry.joinSplit2.pins → joinSplit2S.PadIdx) (ν' : PMF OC)
     (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
     (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
-    (part : ∀ (_ : Hd) (_ : Fin Geometry.recovery16.pins → F128)
-      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.recovery16 OC),
-      (Fin Geometry.recovery16.laterCount → F128) → Part pub) (c : ℕ) :
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.joinSplit2.pins → F128)
+      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.joinSplit2 OC),
+      (Fin Geometry.joinSplit2.laterCount → F128) → Part pub) (c : ℕ) :
     PerfectHVZK Satisfies
       (publishedLaw M (replay (Why := Why) P header) (tapes ν (schedule p))
-        (recovery16Layout p P.witnessWords hwords) F piv ν'
-        (checkOf (recovery16Layout p P.witnessWords hwords) F
+        (joinSplit2Layout p P.witnessWords hblocks) F piv ν'
+        (checkOf (joinSplit2Layout p P.witnessWords hblocks) F
           (replay (Why := Why) P header).query) part c)
-      (retrySimulator (replay (Why := Why) P header) ν (recovery16Layout p P.witnessWords hwords)
-        F piv ν'
-        (checkOf (recovery16Layout p P.witnessWords hwords) F
+      (retrySimulator (replay (Why := Why) P header) ν
+        (joinSplit2Layout p P.witnessWords hblocks) F piv ν'
+        (checkOf (joinSplit2Layout p P.witnessWords hblocks) F
           (replay (Why := Why) P header).query) c) :=
   recovery_compact_successOnly_checked_hvzk_capstone _ F piv ν' H hall part c
 
-/-- **Hiding at `2 ^ 17` words, with the check a parameter.**
-`recovery_compact_successOnly_pruned_hvzk_capstone` for the placement `recovery17S` and the layout
-`recovery17Layout`. Conditional on `hwords`: there are at most `128512` committed words. The other
-assumptions are unchanged, with `GoodSPruned` at `recovery17S`. The region of 2560 words at
-this size is not a decision of the designers. -/
-theorem recovery17_successOnly_pruned_hvzk_capstone
-    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.recovery17.pins → F128)}
-    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.recovery17.pins → F128)}
-    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.recovery17.pins → F128)
+/-- **Hiding at OrchardRecovery, with the check a parameter.**
+`recovery_compact_successOnly_pruned_hvzk_capstone` for the placement `orchardRecoveryS` and the
+layout `orchardRecoveryLayout`. Conditional on `hblocks`: the committed words fill `270` blocks of
+128 words, the data lengths that the opening of the key serves. The other assumptions are unchanged,
+with `GoodSPruned` at `orchardRecoveryS`.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+theorem orchardRecovery_successOnly_pruned_hvzk_capstone
+    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
+    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
+    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.orchardRecovery.pins → F128)
       (Data p P.witnessWords)}
     {C : Committed p P.witnessWords Fp Fq2 Stmt Wit}
-    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.recovery17 OC → Type*}
-    (hwords : dataWords p P.witnessWords ≤ 128512) (F : Frame F128 Geometry.recovery17 Hd OC)
-    (piv : Fin Geometry.recovery17.pins → recovery17S.PadIdx) (ν' : PMF OC)
-    (good : Hd → (Fin Geometry.recovery17.pins → F128) →
-      FinalPub p Fp Fq2 Stmt Hd Geometry.recovery17 OC → Bool)
+    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.orchardRecovery OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 270)
+    (F : Frame F128 Geometry.orchardRecovery Hd OC)
+    (piv : Fin Geometry.orchardRecovery.pins → orchardRecoveryS.PadIdx) (ν' : PMF OC)
+    (good : Hd → (Fin Geometry.orchardRecovery.pins → F128) →
+      FinalPub p Fp Fq2 Stmt Hd Geometry.orchardRecovery OC → Bool)
     (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
     (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
     (hgood : ∀ x hd h pub oc,
       (publicGame (replay (Why := Why) P header) (schedule p)).SimReachable
         (tapes ν (schedule p)) x hd h pub →
       oc ∈ ν'.support → good hd h (hd, pub, oc) = true →
-        GoodSPruned recovery17S (F.coins hd oc)
-          ((recovery17Layout p P.witnessWords hwords).extend
+        GoodSPruned orchardRecoveryS (F.coins hd oc)
+          ((orchardRecoveryLayout p P.witnessWords hblocks).extend
             ((replay (Why := Why) P header).query pub)))
-    (part : ∀ (_ : Hd) (_ : Fin Geometry.recovery17.pins → F128)
-      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.recovery17 OC),
-      (Fin Geometry.recovery17.laterCount → F128) → Part pub) (c : ℕ) :
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.orchardRecovery.pins → F128)
+      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.orchardRecovery OC),
+      (Fin Geometry.orchardRecovery.laterCount → F128) → Part pub) (c : ℕ) :
     PerfectHVZK Satisfies
       (publishedLaw M (replay (Why := Why) P header) (tapes ν (schedule p))
-        (recovery17Layout p P.witnessWords hwords) F piv ν' good part c)
-      (retrySimulator (replay (Why := Why) P header) ν (recovery17Layout p P.witnessWords hwords)
-        F piv ν' good c) :=
+        (orchardRecoveryLayout p P.witnessWords hblocks) F piv ν' good part c)
+      (retrySimulator (replay (Why := Why) P header) ν
+        (orchardRecoveryLayout p P.witnessWords hblocks) F piv ν' good c) :=
   recovery_compact_successOnly_pruned_hvzk_capstone _ F piv ν' good H hall hgood part c
 
-/-- **Hiding given the check at `2 ^ 17` words.** For every profile and compiled relation with at
-most `128512` committed words (`hwords`), and for every satisfying witness, what the retrying
-prover publishes has the law of `retrySimulator`, which takes no witness. The placement is
-`recovery17S`, the layout `recovery17Layout`, and the check of an attempt is the test
+/-- **Hiding given the check at OrchardRecovery.** For every profile and compiled relation whose
+committed words fill `270` blocks of 128 words (`hblocks`), and for every satisfying witness, what
+the retrying prover publishes has the law of `retrySimulator`, which takes no witness. The placement
+is `orchardRecoveryS`, the layout `orchardRecoveryLayout`, and the check of an attempt is the test
 `Prune.goodCheckPruned` (`checkOf`).
 
-Named assumptions: `hwords`. `H`, the facts on single steps of the clear prover. `hall`, every
-header is possible. It does not cover the hash layer, the probability that an attempt fails, a
-view that contains a failed attempt, or the steps of the list beyond `H`. The region of 2560
-words at this size is not a decision of the designers. -/
-theorem recovery17_successOnly_checked_hvzk_capstone
-    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.recovery17.pins → F128)}
-    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.recovery17.pins → F128)}
-    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.recovery17.pins → F128)
+Named assumptions: `hblocks`. `H`, the facts on single steps of the clear prover. `hall`, every
+header is possible. It does not cover the hash layer, the probability that an attempt fails, a view
+that contains a failed attempt, or the steps of the list beyond `H`.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+theorem orchardRecovery_successOnly_checked_hvzk_capstone
+    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
+    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
+    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.orchardRecovery.pins → F128)
       (Data p P.witnessWords)}
     {C : Committed p P.witnessWords Fp Fq2 Stmt Wit}
-    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.recovery17 OC → Type*}
-    (hwords : dataWords p P.witnessWords ≤ 128512) (F : Frame F128 Geometry.recovery17 Hd OC)
-    (piv : Fin Geometry.recovery17.pins → recovery17S.PadIdx) (ν' : PMF OC)
+    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.orchardRecovery OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 270)
+    (F : Frame F128 Geometry.orchardRecovery Hd OC)
+    (piv : Fin Geometry.orchardRecovery.pins → orchardRecoveryS.PadIdx) (ν' : PMF OC)
     (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
     (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
-    (part : ∀ (_ : Hd) (_ : Fin Geometry.recovery17.pins → F128)
-      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.recovery17 OC),
-      (Fin Geometry.recovery17.laterCount → F128) → Part pub) (c : ℕ) :
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.orchardRecovery.pins → F128)
+      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.orchardRecovery OC),
+      (Fin Geometry.orchardRecovery.laterCount → F128) → Part pub) (c : ℕ) :
     PerfectHVZK Satisfies
       (publishedLaw M (replay (Why := Why) P header) (tapes ν (schedule p))
-        (recovery17Layout p P.witnessWords hwords) F piv ν'
-        (checkOf (recovery17Layout p P.witnessWords hwords) F
+        (orchardRecoveryLayout p P.witnessWords hblocks) F piv ν'
+        (checkOf (orchardRecoveryLayout p P.witnessWords hblocks) F
           (replay (Why := Why) P header).query) part c)
-      (retrySimulator (replay (Why := Why) P header) ν (recovery17Layout p P.witnessWords hwords)
-        F piv ν'
-        (checkOf (recovery17Layout p P.witnessWords hwords) F
+      (retrySimulator (replay (Why := Why) P header) ν
+        (orchardRecoveryLayout p P.witnessWords hblocks) F piv ν'
+        (checkOf (orchardRecoveryLayout p P.witnessWords hblocks) F
+          (replay (Why := Why) P header).query) c) :=
+  recovery_compact_successOnly_checked_hvzk_capstone _ F piv ν' H hall part c
+
+/-- **Hiding at SaplingRecovery, with the check a parameter.**
+`recovery_compact_successOnly_pruned_hvzk_capstone` for the placement `saplingRecoveryS` and the
+layout `saplingRecoveryLayout`. Conditional on `hblocks`: the committed words fill `406` blocks of
+128 words, the data lengths that the opening of the key serves. The other assumptions are unchanged,
+with `GoodSPruned` at `saplingRecoveryS`.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+theorem saplingRecovery_successOnly_pruned_hvzk_capstone
+    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
+    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
+    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.saplingRecovery.pins → F128)
+      (Data p P.witnessWords)}
+    {C : Committed p P.witnessWords Fp Fq2 Stmt Wit}
+    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.saplingRecovery OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 406)
+    (F : Frame F128 Geometry.saplingRecovery Hd OC)
+    (piv : Fin Geometry.saplingRecovery.pins → saplingRecoveryS.PadIdx) (ν' : PMF OC)
+    (good : Hd → (Fin Geometry.saplingRecovery.pins → F128) →
+      FinalPub p Fp Fq2 Stmt Hd Geometry.saplingRecovery OC → Bool)
+    (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
+    (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
+    (hgood : ∀ x hd h pub oc,
+      (publicGame (replay (Why := Why) P header) (schedule p)).SimReachable
+        (tapes ν (schedule p)) x hd h pub →
+      oc ∈ ν'.support → good hd h (hd, pub, oc) = true →
+        GoodSPruned saplingRecoveryS (F.coins hd oc)
+          ((saplingRecoveryLayout p P.witnessWords hblocks).extend
+            ((replay (Why := Why) P header).query pub)))
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.saplingRecovery.pins → F128)
+      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.saplingRecovery OC),
+      (Fin Geometry.saplingRecovery.laterCount → F128) → Part pub) (c : ℕ) :
+    PerfectHVZK Satisfies
+      (publishedLaw M (replay (Why := Why) P header) (tapes ν (schedule p))
+        (saplingRecoveryLayout p P.witnessWords hblocks) F piv ν' good part c)
+      (retrySimulator (replay (Why := Why) P header) ν
+        (saplingRecoveryLayout p P.witnessWords hblocks) F piv ν' good c) :=
+  recovery_compact_successOnly_pruned_hvzk_capstone _ F piv ν' good H hall hgood part c
+
+/-- **Hiding given the check at SaplingRecovery.** For every profile and compiled relation whose
+committed words fill `406` blocks of 128 words (`hblocks`), and for every satisfying witness, what
+the retrying prover publishes has the law of `retrySimulator`, which takes no witness. The placement
+is `saplingRecoveryS`, the layout `saplingRecoveryLayout`, and the check of an attempt is the test
+`Prune.goodCheckPruned` (`checkOf`).
+
+Named assumptions: `hblocks`. `H`, the facts on single steps of the clear prover. `hall`, every
+header is possible. It does not cover the hash layer, the probability that an attempt fails, a view
+that contains a failed attempt, or the steps of the list beyond `H`.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+theorem saplingRecovery_successOnly_checked_hvzk_capstone
+    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
+    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
+    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.saplingRecovery.pins → F128)
+      (Data p P.witnessWords)}
+    {C : Committed p P.witnessWords Fp Fq2 Stmt Wit}
+    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.saplingRecovery OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 406)
+    (F : Frame F128 Geometry.saplingRecovery Hd OC)
+    (piv : Fin Geometry.saplingRecovery.pins → saplingRecoveryS.PadIdx) (ν' : PMF OC)
+    (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
+    (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.saplingRecovery.pins → F128)
+      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.saplingRecovery OC),
+      (Fin Geometry.saplingRecovery.laterCount → F128) → Part pub) (c : ℕ) :
+    PerfectHVZK Satisfies
+      (publishedLaw M (replay (Why := Why) P header) (tapes ν (schedule p))
+        (saplingRecoveryLayout p P.witnessWords hblocks) F piv ν'
+        (checkOf (saplingRecoveryLayout p P.witnessWords hblocks) F
+          (replay (Why := Why) P header).query) part c)
+      (retrySimulator (replay (Why := Why) P header) ν
+        (saplingRecoveryLayout p P.witnessWords hblocks) F piv ν'
+        (checkOf (saplingRecoveryLayout p P.witnessWords hblocks) F
+          (replay (Why := Why) P header).query) c) :=
+  recovery_compact_successOnly_checked_hvzk_capstone _ F piv ν' H hall part c
+
+/-- **Hiding at IronwoodJoinSplit with five inputs, with the check a parameter.**
+`recovery_compact_successOnly_pruned_hvzk_capstone` for the placement `joinSplit5S` and the layout
+`joinSplit5Layout`. Conditional on `hblocks`: the committed words fill `542` blocks of 128 words,
+the data lengths that the opening of the key serves. The other assumptions are unchanged, with
+`GoodSPruned` at `joinSplit5S`. The region of 17 blocks is not decided.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+theorem joinSplit5_successOnly_pruned_hvzk_capstone
+    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
+    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
+    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.joinSplit5.pins → F128)
+      (Data p P.witnessWords)}
+    {C : Committed p P.witnessWords Fp Fq2 Stmt Wit}
+    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.joinSplit5 OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542)
+    (F : Frame F128 Geometry.joinSplit5 Hd OC)
+    (piv : Fin Geometry.joinSplit5.pins → joinSplit5S.PadIdx) (ν' : PMF OC)
+    (good : Hd → (Fin Geometry.joinSplit5.pins → F128) →
+      FinalPub p Fp Fq2 Stmt Hd Geometry.joinSplit5 OC → Bool)
+    (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
+    (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
+    (hgood : ∀ x hd h pub oc,
+      (publicGame (replay (Why := Why) P header) (schedule p)).SimReachable
+        (tapes ν (schedule p)) x hd h pub →
+      oc ∈ ν'.support → good hd h (hd, pub, oc) = true →
+        GoodSPruned joinSplit5S (F.coins hd oc)
+          ((joinSplit5Layout p P.witnessWords hblocks).extend
+            ((replay (Why := Why) P header).query pub)))
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.joinSplit5.pins → F128)
+      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.joinSplit5 OC),
+      (Fin Geometry.joinSplit5.laterCount → F128) → Part pub) (c : ℕ) :
+    PerfectHVZK Satisfies
+      (publishedLaw M (replay (Why := Why) P header) (tapes ν (schedule p))
+        (joinSplit5Layout p P.witnessWords hblocks) F piv ν' good part c)
+      (retrySimulator (replay (Why := Why) P header) ν
+        (joinSplit5Layout p P.witnessWords hblocks) F piv ν' good c) :=
+  recovery_compact_successOnly_pruned_hvzk_capstone _ F piv ν' good H hall hgood part c
+
+/-- **Hiding given the check at IronwoodJoinSplit with five inputs.** For every profile and compiled
+relation whose committed words fill `542` blocks of 128 words (`hblocks`), and for every satisfying
+witness, what the retrying prover publishes has the law of `retrySimulator`, which takes no witness.
+The placement is `joinSplit5S`, the layout `joinSplit5Layout`, and the check of an attempt is the
+test `Prune.goodCheckPruned` (`checkOf`).
+
+Named assumptions: `hblocks`. `H`, the facts on single steps of the clear prover. `hall`, every
+header is possible. It does not cover the hash layer, the probability that an attempt fails, a view
+that contains a failed attempt, or the steps of the list beyond `H`. The region of 17 blocks is not
+decided.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model"). -/
+theorem joinSplit5_successOnly_checked_hvzk_capstone
+    {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
+    {T : Tables p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
+    {M : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit Hd (Fin Geometry.joinSplit5.pins → F128)
+      (Data p P.witnessWords)}
+    {C : Committed p P.witnessWords Fp Fq2 Stmt Wit}
+    {Part : FinalPub p Fp Fq2 Stmt Hd Geometry.joinSplit5 OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542)
+    (F : Frame F128 Geometry.joinSplit5 Hd OC)
+    (piv : Fin Geometry.joinSplit5.pins → joinSplit5S.PadIdx) (ν' : PMF OC)
+    (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
+    (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.joinSplit5.pins → F128)
+      (pub : FinalPub p Fp Fq2 Stmt Hd Geometry.joinSplit5 OC),
+      (Fin Geometry.joinSplit5.laterCount → F128) → Part pub) (c : ℕ) :
+    PerfectHVZK Satisfies
+      (publishedLaw M (replay (Why := Why) P header) (tapes ν (schedule p))
+        (joinSplit5Layout p P.witnessWords hblocks) F piv ν'
+        (checkOf (joinSplit5Layout p P.witnessWords hblocks) F
+          (replay (Why := Why) P header).query) part c)
+      (retrySimulator (replay (Why := Why) P header) ν
+        (joinSplit5Layout p P.witnessWords hblocks) F piv ν'
+        (checkOf (joinSplit5Layout p P.witnessWords hblocks) F
           (replay (Why := Why) P header).query) c) :=
   recovery_compact_successOnly_checked_hvzk_capstone _ F piv ν' H hall part c
 
@@ -535,68 +759,150 @@ theorem recovery_compact_sampled_successOnly_checked_hvzk_error_bound {G : Geome
   recovery_compact_sampled_successOnly_pruned_hvzk_error_bound D F piv ν' _ H hall
     (fun _ _ _ _ _ _ _ hg => goodSPruned_of_goodCheckPruned _ _ _ hg) part c
 
-/-- **Hiding given the check at `2 ^ 16` words, with the sampled Pallas pads.** Under the
-assumptions of `recovery16_successOnly_checked_hvzk_capstone`, with every Pallas pad of the step
-list 64 uniform bytes reduced modulo the field size, what the retrying prover publishes is
-within `c * (pallasPadCount p * pallasError)` of the law of the same `retrySimulator`. The
-bound says nothing about how often an attempt fails, and the XOF that gives the bytes is taken
-as uniform. -/
-theorem recovery16_sampled_successOnly_checked_hvzk_error_bound
-    {P : Compiled p PallasBaseField Fq2 Stmt Hd (Fin Geometry.recovery16.pins → F128)}
-    {T : Tables p PallasBaseField Fq2 Stmt Hd (Fin Geometry.recovery16.pins → F128)}
+/-- **Hiding given the check at IronwoodJoinSplit with two inputs, with the sampled Pallas pads.**
+Under the assumptions of `joinSplit2_successOnly_checked_hvzk_capstone`, with every Pallas pad of
+the step list 64 uniform bytes reduced modulo the field size, what the retrying prover publishes is
+within `c * (pallasPadCount p * pallasError)` of the law of the same `retrySimulator`. The bound
+says nothing about how often an attempt fails, and the XOF that gives the bytes is taken as uniform.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model").
+-/
+theorem joinSplit2_sampled_successOnly_checked_hvzk_error_bound
+    {P : Compiled p PallasBaseField Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
+    {T : Tables p PallasBaseField Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
     {M : ProverModel (sorts PallasBaseField Fq2) (kind p) Stmt Wit Hd
-      (Fin Geometry.recovery16.pins → F128) (Data p P.witnessWords)}
+      (Fin Geometry.joinSplit2.pins → F128) (Data p P.witnessWords)}
     {C : Committed p P.witnessWords PallasBaseField Fq2 Stmt Wit}
-    {Part : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.recovery16 OC → Type*}
-    (hwords : dataWords p P.witnessWords ≤ 63488) (F : Frame F128 Geometry.recovery16 Hd OC)
-    (piv : Fin Geometry.recovery16.pins → recovery16S.PadIdx) (ν' : PMF OC)
+    {Part : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.joinSplit2 OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242)
+    (F : Frame F128 Geometry.joinSplit2 Hd OC)
+    (piv : Fin Geometry.joinSplit2.pins → joinSplit2S.PadIdx) (ν' : PMF OC)
     (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
     (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
-    (part : ∀ (_ : Hd) (_ : Fin Geometry.recovery16.pins → F128)
-      (pub : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.recovery16 OC),
-      (Fin Geometry.recovery16.laterCount → F128) → Part pub) (c : ℕ) :
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.joinSplit2.pins → F128)
+      (pub : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.joinSplit2 OC),
+      (Fin Geometry.joinSplit2.laterCount → F128) → Part pub) (c : ℕ) :
     StatisticalHVZK Satisfies
       (publishedLaw M (replay (Why := Why) P header)
         (sampledTapes (kind p) ν (schedule p) (recoverySampler Fq2))
-        (recovery16Layout p P.witnessWords hwords) F piv ν'
-        (checkOf (recovery16Layout p P.witnessWords hwords) F
+        (joinSplit2Layout p P.witnessWords hblocks) F piv ν'
+        (checkOf (joinSplit2Layout p P.witnessWords hblocks) F
           (replay (Why := Why) P header).query) part c)
-      (retrySimulator (replay (Why := Why) P header) ν (recovery16Layout p P.witnessWords hwords)
-        F piv ν'
-        (checkOf (recovery16Layout p P.witnessWords hwords) F
+      (retrySimulator (replay (Why := Why) P header) ν
+        (joinSplit2Layout p P.witnessWords hblocks) F piv ν'
+        (checkOf (joinSplit2Layout p P.witnessWords hblocks) F
           (replay (Why := Why) P header).query) c)
       (c * (pallasPadCount p * pallasError)) :=
   recovery_compact_sampled_successOnly_checked_hvzk_error_bound _ F piv ν' H hall part c
 
-/-- **Hiding given the check at `2 ^ 17` words, with the sampled Pallas pads.** Under the
-assumptions of `recovery17_successOnly_checked_hvzk_capstone`, with every Pallas pad of the step
-list 64 uniform bytes reduced modulo the field size, what the retrying prover publishes is
-within `c * (pallasPadCount p * pallasError)` of the law of the same `retrySimulator`. The
-bound says nothing about how often an attempt fails, and the XOF that gives the bytes is taken
-as uniform. The region of 2560 words at this size is not a decision of the designers. -/
-theorem recovery17_sampled_successOnly_checked_hvzk_error_bound
-    {P : Compiled p PallasBaseField Fq2 Stmt Hd (Fin Geometry.recovery17.pins → F128)}
-    {T : Tables p PallasBaseField Fq2 Stmt Hd (Fin Geometry.recovery17.pins → F128)}
+/-- **Hiding given the check at OrchardRecovery, with the sampled Pallas pads.** Under the
+assumptions of `orchardRecovery_successOnly_checked_hvzk_capstone`, with every Pallas pad of the
+step list 64 uniform bytes reduced modulo the field size, what the retrying prover publishes is
+within `c * (pallasPadCount p * pallasError)` of the law of the same `retrySimulator`. The bound
+says nothing about how often an attempt fails, and the XOF that gives the bytes is taken as uniform.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model").
+-/
+theorem orchardRecovery_sampled_successOnly_checked_hvzk_error_bound
+    {P : Compiled p PallasBaseField Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
+    {T : Tables p PallasBaseField Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
     {M : ProverModel (sorts PallasBaseField Fq2) (kind p) Stmt Wit Hd
-      (Fin Geometry.recovery17.pins → F128) (Data p P.witnessWords)}
+      (Fin Geometry.orchardRecovery.pins → F128) (Data p P.witnessWords)}
     {C : Committed p P.witnessWords PallasBaseField Fq2 Stmt Wit}
-    {Part : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.recovery17 OC → Type*}
-    (hwords : dataWords p P.witnessWords ≤ 128512) (F : Frame F128 Geometry.recovery17 Hd OC)
-    (piv : Fin Geometry.recovery17.pins → recovery17S.PadIdx) (ν' : PMF OC)
+    {Part : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.orchardRecovery OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 270)
+    (F : Frame F128 Geometry.orchardRecovery Hd OC)
+    (piv : Fin Geometry.orchardRecovery.pins → orchardRecoveryS.PadIdx) (ν' : PMF OC)
     (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
     (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
-    (part : ∀ (_ : Hd) (_ : Fin Geometry.recovery17.pins → F128)
-      (pub : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.recovery17 OC),
-      (Fin Geometry.recovery17.laterCount → F128) → Part pub) (c : ℕ) :
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.orchardRecovery.pins → F128)
+      (pub : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.orchardRecovery OC),
+      (Fin Geometry.orchardRecovery.laterCount → F128) → Part pub) (c : ℕ) :
     StatisticalHVZK Satisfies
       (publishedLaw M (replay (Why := Why) P header)
         (sampledTapes (kind p) ν (schedule p) (recoverySampler Fq2))
-        (recovery17Layout p P.witnessWords hwords) F piv ν'
-        (checkOf (recovery17Layout p P.witnessWords hwords) F
+        (orchardRecoveryLayout p P.witnessWords hblocks) F piv ν'
+        (checkOf (orchardRecoveryLayout p P.witnessWords hblocks) F
           (replay (Why := Why) P header).query) part c)
-      (retrySimulator (replay (Why := Why) P header) ν (recovery17Layout p P.witnessWords hwords)
-        F piv ν'
-        (checkOf (recovery17Layout p P.witnessWords hwords) F
+      (retrySimulator (replay (Why := Why) P header) ν
+        (orchardRecoveryLayout p P.witnessWords hblocks) F piv ν'
+        (checkOf (orchardRecoveryLayout p P.witnessWords hblocks) F
+          (replay (Why := Why) P header).query) c)
+      (c * (pallasPadCount p * pallasError)) :=
+  recovery_compact_sampled_successOnly_checked_hvzk_error_bound _ F piv ν' H hall part c
+
+/-- **Hiding given the check at SaplingRecovery, with the sampled Pallas pads.** Under the
+assumptions of `saplingRecovery_successOnly_checked_hvzk_capstone`, with every Pallas pad of the
+step list 64 uniform bytes reduced modulo the field size, what the retrying prover publishes is
+within `c * (pallasPadCount p * pallasError)` of the law of the same `retrySimulator`. The bound
+says nothing about how often an attempt fails, and the XOF that gives the bytes is taken as uniform.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model").
+-/
+theorem saplingRecovery_sampled_successOnly_checked_hvzk_error_bound
+    {P : Compiled p PallasBaseField Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
+    {T : Tables p PallasBaseField Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
+    {M : ProverModel (sorts PallasBaseField Fq2) (kind p) Stmt Wit Hd
+      (Fin Geometry.saplingRecovery.pins → F128) (Data p P.witnessWords)}
+    {C : Committed p P.witnessWords PallasBaseField Fq2 Stmt Wit}
+    {Part : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.saplingRecovery OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 406)
+    (F : Frame F128 Geometry.saplingRecovery Hd OC)
+    (piv : Fin Geometry.saplingRecovery.pins → saplingRecoveryS.PadIdx) (ν' : PMF OC)
+    (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
+    (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.saplingRecovery.pins → F128)
+      (pub : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.saplingRecovery OC),
+      (Fin Geometry.saplingRecovery.laterCount → F128) → Part pub) (c : ℕ) :
+    StatisticalHVZK Satisfies
+      (publishedLaw M (replay (Why := Why) P header)
+        (sampledTapes (kind p) ν (schedule p) (recoverySampler Fq2))
+        (saplingRecoveryLayout p P.witnessWords hblocks) F piv ν'
+        (checkOf (saplingRecoveryLayout p P.witnessWords hblocks) F
+          (replay (Why := Why) P header).query) part c)
+      (retrySimulator (replay (Why := Why) P header) ν
+        (saplingRecoveryLayout p P.witnessWords hblocks) F piv ν'
+        (checkOf (saplingRecoveryLayout p P.witnessWords hblocks) F
+          (replay (Why := Why) P header).query) c)
+      (c * (pallasPadCount p * pallasError)) :=
+  recovery_compact_sampled_successOnly_checked_hvzk_error_bound _ F piv ν' H hall part c
+
+/-- **Hiding given the check at IronwoodJoinSplit with five inputs, with the sampled Pallas pads.**
+Under the assumptions of `joinSplit5_successOnly_checked_hvzk_capstone`, with every Pallas pad of
+the step list 64 uniform bytes reduced modulo the field size, what the retrying prover publishes is
+within `c * (pallasPadCount p * pallasError)` of the law of the same `retrySimulator`. The bound
+says nothing about how often an attempt fails, and the XOF that gives the bytes is taken as uniform.
+
+The statement is about the prefix model: that the Rust's disclosures equal the model's is not
+proved, and no Rust revision implements S′ yet (module docstring, "The prefix model").
+-/
+theorem joinSplit5_sampled_successOnly_checked_hvzk_error_bound
+    {P : Compiled p PallasBaseField Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
+    {T : Tables p PallasBaseField Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
+    {M : ProverModel (sorts PallasBaseField Fq2) (kind p) Stmt Wit Hd
+      (Fin Geometry.joinSplit5.pins → F128) (Data p P.witnessWords)}
+    {C : Committed p P.witnessWords PallasBaseField Fq2 Stmt Wit}
+    {Part : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.joinSplit5 OC → Type*}
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542)
+    (F : Frame F128 Geometry.joinSplit5 Hd OC)
+    (piv : Fin Geometry.joinSplit5.pins → joinSplit5S.PadIdx) (ν' : PMF OC)
+    (H : StepFacts P T C M (replay (Why := Why) P header) ν Satisfies)
+    (hall : ∀ x hd, ∃ hc ∈ ν.header.support, header x hc = hd)
+    (part : ∀ (_ : Hd) (_ : Fin Geometry.joinSplit5.pins → F128)
+      (pub : FinalPub p PallasBaseField Fq2 Stmt Hd Geometry.joinSplit5 OC),
+      (Fin Geometry.joinSplit5.laterCount → F128) → Part pub) (c : ℕ) :
+    StatisticalHVZK Satisfies
+      (publishedLaw M (replay (Why := Why) P header)
+        (sampledTapes (kind p) ν (schedule p) (recoverySampler Fq2))
+        (joinSplit5Layout p P.witnessWords hblocks) F piv ν'
+        (checkOf (joinSplit5Layout p P.witnessWords hblocks) F
+          (replay (Why := Why) P header).query) part c)
+      (retrySimulator (replay (Why := Why) P header) ν
+        (joinSplit5Layout p P.witnessWords hblocks) F piv ν'
+        (checkOf (joinSplit5Layout p P.witnessWords hblocks) F
           (replay (Why := Why) P header).query) c)
       (c * (pallasPadCount p * pallasError)) :=
   recovery_compact_sampled_successOnly_checked_hvzk_error_bound _ F piv ν' H hall part c

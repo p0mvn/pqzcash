@@ -11,8 +11,9 @@ public import PQZcash.Hinoki.ZK.KeyOpeningHiding
 
 `RecoveryFinal.lean` states zero knowledge of the designed prover in the random-oracle model
 at one opening, that of `2 ^ 15` words, for the step list of one key. This file states it for
-every geometry, placement and data layout, and at the openings of `KeyOpening.lean`:
-`2 ^ 16` words, `2 ^ 17` words and the key switch.
+every geometry, placement and data layout, at the openings of the four Recovery keys of
+`KeyOpening.lean` with the placement S′ (the trailing-zero layout of the Rust at `9e958c4c`), and
+at the opening of the key switch of `KeyOpeningFull.lean`.
 
 Three statements are kept apart for the proof system. This file has the third only.
 
@@ -36,11 +37,12 @@ what they need of them as hypotheses:
   the Rust (`recoverySteps`). At the other openings **the schedule is sizes only and not a
   site-by-site reading of the Rust** (`KeyOpeningSites.lean`).
 
-The profiles of the five production keys of the Rust at `8fd5d966` are in `KeyProfiles.lean`, as
-measured literals, and `KeyProfilesRom.lean` has the statements of this file at those profiles: `hT`
-is proved there for the sites `StepSites.ofProfile` of each profile, and `TF` from facts on the
-compiled circuit, which stay hypotheses. No theorem says that a production relation has such a
-profile, or that its circuit has those facts.
+The profiles of the five production keys of the Rust at `9e958c4c` are in `KeyProfiles.lean`, as
+measured literals, and `KeyProfilesRom.lean` has the statements at those profiles, at the openings
+of this file for the four Recovery keys and at the key switch of `KeyOpeningFull.lean`: `hT` is
+proved there for the sites `StepSites.ofProfile` of each profile, and `TF` from facts on the
+compiled circuit, which stay hypotheses. No theorem says that a production relation
+has such a profile, or that its circuit has those facts.
 
 ## Results
 
@@ -53,50 +55,59 @@ For every geometry `G`, placement `S` and data layout `D`:
 * `opening_rom_successOnly_finite_security`: the same for a `KeyOpening` and its layout.
 * `key_numeric_error_bound_le`: the number for `c ≤ 2 ^ 10` and budgets `2 ^ 64`.
 
-At a size, each with a closed form and a number:
+At each Recovery key: `…RealGame` and `…SimGame`, the two games at the opening of the key, for
+committed words that fill its blocks (`hblocks`); `…_rom_successOnly_finite_security`, the closed
+form; `…_rom_numeric_successOnly_finite_security_of_le`, the number for a step list with at most
+the searches of the key; and `…_rom_numeric_successOnly_finite_security`, the number at the sizes
+of the key (`KeySizes`: data words and counts of searches measured at `9e958c4c`, not a profile).
 
-| Prefix | Size | trees | caps | `M`, `A` | blocks at most | distance |
-| --- | --- | --- | --- | --- | --- | --- |
-| `recovery16_` | `2 ^ 16` | `2 ^ 18`, `2 ^ 17` | 64 | `2 ^ 20`, `2 ^ 22` | 287245603 | `2 ^ -149` |
-| `recovery17_` | `2 ^ 17` | `2 ^ 19`, `2 ^ 18` | 64 | `2 ^ 21`, `2 ^ 23` | 473498954 | `2 ^ -149` |
-| `keySwitch_` | `2 ^ 13` | `2 ^ 13`, `2 ^ 13` | 128 | `2 ^ 15`, `2 ^ 18` | 34670188 | `2 ^ -152` |
+| Prefix | `hblocks` | trees | squeezes | blocks of an attempt | `KeySizes` |
+| --- | --- | --- | --- | --- | --- |
+| `joinSplit2_` | 242 of 258 | `2 ^ 18`, `2 ^ 17` | 260 | 286000379 | 30916, 357 + 18 + 40 |
+| `orchardRecovery_` | 270 of 286 | `2 ^ 18`, `2 ^ 17` | 261 | 286917901 | 34525, 369 + 18 + 41 |
+| `saplingRecovery_` | 406 of 422 | `2 ^ 18`, `2 ^ 17` | 264 | 287245597 | 51931, 370 + 18 + 43 |
+| `joinSplit5_` | 542 of 559 | `2 ^ 19`, `2 ^ 18` | 265 | 473498939 | 69332, 394 + 18 + 44 |
+
+`M` and `A` are `2 ^ 20` and `2 ^ 22`, and `2 ^ 21` and `2 ^ 23` at IronwoodJoinSplit with five
+inputs. The caps of the loops of the positions are `64`, and every number is `1 / 2 ^ 149`.
+**The region of 2176 words of the opening of IronwoodJoinSplit with five inputs is NOT decided by
+the designers** (`KeyOpening.lean`).
+
+At the key switch (`2 ^ 13` words, trees `2 ^ 13`, caps `128`, `M = 2 ^ 15`, `A = 2 ^ 18`, at
+most 34670188 blocks): `keySwitch_rom_successOnly_finite_security`,
+`keySwitch_rom_numeric_successOnly_finite_security` (`1 / 2 ^ 152`) and, at the sizes of the
+key, `keySwitchKey_rom_numeric_successOnly_finite_security` (`3692` data words, `352` searches).
+Completeness of the retry policy at the key switch is in `KeyOpeningSwitchDegree.lean`, with no
+hypothesis on the positions and a weak constant.
 
 The numbers are for at most `2 ^ 10` attempts, `2 ^ 64` queries to each oracle before and
 after the proof, and at most `2 ^ 16` samples of the header reading and the step list.
-
-At the sizes of a key (`KeySizes`; data words and counts of searches measured at `8fd5d966`,
-not a profile):
-
-* `joinSplit2_rom_numeric_successOnly_finite_security`: `32460` data words, `415` searches.
-* `orchardRecovery_rom_numeric_successOnly_finite_security`: `36581`, `428`.
-* `saplingRecovery_rom_numeric_successOnly_finite_security`: `51931`, `431`.
-* `joinSplit5_rom_numeric_successOnly_finite_security`: `73449`, `456`, at `2 ^ 17` words.
-  **The region of 2560 words of that opening is NOT decided by the designers.**
-* `keySwitchKey_rom_numeric_successOnly_finite_security`: `3692`, `352`. Completeness of the
-  retry policy at the key switch is in `KeyOpeningSwitchDegree.lean`, with no hypothesis on the
-  positions and a weak constant.
 
 At `2 ^ 15` words the statement is `recovery_final_rom_successOnly_finite_security`. Its games are
 the games of this file by definition (`finalRealGame_eq_keyRealGame`, `finalSimGame_eq_keySimGame`).
 Its number of blocks, `3 * n + 193465618`, is `82` less than `keyBlocks` gives
 (`recovery15_keyBlocks`), so it keeps its own proof.
 
-The sections at `2 ^ 16` words, `2 ^ 17` words and the key switch are written out in full, one
-per size, and maintained by hand; each has the per-key forms of the keys of its size.
+The sections of the four keys and of the key switch are written out in full, one per opening,
+and differ only in the numerals of each key.
 
 ## What is not shown
 
-* Completeness: `KeyOpeningRomComplete.lean`, at `2 ^ 16` and `2 ^ 17` words only.
+* Completeness: `KeyOpeningRomComplete.lean`, at the four Recovery keys.
 * The hypotheses `TF` and `hT` for a relation of Hinoki, at any size.
 * The corollaries for the model of the Pallas side, which replace `TF` by integers of the key
-  and facts on the compiled circuit: `KeyOpeningRomPallas.lean`, at the three openings and at
-  the sizes of each key. `KeyOpeningInstance.lean` shows, at `2 ^ 16` and `2 ^ 17` words, that
-  their hypotheses hold together for an artificial key.
+  and facts on the compiled circuit: `KeyOpeningRomPallas.lean`, at the five openings and at
+  the sizes of each key. `KeyOpeningInstance.lean` shows, at each Recovery key, that their
+  hypotheses hold together for an artificial key.
 * Everything that `recovery_final_rom_successOnly_finite_security` lists as idealized or as a
   difference from the transcript of the Rust: the hash is modelled by random oracles of the
   BLAKE2s suite, the weights of the cell bindings ask no oracle, the caps of the searches and
   of the loops of the positions are of the model, the binding points are header samples.
 * An adaptive statement, many proofs, a quantum observer, and the prover of the Rust.
+* That the Rust's disclosures at the four Recovery keys equal those of the prefix model of
+  `KeyOpening.lean`. `TailZero.lean` proves the zero extension of the message and of the final
+  message, not the naturality of the disclosure maps under it. No Rust revision implements the
+  placement S′ yet; a local branch is in progress.
 -/
 
 namespace PQZcash.Hinoki.ZK
@@ -253,7 +264,7 @@ production keys (`KeyProfiles.lean`).
   order, `cbits.length` searches of the compact proof with the bits `cbits` and `nc` searches
   of the circuit transcript. `T` is not shown to be the schedule of any prover of the Rust.
 * `hO : OpenSized …`: the sizes of the opening at `G` with the caps `K₀`, `K₁`. It is proved at
-  each geometry of `KeyOpening.lean` (`KeyOpeningSites.lean`).
+  each geometry of `KeyOpeningFull.lean` (`KeyOpeningSites.lean`).
 
 The other hypotheses: `hall₀`, every header of `R₀` is the header of some blocks; `hq`, level
 1 opens a position; `hser`, `hserO`, `hstmt`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`, the
@@ -414,21 +425,53 @@ theorem key_numeric_error_bound_le {c Tt M A e d : ℕ} (hc : c ≤ 2 ^ 10)
 
 /-! ## The sizes -/
 
-/-- An opening at `2 ^ 16` words reads its `38` positions of level 0 in a tree of `2 ^ 18`
-rows. -/
-theorem recovery16_queries₀_le : Geometry.recovery16.queries₀ ≤ 2 ^ 18 := by decide
+/-- An opening of IronwoodJoinSplit with two inputs reads its `32` positions of level 0 in a tree of
+`2 ^ 18` rows. -/
+theorem joinSplit2_queries₀_le : Geometry.joinSplit2.queries₀ ≤ 2 ^ 18 := by decide
 
-/-- An opening at `2 ^ 16` words reads its `28` positions of level 1 in a tree of `2 ^ 17`
-rows. -/
-theorem recovery16_queries₁_le : Geometry.recovery16.queries₁ ≤ 2 ^ 17 := by decide
+/-- An opening of IronwoodJoinSplit with two inputs reads its `25` positions of level 1 in a tree of
+`2 ^ 17` rows. -/
+theorem joinSplit2_queries₁_le : Geometry.joinSplit2.queries₁ ≤ 2 ^ 17 := by decide
 
-/-- An opening at `2 ^ 17` words reads its `38` positions of level 0 in a tree of `2 ^ 19`
-rows. -/
-theorem recovery17_queries₀_le : Geometry.recovery17.queries₀ ≤ 2 ^ 19 := by decide
+/-- The pivots at IronwoodJoinSplit with two inputs: the cube pads of cube block `0`, as
+`recoveryPiv` at `2 ^ 15` words. A choice of the model. -/
+def joinSplit2Piv : Fin Geometry.joinSplit2.pins → joinSplit2S.PadIdx :=
+  cubePiv joinSplit2S ⟨0, by decide⟩
 
-/-- An opening at `2 ^ 17` words reads its `28` positions of level 1 in a tree of `2 ^ 18`
-rows. -/
-theorem recovery17_queries₁_le : Geometry.recovery17.queries₁ ≤ 2 ^ 18 := by decide
+/-- An opening of OrchardRecovery reads its `33` positions of level 0 in a tree of `2 ^ 18` rows. -/
+theorem orchardRecovery_queries₀_le : Geometry.orchardRecovery.queries₀ ≤ 2 ^ 18 := by decide
+
+/-- An opening of OrchardRecovery reads its `26` positions of level 1 in a tree of `2 ^ 17` rows. -/
+theorem orchardRecovery_queries₁_le : Geometry.orchardRecovery.queries₁ ≤ 2 ^ 17 := by decide
+
+/-- The pivots at OrchardRecovery: the cube pads of cube block `0`, as `recoveryPiv` at `2 ^ 15`
+words. A choice of the model. -/
+def orchardRecoveryPiv : Fin Geometry.orchardRecovery.pins → orchardRecoveryS.PadIdx :=
+  cubePiv orchardRecoveryS ⟨0, by decide⟩
+
+/-- An opening of SaplingRecovery reads its `36` positions of level 0 in a tree of `2 ^ 18` rows. -/
+theorem saplingRecovery_queries₀_le : Geometry.saplingRecovery.queries₀ ≤ 2 ^ 18 := by decide
+
+/-- An opening of SaplingRecovery reads its `27` positions of level 1 in a tree of `2 ^ 17` rows. -/
+theorem saplingRecovery_queries₁_le : Geometry.saplingRecovery.queries₁ ≤ 2 ^ 17 := by decide
+
+/-- The pivots at SaplingRecovery: the cube pads of cube block `0`, as `recoveryPiv` at `2 ^ 15`
+words. A choice of the model. -/
+def saplingRecoveryPiv : Fin Geometry.saplingRecovery.pins → saplingRecoveryS.PadIdx :=
+  cubePiv saplingRecoveryS ⟨0, by decide⟩
+
+/-- An opening of IronwoodJoinSplit with five inputs reads its `33` positions of level 0 in a tree
+of `2 ^ 19` rows. -/
+theorem joinSplit5_queries₀_le : Geometry.joinSplit5.queries₀ ≤ 2 ^ 19 := by decide
+
+/-- An opening of IronwoodJoinSplit with five inputs reads its `26` positions of level 1 in a tree
+of `2 ^ 18` rows. -/
+theorem joinSplit5_queries₁_le : Geometry.joinSplit5.queries₁ ≤ 2 ^ 18 := by decide
+
+/-- The pivots at IronwoodJoinSplit with five inputs: the cube pads of cube block `0`, as
+`recoveryPiv` at `2 ^ 15` words. A choice of the model. -/
+def joinSplit5Piv : Fin Geometry.joinSplit5.pins → joinSplit5S.PadIdx :=
+  cubePiv joinSplit5S ⟨0, by decide⟩
 
 /-- An opening of the key switch reads its `58` positions of level 0 in a tree of `2 ^ 13`
 rows. -/
@@ -437,15 +480,6 @@ theorem keySwitch_queries₀_le : Geometry.keySwitch.queries₀ ≤ 2 ^ 13 := by
 /-- An opening of the key switch reads its `33` positions of level 1 in a tree of `2 ^ 13`
 rows. -/
 theorem keySwitch_queries₁_le : Geometry.keySwitch.queries₁ ≤ 2 ^ 13 := by decide
-
-/-- The pivots at `2 ^ 16` words: the cube pads of cube block `0`, as `recoveryPiv` at
-`2 ^ 15`. A choice of the model. -/
-def recovery16Piv : Fin Geometry.recovery16.pins → recovery16S.PadIdx :=
-  cubePiv recovery16S ⟨0, by decide⟩
-
-/-- The pivots at `2 ^ 17` words: the cube pads of cube block `0`. A choice of the model. -/
-def recovery17Piv : Fin Geometry.recovery17.pins → recovery17S.PadIdx :=
-  cubePiv recovery17S ⟨0, by decide⟩
 
 /-- The pivots of the key switch: the cube pads of cube block `0`. A choice of the model. -/
 def keySwitchPiv : Fin Geometry.keySwitch.pins → keySwitchS.PadIdx :=
@@ -460,89 +494,91 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
 
-/-! ### At `2 ^ 16` words -/
+/-! ### IronwoodJoinSplit with two inputs -/
 
-section Recovery16
+section JoinSplit2
 
-variable (R₀ : HeaderReading Stmt HC Hd header Geometry.recovery16)
-  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-    (Fin Geometry.recovery16.pins → F128)}
+variable (R₀ : HeaderReading Stmt HC Hd header Geometry.joinSplit2)
+  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+    (Fin Geometry.joinSplit2.pins → F128)}
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
-  (ser serO : RoundMsg (Fin Geometry.recovery16.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
+  (ser serO : RoundMsg (Fin Geometry.joinSplit2.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
     List UInt8)
-  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-    (Fin Geometry.recovery16.pins → F128))
+  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+    (Fin Geometry.joinSplit2.pins → F128))
 
-/-- **The real game at `2 ^ 16` words.** `keyRealGame` at `Geometry.recovery16`, the placement
-`recovery16S`, the layout `recovery16Layout` and the pivots `recovery16Piv`, with trees of
-`2 ^ 18` and `2 ^ 17` rows,
-the caps `64` of the two loops of the positions and wide challenges of `64` blocks,
-the cap `128` of the searches that have none in the Rust, and the bits `recovery16Bits` of the 18
-searches of the opening. The sites `T` of the step list are a parameter. -/
-noncomputable def recovery16RealGame (hwords : dataWords p P.witnessWords ≤ 63488)
+/-- **The real game at IronwoodJoinSplit with two inputs.** `keyRealGame` at `Geometry.joinSplit2`,
+the placement `joinSplit2S`, the layout `joinSplit2Layout` and the pivots `joinSplit2Piv`, with
+trees of `2 ^ 18` and `2 ^ 17` rows, the caps `64` of the two loops of the positions and wide
+challenges of `64` blocks, the cap `128` of the searches that have none in the Rust, and the bits
+`recovery16Bits` of the 18 searches of the opening. The sites `T` of the step list are a parameter.
+-/
+noncomputable def joinSplit2RealGame
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery16.pins → F128))
-      (Fin Geometry.recovery16.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.joinSplit2.pins → F128)) (Fin Geometry.joinSplit2.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (x : Stmt) (w : Wit) (c : ℕ) (pre : Blake2sComp Aux)
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
-  keyRealGame R₀ fq2 64 18 17 64 64 recovery16_queries₀_le recovery16_queries₁_le Why
-    (recovery16Layout p P.witnessWords hwords) recovery16Piv paths₁ paths₂ ser serO Src T 128
-    recovery16Bits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
+  keyRealGame R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le joinSplit2_queries₁_le Why
+    (joinSplit2Layout p P.witnessWords hblocks) joinSplit2Piv paths₁ paths₂ ser serO Src T
+    128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
 
-/-- **The simulated game at `2 ^ 16` words.** `keySimGame` at the parameters of
-`recovery16RealGame`. Neither a witness nor a relation is an argument. -/
-noncomputable def recovery16SimGame (hwords : dataWords p P.witnessWords ≤ 63488) (x : Stmt)
+/-- **The simulated game at IronwoodJoinSplit with two inputs.** `keySimGame` at the parameters of
+`joinSplit2RealGame`. Neither a witness nor a relation is an argument. -/
+noncomputable def joinSplit2SimGame
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242) (x : Stmt)
     (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  keySimGame R₀ fq2 64 18 17 64 64 recovery16_queries₀_le recovery16_queries₁_le Why
-    (recovery16Layout p P.witnessWords hwords) recovery16Piv paths₁ paths₂ ser serO T 128
+  keySimGame R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le joinSplit2_queries₁_le Why
+    (joinSplit2Layout p P.witnessWords hblocks) joinSplit2Piv paths₁ paths₂ ser serO T 128
     recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x c pre post
 
-/-- **Zero knowledge of the designed prover in the random-oracle model at `2 ^ 16` words, for a
-step list with given sizes.** For every profile `p` and compiled relation with at most
-`63488` committed words (`hwords`), every pair `x`, `w` that satisfies `Sat`, and sites `T` of
-the step list with `cbits.length` searches of the compact proof and `nc` searches of the
-circuit transcript: `recovery16RealGame` and `recovery16SimGame` give every event probabilities that
-differ by at most `c * X * (2 ^ 22 + 8 * Tt) / 2 ^ 256`, with
-`X = Q₁ + Q₃ + c * (Tt + 2 ^ 20)`. `Tt` is any bound on the blocks of one attempt (`hTt`):
-`R₀.nh` header samples and the samples of the step list of `p`, `266` squeezes of the
-binding points and the opening, the digests and the roots of the streams, and the blocks of
-the searches.
+/-- **Zero knowledge of the designed prover in the random-oracle model at IronwoodJoinSplit with two
+inputs, for a step list with given sizes.** For every profile `p` and compiled relation whose
+committed words fill `242` blocks of 128 words (`hblocks`), every pair `x`, `w` that satisfies
+`Sat`, and sites `T` of the step list with `cbits.length` searches of the compact proof and `nc`
+searches of the circuit transcript: `joinSplit2RealGame` and `joinSplit2SimGame` give every event
+probabilities that differ by at most `c * X * (2 ^ 22 + 8 * Tt) / 2 ^ 256`, with
+`X = Q₁ + Q₃ + c * (Tt + 2 ^ 20)`. `Tt` is any bound on the blocks of one attempt (`hTt`): `R₀.nh`
+header samples and the samples of the step list of `p`, `260` squeezes of the binding points and the
+opening, the digests and the roots of the streams, and the blocks of the searches.
 
-This is statement 3 of three, `key_rom_successOnly_finite_security` at this opening, with the
-sizes of the opening proved (`recovery16_openSized`). **The profile is a parameter, and what the
-theorem needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with
-tables, proved here for no circuit; `hT`, the sizes of the sites of the step list, which are
-not a site-by-site reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`,
-`hstmt`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
+This is statement 3 of three, `key_rom_successOnly_finite_security` at this opening, with the sizes
+of the opening proved (`joinSplit2_openSized`). **The profile is a parameter, and what the theorem
+needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with tables, proved
+here for no circuit; `hT`, the sizes of the sites of the step list, which are not a site-by-site
+reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhdr`, `hhdrO₁`,
+`hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
 
 Where each number is read from.
 
-* The geometry `Geometry.recovery16` (`38` and `28` positions, the DEEP counts, `512` final
-  words), the trees of `2 ^ 18` and `2 ^ 17` rows and the bits `recovery16Bits`: the three
-  production keys of this size at the revision `8fd5d966` of the Rust
-  (`notes/rust-drift.md`, section 2). The bits are also the values of the formulas of the
-  policy (`policyBits_recovery16`), which were read at `aebabca8`.
-* The placement `recovery16S` with its region of 2048 words, the reject of a zero coin and the
-  public check: the design, and the branch `hinoki-zk-placement-s`, whose changes are not
-  committed.
-* The sites of the opening, the step list of a profile and the decoder: readings at
-  `aebabca8`, with the geometry and the profile as parameters.
+* The geometry `Geometry.joinSplit2` (`32` and `25` positions, the DEEP counts, `258` final words)
+  and the trees of `2 ^ 18` and `2 ^ 17` rows: the key at the revision `9e958c4c` of the Rust, on
+  the occupied prefix of `33024` words (`KeyOpening.lean`).
+* The bits `recovery16Bits`: the formulas of the policy at the occupied words of the key
+  (`policyBits_joinSplit2`), which give the bits measured at `9e958c4c`.
+* The placement `joinSplit2S` (S′) with its region of 2048 words, the reject of a zero coin and the
+  public check: the design (`notes/s-trailing-zero.md`), not the Rust at `9e958c4c`.
+* The sites of the opening, the step list of a profile and the decoder: readings at `aebabca8`, with
+  the geometry and the profile as parameters.
 * The hash suite: `8fd5d966`.
 * The caps `64` and `128`, the wide challenges of `64` blocks and the pivots: the model.
 
-The scope and what is not shown are those of `key_rom_successOnly_finite_security`: a
-success-only view of one published proof, a statement fixed before the oracles are drawn,
-classical random oracles, and no completeness. -/
-theorem recovery16_rom_successOnly_finite_security
-    (hwords : dataWords p P.witnessWords ≤ 63488)
+The scope and what is not shown are those of `key_rom_successOnly_finite_security`: a success-only
+view of one published proof, a statement fixed before the oracles are drawn, classical random
+oracles, and no completeness. -/
+theorem joinSplit2_rom_successOnly_finite_security
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery16.pins → F128))
-      (Fin Geometry.recovery16.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.joinSplit2.pins → F128)) (Fin Geometry.joinSplit2.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery16.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit2.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
-        recovery16_queries₀_le recovery16_queries₁_le p).laws Sat)
+        joinSplit2_queries₀_le joinSplit2_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
@@ -553,7 +589,7 @@ theorem recovery16_rom_successOnly_finite_security
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64) {Tt : ℕ}
     (hTt : keyBlocks cbits.length nc 18 128 recovery16Bits
-      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 266) ≤ Tt)
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 260) ≤ Tt)
     (hsize : Tt ≤ 2 ^ 64) {x : Stmt} {w : Wit} (hw : Sat x w) (c Q₁ Q₃ : ℕ)
     {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
@@ -561,45 +597,505 @@ theorem recovery16_rom_successOnly_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
     (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 20) ≤ 2 ^ 237) :
     EventClose
-      (recovery16RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hwords Cm M₀ Sat x w c pre post)
-      (recovery16SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hwords x
-        c pre post)
+      (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre post)
+      (joinSplit2SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        hblocks x c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 20)) * (2 ^ 22 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
-  have e : R₀.nh + Geometry.recovery16.pins + nRounds (kind p) rustCnt (schedule p) + 57 + 66 +
-      141 = R₀.nh + nRounds (kind p) rustCnt (schedule p) + 266 := by
-    have h2 : Geometry.recovery16.pins = 2 := rfl
+  have e : R₀.nh + Geometry.joinSplit2.pins + nRounds (kind p) rustCnt (schedule p) + 57 + 66 +
+      135 = R₀.nh + nRounds (kind p) rustCnt (schedule p) + 260 := by
+    have h2 : Geometry.joinSplit2.pins = 2 := rfl
     omega
-  exact key_rom_successOnly_finite_security R₀ fq2 64 18 17 64 64 recovery16_queries₀_le
-    recovery16_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr hdrO₁
-    hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO recovery16_openSized hT
+  exact key_rom_successOnly_finite_security R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le
+    joinSplit2_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
+    hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO joinSplit2_openSized hT
     (fun i => (recovery16Bits_le i).trans_lt (by norm_num)) hstmt hhdr hhdrO₁ hhdrO₂ hframe
     (by rw [e]; exact hTt) hsize (H := 18) (M := 2 ^ 20) (A := 2 ^ 22) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
     ((Nat.mul_le_mul_left _ (Nat.mul_le_mul_left 2 hX)).trans (by norm_num))
 
-/-- **The real game and the simulated game of the designed prover at `2 ^ 16` words are within
-`1 / 2 ^ 149`, for at most `2 ^ 10` attempts and an observer that asks each oracle at most
-`2 ^ 64` times before the proof and `2 ^ 64` times after it.**
-`recovery16_rom_successOnly_finite_security` with its distance evaluated, for a step list with
-at most `370` searches of the compact proof and at most `43` of the circuit transcript (`hcb`,
-`hnc`: the largest counts of the three production keys of this size, those of SaplingRecovery) and
-at most `2 ^ 16` samples of the header reading and the step list together (`hn`). Then an
-attempt reads at most `287245603` blocks, and
-`c * X * (2 ^ 22 + 8 * Tt) ≤ 2 ^ 107`. The number is a bound that is proved, not the distance
-of the two games.
+/-- **IronwoodJoinSplit with two inputs, for a step list of at most the sizes of the key: the real
+game and the simulated game of the designed prover are within `1 / 2 ^ 149`, for at most `2 ^ 10`
+attempts and an observer that asks each oracle at most `2 ^ 64` times before the proof and `2 ^ 64`
+times after it.** `joinSplit2_rom_successOnly_finite_security` with its distance evaluated, for a
+step list with at most `357` searches of the compact proof and at most `40` of the circuit
+transcript (`hcb`, `hnc`) and at most `2 ^ 16` samples of the header reading and the step list
+together (`hn`). Then an attempt reads at most `286000379` blocks (`joinSplit2_keyBlocks`), and
+`c * X * (2 ^ 22 + 8 * Tt)` is at most `2 ^ 107`. The number is a bound that is proved, not the
+distance of the two games.
 
-The profile is a parameter; `TF` and `hT` are hypotheses. The readings, the scope and what is
-not shown are those of `recovery16_rom_successOnly_finite_security`. -/
-theorem recovery16_rom_numeric_successOnly_finite_security
-    (hwords : dataWords p P.witnessWords ≤ 63488)
+**The bounds `hcb`, `hnc` fix counts of searches, not a profile**: `p` is a parameter, `TF` and `hT`
+are hypotheses, and no theorem says that the relation of this key has a profile and sites that
+satisfy them. The readings, the scope and what is not shown are those of
+`joinSplit2_rom_successOnly_finite_security`. -/
+theorem joinSplit2_rom_numeric_successOnly_finite_security_of_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery16.pins → F128))
-      (Fin Geometry.recovery16.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.joinSplit2.pins → F128)) (Fin Geometry.joinSplit2.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery16.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit2.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
-        recovery16_queries₀_le recovery16_queries₁_le p).laws Sat)
+        joinSplit2_queries₀_le joinSplit2_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Sat x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
+    EventClose
+      (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre post)
+      (joinSplit2SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        hblocks x c pre post)
+      (1 / 2 ^ 149) := by
+  have h16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
+  have hTt : keyBlocks cbits.length nc 18 128 recovery16Bits
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 260) ≤ 286000379 := by
+    refine ((keyBlocks_mono 18 128 recovery16Bits hcb hnc le_rfl).trans_eq
+      (joinSplit2_keyBlocks _)).trans ?_
+    omega
+  exact (joinSplit2_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
+    hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
+    ((Nat.add_le_add_left (Nat.mul_le_mul_right _ hc) _).trans (by norm_num))).mono
+    (key_numeric_error_bound_le hc (e := 107) (by norm_num) (by norm_num))
+
+/-- **IronwoodJoinSplit with two inputs: the real game and the simulated game of the designed prover
+are within `1 / 2 ^ 149`**, for at most `2 ^ 10` attempts and `2 ^ 64` queries to each oracle before
+and after the proof. `joinSplit2_rom_numeric_successOnly_finite_security_of_le` at the sizes of this
+key: `30916` data words (`hdata`), which fill the `242` blocks of the opening, and `415` searches,
+`357` of the compact proof (`hcb`), 18 of the opening and `40` of the circuit transcript (`hT`).
+
+The three numbers are measurements of one honest proof of the Rust at `9e958c4c`
+(`KeySizes.joinSplit2`, `notes/key-profiles-tz.md`, section 2). **They fix a data length and counts
+of searches, not a profile**: `p` is a parameter, `TF` (the facts on the steps of the clear prover)
+and `hT` (the sizes of the sites of the step list) are hypotheses, and no theorem says that the
+relation of this key has a profile and sites that satisfy them. The readings behind the numbers of
+the opening, the scope and what is not shown are at `joinSplit2_rom_successOnly_finite_security`. -/
+theorem joinSplit2_rom_numeric_successOnly_finite_security
+    (hdata : dataWords p P.witnessWords = 30916)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.joinSplit2.pins → F128)) (Fin Geometry.joinSplit2.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit2.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        joinSplit2_queries₀_le joinSplit2_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 40)
+    (hcb : cbits.length = 357)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Sat x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
+    EventClose
+      (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat x w c pre post)
+      (joinSplit2SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
+      (1 / 2 ^ 149) :=
+  joinSplit2_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO Src
+    (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat TF hall₀ hser hserO hT hcb.le le_rfl hn
+    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+
+end JoinSplit2
+
+/-! ### OrchardRecovery -/
+
+section OrchardRecovery
+
+variable (R₀ : HeaderReading Stmt HC Hd header Geometry.orchardRecovery)
+  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+    (Fin Geometry.orchardRecovery.pins → F128)}
+  (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
+  (ser serO : RoundMsg (Fin Geometry.orchardRecovery.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
+    List UInt8)
+  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+    (Fin Geometry.orchardRecovery.pins → F128))
+
+/-- **The real game at OrchardRecovery.** `keyRealGame` at `Geometry.orchardRecovery`, the placement
+`orchardRecoveryS`, the layout `orchardRecoveryLayout` and the pivots `orchardRecoveryPiv`, with
+trees of `2 ^ 18` and `2 ^ 17` rows, the caps `64` of the two loops of the positions and wide
+challenges of `64` blocks, the cap `128` of the searches that have none in the Rust, and the bits
+`recovery16Bits` of the 18 searches of the opening. The sites `T` of the step list are a parameter.
+-/
+noncomputable def orchardRecoveryRealGame
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 270)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.orchardRecovery.pins → F128)) (Fin Geometry.orchardRecovery.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (x : Stmt) (w : Wit) (c : ℕ) (pre : Blake2sComp Aux)
+    (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
+  keyRealGame R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le orchardRecovery_queries₁_le Why
+    (orchardRecoveryLayout p P.witnessWords hblocks) orchardRecoveryPiv paths₁ paths₂ ser serO Src T
+    128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
+
+/-- **The simulated game at OrchardRecovery.** `keySimGame` at the parameters of
+`orchardRecoveryRealGame`. Neither a witness nor a relation is an argument. -/
+noncomputable def orchardRecoverySimGame
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 270) (x : Stmt)
+    (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
+    PMF (Option γ) :=
+  keySimGame R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le orchardRecovery_queries₁_le Why
+    (orchardRecoveryLayout p P.witnessWords hblocks) orchardRecoveryPiv paths₁ paths₂ ser serO T 128
+    recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x c pre post
+
+/-- **Zero knowledge of the designed prover in the random-oracle model at OrchardRecovery, for a
+step list with given sizes.** For every profile `p` and compiled relation whose committed words fill
+`270` blocks of 128 words (`hblocks`), every pair `x`, `w` that satisfies `Sat`, and sites `T` of
+the step list with `cbits.length` searches of the compact proof and `nc` searches of the circuit
+transcript: `orchardRecoveryRealGame` and `orchardRecoverySimGame` give every event probabilities
+that differ by at most `c * X * (2 ^ 22 + 8 * Tt) / 2 ^ 256`, with
+`X = Q₁ + Q₃ + c * (Tt + 2 ^ 20)`. `Tt` is any bound on the blocks of one attempt (`hTt`): `R₀.nh`
+header samples and the samples of the step list of `p`, `261` squeezes of the binding points and the
+opening, the digests and the roots of the streams, and the blocks of the searches.
+
+This is statement 3 of three, `key_rom_successOnly_finite_security` at this opening, with the sizes
+of the opening proved (`orchardRecovery_openSized`). **The profile is a parameter, and what the
+theorem needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with tables,
+proved here for no circuit; `hT`, the sizes of the sites of the step list, which are not a
+site-by-site reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhdr`,
+`hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
+
+Where each number is read from.
+
+* The geometry `Geometry.orchardRecovery` (`33` and `26` positions, the DEEP counts, `286` final
+  words) and the trees of `2 ^ 18` and `2 ^ 17` rows: the key at the revision `9e958c4c` of the
+  Rust, on the occupied prefix of `36608` words (`KeyOpening.lean`).
+* The bits `recovery16Bits`: the formulas of the policy at the occupied words of the key
+  (`policyBits_orchardRecovery`), which give the bits measured at `9e958c4c`.
+* The placement `orchardRecoveryS` (S′) with its region of 2048 words, the reject of a zero coin and
+  the public check: the design (`notes/s-trailing-zero.md`), not the Rust at `9e958c4c`.
+* The sites of the opening, the step list of a profile and the decoder: readings at `aebabca8`, with
+  the geometry and the profile as parameters.
+* The hash suite: `8fd5d966`.
+* The caps `64` and `128`, the wide challenges of `64` blocks and the pivots: the model.
+
+The scope and what is not shown are those of `key_rom_successOnly_finite_security`: a success-only
+view of one published proof, a statement fixed before the oracles are drawn, classical random
+oracles, and no completeness. -/
+theorem orchardRecovery_rom_successOnly_finite_security
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 270)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.orchardRecovery.pins → F128)) (Fin Geometry.orchardRecovery.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.orchardRecovery.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        orchardRecovery_queries₀_le orchardRecovery_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64) {Tt : ℕ}
+    (hTt : keyBlocks cbits.length nc 18 128 recovery16Bits
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 261) ≤ Tt)
+    (hsize : Tt ≤ 2 ^ 64) {x : Stmt} {w : Wit} (hw : Sat x w) (c Q₁ Q₃ : ℕ)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
+    (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 20) ≤ 2 ^ 237) :
+    EventClose
+      (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre post)
+      (orchardRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        hblocks x c pre post)
+      (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 20)) * (2 ^ 22 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
+  have e : R₀.nh + Geometry.orchardRecovery.pins + nRounds (kind p) rustCnt (schedule p) + 57 + 66 +
+      136 = R₀.nh + nRounds (kind p) rustCnt (schedule p) + 261 := by
+    have h2 : Geometry.orchardRecovery.pins = 2 := rfl
+    omega
+  exact key_rom_successOnly_finite_security R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le
+    orchardRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
+    hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO orchardRecovery_openSized hT
+    (fun i => (recovery16Bits_le i).trans_lt (by norm_num)) hstmt hhdr hhdrO₁ hhdrO₂ hframe
+    (by rw [e]; exact hTt) hsize (H := 18) (M := 2 ^ 20) (A := 2 ^ 22) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
+    ((Nat.mul_le_mul_left _ (Nat.mul_le_mul_left 2 hX)).trans (by norm_num))
+
+/-- **OrchardRecovery, for a step list of at most the sizes of the key: the real game and the
+simulated game of the designed prover are within `1 / 2 ^ 149`, for at most `2 ^ 10` attempts and an
+observer that asks each oracle at most `2 ^ 64` times before the proof and `2 ^ 64` times after
+it.** `orchardRecovery_rom_successOnly_finite_security` with its distance evaluated, for a step list
+with at most `369` searches of the compact proof and at most `41` of the circuit transcript (`hcb`,
+`hnc`) and at most `2 ^ 16` samples of the header reading and the step list together (`hn`). Then an
+attempt reads at most `286917901` blocks (`orchardRecovery_keyBlocks`), and
+`c * X * (2 ^ 22 + 8 * Tt)` is at most `2 ^ 107`. The number is a bound that is proved, not the
+distance of the two games.
+
+**The bounds `hcb`, `hnc` fix counts of searches, not a profile**: `p` is a parameter, `TF` and `hT`
+are hypotheses, and no theorem says that the relation of this key has a profile and sites that
+satisfy them. The readings, the scope and what is not shown are those of
+`orchardRecovery_rom_successOnly_finite_security`. -/
+theorem orchardRecovery_rom_numeric_successOnly_finite_security_of_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 270)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.orchardRecovery.pins → F128)) (Fin Geometry.orchardRecovery.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.orchardRecovery.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        orchardRecovery_queries₀_le orchardRecovery_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Sat x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
+    EventClose
+      (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre post)
+      (orchardRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        hblocks x c pre post)
+      (1 / 2 ^ 149) := by
+  have h16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
+  have hTt : keyBlocks cbits.length nc 18 128 recovery16Bits
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 261) ≤ 286917901 := by
+    refine ((keyBlocks_mono 18 128 recovery16Bits hcb hnc le_rfl).trans_eq
+      (orchardRecovery_keyBlocks _)).trans ?_
+    omega
+  exact (orchardRecovery_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
+    hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
+    ((Nat.add_le_add_left (Nat.mul_le_mul_right _ hc) _).trans (by norm_num))).mono
+    (key_numeric_error_bound_le hc (e := 107) (by norm_num) (by norm_num))
+
+/-- **OrchardRecovery: the real game and the simulated game of the designed prover are within
+`1 / 2 ^ 149`**, for at most `2 ^ 10` attempts and `2 ^ 64` queries to each oracle before and after
+the proof. `orchardRecovery_rom_numeric_successOnly_finite_security_of_le` at the sizes of this key:
+`34525` data words (`hdata`), which fill the `270` blocks of the opening, and `428` searches, `369`
+of the compact proof (`hcb`), 18 of the opening and `41` of the circuit transcript (`hT`).
+
+The three numbers are measurements of one honest proof of the Rust at `9e958c4c`
+(`KeySizes.orchardRecovery`, `notes/key-profiles-tz.md`, section 2). **They fix a data length and
+counts of searches, not a profile**: `p` is a parameter, `TF` (the facts on the steps of the clear
+prover) and `hT` (the sizes of the sites of the step list) are hypotheses, and no theorem says that
+the relation of this key has a profile and sites that satisfy them. The readings behind the numbers
+of the opening, the scope and what is not shown are at
+`orchardRecovery_rom_successOnly_finite_security`. -/
+theorem orchardRecovery_rom_numeric_successOnly_finite_security
+    (hdata : dataWords p P.witnessWords = 34525)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.orchardRecovery.pins → F128)) (Fin Geometry.orchardRecovery.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.orchardRecovery.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        orchardRecovery_queries₀_le orchardRecovery_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 41)
+    (hcb : cbits.length = 369)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Sat x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
+    EventClose
+      (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat x w c pre post)
+      (orchardRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
+      (1 / 2 ^ 149) :=
+  orchardRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame
+    R₀
+    paths₁ paths₂ ser serO Src
+    (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat TF hall₀ hser hserO hT hcb.le le_rfl hn
+    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+
+end OrchardRecovery
+
+/-! ### SaplingRecovery -/
+
+section SaplingRecovery
+
+variable (R₀ : HeaderReading Stmt HC Hd header Geometry.saplingRecovery)
+  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+    (Fin Geometry.saplingRecovery.pins → F128)}
+  (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
+  (ser serO : RoundMsg (Fin Geometry.saplingRecovery.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
+    List UInt8)
+  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+    (Fin Geometry.saplingRecovery.pins → F128))
+
+/-- **The real game at SaplingRecovery.** `keyRealGame` at `Geometry.saplingRecovery`, the placement
+`saplingRecoveryS`, the layout `saplingRecoveryLayout` and the pivots `saplingRecoveryPiv`, with
+trees of `2 ^ 18` and `2 ^ 17` rows, the caps `64` of the two loops of the positions and wide
+challenges of `64` blocks, the cap `128` of the searches that have none in the Rust, and the bits
+`recovery16Bits` of the 18 searches of the opening. The sites `T` of the step list are a parameter.
+-/
+noncomputable def saplingRecoveryRealGame
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 406)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.saplingRecovery.pins → F128)) (Fin Geometry.saplingRecovery.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (x : Stmt) (w : Wit) (c : ℕ) (pre : Blake2sComp Aux)
+    (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
+  keyRealGame R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le saplingRecovery_queries₁_le Why
+    (saplingRecoveryLayout p P.witnessWords hblocks) saplingRecoveryPiv paths₁ paths₂ ser serO Src T
+    128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
+
+/-- **The simulated game at SaplingRecovery.** `keySimGame` at the parameters of
+`saplingRecoveryRealGame`. Neither a witness nor a relation is an argument. -/
+noncomputable def saplingRecoverySimGame
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 406) (x : Stmt)
+    (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
+    PMF (Option γ) :=
+  keySimGame R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le saplingRecovery_queries₁_le Why
+    (saplingRecoveryLayout p P.witnessWords hblocks) saplingRecoveryPiv paths₁ paths₂ ser serO T 128
+    recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x c pre post
+
+/-- **Zero knowledge of the designed prover in the random-oracle model at SaplingRecovery, for a
+step list with given sizes.** For every profile `p` and compiled relation whose committed words fill
+`406` blocks of 128 words (`hblocks`), every pair `x`, `w` that satisfies `Sat`, and sites `T` of
+the step list with `cbits.length` searches of the compact proof and `nc` searches of the circuit
+transcript: `saplingRecoveryRealGame` and `saplingRecoverySimGame` give every event probabilities
+that differ by at most `c * X * (2 ^ 22 + 8 * Tt) / 2 ^ 256`, with
+`X = Q₁ + Q₃ + c * (Tt + 2 ^ 20)`. `Tt` is any bound on the blocks of one attempt (`hTt`): `R₀.nh`
+header samples and the samples of the step list of `p`, `264` squeezes of the binding points and the
+opening, the digests and the roots of the streams, and the blocks of the searches.
+
+This is statement 3 of three, `key_rom_successOnly_finite_security` at this opening, with the sizes
+of the opening proved (`saplingRecovery_openSized`). **The profile is a parameter, and what the
+theorem needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with tables,
+proved here for no circuit; `hT`, the sizes of the sites of the step list, which are not a
+site-by-site reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhdr`,
+`hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
+
+Where each number is read from.
+
+* The geometry `Geometry.saplingRecovery` (`36` and `27` positions, the DEEP counts, `422` final
+  words) and the trees of `2 ^ 18` and `2 ^ 17` rows: the key at the revision `9e958c4c` of the
+  Rust, on the occupied prefix of `54016` words (`KeyOpening.lean`).
+* The bits `recovery16Bits`: the formulas of the policy at the occupied words of the key
+  (`policyBits_saplingRecovery`), which give the bits measured at `9e958c4c`.
+* The placement `saplingRecoveryS` (S′) with its region of 2048 words, the reject of a zero coin and
+  the public check: the design (`notes/s-trailing-zero.md`), not the Rust at `9e958c4c`.
+* The sites of the opening, the step list of a profile and the decoder: readings at `aebabca8`, with
+  the geometry and the profile as parameters.
+* The hash suite: `8fd5d966`.
+* The caps `64` and `128`, the wide challenges of `64` blocks and the pivots: the model.
+
+The scope and what is not shown are those of `key_rom_successOnly_finite_security`: a success-only
+view of one published proof, a statement fixed before the oracles are drawn, classical random
+oracles, and no completeness. -/
+theorem saplingRecovery_rom_successOnly_finite_security
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 406)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.saplingRecovery.pins → F128)) (Fin Geometry.saplingRecovery.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.saplingRecovery.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        saplingRecovery_queries₀_le saplingRecovery_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64) {Tt : ℕ}
+    (hTt : keyBlocks cbits.length nc 18 128 recovery16Bits
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 264) ≤ Tt)
+    (hsize : Tt ≤ 2 ^ 64) {x : Stmt} {w : Wit} (hw : Sat x w) (c Q₁ Q₃ : ℕ)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
+    (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 20) ≤ 2 ^ 237) :
+    EventClose
+      (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre post)
+      (saplingRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        hblocks x c pre post)
+      (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 20)) * (2 ^ 22 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
+  have e : R₀.nh + Geometry.saplingRecovery.pins + nRounds (kind p) rustCnt (schedule p) + 57 + 66 +
+      139 = R₀.nh + nRounds (kind p) rustCnt (schedule p) + 264 := by
+    have h2 : Geometry.saplingRecovery.pins = 2 := rfl
+    omega
+  exact key_rom_successOnly_finite_security R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le
+    saplingRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
+    hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO saplingRecovery_openSized hT
+    (fun i => (recovery16Bits_le i).trans_lt (by norm_num)) hstmt hhdr hhdrO₁ hhdrO₂ hframe
+    (by rw [e]; exact hTt) hsize (H := 18) (M := 2 ^ 20) (A := 2 ^ 22) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
+    ((Nat.mul_le_mul_left _ (Nat.mul_le_mul_left 2 hX)).trans (by norm_num))
+
+/-- **SaplingRecovery, for a step list of at most the sizes of the key: the real game and the
+simulated game of the designed prover are within `1 / 2 ^ 149`, for at most `2 ^ 10` attempts and an
+observer that asks each oracle at most `2 ^ 64` times before the proof and `2 ^ 64` times after
+it.** `saplingRecovery_rom_successOnly_finite_security` with its distance evaluated, for a step list
+with at most `370` searches of the compact proof and at most `43` of the circuit transcript (`hcb`,
+`hnc`) and at most `2 ^ 16` samples of the header reading and the step list together (`hn`). Then an
+attempt reads at most `287245597` blocks (`saplingRecovery_keyBlocks`), and
+`c * X * (2 ^ 22 + 8 * Tt)` is at most `2 ^ 107`. The number is a bound that is proved, not the
+distance of the two games.
+
+**The bounds `hcb`, `hnc` fix counts of searches, not a profile**: `p` is a parameter, `TF` and `hT`
+are hypotheses, and no theorem says that the relation of this key has a profile and sites that
+satisfy them. The readings, the scope and what is not shown are those of
+`saplingRecovery_rom_successOnly_finite_security`. -/
+theorem saplingRecovery_rom_numeric_successOnly_finite_security_of_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 406)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.saplingRecovery.pins → F128)) (Fin Geometry.saplingRecovery.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.saplingRecovery.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        saplingRecovery_queries₀_le saplingRecovery_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
@@ -617,144 +1113,46 @@ theorem recovery16_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (recovery16RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hwords Cm M₀ Sat x w c pre post)
-      (recovery16SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hwords x
-        c pre post)
+      (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre post)
+      (saplingRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        hblocks x c pre post)
       (1 / 2 ^ 149) := by
   have h16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
   have hTt : keyBlocks cbits.length nc 18 128 recovery16Bits
-      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 266) ≤ 287245603 := by
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 264) ≤ 287245597 := by
     refine ((keyBlocks_mono 18 128 recovery16Bits hcb hnc le_rfl).trans_eq
       (saplingRecovery_keyBlocks _)).trans ?_
     omega
-  exact (recovery16_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO Src hwords Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
+  exact (saplingRecovery_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
     hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
     ((Nat.add_le_add_left (Nat.mul_le_mul_right _ hc) _).trans (by norm_num))).mono
     (key_numeric_error_bound_le hc (e := 107) (by norm_num) (by norm_num))
 
-/-- **IronwoodJoinSplit with two inputs: the real game and the simulated game of the designed
-prover are within `1 / 2 ^ 149`**, for at most `2 ^ 10` attempts and `2 ^ 64` queries to each
-oracle before and after the proof.
-`recovery16_rom_numeric_successOnly_finite_security` at the sizes of this
-key: `32460` data words (`hdata`) and `415` searches, `357` of the compact proof (`hcb`), 18
-of the opening and `40` of the circuit transcript (`hT`).
+/-- **SaplingRecovery: the real game and the simulated game of the designed prover are within
+`1 / 2 ^ 149`**, for at most `2 ^ 10` attempts and `2 ^ 64` queries to each oracle before and after
+the proof. `saplingRecovery_rom_numeric_successOnly_finite_security_of_le` at the sizes of this key:
+`51931` data words (`hdata`), which fill the `406` blocks of the opening, and `431` searches, `370`
+of the compact proof (`hcb`), 18 of the opening and `43` of the circuit transcript (`hT`).
 
-The three numbers are measurements of one honest proof of the Rust at `8fd5d966`
-(`notes/rust-drift.md`, section 2). **They fix a data length and counts of searches, not a
-profile**: `p` is a parameter, `TF` (the facts on the steps of the clear prover) and `hT` (the
-sizes of the sites of the step list) are hypotheses, and no theorem says that the relation of
-this key has a profile and sites that satisfy them. The opening is that of `2 ^ 16` words;
-the readings behind its numbers, the scope and what is not shown are at
-`recovery16_rom_successOnly_finite_security`. -/
-theorem joinSplit2_rom_numeric_successOnly_finite_security
-    (hdata : dataWords p P.witnessWords = 32460)
-    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery16.pins → F128))
-      (Fin Geometry.recovery16.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
-    (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery16.pins))
-      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
-        recovery16_queries₀_le recovery16_queries₁_le p).laws Sat)
-    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
-    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
-    {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 40)
-    (hcb : cbits.length = 357)
-    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
-    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
-    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
-    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
-    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
-    {x : Stmt} {w : Wit} (hw : Sat x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
-    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
-    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
-    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
-    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
-    EventClose
-      (recovery16RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        (hdata.trans_le (by norm_num)) Cm M₀ Sat x w c pre post)
-      (recovery16SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
-        (hdata.trans_le (by norm_num)) x c pre post)
-      (1 / 2 ^ 149) :=
-  recovery16_rom_numeric_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO Src (hdata.trans_le (by norm_num)) Cm M₀ Sat TF hall₀ hser hserO hT
-    (hcb.trans_le (by norm_num)) (by norm_num) hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre
-    hpost hQ₁ hQ₃
-
-/-- **OrchardRecovery: the real game and the simulated game of the designed
-prover are within `1 / 2 ^ 149`**, for at most `2 ^ 10` attempts and `2 ^ 64` queries to each
-oracle before and after the proof.
-`recovery16_rom_numeric_successOnly_finite_security` at the sizes of this
-key: `36581` data words (`hdata`) and `428` searches, `369` of the compact proof (`hcb`), 18
-of the opening and `41` of the circuit transcript (`hT`).
-
-The three numbers are measurements of one honest proof of the Rust at `8fd5d966`
-(`notes/rust-drift.md`, section 2). **They fix a data length and counts of searches, not a
-profile**: `p` is a parameter, `TF` (the facts on the steps of the clear prover) and `hT` (the
-sizes of the sites of the step list) are hypotheses, and no theorem says that the relation of
-this key has a profile and sites that satisfy them. The opening is that of `2 ^ 16` words;
-the readings behind its numbers, the scope and what is not shown are at
-`recovery16_rom_successOnly_finite_security`. -/
-theorem orchardRecovery_rom_numeric_successOnly_finite_security
-    (hdata : dataWords p P.witnessWords = 36581)
-    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery16.pins → F128))
-      (Fin Geometry.recovery16.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
-    (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery16.pins))
-      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
-        recovery16_queries₀_le recovery16_queries₁_le p).laws Sat)
-    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
-    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
-    {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 41)
-    (hcb : cbits.length = 369)
-    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
-    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
-    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
-    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
-    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
-    {x : Stmt} {w : Wit} (hw : Sat x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
-    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
-    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
-    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
-    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
-    EventClose
-      (recovery16RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        (hdata.trans_le (by norm_num)) Cm M₀ Sat x w c pre post)
-      (recovery16SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
-        (hdata.trans_le (by norm_num)) x c pre post)
-      (1 / 2 ^ 149) :=
-  recovery16_rom_numeric_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO Src (hdata.trans_le (by norm_num)) Cm M₀ Sat TF hall₀ hser hserO hT
-    (hcb.trans_le (by norm_num)) (by norm_num) hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre
-    hpost hQ₁ hQ₃
-
-/-- **SaplingRecovery: the real game and the simulated game of the designed
-prover are within `1 / 2 ^ 149`**, for at most `2 ^ 10` attempts and `2 ^ 64` queries to each
-oracle before and after the proof.
-`recovery16_rom_numeric_successOnly_finite_security` at the sizes of this
-key: `51931` data words (`hdata`) and `431` searches, `370` of the compact proof (`hcb`), 18
-of the opening and `43` of the circuit transcript (`hT`).
-
-The three numbers are measurements of one honest proof of the Rust at `8fd5d966`
-(`notes/rust-drift.md`, section 2). **They fix a data length and counts of searches, not a
-profile**: `p` is a parameter, `TF` (the facts on the steps of the clear prover) and `hT` (the
-sizes of the sites of the step list) are hypotheses, and no theorem says that the relation of
-this key has a profile and sites that satisfy them. The opening is that of `2 ^ 16` words;
-the readings behind its numbers, the scope and what is not shown are at
-`recovery16_rom_successOnly_finite_security`. -/
+The three numbers are measurements of one honest proof of the Rust at `9e958c4c`
+(`KeySizes.saplingRecovery`, `notes/key-profiles-tz.md`, section 2). **They fix a data length and
+counts of searches, not a profile**: `p` is a parameter, `TF` (the facts on the steps of the clear
+prover) and `hT` (the sizes of the sites of the step list) are hypotheses, and no theorem says that
+the relation of this key has a profile and sites that satisfy them. The readings behind the numbers
+of the opening, the scope and what is not shown are at
+`saplingRecovery_rom_successOnly_finite_security`. -/
 theorem saplingRecovery_rom_numeric_successOnly_finite_security
     (hdata : dataWords p P.witnessWords = 51931)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery16.pins → F128))
-      (Fin Geometry.recovery16.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.saplingRecovery.pins → F128)) (Fin Geometry.saplingRecovery.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery16.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.saplingRecovery.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
-        recovery16_queries₀_le recovery16_queries₁_le p).laws Sat)
+        saplingRecovery_queries₀_le saplingRecovery_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 43)
@@ -771,106 +1169,109 @@ theorem saplingRecovery_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (recovery16RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        (hdata.trans_le (by norm_num)) Cm M₀ Sat x w c pre post)
-      (recovery16SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
-        (hdata.trans_le (by norm_num)) x c pre post)
+      (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat x w c pre post)
+      (saplingRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
       (1 / 2 ^ 149) :=
-  recovery16_rom_numeric_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO Src (hdata.trans_le (by norm_num)) Cm M₀ Sat TF hall₀ hser hserO hT
-    (hcb.trans_le (by norm_num)) (by norm_num) hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre
-    hpost hQ₁ hQ₃
+  saplingRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame
+    R₀
+    paths₁ paths₂ ser serO Src
+    (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat TF hall₀ hser hserO hT hcb.le le_rfl hn
+    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
-end Recovery16
+end SaplingRecovery
 
-/-! ### At `2 ^ 17` words -/
+/-! ### IronwoodJoinSplit with five inputs -/
 
-section Recovery17
+section JoinSplit5
 
-variable (R₀ : HeaderReading Stmt HC Hd header Geometry.recovery17)
-  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-    (Fin Geometry.recovery17.pins → F128)}
+variable (R₀ : HeaderReading Stmt HC Hd header Geometry.joinSplit5)
+  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+    (Fin Geometry.joinSplit5.pins → F128)}
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 19 + 2 ^ 18)) → List Digest)
-  (ser serO : RoundMsg (Fin Geometry.recovery17.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
+  (ser serO : RoundMsg (Fin Geometry.joinSplit5.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
     List UInt8)
-  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-    (Fin Geometry.recovery17.pins → F128))
+  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+    (Fin Geometry.joinSplit5.pins → F128))
 
-/-- **The real game at `2 ^ 17` words.** `keyRealGame` at `Geometry.recovery17`, the placement
-`recovery17S`, the layout `recovery17Layout` and the pivots `recovery17Piv`, with trees of
-`2 ^ 19` and `2 ^ 18` rows,
-the caps `64` of the two loops of the positions and wide challenges of `64` blocks,
-the cap `128` of the searches that have none in the Rust, and the bits `recovery17Bits` of the 18
-searches of the opening. The sites `T` of the step list are a parameter. -/
-noncomputable def recovery17RealGame (hwords : dataWords p P.witnessWords ≤ 128512)
+/-- **The real game at IronwoodJoinSplit with five inputs.** `keyRealGame` at `Geometry.joinSplit5`,
+the placement `joinSplit5S`, the layout `joinSplit5Layout` and the pivots `joinSplit5Piv`, with
+trees of `2 ^ 19` and `2 ^ 18` rows, the caps `64` of the two loops of the positions and wide
+challenges of `64` blocks, the cap `128` of the searches that have none in the Rust, and the bits
+`recovery17Bits` of the 18 searches of the opening. The sites `T` of the step list are a parameter.
+-/
+noncomputable def joinSplit5RealGame
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery17.pins → F128))
-      (Fin Geometry.recovery17.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.joinSplit5.pins → F128)) (Fin Geometry.joinSplit5.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (x : Stmt) (w : Wit) (c : ℕ) (pre : Blake2sComp Aux)
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
-  keyRealGame R₀ fq2 64 19 18 64 64 recovery17_queries₀_le recovery17_queries₁_le Why
-    (recovery17Layout p P.witnessWords hwords) recovery17Piv paths₁ paths₂ ser serO Src T 128
-    recovery17Bits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
+  keyRealGame R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le joinSplit5_queries₁_le Why
+    (joinSplit5Layout p P.witnessWords hblocks) joinSplit5Piv paths₁ paths₂ ser serO Src T
+    128 recovery17Bits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
 
-/-- **The simulated game at `2 ^ 17` words.** `keySimGame` at the parameters of
-`recovery17RealGame`. Neither a witness nor a relation is an argument. -/
-noncomputable def recovery17SimGame (hwords : dataWords p P.witnessWords ≤ 128512) (x : Stmt)
+/-- **The simulated game at IronwoodJoinSplit with five inputs.** `keySimGame` at the parameters of
+`joinSplit5RealGame`. Neither a witness nor a relation is an argument. -/
+noncomputable def joinSplit5SimGame
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542) (x : Stmt)
     (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  keySimGame R₀ fq2 64 19 18 64 64 recovery17_queries₀_le recovery17_queries₁_le Why
-    (recovery17Layout p P.witnessWords hwords) recovery17Piv paths₁ paths₂ ser serO T 128
+  keySimGame R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le joinSplit5_queries₁_le Why
+    (joinSplit5Layout p P.witnessWords hblocks) joinSplit5Piv paths₁ paths₂ ser serO T 128
     recovery17Bits stmt hdr hdrO₁ hdrO₂ frame x c pre post
 
-/-- **Zero knowledge of the designed prover in the random-oracle model at `2 ^ 17` words, for a
-step list with given sizes.** For every profile `p` and compiled relation with at most
-`128512` committed words (`hwords`), every pair `x`, `w` that satisfies `Sat`, and sites `T` of
-the step list with `cbits.length` searches of the compact proof and `nc` searches of the
-circuit transcript: `recovery17RealGame` and `recovery17SimGame` give every event probabilities that
-differ by at most `c * X * (2 ^ 23 + 8 * Tt) / 2 ^ 256`, with
-`X = Q₁ + Q₃ + c * (Tt + 2 ^ 21)`. `Tt` is any bound on the blocks of one attempt (`hTt`):
-`R₀.nh` header samples and the samples of the step list of `p`, `270` squeezes of the
-binding points and the opening, the digests and the roots of the streams, and the blocks of
-the searches.
+/-- **Zero knowledge of the designed prover in the random-oracle model at IronwoodJoinSplit with
+five inputs, for a step list with given sizes.** For every profile `p` and compiled relation whose
+committed words fill `542` blocks of 128 words (`hblocks`), every pair `x`, `w` that satisfies
+`Sat`, and sites `T` of the step list with `cbits.length` searches of the compact proof and `nc`
+searches of the circuit transcript: `joinSplit5RealGame` and `joinSplit5SimGame` give every event
+probabilities that differ by at most `c * X * (2 ^ 23 + 8 * Tt) / 2 ^ 256`, with
+`X = Q₁ + Q₃ + c * (Tt + 2 ^ 21)`. `Tt` is any bound on the blocks of one attempt (`hTt`): `R₀.nh`
+header samples and the samples of the step list of `p`, `265` squeezes of the binding points and the
+opening, the digests and the roots of the streams, and the blocks of the searches.
 
-This is statement 3 of three, `key_rom_successOnly_finite_security` at this opening, with the
-sizes of the opening proved (`recovery17_openSized`). **The profile is a parameter, and what the
-theorem needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with
-tables, proved here for no circuit; `hT`, the sizes of the sites of the step list, which are
-not a site-by-site reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`,
-`hstmt`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
+This is statement 3 of three, `key_rom_successOnly_finite_security` at this opening, with the sizes
+of the opening proved (`joinSplit5_openSized`). **The profile is a parameter, and what the theorem
+needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with tables, proved
+here for no circuit; `hT`, the sizes of the sites of the step list, which are not a site-by-site
+reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhdr`, `hhdrO₁`,
+`hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
 
-**The region of 2560 words of this opening is NOT decided by the designers.** The committed
-Rust at `8fd5d966` reserves 2048 words at every size, and no placement S fits in 2048 words at
-`2 ^ 17` with these queries (`notes/coverage-general.md`, section 3). `recovery17S` takes
-2560 words, as the branch `hinoki-zk-placement-s` does. If the designers choose otherwise the
-placement, the bound `128512` of `hwords` and this statement change.
+**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves 2048
+words at every size; at this key the placement S′ needs 17 blocks (`KeyOpening.lean`,
+`notes/s-trailing-zero.md`, decision D1).
 
 Where each number is read from.
 
-* The geometry `Geometry.recovery17` (`38` and `28` positions, the DEEP counts, `1024` final
-  words), the trees of `2 ^ 19` and `2 ^ 18` rows and the bits `recovery17Bits`: the
-  production key of this size at the revision `8fd5d966` of the Rust
-  (`notes/rust-drift.md`, section 2). The bits are also the values of the formulas of the
-  policy (`policyBits_recovery17`), which were read at `aebabca8`.
-* The placement `recovery17S` with its region of 2560 words, the reject of a zero coin and the
-  public check: the branch `hinoki-zk-placement-s`, whose changes are not committed.
-* The sites of the opening, the step list of a profile and the decoder: readings at
-  `aebabca8`, with the geometry and the profile as parameters.
+* The geometry `Geometry.joinSplit5` (`33` and `26` positions, the DEEP counts, `559` final words)
+  and the trees of `2 ^ 19` and `2 ^ 18` rows: the key at the revision `9e958c4c` of the Rust, on
+  the occupied prefix of `71552` words (`KeyOpening.lean`). Its queries and DEEP counts were
+  computed for this prefix and equal the probe's at the Rust's `message_end` of 71424 words.
+* The bits `recovery17Bits`: the formulas of the policy at the occupied words of the key
+  (`policyBits_joinSplit5`), which give the bits measured at `9e958c4c`.
+* The placement `joinSplit5S` (S′) with its region of 2176 words, the reject of a zero coin and the
+  public check: the design (`notes/s-trailing-zero.md`), not the Rust at `9e958c4c`.
+* The sites of the opening, the step list of a profile and the decoder: readings at `aebabca8`, with
+  the geometry and the profile as parameters.
 * The hash suite: `8fd5d966`.
 * The caps `64` and `128`, the wide challenges of `64` blocks and the pivots: the model.
 
-The scope and what is not shown are those of `key_rom_successOnly_finite_security`: a
-success-only view of one published proof, a statement fixed before the oracles are drawn,
-classical random oracles, and no completeness. -/
-theorem recovery17_rom_successOnly_finite_security
-    (hwords : dataWords p P.witnessWords ≤ 128512)
+The scope and what is not shown are those of `key_rom_successOnly_finite_security`: a success-only
+view of one published proof, a statement fixed before the oracles are drawn, classical random
+oracles, and no completeness. -/
+theorem joinSplit5_rom_successOnly_finite_security
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery17.pins → F128))
-      (Fin Geometry.recovery17.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.joinSplit5.pins → F128)) (Fin Geometry.joinSplit5.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery17.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit5.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 19 18 64 64
-        recovery17_queries₀_le recovery17_queries₁_le p).laws Sat)
+        joinSplit5_queries₀_le joinSplit5_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
@@ -881,7 +1282,7 @@ theorem recovery17_rom_successOnly_finite_security
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64) {Tt : ℕ}
     (hTt : keyBlocks cbits.length nc 18 128 recovery17Bits
-      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 270) ≤ Tt)
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 265) ≤ Tt)
     (hsize : Tt ≤ 2 ^ 64) {x : Stmt} {w : Wit} (hw : Sat x w) (c Q₁ Q₃ : ℕ)
     {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
@@ -889,45 +1290,47 @@ theorem recovery17_rom_successOnly_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
     (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 21) ≤ 2 ^ 236) :
     EventClose
-      (recovery17RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hwords Cm M₀ Sat x w c pre post)
-      (recovery17SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hwords x
-        c pre post)
+      (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre post)
+      (joinSplit5SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        hblocks x c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 21)) * (2 ^ 23 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
-  have e : R₀.nh + Geometry.recovery17.pins + nRounds (kind p) rustCnt (schedule p) + 59 + 66 +
-      143 = R₀.nh + nRounds (kind p) rustCnt (schedule p) + 270 := by
-    have h2 : Geometry.recovery17.pins = 2 := rfl
+  have e : R₀.nh + Geometry.joinSplit5.pins + nRounds (kind p) rustCnt (schedule p) + 59 + 66 +
+      138 = R₀.nh + nRounds (kind p) rustCnt (schedule p) + 265 := by
+    have h2 : Geometry.joinSplit5.pins = 2 := rfl
     omega
-  exact key_rom_successOnly_finite_security R₀ fq2 64 19 18 64 64 recovery17_queries₀_le
-    recovery17_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery17Bits stmt hdr hdrO₁
-    hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO recovery17_openSized hT
+  exact key_rom_successOnly_finite_security R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le
+    joinSplit5_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery17Bits stmt hdr
+    hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO joinSplit5_openSized hT
     (fun i => (recovery17Bits_le i).trans_lt (by norm_num)) hstmt hhdr hhdrO₁ hhdrO₂ hframe
     (by rw [e]; exact hTt) hsize (H := 19) (M := 2 ^ 21) (A := 2 ^ 23) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
     ((Nat.mul_le_mul_left _ (Nat.mul_le_mul_left 2 hX)).trans (by norm_num))
 
-/-- **The real game and the simulated game of the designed prover at `2 ^ 17` words are within
-`1 / 2 ^ 149`, for at most `2 ^ 10` attempts and an observer that asks each oracle at most
-`2 ^ 64` times before the proof and `2 ^ 64` times after it.**
-`recovery17_rom_successOnly_finite_security` with its distance evaluated, for a step list with
-at most `394` searches of the compact proof and at most `44` of the circuit transcript (`hcb`,
-`hnc`: the counts of IronwoodJoinSplit with five inputs) and
-at most `2 ^ 16` samples of the header reading and the step list together (`hn`). Then an
-attempt reads at most `473498954` blocks, and
-`c * X * (2 ^ 23 + 8 * Tt) ≤ 2 ^ 107`. The number is a bound that is proved, not the distance
-of the two games. The region of 2560 words of this opening is NOT decided by the designers.
+/-- **IronwoodJoinSplit with five inputs, for a step list of at most the sizes of the key: the real
+game and the simulated game of the designed prover are within `1 / 2 ^ 149`, for at most `2 ^ 10`
+attempts and an observer that asks each oracle at most `2 ^ 64` times before the proof and `2 ^ 64`
+times after it.** `joinSplit5_rom_successOnly_finite_security` with its distance evaluated, for a
+step list with at most `394` searches of the compact proof and at most `44` of the circuit
+transcript (`hcb`, `hnc`) and at most `2 ^ 16` samples of the header reading and the step list
+together (`hn`). Then an attempt reads at most `473498939` blocks (`joinSplit5_keyBlocks`), and
+`c * X * (2 ^ 23 + 8 * Tt)` is at most `2 ^ 107`. The number is a bound that is proved, not the
+distance of the two games.
 
-The profile is a parameter; `TF` and `hT` are hypotheses. The readings, the scope and what is
-not shown are those of `recovery17_rom_successOnly_finite_security`. -/
-theorem recovery17_rom_numeric_successOnly_finite_security
-    (hwords : dataWords p P.witnessWords ≤ 128512)
+**The bounds `hcb`, `hnc` fix counts of searches, not a profile**: `p` is a parameter, `TF` and `hT`
+are hypotheses, and no theorem says that the relation of this key has a profile and sites that
+satisfy them. The readings, the scope and what is not shown are those of
+`joinSplit5_rom_successOnly_finite_security`. -/
+theorem joinSplit5_rom_numeric_successOnly_finite_security_of_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery17.pins → F128))
-      (Fin Geometry.recovery17.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.joinSplit5.pins → F128)) (Fin Geometry.joinSplit5.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery17.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit5.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 19 18 64 64
-        recovery17_queries₀_le recovery17_queries₁_le p).laws Sat)
+        joinSplit5_queries₀_le joinSplit5_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
@@ -945,49 +1348,50 @@ theorem recovery17_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (recovery17RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hwords Cm M₀ Sat x w c pre post)
-      (recovery17SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hwords x
-        c pre post)
+      (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre post)
+      (joinSplit5SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        hblocks x c pre post)
       (1 / 2 ^ 149) := by
   have h16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
   have hTt : keyBlocks cbits.length nc 18 128 recovery17Bits
-      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 270) ≤ 473498954 := by
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 265) ≤ 473498939 := by
     refine ((keyBlocks_mono 18 128 recovery17Bits hcb hnc le_rfl).trans_eq
       (joinSplit5_keyBlocks _)).trans ?_
     omega
-  exact (recovery17_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO Src hwords Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
+  exact (joinSplit5_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
     hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
     ((Nat.add_le_add_left (Nat.mul_le_mul_right _ hc) _).trans (by norm_num))).mono
     (key_numeric_error_bound_le hc (e := 107) (by norm_num) (by norm_num))
 
 /-- **IronwoodJoinSplit with five inputs: the real game and the simulated game of the designed
-prover are within `1 / 2 ^ 149`**, for at most `2 ^ 10` attempts and `2 ^ 64` queries to each
-oracle before and after the proof.
-`recovery17_rom_numeric_successOnly_finite_security` at the sizes of this
-key: `73449` data words (`hdata`) and `456` searches, `394` of the compact proof (`hcb`), 18
-of the opening and `44` of the circuit transcript (`hT`).
+prover are within `1 / 2 ^ 149`**, for at most `2 ^ 10` attempts and `2 ^ 64` queries to each oracle
+before and after the proof. `joinSplit5_rom_numeric_successOnly_finite_security_of_le` at the sizes
+of this key: `69332` data words (`hdata`), which fill the `542` blocks of the opening, and `456`
+searches, `394` of the compact proof (`hcb`), 18 of the opening and `44` of the circuit transcript
+(`hT`).
 
-The three numbers are measurements of one honest proof of the Rust at `8fd5d966`
-(`notes/rust-drift.md`, section 2). **They fix a data length and counts of searches, not a
-profile**: `p` is a parameter, `TF` (the facts on the steps of the clear prover) and `hT` (the
-sizes of the sites of the step list) are hypotheses, and no theorem says that the relation of
-this key has a profile and sites that satisfy them. The opening is that of `2 ^ 17` words;
-the readings behind its numbers, the scope and what is not shown are at
-`recovery17_rom_successOnly_finite_security`.
+The three numbers are measurements of one honest proof of the Rust at `9e958c4c`
+(`KeySizes.joinSplit5`, `notes/key-profiles-tz.md`, section 2). **They fix a data length and counts
+of searches, not a profile**: `p` is a parameter, `TF` (the facts on the steps of the clear prover)
+and `hT` (the sizes of the sites of the step list) are hypotheses, and no theorem says that the
+relation of this key has a profile and sites that satisfy them. The readings behind the numbers of
+the opening, the scope and what is not shown are at `joinSplit5_rom_successOnly_finite_security`.
 
-**The region of 2560 words of the opening at `2 ^ 17` words is NOT decided by the designers**
-(`recovery17_rom_successOnly_finite_security`). -/
+**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves 2048
+words at every size; at this key the placement S′ needs 17 blocks (`KeyOpening.lean`,
+`notes/s-trailing-zero.md`, decision D1). -/
 theorem joinSplit5_rom_numeric_successOnly_finite_security
-    (hdata : dataWords p P.witnessWords = 73449)
+    (hdata : dataWords p P.witnessWords = 69332)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery17.pins → F128))
-      (Fin Geometry.recovery17.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit
+      (Hd × (Fin Geometry.joinSplit5.pins → F128)) (Fin Geometry.joinSplit5.pins → F128)
+      (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery17.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit5.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 19 18 64 64
-        recovery17_queries₀_le recovery17_queries₁_le p).laws Sat)
+        joinSplit5_queries₀_le joinSplit5_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 44)
@@ -1004,17 +1408,17 @@ theorem joinSplit5_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (recovery17RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        (hdata.trans_le (by norm_num)) Cm M₀ Sat x w c pre post)
-      (recovery17SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
-        (hdata.trans_le (by norm_num)) x c pre post)
+      (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat x w c pre post)
+      (joinSplit5SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
       (1 / 2 ^ 149) :=
-  recovery17_rom_numeric_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO Src (hdata.trans_le (by norm_num)) Cm M₀ Sat TF hall₀ hser hserO hT
-    (hcb.trans_le (by norm_num)) (by norm_num) hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre
-    hpost hQ₁ hQ₃
+  joinSplit5_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO Src
+    (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat TF hall₀ hser hserO hT hcb.le le_rfl hn
+    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
-end Recovery17
+end JoinSplit5
 
 /-! ### The key switch -/
 
@@ -1086,7 +1490,8 @@ Where each number is read from.
   words), the two trees of `2 ^ 13` rows and the bits `keySwitchBits`: the key of the key
   switch authorization at the revision `8fd5d966` of the Rust
   (`notes/rust-drift.md`, section 2). The bits are also the values of the formulas of the
-  policy (`policyBits_keySwitch`), which were read at `aebabca8`.
+  policy at the ladder `4-7~12-11` with every word occupied (`policyBits_keySwitch`); the
+  formulas were read at `9e958c4c`, where the occupied words are the code dimension.
 * The placement `keySwitchS` with its region of 2048 words, the reject of a zero coin and the
   public check: the design, and the branch `hinoki-zk-placement-s`, whose changes are not
   committed.

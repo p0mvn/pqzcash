@@ -490,8 +490,8 @@ P_4 = Pr[Y holds a complete quad] ≤ (N_0/4) · q_0 ⋯ (q_0 − 3) / (N_0 ⋯ 
 | | `d` | `q_1 · 4d / (N_1 − q_1 + 1)` | `P_2` | bound |
 | --- | --- | --- | --- | --- |
 | key switch | 31 | `33 · 124 / 8160 = 0.5015` | 0.2018 | **0.5521** |
-| `2^16` | 52 | `28 · 208 / 131045 = 0.0444` | 0.0027 | 0.0445 (the Lean has `187/10^6`) |
-| `2^17` | 52 | 0.0222 | 0.0013 | 0.0222 (the Lean has `48/10^6`) |
+| `2^16`, full-message geometry of `8fd5d966` | 52 | `28 · 208 / 131045 = 0.0444` | 0.0027 | 0.0445 (the Lean had `187/10^6` at that geometry) |
+| `2^17`, full-message geometry of `8fd5d966` | 52 | 0.0222 | 0.0013 | 0.0222 (the Lean had `48/10^6` at that geometry) |
 
 At the key switch this is the `0.50` of candidate 5, with its missing step ("some minor is not the
 zero polynomial") supplied by the leading coefficient, plus the two later rounds. As that candidate

@@ -11,24 +11,35 @@ public import PQZcash.Hinoki.ZK.KeyOpeningRoom
 
 `RecoveryRomRust.lean`, `LoopCap.lean`, `RustDecoderLaw.lean` and `RecoveryPins.lean` have the
 decoder of the Rust for any geometry, and its numbers at `Geometry.recovery`, the opening at
-`2 ^ 15` words. This file has the same numbers at the geometries of `KeyOpening.lean`:
-`2 ^ 16` words, `2 ^ 17` words and the key switch.
+`2 ^ 15` words. This file has the same numbers at the four Recovery keys of `KeyOpening.lean`
+and at the key switch of `KeyOpeningFull.lean`.
 
 ## Results
 
 * `groupWidth_le_of`: a wide challenge holds every group if it holds the groups before the
   loop of the positions of level 1 and the cap of that loop.
-* `recovery16_squeezes`, `recovery17_squeezes`, `keySwitch_squeezes`: the squeezes of the three
-  stages of the opening. With the caps `64`: `57`, `66`, `141` at `2 ^ 16` words and `59`, `66`,
-  `143` at `2 ^ 17` words, and no group has more than `64`. At the key switch with the caps
-  `128`: `51`, `130`, `225`, and no group has more than `128`.
-* `capBound_recovery16₀`, `capBound_recovery16₁`, `capBound_recovery17₀`,
-  `capBound_recovery17₁`: a loop of the positions with the cap `64` does not stop with
-  probability at most `2 ^ -280` at level 0 and `2 ^ -380` at level 1.
+* `joinSplit2_squeezes`, `orchardRecovery_squeezes`, `saplingRecovery_squeezes`,
+  `joinSplit5_squeezes`: the squeezes of the three stages of the opening, with the caps `64`.
+  No group has more than `64`.
+* `keySwitch_squeezes`: at the key switch with the caps `128`: `51`, `130`, `225`, and no group
+  has more than `128`.
+* `capBound_joinSplit2₀`, `capBound_joinSplit2₁` and the same for the three other keys: a loop
+  of the positions with the cap `64` does not stop with probability at most `2 ^ -280` at
+  level 0 and `2 ^ -380` at level 1.
 * `rustDecoder_hdec_of_capBound`: the hypothesis `hdec` of the completeness bounds for any
   geometry, with the distance two bounds on `capBound`.
 * `Family.blk_cube_zero`: the first cube block of a placement of the family is at final index
   `0`, the condition of the pivots `cubePiv`.
+
+| Opening | Stages | Queries | Trees |
+| --- | --- | --- | --- |
+| `joinSplit2` | `57`, `66`, `135` | `32`, `25` | `2 ^ 18`, `2 ^ 17` |
+| `orchardRecovery` | `57`, `66`, `136` | `33`, `26` | `2 ^ 18`, `2 ^ 17` |
+| `saplingRecovery` | `57`, `66`, `139` | `36`, `27` | `2 ^ 18`, `2 ^ 17` |
+| `joinSplit5` | `59`, `66`, `138` | `33`, `26` | `2 ^ 19`, `2 ^ 18` |
+
+Only the third stage, which holds the loops of the positions, differs between the three keys of
+`2 ^ 16` words.
 
 ## Scope
 
@@ -68,26 +79,50 @@ theorem stage₁_sum (G : Geometry) (K₀ K₁ n : ℕ) :
       n + ((List.range (G.lanes₀ + 1)).map (groupWidth G K₀ K₁)).sum := by
   rw [stage₁, List.sum_append, List.sum_replicate, smul_eq_mul, mul_one]
 
-/-- **The squeezes of the opening at `2 ^ 16` words.** With the caps `64`, the groups of the
-opening have `57` squeezes in the first stage, `66` in the second and `141` in the third, and
-no group has more than `64`. -/
-theorem recovery16_squeezes (n : ℕ) :
-    (stage₁ Geometry.recovery16 64 64 n).sum = n + 57 ∧
-      (stage₂ Geometry.recovery16 64).sum = 66 ∧
-      (stage₃ Geometry.recovery16 64 64).sum = 141 ∧
-      ∀ g, groupWidth Geometry.recovery16 64 64 g ≤ 64 := by
+/-- **The squeezes of the opening of IronwoodJoinSplit with two inputs.** With the caps `64`, the
+groups of the opening have `57` squeezes in the first stage, `66` in the second and `135` in the
+third, and no group has more than `64`. -/
+theorem joinSplit2_squeezes (n : ℕ) :
+    (stage₁ Geometry.joinSplit2 64 64 n).sum = n + 57 ∧
+      (stage₂ Geometry.joinSplit2 64).sum = 66 ∧
+      (stage₃ Geometry.joinSplit2 64 64).sum = 135 ∧
+      ∀ g, groupWidth Geometry.joinSplit2 64 64 g ≤ 64 := by
   refine ⟨?_, by decide, by decide, groupWidth_le_of le_rfl (by decide)⟩
   rw [stage₁_sum]
   exact congrArg (n + ·) (by decide)
 
-/-- **The squeezes of the opening at `2 ^ 17` words.** With the caps `64`, the groups of the
-opening have `59` squeezes in the first stage, `66` in the second and `143` in the third, and
-no group has more than `64`. -/
-theorem recovery17_squeezes (n : ℕ) :
-    (stage₁ Geometry.recovery17 64 64 n).sum = n + 59 ∧
-      (stage₂ Geometry.recovery17 64).sum = 66 ∧
-      (stage₃ Geometry.recovery17 64 64).sum = 143 ∧
-      ∀ g, groupWidth Geometry.recovery17 64 64 g ≤ 64 := by
+/-- **The squeezes of the opening of OrchardRecovery.** With the caps `64`, the groups of the
+opening have `57` squeezes in the first stage, `66` in the second and `136` in the third, and no
+group has more than `64`. -/
+theorem orchardRecovery_squeezes (n : ℕ) :
+    (stage₁ Geometry.orchardRecovery 64 64 n).sum = n + 57 ∧
+      (stage₂ Geometry.orchardRecovery 64).sum = 66 ∧
+      (stage₃ Geometry.orchardRecovery 64 64).sum = 136 ∧
+      ∀ g, groupWidth Geometry.orchardRecovery 64 64 g ≤ 64 := by
+  refine ⟨?_, by decide, by decide, groupWidth_le_of le_rfl (by decide)⟩
+  rw [stage₁_sum]
+  exact congrArg (n + ·) (by decide)
+
+/-- **The squeezes of the opening of SaplingRecovery.** With the caps `64`, the groups of the
+opening have `57` squeezes in the first stage, `66` in the second and `139` in the third, and no
+group has more than `64`. -/
+theorem saplingRecovery_squeezes (n : ℕ) :
+    (stage₁ Geometry.saplingRecovery 64 64 n).sum = n + 57 ∧
+      (stage₂ Geometry.saplingRecovery 64).sum = 66 ∧
+      (stage₃ Geometry.saplingRecovery 64 64).sum = 139 ∧
+      ∀ g, groupWidth Geometry.saplingRecovery 64 64 g ≤ 64 := by
+  refine ⟨?_, by decide, by decide, groupWidth_le_of le_rfl (by decide)⟩
+  rw [stage₁_sum]
+  exact congrArg (n + ·) (by decide)
+
+/-- **The squeezes of the opening of IronwoodJoinSplit with five inputs.** With the caps `64`, the
+groups of the opening have `59` squeezes in the first stage, `66` in the second and `138` in the
+third, and no group has more than `64`. -/
+theorem joinSplit5_squeezes (n : ℕ) :
+    (stage₁ Geometry.joinSplit5 64 64 n).sum = n + 59 ∧
+      (stage₂ Geometry.joinSplit5 64).sum = 66 ∧
+      (stage₃ Geometry.joinSplit5 64 64).sum = 138 ∧
+      ∀ g, groupWidth Geometry.joinSplit5 64 64 g ≤ 64 := by
   refine ⟨?_, by decide, by decide, groupWidth_le_of le_rfl (by decide)⟩
   rw [stage₁_sum]
   exact congrArg (n + ·) (by decide)
@@ -107,24 +142,44 @@ theorem keySwitch_squeezes (n : ℕ) :
 
 /-! ## The caps of the loops of the positions -/
 
-/-- The cap of the positions of level 0 at `2 ^ 16` words: `38` positions among `2 ^ 18` and
-a cap of `64` squeezes. The bound is not tight. -/
-theorem capBound_recovery16₀ : capBound (2 ^ 18) 38 64 ≤ ((2 : ℝ≥0∞) ^ 280)⁻¹ :=
+/-- The cap of the positions of level 0 at IronwoodJoinSplit with two inputs: `32` positions among
+`2 ^ 18` and a cap of `64` squeezes. The bound is not tight. -/
+theorem capBound_joinSplit2₀ : capBound (2 ^ 18) 32 64 ≤ ((2 : ℝ≥0∞) ^ 280)⁻¹ :=
   capBound_le_of_nat (by norm_num) (by decide +kernel)
 
-/-- The cap of the positions of level 1 at `2 ^ 16` words: `28` positions among `2 ^ 17` and
-a cap of `64` squeezes. The bound is not tight. -/
-theorem capBound_recovery16₁ : capBound (2 ^ 17) 28 64 ≤ ((2 : ℝ≥0∞) ^ 380)⁻¹ :=
+/-- The cap of the positions of level 1 at IronwoodJoinSplit with two inputs: `25` positions among
+`2 ^ 17` and a cap of `64` squeezes. The bound is not tight. -/
+theorem capBound_joinSplit2₁ : capBound (2 ^ 17) 25 64 ≤ ((2 : ℝ≥0∞) ^ 380)⁻¹ :=
   capBound_le_of_nat (by norm_num) (by decide +kernel)
 
-/-- The cap of the positions of level 0 at `2 ^ 17` words: `38` positions among `2 ^ 19` and
-a cap of `64` squeezes. The bound is not tight. -/
-theorem capBound_recovery17₀ : capBound (2 ^ 19) 38 64 ≤ ((2 : ℝ≥0∞) ^ 280)⁻¹ :=
+/-- The cap of the positions of level 0 at OrchardRecovery: `33` positions among `2 ^ 18` and a cap
+of `64` squeezes. The bound is not tight. -/
+theorem capBound_orchardRecovery₀ : capBound (2 ^ 18) 33 64 ≤ ((2 : ℝ≥0∞) ^ 280)⁻¹ :=
   capBound_le_of_nat (by norm_num) (by decide +kernel)
 
-/-- The cap of the positions of level 1 at `2 ^ 17` words: `28` positions among `2 ^ 18` and
-a cap of `64` squeezes. The bound is not tight. -/
-theorem capBound_recovery17₁ : capBound (2 ^ 18) 28 64 ≤ ((2 : ℝ≥0∞) ^ 380)⁻¹ :=
+/-- The cap of the positions of level 1 at OrchardRecovery: `26` positions among `2 ^ 17` and a cap
+of `64` squeezes. The bound is not tight. -/
+theorem capBound_orchardRecovery₁ : capBound (2 ^ 17) 26 64 ≤ ((2 : ℝ≥0∞) ^ 380)⁻¹ :=
+  capBound_le_of_nat (by norm_num) (by decide +kernel)
+
+/-- The cap of the positions of level 0 at SaplingRecovery: `36` positions among `2 ^ 18` and a cap
+of `64` squeezes. The bound is not tight. -/
+theorem capBound_saplingRecovery₀ : capBound (2 ^ 18) 36 64 ≤ ((2 : ℝ≥0∞) ^ 280)⁻¹ :=
+  capBound_le_of_nat (by norm_num) (by decide +kernel)
+
+/-- The cap of the positions of level 1 at SaplingRecovery: `27` positions among `2 ^ 17` and a cap
+of `64` squeezes. The bound is not tight. -/
+theorem capBound_saplingRecovery₁ : capBound (2 ^ 17) 27 64 ≤ ((2 : ℝ≥0∞) ^ 380)⁻¹ :=
+  capBound_le_of_nat (by norm_num) (by decide +kernel)
+
+/-- The cap of the positions of level 0 at IronwoodJoinSplit with five inputs: `33` positions among
+`2 ^ 19` and a cap of `64` squeezes. The bound is not tight. -/
+theorem capBound_joinSplit5₀ : capBound (2 ^ 19) 33 64 ≤ ((2 : ℝ≥0∞) ^ 280)⁻¹ :=
+  capBound_le_of_nat (by norm_num) (by decide +kernel)
+
+/-- The cap of the positions of level 1 at IronwoodJoinSplit with five inputs: `26` positions among
+`2 ^ 18` and a cap of `64` squeezes. The bound is not tight. -/
+theorem capBound_joinSplit5₁ : capBound (2 ^ 18) 26 64 ≤ ((2 : ℝ≥0∞) ^ 380)⁻¹ :=
   capBound_le_of_nat (by norm_num) (by decide +kernel)
 
 /-! ## `hdec` for a geometry -/

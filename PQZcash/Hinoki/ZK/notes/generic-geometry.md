@@ -12,6 +12,24 @@ that is not mine or not yet made). Numbers marked *computed* come from a script,
 bound on the positions in Phase C (§9.4); streams S94 and S97 proved that bound, with a weak
 constant (`7/25`; §9.5, 2026-12-26).
 
+**Openings at `9e958c4c`.** The four Recovery keys have one opening each, with the placement S′
+on the occupied prefix of the trailing-zero layout (`KeyOpening.lean`,
+[`s-trailing-zero.md`](s-trailing-zero.md)); the statements at a key carry its name
+(`joinSplit2_`, `orchardRecovery_`, `saplingRecovery_`, `joinSplit5_`) and take
+`hblocks : (dataWords p words + 127) / 128 = 242` (270, 406, 542) in place of (Fit). The
+openings `Geometry.recovery16`, `recovery17` of the full-message layout and their statements
+are deleted; `KeyOpeningFull.lean` keeps the key switch's full-message opening. The tables
+below give the values at the per-key openings; where a section says what a phase did, the
+names it gives are those of the tree now.
+
+**The per-key results are about the prefix model.** At the four Recovery keys the openings
+model the occupied prefix of the message, not the Rust's message of `2^n` words.
+`TailZero.lean` proves that the message and the final message are the zero extensions of the
+model's; that the Rust's disclosures equal the model's (the naturality of the disclosure maps
+under the extension) is not proved. No Rust revision implements S′ yet; a local branch is in
+progress. The key switch stays at the full-message opening of `8fd5d966`, with the bits of that
+revision.
+
 ## 0. Scope and the three statements
 
 The owner's scope is zero knowledge of the Hinoki proof system, not of one circuit. Circuit
@@ -77,7 +95,7 @@ group widths `≤ k`, `bits i ≤ 64`, caps, `X ≤ 2 ^ 238`.
 | coverage from the predicate (`coversSPruned`), soundness of the check | once, any `G`, `S`, `D` | exists (`PruneGood`, `PruneCheck`) |
 | interactive hiding capstones | once, any `G`, `S`, `D` | exists (`recovery_compact_*_pruned_hvzk_capstone`); with the check fixed and for a `KeyOpening` with (Fit): `KeyOpeningHiding.lean` |
 | the placement family and its layout facts | once in `(C, H, m₁)` for 16 × 8 lanes | Phase A, `LayoutSFamily.lean` |
-| geometry, placement, pad and view counts, region | per size, by `decide` | Phase A, `KeyOpening.lean` |
+| geometry, placement, pad and view counts, region | per key, by `decide` | `KeyOpening.lean`; the key switch in `KeyOpeningFull.lean` |
 | completeness for one header, closed form in the counts | once, any `G`, `S` with `CheckRoom` | Phase A, `KeyOpeningComplete.lean` |
 | the numerals of that closed form | per size | Phase A, `KeyOpeningRoom.lean`, `KeyOpeningComplete.lean` |
 | the basis facts (a row equals a value only at positions `0`, `1`) | once for `lanes₁ = 3`, any `finalWords ≥ 3` | Phase A, `PruneStructAny.lean` |
@@ -102,11 +120,11 @@ Decision (**DONE**, `LayoutSFamily.lean`): **the placement is a function of `(C,
   (`15 · 8 C + 7 m₁ + finalWords` pads), `Family.card_padIdx_le_region`.
 
 Why a function. One proof of injectivity, of the cube-first fact and of the data layout serves
-`2^16`, `2^17` and the key switch, and a later change of `(C, H, m₁)` (the region at `2^17` is
-OPEN) costs one line. Why only 16 × 8 lanes: every production key has them, and with literal
+the four Recovery keys and the key switch, and a later change of `(C, H, m₁)` (the region of
+IronwoodJoinSplit with five inputs is OPEN) costs one line. Why only 16 × 8 lanes: every production key has them, and with literal
 `16`, `8`, `15`, `120`, `128` every side condition is linear arithmetic for `omega`. A family in
 the lane logarithms would need division by `2 ^ lanes₀ - 1` with a variable modulus; nothing
-asks for it. The geometry itself stays a literal structure per size, like `Geometry.recovery`,
+asks for it. The geometry itself stays a literal structure per key, like `Geometry.recovery`,
 so that it can be compared with the Rust's test by eye.
 
 The designed `recoveryS` is **not** redefined through the family. The generic theorems take any
@@ -116,24 +134,31 @@ equation between the two is not needed by any theorem and is not a goal.)
 
 Instances:
 
-| | geometry | `(C, H, m₁)` | blocks | pads | region | words | largest data |
+| | geometry | `(C, H, m₁)` | blocks | pads | region | words | data |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `2^16` | `Geometry.recovery16`: 512 final words, 38/28, `[6,6,6,5]`/`[5,5,5]` | (8, 8, 80) | 8 / 8 / 64 / 432 | 2,032 | 2,048 | 65,536 | 63,488 |
-| `2^17` | `Geometry.recovery17`: 1,024 final words, 38/28, `[6,6,6,6]`/`[6,5,5]` | (8, 12, 80) | 8 / 12 / 60 / 944 | 2,544 | 2,560 | 131,072 | 128,512 |
-| key switch (`2^13`) | `Geometry.keySwitch`: 64 final words, 58/33, `[5,5,5,5]`/`[5,5,5]` | (10, 6, 64) | 10 / 6 / 48 / 0 | 1,712 | 2,048 | 8,192 | 6,144 |
+| IronwoodJoinSplit, two inputs | `Geometry.joinSplit2`: 258 final words, 32/25, `[6,6,6,5]`/`[5,5,5]` | (8, 8, 80) | 8 / 8 / 64 / 178 | 1,778 | 2,048 | 33,024 | 242 blocks |
+| OrchardRecovery | `Geometry.orchardRecovery`: 286 final words, 33/26, `[6,6,6,5]`/`[5,5,5]` | (8, 8, 80) | 8 / 8 / 64 / 206 | 1,806 | 2,048 | 36,608 | 270 blocks |
+| SaplingRecovery | `Geometry.saplingRecovery`: 422 final words, 36/27, `[6,6,6,5]`/`[5,5,5]` | (8, 8, 80) | 8 / 8 / 64 / 342 | 1,942 | 2,048 | 54,016 | 406 blocks |
+| IronwoodJoinSplit, five inputs | `Geometry.joinSplit5`: 559 final words, 33/26, `[6,6,6,6]`/`[6,5,5]` | (8, 9, 80) | 8 / 9 / 63 / 479 | 2,079 | 2,176 | 71,552 | 542 blocks |
+| key switch (`2^13`) | `Geometry.keySwitch`: 64 final words, 58/33, `[5,5,5,5]`/`[5,5,5]` | (10, 6, 64) | 10 / 6 / 48 / 0 | 1,712 | 2,048 | 8,192 | at most 6,144 words |
 
-**OPEN (designers): the pad region at `2^17`.** `PAD_WORDS = 2048` cannot hold S there
-(`coverage-general.md` §3). The instance is built with the 2,560-word region and says so in its
-docstring. If the designers choose another `(H, m₁)` the instance changes in one line and the
-numerals of §4 are re-evaluated.
+**OPEN (designers): the pad region of IronwoodJoinSplit with five inputs.** With 16 blocks the
+placement S′ does not fit there (990 copied pads for 960 home slots; `KeyOpening.lean`). The
+instance is built with a region of 17 blocks (2,176 words) and says so in its docstring. If the
+designers choose another `(H, m₁)` the instance changes in one line and the numerals of §4 are
+re-evaluated.
 
-Per instance (**DONE**, `KeyOpening.lean`): `Geometry.recovery16_laterCount` and siblings
-(1,408 / 1,924 / 1,309 values after the two pins, so 1,410 / 1,926 / 1,311 views), the number
-of pads (`KeyOpening.recovery16_card_padIdx` …: 2,032 / 2,544 / 1,712), and (Fit) as a bound
-on the committed words (`KeyOpening.recovery16_fit` …: 63,488 / 128,512 / 6,144; 30,720 at
-`2^15`). The production data lengths (32,460, 36,581, 51,931 at `2^16`; 73,449 at `2^17`;
-3,692 at the key switch) are below these bounds; no Lean statement mentions them, because
-`dataWords p words` is a function of the profile, which stays a parameter.
+Per instance (**DONE**, `KeyOpening.lean`, `KeyOpeningFull.lean`): the values after the two
+pins (`Geometry.joinSplit2_laterCount` …: 1,037 / 1,088 / 1,279 / 1,365;
+`Geometry.keySwitch_laterCount`: 1,309), the number of pads (`KeyOpening.joinSplit2_card_padIdx`
+…: 1,778 / 1,806 / 1,942 / 2,079; `KeyOpening.keySwitch_card_padIdx`: 1,712), and the data
+that an opening serves: at a Recovery key exactly the data that fill its blocks
+(`KeyOpening.joinSplit2_occupied` …: 30,849 to 30,976, 34,433 to 34,560, 51,841 to 51,968,
+69,249 to 69,376 words), at the key switch (Fit) as a bound (`KeyOpening.keySwitch_fit`:
+6,144; 30,720 at `2^15`). The production data lengths at `9e958c4c` (30,916, 34,525, 51,931,
+69,332; 3,692 at the key switch) are in these ranges; the per-key statements of the
+random-oracle layer take them as `hdata`, and `KeyProfiles.lean` proves them of the measured
+profiles (`joinSplit2_dataWords` …).
 
 ## 3. Hiding given the check (A3) — DONE, `KeyOpeningHiding.lean`
 
@@ -162,11 +187,13 @@ Three layers, all in the namespace `Recovery`:
 - any `O : KeyOpening` and `hfit`: `opening_successOnly_pruned_hvzk_capstone` (the check a
   parameter with `hgood`, the form of `PruneCompact.lean`) and
   `opening_successOnly_checked_hvzk_capstone`.
-- per size, with `hwords : dataWords p P.witnessWords ≤ 63488` (resp. `128512`, `6144`) and the
-  names `recovery16S`, `recovery16Layout` (resp. `17`, `keySwitch`):
-  `recovery16_successOnly_pruned_hvzk_capstone`, `recovery16_successOnly_checked_hvzk_capstone`,
-  `recovery16_sampled_successOnly_checked_hvzk_error_bound`, and the same with `recovery17_`
-  and `keySwitch_`.
+- per key, with `hblocks : (dataWords p P.witnessWords + 127) / 128 = 242` (resp. `270`,
+  `406`, `542`) and the names `joinSplit2S`, `joinSplit2Layout` (resp. `orchardRecovery`,
+  `saplingRecovery`, `joinSplit5`): `joinSplit2_successOnly_pruned_hvzk_capstone`,
+  `joinSplit2_successOnly_checked_hvzk_capstone`,
+  `joinSplit2_sampled_successOnly_checked_hvzk_error_bound`, and the same with the other three
+  keys; at the key switch, with `hwords : dataWords p P.witnessWords ≤ 6144`, the same with
+  `keySwitch_`.
 
 The sampled statements keep the profile a parameter and the distance
 `c * (pallasPadCount p * pallasError)`. The numeral `c * 2 ^ -253` of
@@ -204,21 +231,23 @@ checkRoom_exists_pruned_iff, checkRoom_structLow_exists_pruned
 Numerals, all proved in Lean (`KeyOpeningRoom.lean`, `KeyOpeningComplete.lean`; the `2^15`
 column is the existing one):
 
-| | `2^15` | `2^16` | `2^17` | key switch |
-| --- | ---: | ---: | ---: | --- |
-| `scalarCount` | 74 | 75 | 75 | 69 |
-| `h2Count deep₀ 0` | 57 | 59 | 60 | 50 |
-| level-1 count (`4 + goodCount`) | 155,822 | 311,473 | 671,923 | `RoomL` false |
-| `h0Count`, `h0ExtraCount` | 94, 85 | 96, 87 | 98, 89 | 113, 104 |
-| `Room` at the last round of level 0 | 61 ≤ 64 | 63 ≤ 64 | 64 ≤ 64 | 80 ≤ 80 |
-| `RoomL` at the last round of level 1 | 77 ≤ 80 | 78 ≤ 80 | 78 ≤ 80 | second round: 136 > 128 |
-| no hypothesis: `q₀ q₁ / (N₁ + 1 − q₁)` | 1036/65509 | 1064/131045 | 1064/262117 | — |
-| tier 2 | ≤ 687/10^6 | ≤ 186/10^6 | ≤ 47/10^6 | — |
-| header count `pins² + 1 + pins · N₀` | 5 + 2^18 | 5 + 2^19 | 5 + 2^20 | — |
+| | `2^15` | `joinSplit2` | `orchardRecovery` | `saplingRecovery` | `joinSplit5` | key switch |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `scalarCount` | 74 | 75 | 75 | 75 | 75 | 69 |
+| `h2Count deep₀ 0` | 57 | 59 | 59 | 59 | 60 | 50 |
+| level-1 count (`4 + goodCount`) | 155,822 | 157,023 | 174,050 | 256,747 | 366,868 | `RoomL` false |
+| `h0Count`, `h0ExtraCount` | 94, 85 | 90, 81 | 91, 82 | 94, 85 | 93, 84 | 113, 104 |
+| `Room` at the last round of level 0 | 61 ≤ 64 | 57 ≤ 64 | 58 ≤ 64 | 61 ≤ 64 | 59 ≤ 64 | 80 ≤ 80 |
+| no hypothesis: `q₀ q₁ / (N₁ + 1 − q₁)` | 1036/65509 | 800/131048 | 858/131047 | 972/131046 | 858/262119 | — |
+| tier 2 | ≤ 687/10^6 | ≤ 100/10^6 | ≤ 114/10^6 | ≤ 153/10^6 | ≤ 29/10^6 | — |
 
-Per size the theorems carry the names of the `2^15` ones with the prefix changed:
-`recovery16_goodCheckPruned_fail_pins_{struct,free,tier2}_prob_le`,
-`recovery16_coinFreeBadPruned_{,tier2_split_,tier2_}prob_le`, and the same with `recovery17_`.
+(`KeyOpeningRoom.lean`, `KeyOpeningComplete.lean`; the row `RoomL` and the header count are
+in `KeyOpeningRoom.lean` per key.)
+
+Per key the theorems carry the names of the `2^15` ones with the prefix changed:
+`joinSplit2_goodCheckPruned_fail_pins_{struct,free,tier2}_prob_le`,
+`joinSplit2_coinFreeBadPruned_{,tier2_split_,tier2_}prob_le`, and the same with
+`orchardRecovery_`, `saplingRecovery_`, `joinSplit5_`.
 Two `example`s prove the statements of `recovery_goodCheckPruned_fail_pins_struct_prob_le` and
 `recovery_coinFreeBadPruned_prob_le` word for word from the general theorems at
 `recovery15_checkRoom`.
@@ -231,8 +260,8 @@ also needs `queries₀ + queries₁ ≤ m₁` (91 > 64). The measured rejection 
 (`coverage-general.md` §4.6) is the only evidence there. Hiding holds regardless.
 §9.4 has what Phase C proved there: the room condition is repaired, the positions are not.
 
-**Margins.** `Room` at `2^17` has no slack at the last round of level 0 (64 of 64): one more
-query or DEEP point at level 0 breaks the Lean bound there, not the protocol.
+**Margins.** At the four Recovery keys `Room` at the last round of level 0 has a slack of at
+least 3 (SaplingRecovery, 61 of 64, as at `2^15`).
 
 Basis lemmas with `finalWords` a parameter: **all generalize** (`PruneStructAny.lean`). For any
 `G` and `S` whose `lowFinal` contains the vectors supported on the first `d ≥ 3` coordinates,
@@ -266,7 +295,7 @@ a corollary or stays as it is.
 
 | Declaration | File | Fate |
 | --- | --- | --- |
-| `Geometry.recovery` | `Disclosures` | kept; I: `Geometry.recovery16`, `.recovery17`, `.keySwitch` (**DONE**) |
+| `Geometry.recovery` | `Disclosures` | kept; I: `Geometry.joinSplit2`, `.orchardRecovery`, `.saplingRecovery`, `.joinSplit5`, `.keySwitch` (**DONE**) |
 | `lane16`, `lane8`, `recoveryBlk`, `padNum`, `recoveryHome`, `recoveryS`, `recoveryPos`, `recoveryCopy`, `recoveryData` | `RecoveryS` | kept; `Family.placement`, `Family.data` are the generic form (**DONE**) |
 | `coversSPruned`, `goodCheckPruned`, `goodSPruned_of_goodCheckPruned` | `PruneGood`, `PruneCheck` | G |
 | `dataStart`, `physIdx`, `recoveryLayout` | `RecoveryCompact` | kept; generic `KeyOpening.layout` (**DONE**) |
@@ -305,7 +334,7 @@ a corollary or stays as it is.
 | --- | --- | --- |
 | `recovery_queries₀_le`, `recovery_queries₁_le`, `recoveryRustDecoder`, `recovery_rustDecoder_hdec`, `recovery_rustDecoder_hzlaw` | `RustDecoderLaw` | P: `G`, `h₁`, `h₂`, caps; kept as the `2^15` abbreviations |
 | `capBound_recovery₀`, `capBound_recovery₁` (`2^-280`, `2^-380`) | `LoopCap` | I: `capBound (2^18) 38 64`, … |
-| `recovery_squeezes` (`n + 55`, `66`, `140`) | `RecoveryRomRust` | I: `n + 57`, `66`, `141` at `2^16`; `n + 59`, `66`, `143` at `2^17` (*computed*) |
+| `recovery_squeezes` (`n + 55`, `66`, `140`) | `RecoveryRomRust` | I: `n + 57`, `66`, `135` / `136` / `139` at the three keys of `2^16` words; `n + 59`, `66`, `138` at IronwoodJoinSplit with five inputs (`KeyOpeningRust.lean`) |
 | `recoveryPiv`, `recovery_pairCount`, `recovery_cubePiv_pinFail_prob_le` | `RecoveryPins` | P: pivots in the cube of any `S` with `1 ≤ cubeBlocks` |
 | `recovery_at_groupWidth_le`, `recovery_at_stage_sums`, `recovery_at_dataWords_le` | `RecoveryAt` | I; `dataWords_le` becomes (Fit) |
 | `headerSites`, `stage₁Sites`, `recoveryWorkChains` and its lemmas | `RecoverySites` | P: `G`, caps, and the compact and circuit site lists as parameters with size hypotheses; `recoveryWorkChains` kept as the `2^15` instance of the 414-site table |
@@ -335,7 +364,8 @@ locations; only the 414-site table of `2^15` is a site-by-site reading.
   the generic instance must reduce to them by `rfl`; Phase A tests this for the layout.
 - New names: theorems for a `KeyOpening` carry `opening_`; theorems under `CheckRoom` carry
   `checkRoom_`; facts of the basis for any final length carry `beta128_`; instances carry
-  `recovery16_`, `recovery17_`, `keySwitch_`. `recovery_compact_…` keeps its meaning: the
+  the name of the key (`joinSplit2_`, `orchardRecovery_`, `saplingRecovery_`, `joinSplit5_`,
+  `keySwitch_`). `recovery_compact_…` keeps its meaning: the
   Recovery step list with any geometry. Endpoint markers (`_capstone`, `_error_bound`,
   `_prob_le`, `_finite_security`) only on endpoints; each is listed in the census draft.
 - If a `2^15` statement cannot be reproduced verbatim (a numeral that the generic closed form
@@ -355,7 +385,7 @@ cannot change one.
 | squeezes, cap bounds, `hdec` from a cap bound, cube block is zero | `KeyOpeningRust.lean` (new) | per size, I |
 | schedule for any `G`: `StepSites`, `StepSites.Sized`, `OpenSized`, `keyWorkChains`, `keySearchBlocks` and their lemmas | `RecoverySites.lean` (added) | P; `recoveryWorkChains_eq` says the `2^15` table is the instance at `recoverySteps` |
 | `searchSites`, `search_overflow_prob_le` | `SearchTapeOverflow.lean` (added) | P in the counts |
-| `policyBits` and the three lists as its values | `RecoveryPolicyBits.lean` (restored and added) | `policyBits_recovery16`, `_recovery17`, `_keySwitch` by `decide +kernel` |
+| `policyBits` and the three lists as its values | `RecoveryPolicyBits.lean` (restored and added) | `policyBits_joinSplit2`, `_orchardRecovery`, `_saplingRecovery`, `_joinSplit5`, `_keySwitch` by `decide +kernel` |
 | `work_error_bound_le` (closed form in `H`, `M`, `A`, `T`) | `RecoveryAtWorkBound.lean` (added) | R; `recovery_work_error_bound_le` is now its value at `2^15` (body changed, statement not) |
 | sizes of the openings, `keyBlocks` and its values | `KeyOpeningSites.lean` (new) | I |
 | statement 3: `keyRealGame`, `keySimGame`, `key_rom_successOnly_finite_security`, per size, per key | `KeyOpeningRom.lean` (new) | P, then I |
@@ -367,17 +397,17 @@ The `2^15` headline is tied to the generic games by `finalRealGame_eq_keyRealGam
 the `3 n + 193465618` of the site-by-site table, because the generic count bounds the lead
 blocks by sizes. The headline keeps its own proof and its numerals.
 
-Numbers per size (all proved; `n` = squeezes of the header reading and the step list):
+Numbers per key (all proved; `n` = squeezes of the header reading and the step list):
 
-| | `2^16` | `2^17` | key switch `2^13` |
-| --- | --- | --- | --- |
-| heights, caps, `k` | 18, 17; 64, 64; 64 | 19, 18; 64, 64; 64 | 13, 13; 128, 128; 128 |
-| squeezes of the opening | 57, 66, 141 | 59, 66, 143 | 51, 130, 225 |
-| blocks of an attempt | `3 n + 287048995` at most | `3 n + 473302346` | `3 n + 34473580` |
-| ε of statement 3 (`c ≤ 2^10`, `2^64` queries, `n ≤ 2^16`) | `1/2^149` | `1/2^149` | `1/2^152` |
-| one attempt, no hypothesis | `186/10^6 + rest` | `47/10^6 + rest` | none |
-| one attempt, under `CoinFreeIndepPruned` | `106/10^12 + rest` | `14/10^12 + rest` | none |
-| no proof after `c` attempts | `(187/10^6)^c + 1/2^149` | `(48/10^6)^c + 1/2^149` | none |
+| | `joinSplit2` | `orchardRecovery` | `saplingRecovery` | `joinSplit5` | key switch `2^13` |
+| --- | --- | --- | --- | --- | --- |
+| heights, caps, `k` | 18, 17; 64, 64; 64 | 18, 17; 64, 64; 64 | 18, 17; 64, 64; 64 | 19, 18; 64, 64; 64 | 13, 13; 128, 128; 128 |
+| squeezes of the opening | 57, 66, 135 | 57, 66, 136 | 57, 66, 139 | 59, 66, 138 | 51, 130, 225 |
+| blocks of an attempt, `keyBlocks` at `n + s` squeezes | `3 n + 285803771`, `s = 260` | `3 n + 286721293`, `s = 261` | `3 n + 287048989`, `s = 264` | `3 n + 473302331`, `s = 265` | `3 n + 34473580`, `s = 408` |
+| ε of statement 3 (`c ≤ 2^10`, `2^64` queries, `n ≤ 2^16`) | `1/2^149` | `1/2^149` | `1/2^149` | `1/2^149` | `1/2^152` |
+| one attempt, no hypothesis | `100/10^6 + rest` | `114/10^6 + rest` | `153/10^6 + rest` | `29/10^6 + rest` | none |
+| one attempt, under `CoinFreeIndepPruned` | `72/10^12 + rest` | `80/10^12 + rest` | `94/10^12 + rest` | `10/10^12 + rest` | none |
+| no proof after `c` attempts | `(101/10^6)^c + 1/2^149` | `(115/10^6)^c + 1/2^149` | `(154/10^6)^c + 1/2^149` | `(30/10^6)^c + 1/2^149` | none |
 
 `rest ≤ 10^-30` under at most `2^16` sacrifices of each kind in the step list.
 
@@ -387,7 +417,7 @@ Order follows imports. Each step builds before the next.
 
 1. `RustDecoderLaw`, `LoopCap`: instances of the decoder and the cap bounds per size
    (`capBound` numerals by `norm_num`, as today). Small.
-2. `RecoveryRomRust`: `recovery16_squeezes`, `recovery17_squeezes`. `decide` on `groupWidth`
+2. `RecoveryRomRust`: `joinSplit2_squeezes` and its siblings (`KeyOpeningRust.lean`). `decide` on `groupWidth`
    over 12 groups; small.
 3. `RecoveryPins`: `cubePiv` for any `S` with a cube block. The proof reads the cube only.
 4. `RecoveryAt`: the side conditions as lemmas of `KeyOpening` and `CheckRoom`.
@@ -512,7 +542,8 @@ Not done:
 - The caps of the model (128 on searches; 64, and 128 at the key switch, on the loops of the
   positions) are not caps of the Rust, except the cap `2^16` on the searches of the compact
   proof. The key switch at cap 128 has a group of 66 blocks, so `k = 128` there.
-- The 2,560-word region at `2^17` is NOT decided by the designers.
+- The 17-block region (2,176 words) of IronwoodJoinSplit with five inputs is NOT decided by
+  the designers.
 
 ### 9.2 Phase C, part 1: the circuit-fact form (DONE)
 
@@ -539,10 +570,11 @@ bits, 143 pad words, 13 digits of 20 bits, and the six counts of `recovery_key_p
 | `pallas_tableFacts_of_data` | `TableFacts` from `N`, the basis, the limbs and `hshape`, `hread`, `hcirc`, `hrel` |
 | `recovery_key_tableFacts_of_data` | the headline's hypotheses, word for word, are the instance at `2^15` |
 | `key_pallas_rom_successOnly_finite_security` | statement 3 at any geometry |
-| `recovery16_`, `recovery17_`, `keySwitch_pallas_rom_successOnly_finite_security` and `_numeric_` | statement 3 at a size (`1/2^149`, `1/2^149`, `1/2^152`) |
+| `joinSplit2_`, `orchardRecovery_`, `saplingRecovery_`, `joinSplit5_pallas_rom_successOnly_finite_security` and `_numeric_…_of_le` | statement 3 at a Recovery key (`1/2^149` at each) |
+| `keySwitch_pallas_rom_successOnly_finite_security`, `keySwitch_pallas_rom_numeric_successOnly_finite_security` | statement 3 at the key switch (`1/2^152`); no `_of_le` form |
 | `joinSplit2_`, `orchardRecovery_`, `saplingRecovery_`, `joinSplit5_`, `keySwitchKey_pallas_rom_numeric_…` | statement 3 at the sizes of a key |
-| `recovery16_`, `recovery17_pallas_rom_exhaustion_tier2_prob_le` | statement 2, no hypothesis on positions |
-| `recovery16_`, `recovery17_pallas_rom_exhaustion_indep_prob_le` | statement 2, CONDITIONAL on `CoinFreeIndepPruned` |
+| `joinSplit2_`, `orchardRecovery_`, `saplingRecovery_`, `joinSplit5_pallas_rom_exhaustion_tier2_prob_le` | statement 2, no hypothesis on positions |
+| `joinSplit2_`, `orchardRecovery_`, `saplingRecovery_`, `joinSplit5_pallas_rom_exhaustion_indep_prob_le` | statement 2, CONDITIONAL on `CoinFreeIndepPruned` |
 
 Hypotheses of a `_pallas_` endpoint, in the shape of the headline: `N : KeyNumbers`, `D`,
 `hpk`, `hpacking`, `hend`, `hm`; the limbs `hslot`, `hpos`, `hwidth`, `hlen`, `hlimb`; the
@@ -555,29 +587,30 @@ model of the Pallas side read at `aebabca8` is that of `8fd5d966`; `hrel` reduce
 Build: 272 modules, the four scripts pass (309 endpoints pinned). No statement and no body of
 a declaration existing before Phase C changed.
 
-### 9.3 Phase C, part 2: non-vacuity at `2^16` and `2^17` (DONE)
+### 9.3 Phase C, part 2: non-vacuity at the four Recovery keys (DONE)
 
-`KeyOpeningInstance.lean`. One artificial key at each of the two openings for which every
+`KeyOpeningInstance.lean`. One artificial key at each of the four openings for which every
 hypothesis of the zero-knowledge endpoint in the circuit-fact form
-(`recovery16_pallas_rom_numeric_successOnly_finite_security`) and of the completeness endpoint
-(`recovery16_pallas_rom_exhaustion_tier2_prob_le`) is proved, jointly:
-`KeyInstance.exists_recovery16_instance`, `KeyInstance.exists_recovery17_instance`. Each says:
+(`joinSplit2_pallas_rom_numeric_successOnly_finite_security_of_le`) and of the completeness endpoint
+(`joinSplit2_pallas_rom_exhaustion_tier2_prob_le`) is proved, jointly:
+`KeyInstance.exists_joinSplit2_instance`, `KeyInstance.exists_orchardRecovery_instance`,
+`KeyInstance.exists_saplingRecovery_instance`, `KeyInstance.exists_joinSplit5_instance`. Each says:
 there is a trace-dual basis such that (a) the two games are within `1/2^149`, (b) the real
-game publishes no proof with probability at most `(187/10^6)^c + 1/2^149` (`48/10^6` at
-`2^17`), (c) the simulator returns a view for some randomness.
+game publishes no proof with probability at most `(b/10^6)^c + 1/2^149`, `b` = 101, 115, 154,
+30, (c) the simulator returns a view for some randomness.
 
 | | In the instance |
 | --- | --- |
-| the opening: geometry, placement, layout, pivots, trees, bits of the 18 searches, caps | the real one of the size |
-| the relation: profile, 715 samples, sites `recoverySteps` (356 + 40 searches), pad addresses | **a miniature**: the old single relation at `aebabca8`, 30,720 committed words in an opening that holds 63,488 (128,512). Not a production relation |
-| `hT : T.Sized …` | proved with actual counts (`recoverySteps_sized_profile`), 356 ≤ 370 (394), 40 ≤ 43 (44) |
+| the opening: geometry, placement, layout, pivots, trees, bits of the 18 searches, caps | the real one of the key |
+| the relation: profile, 715 samples, sites `recoverySteps` (356 + 40 searches), pad addresses | **a miniature**: the old single relation at `aebabca8`, with witness words chosen so that its committed words are those of the key at `9e958c4c` (30,916, 34,525, 51,931, 69,332) and fill the 242, 270, 406, 542 blocks of `hblocks`. Not a production relation |
+| `hT : T.Sized …` | proved with actual counts (`recoverySteps_sized_profile`), 356 ≤ 357, 369, 370, 394 and 40 ≤ 40, 41, 43, 44 |
 | `KeyNumbers` | `recovery_keyNumbers` |
 | statement, witness, relation, circuit, gate, limbs, header, encodings | artificial: `Unit`, `True`, empty, zero, none, binding points only, empty |
 
 For (c), a statement for every profile, with no witness, relation or circuit fact among its
-hypotheses: `recovery16_sim_attempt_fail_tier2_prob_le` (one attempt of the simulator returns
-no view with probability at most `187/10^6`; `48/10^6` at `2^17`), and
-`recovery16_sim_view_exists`. `keySimGame_eq_run` and `recovery16InstanceSim_eq_run` say that
+hypotheses: `joinSplit2_sim_attempt_fail_tier2_prob_le` and its siblings (one attempt of the
+simulator returns no view with probability at most `101/10^6`, `115/10^6`, `154/10^6`,
+`30/10^6`), and `joinSplit2_sim_view_exists` and its siblings. `keySimGame_eq_run` and `joinSplit2InstanceSim_eq_run` say that
 the function in (c) is the simulator that the simulated game runs.
 
 Not shown: an instance with a production profile or with a circuit that constrains anything;
@@ -787,10 +820,11 @@ choice `d = m_1 − q_1` is the worst admissible one, and the best is
 | --- | ---: | ---: | --- |
 | key switch | 15 (14 fails `hroom`: `116 ≤ 112`) | `0.2796 ≤ 7/25` | nothing else |
 | `2^15` | 10 | `0.0172` | smaller (tier 2) |
-| `2^16` | 10 | `0.0086` | `187/10^6` |
-| `2^17` | 10 | `0.0043` | `48/10^6` |
+| `2^16` | 10 | `0.0086` | `101/10^6` to `154/10^6` at the three keys of `2^16` words |
+| `2^17` | 10 | `0.0043` | `30/10^6` at IronwoodJoinSplit with five inputs |
 
-(*computed*, exact rationals, for the last three rows.) So the re-choice of `d` improves nothing
+(*computed*, exact rationals, for the last three rows, at the full-message geometries of
+`2^16` and `2^17` words; the per-key openings were not computed again.) So the re-choice of `d` improves nothing
 at `2^15`, `2^16`, `2^17`. At the key switch `d = 31` gave `0.5779 ≤ 289/500` and a cap of 162;
 those were the constants of S94 and are gone from the tree. No count that ignores the basis
 goes far below this: the theorem bounds the unpruned set for every independent basis, and for

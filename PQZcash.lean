@@ -122,6 +122,7 @@ public import PQZcash.Hinoki.ZK.CoinFreeDegree
 public import PQZcash.Hinoki.ZK.KeyOpeningRom
 public import PQZcash.Hinoki.ZK.KeyOpeningSites
 public import PQZcash.Hinoki.ZK.KeyOpeningRust
+public import PQZcash.Hinoki.ZK.TailZero
 public import PQZcash.Ledger.Model
 public import PQZcash.Ledger.Effects
 public import PQZcash.Ledger.Balance

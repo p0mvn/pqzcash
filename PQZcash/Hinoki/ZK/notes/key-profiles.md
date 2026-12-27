@@ -7,6 +7,18 @@ the same day in stream S91 (the order of the pad words). Rust: `zakura-core/comm
 fixed), and for the order of the pad words `PallasOrder.lean`, `KeyOpeningRomOrder.lean`,
 `KeyProfilesOrder.lean`. Log: `profiles.draft` (a working draft, not in this PR).
 
+**At `9e958c4c`.** The five profiles were measured again at zakura-core `9e958c4c`, with the
+method of section 4: [`key-profiles-tz.md`](key-profiles-tz.md) has the probe output and, in
+its section 3.1, every literal that moved, old and new. `KeyProfiles.lean` has the values of
+`9e958c4c`. At IronwoodJoinSplit with two and five inputs and at OrchardRecovery `folds`, the
+data columns, the witness bits, the pad starts, the witness words and the committed words
+moved; SaplingRecovery and the key switch did not. The statements of `KeyProfilesRom.lean`
+and `KeyProfilesOrder.lean` at the four Recovery keys are at the opening of each key with the
+placement S′ on the occupied prefix of the trailing-zero layout (`KeyOpening.lean`,
+[`s-trailing-zero.md`](s-trailing-zero.md)); the key switch keeps its full-message opening
+(`KeyOpeningFull.lean`). Sections 1, 2 and 7 give the names and numbers of the tree;
+sections 3 to 6 are the measurement and the reading at `8fd5d966`.
+
 ## 1. Result
 
 **Each of the five production keys has its profile in Lean, the integer facts `KeyNumbers`
@@ -22,11 +34,11 @@ circuit are assumed there as at the other keys.
 
 | key | opening | products | (3) zero knowledge, real vs simulated game | (2) no proof after `c` attempts |
 |---|---|---|---|---|
-| IronwoodJoinSplit N=2 | `2^16` | 12, product sumcheck | `joinSplit2_profile_rom_finite_security`: `1 / 2 ^ 149` | `joinSplit2_profile_exhaustion_prob_le`: `(187 / 10 ^ 6) ^ c + 1 / 2 ^ 149` |
-| OrchardRecovery | `2^16` | 12, product sumcheck | `orchardRecovery_profile_rom_finite_security`: `1 / 2 ^ 149` | `orchardRecovery_profile_exhaustion_prob_le`: `(187 / 10 ^ 6) ^ c + 1 / 2 ^ 149` |
-| IronwoodJoinSplit N=5 | `2^17` | 12, product sumcheck | `joinSplit5_profile_rom_finite_security`: `1 / 2 ^ 149` | `joinSplit5_profile_exhaustion_prob_le`: `(48 / 10 ^ 6) ^ c + 1 / 2 ^ 149` |
-| SaplingRecovery | `2^16` | **1, its own sacrifice** | `saplingRecovery_profile_rom_finite_security`: `1 / 2 ^ 149` | `saplingRecovery_profile_exhaustion_prob_le`: `(187 / 10 ^ 6) ^ c + 1 / 2 ^ 149` |
-| key switch authorization | `2^13` | **1, its own sacrifice** | `keySwitchKey_profile_rom_finite_security`: `1 / 2 ^ 152` | `keySwitchKey_profile_exhaustion_prob_le` (`KeyProfilesSwitchDegree.lean`): `(2801 / 10 ^ 4) ^ c + 1 / 2 ^ 152`, weak constant; `1 / 2 ^ 128` for `70 ≤ c` (corrected 2026-12-26; was "none") |
+| IronwoodJoinSplit N=2 | `KeyOpening.joinSplit2`, 258 blocks | 12, product sumcheck | `joinSplit2_profile_rom_finite_security`: `1 / 2 ^ 149` | `joinSplit2_profile_exhaustion_prob_le`: `(101 / 10 ^ 6) ^ c + 1 / 2 ^ 149` |
+| OrchardRecovery | `KeyOpening.orchardRecovery`, 286 blocks | 12, product sumcheck | `orchardRecovery_profile_rom_finite_security`: `1 / 2 ^ 149` | `orchardRecovery_profile_exhaustion_prob_le`: `(115 / 10 ^ 6) ^ c + 1 / 2 ^ 149` |
+| IronwoodJoinSplit N=5 | `KeyOpening.joinSplit5`, 559 blocks | 12, product sumcheck | `joinSplit5_profile_rom_finite_security`: `1 / 2 ^ 149` | `joinSplit5_profile_exhaustion_prob_le`: `(30 / 10 ^ 6) ^ c + 1 / 2 ^ 149` |
+| SaplingRecovery | `KeyOpening.saplingRecovery`, 422 blocks | **1, its own sacrifice** | `saplingRecovery_profile_rom_finite_security`: `1 / 2 ^ 149` | `saplingRecovery_profile_exhaustion_prob_le`: `(154 / 10 ^ 6) ^ c + 1 / 2 ^ 149` |
+| key switch authorization | `KeyOpening.keySwitch`, `2^13` words | **1, its own sacrifice** | `keySwitchKey_profile_rom_finite_security`: `1 / 2 ^ 152` | `keySwitchKey_profile_exhaustion_prob_le` (`KeyProfilesSwitchDegree.lean`): `(2801 / 10 ^ 4) ^ c + 1 / 2 ^ 152`, weak constant; `1 / 2 ^ 128` for `70 ≤ c` (corrected 2026-12-26; was "none") |
 
 For `c ≤ 2 ^ 10` attempts and `2 ^ 64` queries to each oracle in each phase. Kind (1), hiding
 given the check, is `KeyOpeningHiding.lean` and is not restated per key.
@@ -88,8 +100,9 @@ What these statements are and are not:
 The sites are `StepSites.ofProfile` of the profile: the table `labelSites` of the model applied
 to the measured profile, not a witness of sizes. `_Sites_sized` proves `StepSites.Sized` with
 the numbers above (`hT`, `hcb`, `hnc`), `_CompactBits_le` the 9 bits (`hcbits`), `_stopCounts`
-the stops (`hsp`, `hsf`), `_words_le` and `_end_le` that the committed words fit the opening
-and the pads end inside the witness words. The counts and the bits are those of one measured
+the stops (`hsp`, `hsf`), `_dataBlocks` that the committed words fill the 242, 270, 542, 406
+data blocks of the opening of the key (`_words_le` at the key switch: they fit its opening),
+and `_end_le` that the pads end inside the witness words. The counts and the bits are those of one measured
 honest proof of the key, transcript by transcript. **The order of the sites in a production
 proof was not compared, and `labelSites` is a reading at `aebabca8` that was not read again at
 `8fd5d966`.**
@@ -97,9 +110,10 @@ proof was not compared, and `labelSites` is a reading at `aebabca8` that was not
 ### The endpoints
 
 The games are `joinSplit2ProfileRealGame` and `joinSplit2ProfileSimGame` and their siblings:
-`recovery16PallasRealGame` (N=2, Orchard, Sapling), `recovery17PallasRealGame` (N=5),
-`keySwitchPallasRealGame` (key switch) at the profile, the pad addresses, the witness words
-(31591, 35688, 72506, 51036, 2941) of `2 ^ 7` bits, the data columns (40, 68, 87, 98, 16), 13
+`joinSplit2PallasRealGame`, `orchardRecoveryPallasRealGame`, `joinSplit5PallasRealGame`,
+`saplingRecoveryPallasRealGame` (each at the opening of its key) and `keySwitchPallasRealGame`
+(key switch) at the profile, the pad addresses, the witness words (30047, 33632, 68389, 51036,
+2941) of `2 ^ 7` bits, the data columns (37, 64, 79, 98, 16), 13
 digits of 20 bits, the Pallas base field with `pallasCanon`, and the step sites above. Each
 endpoint is the `_pallas_` endpoint of the same kind (`KeyOpeningRomPallas.lean`) applied to
 these.
@@ -118,19 +132,19 @@ What every endpoint still assumes (the same list at the five keys; the numerals 
 | `hc`, `hpre`, `hpost`, `hQ₁`, `hQ₃` | at most `2 ^ 10` attempts, `2 ^ 64` queries (`hpost`, `hQ₃` for kind (3) only) | budgets |
 
 Gone, against the `_pallas_` endpoints: the profile `p`, `Ad`, `words`, `packingLog`, `active`,
-`limbBits`, `digits`, the field and `C`; `hdata`/`hwords`, `N`, `hpk`, `hpacking`, `hend`, `hm`;
+`limbBits`, `digits`, the field and `C`; `hdata`/`hblocks`/`hwords`, `N`, `hpk`, `hpacking`, `hend`, `hm`;
 `T`, `hT`, `hcb`, `hnc`, `hcbits`; `hsp`, `hsf`; `q`, `hK`, `hlo`, `hhi`.
 
 Per key, beyond that list:
 
 * **N=2.** Nothing more. Its key is checked against a pinned digest.
 * **OrchardRecovery.** No digest is pinned for its key.
-* **N=5.** The region of 2,560 words of the opening at `2 ^ 17` words is NOT decided by the
-  designers; the statements are for the region that `KeyOpening.lean` takes. Its key is checked
+* **N=5.** The region of 17 blocks (2,176 words) of the opening of this key is NOT decided by
+  the designers; the statements are for the region that `KeyOpening.lean` takes. Its key is checked
   against a pinned digest.
 * **SaplingRecovery.** One product with its own sacrifice. No digest is pinned for its key.
   The cap of the compact searches is of the model alone: the completeness bound counts it as a
-  failed attempt (`370 / 2 ^ 184` for one attempt, inside the `187 / 10 ^ 6`), the
+  failed attempt (`370 / 2 ^ 184` for one attempt, inside the `154 / 10 ^ 6`), the
   zero-knowledge bound is between two capped games.
 * **Key switch.** One product with its own sacrifice. Its key is checked against a pinned
   digest. The cap of the compact searches is of the model alone (300 searches).
@@ -146,7 +160,7 @@ Per key, beyond that list:
 
 `joinSplit2_profile_sim_view_exists`, `orchardRecovery_`, `joinSplit5_`, `saplingRecovery_`:
 for every statement there is randomness for which one attempt of the simulator
-(`recovery16SimView`, `recovery17SimView`, the function that the simulated game runs at most
+(`joinSplit2SimView` and its three siblings, the function that the simulated game runs at most
 `c` times) returns a view. No hypothesis: the limbs, the gate and the circuit are parameters
 and nothing is assumed of them. At the key switch it is
 `keySwitchKey_profile_sim_view_exists` (`KeyProfilesSwitchDegree.lean`, for `keySwitchSimView`;
@@ -165,7 +179,10 @@ the circuit is not the key's.
 ## 3. The numbers
 
 MEASURED = printed by the probe at key generation (section 4). READ = a constant of the source.
-The Lean value is the measured one in every row.
+The values are those of `8fd5d966`. At `9e958c4c` the rows `folds`, data columns, witness bits,
+the five starts, `end_word` and committed words moved at N=2, N=5 and Orchard; the Lean has the
+values of `9e958c4c`, listed in [`key-profiles-tz.md`](key-profiles-tz.md) section 3.1. Every
+other row is the Lean value at both revisions.
 
 | field | N=2 | N=5 | Orchard | Sapling | key switch | kind | Rust |
 |---|---|---|---|---|---|---|---|
@@ -211,7 +228,7 @@ source says of SaplingRecovery that "the specification still has placeholders in
 (orchard crate, `sapling_recovery/proof.rs:29`). Their numbers can still move.
 
 Not one of the five profiles is the old `Profile.recovery [2,3,4,5,3]`: N=2 differs from it in
-`folds` (80, was 88) and `productLog` (21, was 20).
+`folds` (80 at `8fd5d966` and 74 at `9e958c4c`, against 88) and `productLog` (21, against 20).
 
 ## 4. The measurement
 
@@ -411,7 +428,7 @@ What the theorems say about it:
 
 * **Completeness counts the model's cap as a failed attempt.** The bound of one attempt has
   the term `cbits.length / 2 ^ 184` (`search_terms_le`, used in
-  `recovery16_rom_exhaustion_tier2_prob_le`), inside the `187 / 10 ^ 6`. Nothing was added to
+  `saplingRecovery_rom_exhaustion_tier2_prob_le`), inside the `154 / 10 ^ 6`. Nothing was added to
   the numeral.
 * **The zero-knowledge ε is between the two modelled games, and both have the cap.** Nothing
   was added to the numeral.
@@ -522,9 +539,10 @@ order `rustSlots p`, for `padTotal p ≤ n`.
   `PadAddresses.pallas_built`, word for word.
 * `pallasAt_tableFacts_of_data` (`KeyOpeningRomOrder.lean`): `TableFacts` for every order,
   from the hypotheses of `pallas_tableFacts_of_data`.
-* `recovery16_order_rom_numeric_successOnly_finite_security`,
-  `recovery16_order_rom_exhaustion_tier2_prob_le` and the same with `recovery17`: the
-  statements at the two sizes for every order.
+* `joinSplit2_order_rom_numeric_successOnly_finite_security`,
+  `joinSplit2_order_rom_exhaustion_tier2_prob_le` and the same with `orchardRecovery`,
+  `saplingRecovery`, `joinSplit5` (`KeyOpeningRomOrder.lean`): the statements at the opening of
+  each Recovery key for every order.
 * `KeyProfilesOrder.lean`, for each of the three batched keys: `_order_rom_finite_security`,
   `_order_exhaustion_prob_le`, `_order_sim_view_exists` for every order, and
   `_rust_rom_finite_security`, `_rust_exhaustion_prob_le` at `rustOrder`. The numbers are
@@ -578,19 +596,19 @@ What sees the order of the terms, now that it is the order of leaves:
   and `pallasCompiledAt O` is `Forest.compiled` of the one bridge `pallasBridge₀At O`, whose
   congruence is `(pallasAt O).pallasCong`; `Pallas.Built.leaves` and `.root` hold by `rfl`.
   So the real and the simulated game at an order have the same leaves in the same order.
-  Read on the statements `recovery16_order_rom_numeric_successOnly_finite_security` and
+  Read on the statements `joinSplit2_order_rom_numeric_successOnly_finite_security` and
   `joinSplit2_rust_rom_finite_security`: both sides of `EventClose` carry the same `O`.
 * no number: the statements read the count of the terms (`Pallas.pallas_length`, statement
   unchanged) and a bound on their addresses (`Pallas.pallas_address`, statement unchanged),
   `KeyNumbers` (which counts the `256 * pallasWords` bits of the region) and `T.Sized`. The
   statement texts of `KeyOpeningRomOrder.lean` and of the endpoints of `KeyProfilesOrder.lean`
-  did not change in S93, and no per-size numeral moved.
+  did not change in S93, and no numeral moved.
 
 Nothing else:
 
 * the pads are drawn by the steps and each step hides by its own draw (`Kind.real_hvzk`), not
   by an address or a place;
-* the data layout of the opening (`hwords`, over word indices) and the end of the pads
+* the data layout of the opening (`hblocks`, over word indices) and the end of the pads
   (`hend`, `Ad.endBit`) are about the region `[pallasStart, quotientStart)`, which is the same
   set of committed bits for every order.
 
@@ -674,8 +692,8 @@ changed. Changed:
   readings of the Rust).
 * A statement for a prover without the cap on the compact searches at the two keys with one
   product (section 6).
-* The region of 2,560 words at `2 ^ 17` is not decided by the designers; the N=5 statements are
-  for the region that `KeyOpening.lean` takes.
+* The region of 17 blocks (2,176 words) of IronwoodJoinSplit with five inputs is not decided by
+  the designers; the N=5 statements are for the region that `KeyOpening.lean` takes.
 
 Not proved, and not provable here: that a production relation has these numbers. They are
 literals from one build.

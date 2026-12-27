@@ -3,7 +3,7 @@ module
 public import PQZcash.Hinoki.ZK.GoodProbFinal
 public import PQZcash.Hinoki.ZK.GoodProbLevelNovel
 public import PQZcash.Hinoki.ZK.GoodProbScalarBound
-public import PQZcash.Hinoki.ZK.KeyOpening
+public import PQZcash.Hinoki.ZK.KeyOpeningFull
 
 @[expose] public section
 
@@ -15,34 +15,42 @@ The bounds on how often the public check rejects an honest attempt
 with hypotheses on sizes: the dimension of the tables holds the opened lanes and the points of
 each round (`Room`, `RoomL`), the cube blocks come first, and the final vectors that the pads
 reach contain the first `d` coordinates. This file collects them in one statement,
-`CheckRoom G S N₀ N₁ d`, and proves it at three sizes. It has no probability.
+`CheckRoom G S N₀ N₁ d`, and proves it at the four Recovery keys of `KeyOpening.lean`, with the
+placement S′ and `d = 80`. It has no probability.
 
 ## Results
 
-| | `2 ^ 15` | `2 ^ 16` | `2 ^ 17` | key switch |
-| --- | --- | --- | --- | --- |
-| `CheckRoom` at trees of | `2 ^ 17`, `2 ^ 16` | `2 ^ 18`, `2 ^ 17` | `2 ^ 19`, `2 ^ 18` | false |
-| `h2Count deep₀ 0` | 57 | 59 | 60 | 50 |
-| `scalarCount` | 74 | 75 | 75 | 69 |
-| count of level 1 | 155822 | 311473 | 671923 | |
-| `h0Count`, `h0ExtraCount` | 94, 85 | 96, 87 | 98, 89 | 113, 104 |
-| header count | `5 + 2 ^ 18` | `5 + 2 ^ 19` | `5 + 2 ^ 20` | |
-| last round of `Room` | 61 of 64 | 63 of 64 | 64 of 64 | 80 of 80 |
+| Opening | Trees | `h2Count deep₀ 0` | `scalarCount` | Level 1 | `h0Count`, extra | Last round |
+| --- | --- | --- | --- | --- | --- | --- |
+| `recovery15` | `2 ^ 17`, `2 ^ 16` | 57 | 74 | 155822 | 94, 85 | 61 of 64 |
+| `joinSplit2` | `2 ^ 18`, `2 ^ 17` | 59 | 75 | 157023 | 90, 81 | 57 of 64 |
+| `orchardRecovery` | `2 ^ 18`, `2 ^ 17` | 59 | 75 | 174050 | 91, 82 | 58 of 64 |
+| `saplingRecovery` | `2 ^ 18`, `2 ^ 17` | 59 | 75 | 256747 | 94, 85 | 61 of 64 |
+| `joinSplit5` | `2 ^ 19`, `2 ^ 18` | 60 | 75 | 366868 | 93, 84 | 59 of 64 |
+| key switch | `CheckRoom` false | 50 | 69 | | 113, 104 | 80 of 80 |
 
-The column of `2 ^ 15` is in `GoodProbFinal.lean`, `GoodProbScalarBound.lean`,
-`GoodProbHeader.lean` and `PruneComplete.lean`, except `recovery15_checkRoom`.
+"Level 1" is the count of the test of level 1, `4 + goodCount …`; "extra" is `h0ExtraCount`;
+the last round is that of `Room` at level 0. The header count is `5 + 2 * N₀`. The column of
+`2 ^ 15` is in `GoodProbFinal.lean`, `GoodProbScalarBound.lean`, `GoodProbHeader.lean` and
+`PruneComplete.lean`, except `recovery15_checkRoom`.
 
-**The key switch.** `Room` holds at level 0 (`keySwitch_room_pins`). `RoomL` does not hold at
-level 1: it counts the 58 singles of level 0 as fixed at every round, and at the second round
-`33 · 2 + 58 + 12 = 136` is more than `2 · 64` (`keySwitch_not_roomL`). So `CheckRoom` is false
-there for every size of trees and every `d` (`keySwitch_not_checkRoom`), and the bounds of
+**The counts read the occupied prefix.** The table of level 1 has `2 ^ 4 * finalWords`
+coordinates, so the count of level 1 grows with the occupied blocks of the key. The level-0 term
+of the bounds, `h2Count deep₀ 0` times the words of the model, reads them too
+(`KeyOpeningComplete.lean`).
+
+**The key switch.** It is the opening `keySwitch` of the full-message layout
+(`KeyOpeningFull.lean`). `Room` holds at level 0 (`keySwitch_room_pins`). `RoomL` does not hold
+at level 1: it counts the 58 singles of level 0 as fixed at every round, and at the second
+round `33 · 2 + 58 + 12 = 136` is more than `2 · 64` (`keySwitch_not_roomL`). So `CheckRoom` is
+false there for every size of trees and every `d` (`keySwitch_not_checkRoom`), and the bounds of
 completeness that take `CheckRoom` say nothing about the key switch. `KeyOpeningSwitch.lean`
 has the room condition with the carried singles counted by halves, which holds there.
 Hiding does not need them.
 
-**`2 ^ 17` words.** The placement `recovery17S` has a region of 2560 words, which is not a
-decision of the designers (`KeyOpening.lean`). The conditions here do not read the number of
-home blocks; they read the 8 cube blocks, `m₁ = 80` and the geometry.
+**IronwoodJoinSplit with five inputs.** The placement `joinSplit5S` has a region of 17 blocks,
+which is not decided (`KeyOpening.lean`). The conditions here do not read the number of home
+blocks; they read the 8 cube blocks, `m₁ = 80` and the geometry.
 -/
 
 namespace PQZcash.Hinoki.ZK.GoodProb
@@ -60,7 +68,8 @@ structure CheckRoom (G : Geometry) (S : Placement G) (N₀ N₁ d : ℕ) : Prop 
   /-- Level 1 has three rounds: the facts on the basis `beta128` are for the basis twisted
   three times. -/
   lanes₁ : G.lanes₁ = 3
-  /-- The positions of the physical words have field elements of the basis. -/
+  /-- The positions of the words of the model, the occupied prefix of the message, have field
+  elements of the basis. -/
   words : 2 ^ (G.lanes₀ + G.lanes₁) * G.finalWords ≤ 2 ^ 128
   /-- The cube blocks are the first blocks of the final index. -/
   cube_first : ∀ s, S.cubeBlocks ≤ (S.blk (.inr s) : ℕ)
@@ -173,80 +182,83 @@ theorem recovery15_checkRoom :
   size₀ := by decide
   size₁ := by decide
 
-/-! ## `2 ^ 16` words -/
+/-! ## IronwoodJoinSplit with two inputs -/
 
-/-- At `2 ^ 16` words the rounds of level 0 have `6 + 12 + 18 + 23 = 59` functionals with a coin,
-when the binding points are given. -/
-theorem recovery16_h2Count_zero : h2Count Geometry.recovery16.deep₀ 0 = 59 := by
+/-- At IronwoodJoinSplit with two inputs the rounds of level 0 have `6 + 12 + 18 + 23 = 59`
+functionals with a coin, when the binding points are given. -/
+theorem joinSplit2_h2Count_zero : h2Count Geometry.joinSplit2.deep₀ 0 = 59 := by
   decide
 
-/-- At `2 ^ 16` words the cube of 64 coefficients holds the opened lanes, the binding points and the
-DEEP points of every round of level 0. At the last round they are `63` of `64`. -/
-theorem recovery16_room_pins :
-    Room Geometry.recovery16.queries₀ 64 Geometry.recovery16.deep₀ Geometry.recovery16.pins 0 :=
+/-- At IronwoodJoinSplit with two inputs the cube of 64 coefficients holds the opened lanes, the
+binding points and the DEEP points of every round of level 0. At the last round they are `57` of
+`64`. -/
+theorem joinSplit2_room_pins :
+    Room Geometry.joinSplit2.queries₀ 64 Geometry.joinSplit2.deep₀
+      Geometry.joinSplit2.pins 0 :=
   ⟨by decide, by decide, by decide, by decide, trivial⟩
 
-/-- In the placement `recovery16S` the cube blocks are the first blocks of the final
-index. -/
-theorem recovery16S_cube_first (s : Fin recovery16S.homeBlocks ⊕
-    Fin recovery16S.laneBlocks ⊕ Fin recovery16S.blockBlocks) :
-    recovery16S.cubeBlocks ≤ (recovery16S.blk (.inr s) : ℕ) :=
-  Family.recovery16.cube_first s
+/-- In the placement `joinSplit2S` the cube blocks are the first blocks of the final index. -/
+theorem joinSplit2S_cube_first (s : Fin joinSplit2S.homeBlocks ⊕
+    Fin joinSplit2S.laneBlocks ⊕ Fin joinSplit2S.blockBlocks) :
+    joinSplit2S.cubeBlocks ≤ (joinSplit2S.blk (.inr s) : ℕ) :=
+  Family.joinSplit2.cube_first s
 
-/-- At `2 ^ 16` words, `lowFinal` contains the final vectors supported on the first `80`
-coordinates: the block-pad blocks are the coordinates from `80` on. -/
-theorem recovery16_lowFinal_of_low (u : Final F128 Geometry.recovery16)
-    (hu : ∀ i : Fin Geometry.recovery16.finalWords, 80 ≤ (i : ℕ) → u i = 0) :
-    u ∈ lowFinal recovery16S :=
-  Family.recovery16.lowFinal_of_low u hu
+/-- At IronwoodJoinSplit with two inputs, `lowFinal` contains the final vectors supported on the
+first `80` coordinates: the block-pad blocks are the coordinates from `80` on. -/
+theorem joinSplit2_lowFinal_of_low (u : Final F128 Geometry.joinSplit2)
+    (hu : ∀ i : Fin Geometry.joinSplit2.finalWords, 80 ≤ (i : ℕ) → u i = 0) :
+    u ∈ lowFinal joinSplit2S :=
+  Family.joinSplit2.lowFinal_of_low u hu
 
-/-- At `2 ^ 16` words the blocks before the block pads hold the opened lanes of level 1, the singles
-of level 0 and the points of every round of level 1. At the last round they are `78` of
-`80`. -/
-theorem recovery16_roomL :
-    RoomL Geometry.recovery16.queries₁ 80 Geometry.recovery16.queries₀ Geometry.recovery16.deep₁
-      (Geometry.recovery16.switchPins + Geometry.recovery16.deep₀ ⟨3, by decide⟩) :=
+/-- At IronwoodJoinSplit with two inputs the blocks before the block pads hold the opened lanes of
+level 1, the singles of level 0 and the points of every round of level 1. At the last round they are
+`69` of `80`. -/
+theorem joinSplit2_roomL :
+    RoomL Geometry.joinSplit2.queries₁ 80 Geometry.joinSplit2.queries₀
+      Geometry.joinSplit2.deep₁
+      (Geometry.joinSplit2.switchPins + Geometry.joinSplit2.deep₀ ⟨3, by decide⟩) :=
   ⟨by decide, by decide, by decide, trivial⟩
 
-/-- At `2 ^ 16` words the count of the scalar conditions is `75`. -/
-theorem recovery16_scalarCount : scalarCount Geometry.recovery16 = 75 := by decide
+/-- At IronwoodJoinSplit with two inputs the count of the scalar conditions is `75`. -/
+theorem joinSplit2_scalarCount : scalarCount Geometry.joinSplit2 = 75 := by decide
 
-/-- At `2 ^ 16` words the count of the test of level 1 is `311473`. -/
-theorem recovery16_goodCount :
-    4 + goodCount (2 ^ (Geometry.recovery16.lanes₁ + 1) * Geometry.recovery16.finalWords)
-      (2 ^ Geometry.recovery16.lanes₁) Geometry.recovery16.queries₀ Geometry.recovery16.deep₁
-      (Geometry.recovery16.switchPins + Geometry.recovery16.deep₀ ⟨3, by decide⟩) = 311473 := by
+/-- At IronwoodJoinSplit with two inputs the count of the test of level 1 is `157023`. -/
+theorem joinSplit2_goodCount :
+    4 + goodCount (2 ^ (Geometry.joinSplit2.lanes₁ + 1) * Geometry.joinSplit2.finalWords)
+      (2 ^ Geometry.joinSplit2.lanes₁) Geometry.joinSplit2.queries₀
+      Geometry.joinSplit2.deep₁ (Geometry.joinSplit2.switchPins +
+        Geometry.joinSplit2.deep₀ ⟨3, by decide⟩) = 157023 := by
   decide
 
-/-- `H0` tests `96` coins at `2 ^ 16` words. -/
-theorem recovery16_h0Count : h0Count Geometry.recovery16 = 96 := by decide
+/-- `H0` tests `90` coins at IronwoodJoinSplit with two inputs. -/
+theorem joinSplit2_h0Count : h0Count Geometry.joinSplit2 = 90 := by decide
 
-/-- `87` of the `96` coins of `H0` at `2 ^ 16` words are not tested by `H0'`. -/
-theorem recovery16_h0ExtraCount : h0ExtraCount Geometry.recovery16 = 87 := by decide
+/-- `81` of the `90` coins of `H0` at IronwoodJoinSplit with two inputs are not tested by `H0'`. -/
+theorem joinSplit2_h0ExtraCount : h0ExtraCount Geometry.joinSplit2 = 81 := by decide
 
-/-- The count of the binding points that the bounds exclude at `2 ^ 16` words, for a tree of
-`2 ^ 18` positions: `2 · 2 + 1 + 2 · 2 ^ 18`. -/
-theorem recovery16_headerCount :
-    Geometry.recovery16.pins * Geometry.recovery16.pins + 1 +
-      Geometry.recovery16.pins * 2 ^ 18 = 5 + 2 ^ 19 := by
+/-- The count of the binding points that the bounds exclude at IronwoodJoinSplit with two inputs,
+for a tree of `2 ^ 18` positions: `2 · 2 + 1 + 2 · 2 ^ 18`. -/
+theorem joinSplit2_headerCount :
+    Geometry.joinSplit2.pins * Geometry.joinSplit2.pins + 1 +
+      Geometry.joinSplit2.pins * 2 ^ 18 = 5 + 2 ^ 19 := by
   decide
 
-/-- **The conditions of completeness hold at `2 ^ 16` words**, for trees of `2 ^ 18` and `2 ^ 17`
-positions and the first `80` coordinates. -/
-theorem recovery16_checkRoom :
-    CheckRoom Geometry.recovery16 recovery16S (2 ^ 18) (2 ^ 17) 80 where
+/-- **The conditions of completeness hold at IronwoodJoinSplit with two inputs**, for trees of
+`2 ^ 18` and `2 ^ 17` positions and the first `80` coordinates. -/
+theorem joinSplit2_checkRoom :
+    CheckRoom Geometry.joinSplit2 joinSplit2S (2 ^ 18) (2 ^ 17) 80 where
   lanes₀ := by decide
   lanes₁ := rfl
   words := by decide
-  cube_first := recovery16S_cube_first
-  room₀ := recovery16_room_pins
+  cube_first := joinSplit2S_cube_first
+  room₀ := joinSplit2_room_pins
   queries_pins := by decide
   deep_first := by decide
   deep_fold := by decide
   room₁ k hk := by
     obtain rfl : k = ⟨3, by decide⟩ := Fin.ext (Nat.add_right_cancel hk)
-    exact recovery16_roomL
-  low := recovery16_lowFinal_of_low
+    exact joinSplit2_roomL
+  low := joinSplit2_lowFinal_of_low
   low_le := by decide
   queries_low := by decide
   queries₀ := by decide
@@ -256,80 +268,253 @@ theorem recovery16_checkRoom :
   size₀ := by decide
   size₁ := by decide
 
-/-! ## `2 ^ 17` words -/
+/-! ## OrchardRecovery -/
 
-/-- At `2 ^ 17` words the rounds of level 0 have `6 + 12 + 18 + 24 = 60` functionals with a coin,
+/-- At OrchardRecovery the rounds of level 0 have `6 + 12 + 18 + 23 = 59` functionals with a coin,
 when the binding points are given. -/
-theorem recovery17_h2Count_zero : h2Count Geometry.recovery17.deep₀ 0 = 60 := by
+theorem orchardRecovery_h2Count_zero : h2Count Geometry.orchardRecovery.deep₀ 0 = 59 := by
   decide
 
-/-- At `2 ^ 17` words the cube of 64 coefficients holds the opened lanes, the binding points and the
-DEEP points of every round of level 0. At the last round they are `64` of `64`. -/
-theorem recovery17_room_pins :
-    Room Geometry.recovery17.queries₀ 64 Geometry.recovery17.deep₀ Geometry.recovery17.pins 0 :=
+/-- At OrchardRecovery the cube of 64 coefficients holds the opened lanes, the binding points and
+the DEEP points of every round of level 0. At the last round they are `58` of `64`. -/
+theorem orchardRecovery_room_pins :
+    Room Geometry.orchardRecovery.queries₀ 64 Geometry.orchardRecovery.deep₀
+      Geometry.orchardRecovery.pins 0 :=
   ⟨by decide, by decide, by decide, by decide, trivial⟩
 
-/-- In the placement `recovery17S` the cube blocks are the first blocks of the final
-index. -/
-theorem recovery17S_cube_first (s : Fin recovery17S.homeBlocks ⊕
-    Fin recovery17S.laneBlocks ⊕ Fin recovery17S.blockBlocks) :
-    recovery17S.cubeBlocks ≤ (recovery17S.blk (.inr s) : ℕ) :=
-  Family.recovery17.cube_first s
+/-- In the placement `orchardRecoveryS` the cube blocks are the first blocks of the final index. -/
+theorem orchardRecoveryS_cube_first (s : Fin orchardRecoveryS.homeBlocks ⊕
+    Fin orchardRecoveryS.laneBlocks ⊕ Fin orchardRecoveryS.blockBlocks) :
+    orchardRecoveryS.cubeBlocks ≤ (orchardRecoveryS.blk (.inr s) : ℕ) :=
+  Family.orchardRecovery.cube_first s
 
-/-- At `2 ^ 17` words, `lowFinal` contains the final vectors supported on the first `80`
+/-- At OrchardRecovery, `lowFinal` contains the final vectors supported on the first `80`
 coordinates: the block-pad blocks are the coordinates from `80` on. -/
-theorem recovery17_lowFinal_of_low (u : Final F128 Geometry.recovery17)
-    (hu : ∀ i : Fin Geometry.recovery17.finalWords, 80 ≤ (i : ℕ) → u i = 0) :
-    u ∈ lowFinal recovery17S :=
-  Family.recovery17.lowFinal_of_low u hu
+theorem orchardRecovery_lowFinal_of_low (u : Final F128 Geometry.orchardRecovery)
+    (hu : ∀ i : Fin Geometry.orchardRecovery.finalWords, 80 ≤ (i : ℕ) → u i = 0) :
+    u ∈ lowFinal orchardRecoveryS :=
+  Family.orchardRecovery.lowFinal_of_low u hu
 
-/-- At `2 ^ 17` words the blocks before the block pads hold the opened lanes of level 1, the singles
-of level 0 and the points of every round of level 1. At the last round they are `78` of
+/-- At OrchardRecovery the blocks before the block pads hold the opened lanes of level 1, the
+singles of level 0 and the points of every round of level 1. At the last round they are `71` of
 `80`. -/
-theorem recovery17_roomL :
-    RoomL Geometry.recovery17.queries₁ 80 Geometry.recovery17.queries₀ Geometry.recovery17.deep₁
-      (Geometry.recovery17.switchPins + Geometry.recovery17.deep₀ ⟨3, by decide⟩) :=
+theorem orchardRecovery_roomL :
+    RoomL Geometry.orchardRecovery.queries₁ 80 Geometry.orchardRecovery.queries₀
+      Geometry.orchardRecovery.deep₁
+      (Geometry.orchardRecovery.switchPins + Geometry.orchardRecovery.deep₀ ⟨3, by decide⟩) :=
   ⟨by decide, by decide, by decide, trivial⟩
 
-/-- At `2 ^ 17` words the count of the scalar conditions is `75`. -/
-theorem recovery17_scalarCount : scalarCount Geometry.recovery17 = 75 := by decide
+/-- At OrchardRecovery the count of the scalar conditions is `75`. -/
+theorem orchardRecovery_scalarCount : scalarCount Geometry.orchardRecovery = 75 := by decide
 
-/-- At `2 ^ 17` words the count of the test of level 1 is `671923`. -/
-theorem recovery17_goodCount :
-    4 + goodCount (2 ^ (Geometry.recovery17.lanes₁ + 1) * Geometry.recovery17.finalWords)
-      (2 ^ Geometry.recovery17.lanes₁) Geometry.recovery17.queries₀ Geometry.recovery17.deep₁
-      (Geometry.recovery17.switchPins + Geometry.recovery17.deep₀ ⟨3, by decide⟩) = 671923 := by
+/-- At OrchardRecovery the count of the test of level 1 is `174050`. -/
+theorem orchardRecovery_goodCount :
+    4 + goodCount (2 ^ (Geometry.orchardRecovery.lanes₁ + 1) * Geometry.orchardRecovery.finalWords)
+      (2 ^ Geometry.orchardRecovery.lanes₁) Geometry.orchardRecovery.queries₀
+      Geometry.orchardRecovery.deep₁ (Geometry.orchardRecovery.switchPins +
+        Geometry.orchardRecovery.deep₀ ⟨3, by decide⟩) = 174050 := by
   decide
 
-/-- `H0` tests `98` coins at `2 ^ 17` words. -/
-theorem recovery17_h0Count : h0Count Geometry.recovery17 = 98 := by decide
+/-- `H0` tests `91` coins at OrchardRecovery. -/
+theorem orchardRecovery_h0Count : h0Count Geometry.orchardRecovery = 91 := by decide
 
-/-- `89` of the `98` coins of `H0` at `2 ^ 17` words are not tested by `H0'`. -/
-theorem recovery17_h0ExtraCount : h0ExtraCount Geometry.recovery17 = 89 := by decide
+/-- `82` of the `91` coins of `H0` at OrchardRecovery are not tested by `H0'`. -/
+theorem orchardRecovery_h0ExtraCount : h0ExtraCount Geometry.orchardRecovery = 82 := by decide
 
-/-- The count of the binding points that the bounds exclude at `2 ^ 17` words, for a tree of
-`2 ^ 19` positions: `2 · 2 + 1 + 2 · 2 ^ 19`. -/
-theorem recovery17_headerCount :
-    Geometry.recovery17.pins * Geometry.recovery17.pins + 1 +
-      Geometry.recovery17.pins * 2 ^ 19 = 5 + 2 ^ 20 := by
+/-- The count of the binding points that the bounds exclude at OrchardRecovery, for a tree of
+`2 ^ 18` positions: `2 · 2 + 1 + 2 · 2 ^ 18`. -/
+theorem orchardRecovery_headerCount :
+    Geometry.orchardRecovery.pins * Geometry.orchardRecovery.pins + 1 +
+      Geometry.orchardRecovery.pins * 2 ^ 18 = 5 + 2 ^ 19 := by
   decide
 
-/-- **The conditions of completeness hold at `2 ^ 17` words**, for trees of `2 ^ 19` and `2 ^ 18`
+/-- **The conditions of completeness hold at OrchardRecovery**, for trees of `2 ^ 18` and `2 ^ 17`
 positions and the first `80` coordinates. -/
-theorem recovery17_checkRoom :
-    CheckRoom Geometry.recovery17 recovery17S (2 ^ 19) (2 ^ 18) 80 where
+theorem orchardRecovery_checkRoom :
+    CheckRoom Geometry.orchardRecovery orchardRecoveryS (2 ^ 18) (2 ^ 17) 80 where
   lanes₀ := by decide
   lanes₁ := rfl
   words := by decide
-  cube_first := recovery17S_cube_first
-  room₀ := recovery17_room_pins
+  cube_first := orchardRecoveryS_cube_first
+  room₀ := orchardRecovery_room_pins
   queries_pins := by decide
   deep_first := by decide
   deep_fold := by decide
   room₁ k hk := by
     obtain rfl : k = ⟨3, by decide⟩ := Fin.ext (Nat.add_right_cancel hk)
-    exact recovery17_roomL
-  low := recovery17_lowFinal_of_low
+    exact orchardRecovery_roomL
+  low := orchardRecovery_lowFinal_of_low
+  low_le := by decide
+  queries_low := by decide
+  queries₀ := by decide
+  queries₁ := by decide
+  queries₀_le := by decide
+  queries₁_le := by decide
+  size₀ := by decide
+  size₁ := by decide
+
+/-! ## SaplingRecovery -/
+
+/-- At SaplingRecovery the rounds of level 0 have `6 + 12 + 18 + 23 = 59` functionals with a coin,
+when the binding points are given. -/
+theorem saplingRecovery_h2Count_zero : h2Count Geometry.saplingRecovery.deep₀ 0 = 59 := by
+  decide
+
+/-- At SaplingRecovery the cube of 64 coefficients holds the opened lanes, the binding points and
+the DEEP points of every round of level 0. At the last round they are `61` of `64`. -/
+theorem saplingRecovery_room_pins :
+    Room Geometry.saplingRecovery.queries₀ 64 Geometry.saplingRecovery.deep₀
+      Geometry.saplingRecovery.pins 0 :=
+  ⟨by decide, by decide, by decide, by decide, trivial⟩
+
+/-- In the placement `saplingRecoveryS` the cube blocks are the first blocks of the final index. -/
+theorem saplingRecoveryS_cube_first (s : Fin saplingRecoveryS.homeBlocks ⊕
+    Fin saplingRecoveryS.laneBlocks ⊕ Fin saplingRecoveryS.blockBlocks) :
+    saplingRecoveryS.cubeBlocks ≤ (saplingRecoveryS.blk (.inr s) : ℕ) :=
+  Family.saplingRecovery.cube_first s
+
+/-- At SaplingRecovery, `lowFinal` contains the final vectors supported on the first `80`
+coordinates: the block-pad blocks are the coordinates from `80` on. -/
+theorem saplingRecovery_lowFinal_of_low (u : Final F128 Geometry.saplingRecovery)
+    (hu : ∀ i : Fin Geometry.saplingRecovery.finalWords, 80 ≤ (i : ℕ) → u i = 0) :
+    u ∈ lowFinal saplingRecoveryS :=
+  Family.saplingRecovery.lowFinal_of_low u hu
+
+/-- At SaplingRecovery the blocks before the block pads hold the opened lanes of level 1, the
+singles of level 0 and the points of every round of level 1. At the last round they are `75` of
+`80`. -/
+theorem saplingRecovery_roomL :
+    RoomL Geometry.saplingRecovery.queries₁ 80 Geometry.saplingRecovery.queries₀
+      Geometry.saplingRecovery.deep₁
+      (Geometry.saplingRecovery.switchPins + Geometry.saplingRecovery.deep₀ ⟨3, by decide⟩) :=
+  ⟨by decide, by decide, by decide, trivial⟩
+
+/-- At SaplingRecovery the count of the scalar conditions is `75`. -/
+theorem saplingRecovery_scalarCount : scalarCount Geometry.saplingRecovery = 75 := by decide
+
+/-- At SaplingRecovery the count of the test of level 1 is `256747`. -/
+theorem saplingRecovery_goodCount :
+    4 + goodCount (2 ^ (Geometry.saplingRecovery.lanes₁ + 1) * Geometry.saplingRecovery.finalWords)
+      (2 ^ Geometry.saplingRecovery.lanes₁) Geometry.saplingRecovery.queries₀
+      Geometry.saplingRecovery.deep₁ (Geometry.saplingRecovery.switchPins +
+        Geometry.saplingRecovery.deep₀ ⟨3, by decide⟩) = 256747 := by
+  decide
+
+/-- `H0` tests `94` coins at SaplingRecovery. -/
+theorem saplingRecovery_h0Count : h0Count Geometry.saplingRecovery = 94 := by decide
+
+/-- `85` of the `94` coins of `H0` at SaplingRecovery are not tested by `H0'`. -/
+theorem saplingRecovery_h0ExtraCount : h0ExtraCount Geometry.saplingRecovery = 85 := by decide
+
+/-- The count of the binding points that the bounds exclude at SaplingRecovery, for a tree of
+`2 ^ 18` positions: `2 · 2 + 1 + 2 · 2 ^ 18`. -/
+theorem saplingRecovery_headerCount :
+    Geometry.saplingRecovery.pins * Geometry.saplingRecovery.pins + 1 +
+      Geometry.saplingRecovery.pins * 2 ^ 18 = 5 + 2 ^ 19 := by
+  decide
+
+/-- **The conditions of completeness hold at SaplingRecovery**, for trees of `2 ^ 18` and `2 ^ 17`
+positions and the first `80` coordinates. -/
+theorem saplingRecovery_checkRoom :
+    CheckRoom Geometry.saplingRecovery saplingRecoveryS (2 ^ 18) (2 ^ 17) 80 where
+  lanes₀ := by decide
+  lanes₁ := rfl
+  words := by decide
+  cube_first := saplingRecoveryS_cube_first
+  room₀ := saplingRecovery_room_pins
+  queries_pins := by decide
+  deep_first := by decide
+  deep_fold := by decide
+  room₁ k hk := by
+    obtain rfl : k = ⟨3, by decide⟩ := Fin.ext (Nat.add_right_cancel hk)
+    exact saplingRecovery_roomL
+  low := saplingRecovery_lowFinal_of_low
+  low_le := by decide
+  queries_low := by decide
+  queries₀ := by decide
+  queries₁ := by decide
+  queries₀_le := by decide
+  queries₁_le := by decide
+  size₀ := by decide
+  size₁ := by decide
+
+/-! ## IronwoodJoinSplit with five inputs -/
+
+/-- At IronwoodJoinSplit with five inputs the rounds of level 0 have `6 + 12 + 18 + 24 = 60`
+functionals with a coin, when the binding points are given. -/
+theorem joinSplit5_h2Count_zero : h2Count Geometry.joinSplit5.deep₀ 0 = 60 := by
+  decide
+
+/-- At IronwoodJoinSplit with five inputs the cube of 64 coefficients holds the opened lanes, the
+binding points and the DEEP points of every round of level 0. At the last round they are `59` of
+`64`. -/
+theorem joinSplit5_room_pins :
+    Room Geometry.joinSplit5.queries₀ 64 Geometry.joinSplit5.deep₀
+      Geometry.joinSplit5.pins 0 :=
+  ⟨by decide, by decide, by decide, by decide, trivial⟩
+
+/-- In the placement `joinSplit5S` the cube blocks are the first blocks of the final index. -/
+theorem joinSplit5S_cube_first (s : Fin joinSplit5S.homeBlocks ⊕
+    Fin joinSplit5S.laneBlocks ⊕ Fin joinSplit5S.blockBlocks) :
+    joinSplit5S.cubeBlocks ≤ (joinSplit5S.blk (.inr s) : ℕ) :=
+  Family.joinSplit5.cube_first s
+
+/-- At IronwoodJoinSplit with five inputs, `lowFinal` contains the final vectors supported on the
+first `80` coordinates: the block-pad blocks are the coordinates from `80` on. -/
+theorem joinSplit5_lowFinal_of_low (u : Final F128 Geometry.joinSplit5)
+    (hu : ∀ i : Fin Geometry.joinSplit5.finalWords, 80 ≤ (i : ℕ) → u i = 0) :
+    u ∈ lowFinal joinSplit5S :=
+  Family.joinSplit5.lowFinal_of_low u hu
+
+/-- At IronwoodJoinSplit with five inputs the blocks before the block pads hold the opened lanes of
+level 1, the singles of level 0 and the points of every round of level 1. At the last round they are
+`71` of `80`. -/
+theorem joinSplit5_roomL :
+    RoomL Geometry.joinSplit5.queries₁ 80 Geometry.joinSplit5.queries₀
+      Geometry.joinSplit5.deep₁
+      (Geometry.joinSplit5.switchPins + Geometry.joinSplit5.deep₀ ⟨3, by decide⟩) :=
+  ⟨by decide, by decide, by decide, trivial⟩
+
+/-- At IronwoodJoinSplit with five inputs the count of the scalar conditions is `75`. -/
+theorem joinSplit5_scalarCount : scalarCount Geometry.joinSplit5 = 75 := by decide
+
+/-- At IronwoodJoinSplit with five inputs the count of the test of level 1 is `366868`. -/
+theorem joinSplit5_goodCount :
+    4 + goodCount (2 ^ (Geometry.joinSplit5.lanes₁ + 1) * Geometry.joinSplit5.finalWords)
+      (2 ^ Geometry.joinSplit5.lanes₁) Geometry.joinSplit5.queries₀
+      Geometry.joinSplit5.deep₁ (Geometry.joinSplit5.switchPins +
+        Geometry.joinSplit5.deep₀ ⟨3, by decide⟩) = 366868 := by
+  decide
+
+/-- `H0` tests `93` coins at IronwoodJoinSplit with five inputs. -/
+theorem joinSplit5_h0Count : h0Count Geometry.joinSplit5 = 93 := by decide
+
+/-- `84` of the `93` coins of `H0` at IronwoodJoinSplit with five inputs are not tested by `H0'`. -/
+theorem joinSplit5_h0ExtraCount : h0ExtraCount Geometry.joinSplit5 = 84 := by decide
+
+/-- The count of the binding points that the bounds exclude at IronwoodJoinSplit with five inputs,
+for a tree of `2 ^ 19` positions: `2 · 2 + 1 + 2 · 2 ^ 19`. -/
+theorem joinSplit5_headerCount :
+    Geometry.joinSplit5.pins * Geometry.joinSplit5.pins + 1 +
+      Geometry.joinSplit5.pins * 2 ^ 19 = 5 + 2 ^ 20 := by
+  decide
+
+/-- **The conditions of completeness hold at IronwoodJoinSplit with five inputs**, for trees of
+`2 ^ 19` and `2 ^ 18` positions and the first `80` coordinates. -/
+theorem joinSplit5_checkRoom :
+    CheckRoom Geometry.joinSplit5 joinSplit5S (2 ^ 19) (2 ^ 18) 80 where
+  lanes₀ := by decide
+  lanes₁ := rfl
+  words := by decide
+  cube_first := joinSplit5S_cube_first
+  room₀ := joinSplit5_room_pins
+  queries_pins := by decide
+  deep_first := by decide
+  deep_fold := by decide
+  room₁ k hk := by
+    obtain rfl : k = ⟨3, by decide⟩ := Fin.ext (Nat.add_right_cancel hk)
+    exact joinSplit5_roomL
+  low := joinSplit5_lowFinal_of_low
   low_le := by decide
   queries_low := by decide
   queries₀ := by decide

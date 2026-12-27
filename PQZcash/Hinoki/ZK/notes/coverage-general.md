@@ -9,6 +9,13 @@ and its results files are not in this PR.
 Question: can S be generalized from the one geometry it was designed and proved for to the
 geometries the production keys have now, and what would it take?
 
+> **Revision.** This study is at the full-message geometries and the data words of `8fd5d966`
+> (one opening per size, every word of the `2^n` message in the model). The Lean now states the
+> Recovery keys with S′ on the occupied prefix of the trailing-zero layout of `9e958c4c`, one
+> opening per key ([`s-trailing-zero.md`](s-trailing-zero.md), `KeyOpening.lean`); only the key
+> switch keeps the full-message opening of `8fd5d966` (`KeyOpeningFull.lean`). The per-size
+> limits below ("largest `data_words`") are not statements of the Lean any more.
+
 Every statement carries one of four marks.
 
 - **PROVED** — an argument is given here, or it is a direct reading of the code or of a Lean
@@ -122,7 +129,7 @@ H    = max(16 − C, H_min)                              (so that the region is 
 | **pads** | **1,776** | **2,032** | **2,544** | **1,712** |
 | slots, replicated pads | 960, 688 | 960, 944 | 1,440, 1,424 | 720, 384 |
 | region (words) | 2,048 | 2,048 | **2,560** | 2,048 |
-| largest `data_words` | 30,720 | 63,488 | 128,512 | 6,144 |
+| largest `data_words` (per size, at `8fd5d966`) | 30,720 | 63,488 | 128,512 | 6,144 |
 | harness profile | `small@30231^S` | `small@N^S` | `small@N^S:64:80:12` | `keyswitch^S:80:64:6` |
 
 The `2^15` column is the designed S, unchanged. At `2^16` the harness default `(64, 80, 8)` is
@@ -259,9 +266,9 @@ member of this family.
 | | `2^15` | `2^16` | `2^17` |
 | --- | ---: | ---: | ---: |
 | region S needs | 2,048 | 2,048 | 2,560 |
-| largest relation that fits with S | 30,720 | 63,488 | **128,512** |
+| largest relation that fits with S (per size, at `8fd5d966`) | 30,720 | 63,488 | **128,512** |
 | largest relation `Policy::new` puts at this size today (`data_words + 2,048 ≤ 2^n`) | 30,720 | 63,488 | 129,024 |
-| largest production relation, words to spare | (none) | 51,931: 11,557 | 73,449: 55,063 |
+| largest production relation at `8fd5d966`, words to spare | (none) | 51,931: 11,557 | 73,449: 55,063 |
 
 MEASURED (`gate0 shape`): `small@129024` is accepted at `2^17` by the unchanged `Policy::new`,
 `small@129025` is rejected (it would need `2^18`, where the view has 2,048 final words and

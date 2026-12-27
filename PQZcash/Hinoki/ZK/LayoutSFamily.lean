@@ -11,7 +11,17 @@ public import PQZcash.Hinoki.ZK.LayoutS
 lane-pad blocks up to block 80 of 256. This file builds the same placement for every geometry
 with 16 lanes at level 0 and 8 at level 1, from three numbers: the cube blocks `C`, the home
 blocks `H` and the first block-pad block `m₁`. The number of final words is that of the
-geometry. The members for the production keys are in `KeyOpening.lean`.
+geometry, and the words of a member are its `128 * finalWords` words. The members for the
+production keys are in `KeyOpening.lean`.
+
+## The words are the occupied prefix
+
+Under the trailing-zero layout of the Rust the message has `2 ^ n` words, of which only a prefix
+is occupied: the pad region, then the data rounded up to whole blocks of 128 words. The words
+after it are zero, carry no data and no pad, and are not sent. A member of the family on a
+geometry whose `finalWords` is the number of occupied blocks is the placement S′ of
+`notes/s-trailing-zero.md`: its words are the occupied prefix, and the zero tail is outside the
+model (`KeyOpening.lean`, `TailZero.lean`).
 
 ## Objects
 
@@ -241,7 +251,8 @@ theorem pad_block (j : Lane₀ G) (j' : Lane₁ G) (b : Fin G.finalWords)
 
 /-! ## The data -/
 
-/-- The number of physical words: 128 for each final word. -/
+/-- The number of words of the model, 128 for each final word. Under the trailing-zero layout
+these are the occupied prefix of the message; the zero tail after them is outside the model. -/
 def words (_ : Family G) : ℕ := 128 * G.finalWords
 
 /-- The words before the data: the cube blocks and the home blocks, `128 (C + H)` words. -/

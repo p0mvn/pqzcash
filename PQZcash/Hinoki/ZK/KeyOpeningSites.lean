@@ -11,8 +11,8 @@ public import PQZcash.Hinoki.ZK.KeyOpeningRust
 `RecoverySites.lean` defines the layout `keyWorkChains` for a geometry, caps and the sites of
 a step list, and proves what it needs from two predicates: `OpenSized`, on the sites of the
 opening at a geometry, and `StepSites.Sized`, on the sites of the step list. This file proves
-`OpenSized` at the geometries of `KeyOpening.lean` and records the sizes of the step lists of
-the production keys.
+`OpenSized` at the four Recovery keys of `KeyOpening.lean` and at the key switch of
+`KeyOpeningFull.lean`, and records the sizes of the step lists of the production keys.
 
 ## What is a reading and what is a size
 
@@ -20,31 +20,44 @@ At `2 ^ 15` words the sites of the step list are a table read off the Rust site 
 (`labelSites`, `recoverySteps`), at the revision `aebabca8`. At the other key openings **no
 table of sites is given**. A step list is a parameter `T : StepSites` of the theorems, and a
 key fixes only its sizes: `StepSites.Sized T r cb nc` with `cb.length` and `nc` the numbers of
-`KeySizes`. So the schedule at `2 ^ 16` words, `2 ^ 17` words and the key switch is **not a
-site-by-site reading of the Rust**: nothing here says in which order the searches and the
-squeezes of a production proof come, nor in which transcript. The sites of the opening are
-those of `openSites₁`, `openSites₂`, `openSites₃`, a reading of `pcs/beep/mod.rs` at
-`aebabca8` that takes the geometry as a parameter.
+`KeySizes`. So the schedule at the production keys is **not a site-by-site reading of the
+Rust**: nothing here says in which order the searches and the squeezes of a production proof
+come, nor in which transcript. The sites of the opening are those of `openSites₁`,
+`openSites₂`, `openSites₃`, a reading of `pcs/beep/mod.rs` at `aebabca8` that takes the
+geometry as a parameter.
 
-The numbers of `KeySizes` are measurements of one honest proof per key at the revision `8fd5d966` of
-the Rust (`notes/rust-drift.md`, section 2): the data words, the searches of the compact proof and
-the searches of the circuit transcript. They are not derived from a key in this file.
+The numbers of `KeySizes` are measurements of one honest proof per key of the Rust: the data
+words, the searches of the compact proof and the searches of the circuit transcript. Those of the
+four Recovery keys are at the revision `9e958c4c` (`notes/key-profiles-tz.md`, section 2), those
+of the key switch at `8fd5d966` (`notes/rust-drift.md`, section 2). They are not derived from a
+key in this file.
 `KeyProfiles.lean` has the measured profiles of the five keys, and `KeyProfilesRom.lean` proves
 `StepSites.Sized` with these numbers for the sites `StepSites.ofProfile` of each profile. Review 9
-(`notes/review9.md`) compared the order of those sites with one measured honest proof of the Rust
-at `8fd5d966` for each key. They agree after two listed differences, by a script outside the Lean
-and not by a theorem (`KeyProfilesRom.lean`, "What is fixed, and where it comes from").
+(`notes/review9.md`) compared the order of those sites with one measured honest proof of the Rust at
+`8fd5d966` for each key. They agree after two listed differences, by a script outside the Lean and
+not by a theorem (`KeyProfilesRom.lean`, "What is fixed, and where it comes from").
 
 ## Results
 
-* `recovery16_openSized`, `recovery17_openSized`, `keySwitch_openSized`: the sizes of the
-  opening, by evaluation.
+* `joinSplit2_openSized`, `orchardRecovery_openSized`, `saplingRecovery_openSized`,
+  `joinSplit5_openSized`, `keySwitch_openSized`: the sizes of the opening, by evaluation.
 * `KeySizes` and its five values.
 * `keyBlocks`: an upper bound on the blocks that an attempt reads from the transcript oracle,
   from sizes; and its value at each key with the cap `128` of the model
   (`joinSplit2_keyBlocks`, `orchardRecovery_keyBlocks`, `saplingRecovery_keyBlocks`,
   `joinSplit5_keyBlocks`, `keySwitch_keyBlocks`).
 * `keyBlocks_mono`: `keyBlocks` grows with each number of searches and with the squeezes.
+
+| Key | Squeezes of the opening | Searches | `keyBlocks` at `n + s` |
+| --- | --- | --- | --- |
+| IronwoodJoinSplit, two inputs | `57 + 66 + 135` | `357 + 18 + 40` | `3 * n + 285803771` |
+| OrchardRecovery | `57 + 66 + 136` | `369 + 18 + 41` | `3 * n + 286721293` |
+| SaplingRecovery | `57 + 66 + 139` | `370 + 18 + 43` | `3 * n + 287048989` |
+| IronwoodJoinSplit, five inputs | `59 + 66 + 138` | `394 + 18 + 44` | `3 * n + 473302331` |
+| key switch | `51 + 130 + 225` | `300 + 18 + 34` | `3 * n + 34473580` |
+
+`s` is the squeezes of the opening and the two binding points: `260`, `261`, `264`, `265` and
+`408`.
 -/
 
 namespace PQZcash.Hinoki.ZK
@@ -55,9 +68,9 @@ open PQZcash.Fields Schedule LayoutS Disclosures RustDecoder
 
 /-! ## The sizes of the opening -/
 
-/-- **The sizes of the opening at `2 ^ 16` words**, with the caps `64` and a wide challenge of
-`64` blocks: `57`, `66` and `141` squeezes in the three stages, and 18 searches. -/
-theorem recovery16_openSized : OpenSized Geometry.recovery16 64 64 64 57 66 141 where
+/-- **The sizes of the opening of IronwoodJoinSplit with two inputs**, with the caps `64` and a wide
+challenge of `64` blocks: `57`, `66` and `135` squeezes in the three stages, and 18 searches. -/
+theorem joinSplit2_openSized : OpenSized Geometry.joinSplit2 64 64 64 57 66 135 where
   good := by decide +kernel
   samples₁ := by decide +kernel
   samples₂ := by decide +kernel
@@ -66,14 +79,14 @@ theorem recovery16_openSized : OpenSized Geometry.recovery16 64 64 64 57 66 141 
   lead₂ := by decide +kernel
   lead₃ := by decide +kernel
   searches := by decide +kernel
-  sum₁ n := (recovery16_squeezes n).1
-  sum₂ := (recovery16_squeezes 0).2.1
-  sum₃ := (recovery16_squeezes 0).2.2.1
-  width := (recovery16_squeezes 0).2.2.2
+  sum₁ n := (joinSplit2_squeezes n).1
+  sum₂ := (joinSplit2_squeezes 0).2.1
+  sum₃ := (joinSplit2_squeezes 0).2.2.1
+  width := (joinSplit2_squeezes 0).2.2.2
 
-/-- **The sizes of the opening at `2 ^ 17` words**, with the caps `64` and a wide challenge of
-`64` blocks: `59`, `66` and `143` squeezes in the three stages, and 18 searches. -/
-theorem recovery17_openSized : OpenSized Geometry.recovery17 64 64 64 59 66 143 where
+/-- **The sizes of the opening of OrchardRecovery**, with the caps `64` and a wide challenge of `64`
+blocks: `57`, `66` and `136` squeezes in the three stages, and 18 searches. -/
+theorem orchardRecovery_openSized : OpenSized Geometry.orchardRecovery 64 64 64 57 66 136 where
   good := by decide +kernel
   samples₁ := by decide +kernel
   samples₂ := by decide +kernel
@@ -82,10 +95,43 @@ theorem recovery17_openSized : OpenSized Geometry.recovery17 64 64 64 59 66 143 
   lead₂ := by decide +kernel
   lead₃ := by decide +kernel
   searches := by decide +kernel
-  sum₁ n := (recovery17_squeezes n).1
-  sum₂ := (recovery17_squeezes 0).2.1
-  sum₃ := (recovery17_squeezes 0).2.2.1
-  width := (recovery17_squeezes 0).2.2.2
+  sum₁ n := (orchardRecovery_squeezes n).1
+  sum₂ := (orchardRecovery_squeezes 0).2.1
+  sum₃ := (orchardRecovery_squeezes 0).2.2.1
+  width := (orchardRecovery_squeezes 0).2.2.2
+
+/-- **The sizes of the opening of SaplingRecovery**, with the caps `64` and a wide challenge of `64`
+blocks: `57`, `66` and `139` squeezes in the three stages, and 18 searches. -/
+theorem saplingRecovery_openSized : OpenSized Geometry.saplingRecovery 64 64 64 57 66 139 where
+  good := by decide +kernel
+  samples₁ := by decide +kernel
+  samples₂ := by decide +kernel
+  samples₃ := by decide +kernel
+  lead₁ := by decide +kernel
+  lead₂ := by decide +kernel
+  lead₃ := by decide +kernel
+  searches := by decide +kernel
+  sum₁ n := (saplingRecovery_squeezes n).1
+  sum₂ := (saplingRecovery_squeezes 0).2.1
+  sum₃ := (saplingRecovery_squeezes 0).2.2.1
+  width := (saplingRecovery_squeezes 0).2.2.2
+
+/-- **The sizes of the opening of IronwoodJoinSplit with five inputs**, with the caps `64` and a
+wide challenge of `64` blocks: `59`, `66` and `138` squeezes in the three stages, and 18 searches.
+-/
+theorem joinSplit5_openSized : OpenSized Geometry.joinSplit5 64 64 64 59 66 138 where
+  good := by decide +kernel
+  samples₁ := by decide +kernel
+  samples₂ := by decide +kernel
+  samples₃ := by decide +kernel
+  lead₁ := by decide +kernel
+  lead₂ := by decide +kernel
+  lead₃ := by decide +kernel
+  searches := by decide +kernel
+  sum₁ n := (joinSplit5_squeezes n).1
+  sum₂ := (joinSplit5_squeezes 0).2.1
+  sum₃ := (joinSplit5_squeezes 0).2.2.1
+  width := (joinSplit5_squeezes 0).2.2.2
 
 /-- **The sizes of the opening of the key switch**, with the caps `128` and a wide challenge
 of `128` blocks: `51`, `130` and `225` squeezes in the three stages, and 18 searches. -/
@@ -118,25 +164,21 @@ structure KeySizes where
 
 namespace KeySizes
 
-/-- IronwoodJoinSplit with two inputs, `2 ^ 16` words: `32460` data words and `415` searches,
-`357` of the compact proof, 18 of the opening and `40` of the circuit transcript. Measured at
-`8fd5d966`. -/
-def joinSplit2 : KeySizes := ⟨32460, 357, 40⟩
+/-- IronwoodJoinSplit with two inputs, `2 ^ 16` words: `30916` data words and `415` searches,
+`357` of the compact proof, 18 of the opening and `40` of the circuit transcript. -/
+def joinSplit2 : KeySizes := ⟨30916, 357, 40⟩
 
-/-- OrchardRecovery, `2 ^ 16` words: `36581` data words and `428` searches, `369` of the
-compact proof, 18 of the opening and `41` of the circuit transcript. Measured at
-`8fd5d966`. -/
-def orchardRecovery : KeySizes := ⟨36581, 369, 41⟩
+/-- OrchardRecovery, `2 ^ 16` words: `34525` data words and `428` searches, `369` of the compact
+proof, 18 of the opening and `41` of the circuit transcript. -/
+def orchardRecovery : KeySizes := ⟨34525, 369, 41⟩
 
-/-- SaplingRecovery, `2 ^ 16` words: `51931` data words and `431` searches, `370` of the
-compact proof, 18 of the opening and `43` of the circuit transcript. Measured at
-`8fd5d966`. -/
+/-- SaplingRecovery, `2 ^ 16` words: `51931` data words and `431` searches, `370` of the compact
+proof, 18 of the opening and `43` of the circuit transcript. -/
 def saplingRecovery : KeySizes := ⟨51931, 370, 43⟩
 
-/-- IronwoodJoinSplit with five inputs, `2 ^ 17` words: `73449` data words and `456` searches,
-`394` of the compact proof, 18 of the opening and `44` of the circuit transcript. Measured at
-`8fd5d966`. -/
-def joinSplit5 : KeySizes := ⟨73449, 394, 44⟩
+/-- IronwoodJoinSplit with five inputs, `2 ^ 17` words: `69332` data words and `456` searches,
+`394` of the compact proof, 18 of the opening and `44` of the circuit transcript. -/
+def joinSplit5 : KeySizes := ⟨69332, 394, 44⟩
 
 /-- The key switch, `2 ^ 13` words: `3692` data words and `352` searches, `300` of the compact
 proof, 18 of the opening and `34` of the circuit transcript. Measured at `8fd5d966`
@@ -182,35 +224,34 @@ theorem keySwitch_beepBlocks :
     ((List.range 18).map fun i => 1 + 2 ^ keySwitchBits i * 128).sum = 10354706 := by
   decide +kernel
 
-/-- **An attempt at the sizes of IronwoodJoinSplit with two inputs reads at most
-`3 * n + 285803789` blocks**, for `n` squeezes of the header reading and the step list (the
-two binding points and the `264` squeezes of the opening are the `266`): the squeezes, two lead
-blocks for each squeeze and each of the 40 searches of the circuit transcript, and
-`285802911` blocks of the 415 searches at the cap `128`. -/
+/-- **An attempt at the sizes of IronwoodJoinSplit with two inputs reads at most `3 * n + 285803771`
+blocks**, for `n` squeezes of the header reading and the step list (the two binding points and the
+`258` squeezes of the opening are the `260`); `285802911` are blocks of the 415 searches at the cap
+`128`. -/
 theorem joinSplit2_keyBlocks (n : ℕ) :
-    keyBlocks 357 40 18 128 recovery16Bits (n + 266) = 3 * n + 285803789 := by
+    keyBlocks 357 40 18 128 recovery16Bits (n + 260) = 3 * n + 285803771 := by
   have h := recovery16_beepBlocks
   unfold keyBlocks keySearchBlocks
   generalize ((List.range 18).map fun i => 1 + 2 ^ recovery16Bits i * 128).sum = S at h ⊢
   subst h
   ring
 
-/-- **An attempt at the sizes of OrchardRecovery reads at most `3 * n + 286721308` blocks**,
-for `n` squeezes of the header reading and the step list; `286720428` are blocks of the
-428 searches at the cap `128`. -/
+/-- **An attempt at the sizes of OrchardRecovery reads at most `3 * n + 286721293` blocks**, for `n`
+squeezes of the header reading and the step list (the two binding points and the `259` squeezes of
+the opening are the `261`); `286720428` are blocks of the 428 searches at the cap `128`. -/
 theorem orchardRecovery_keyBlocks (n : ℕ) :
-    keyBlocks 369 41 18 128 recovery16Bits (n + 266) = 3 * n + 286721308 := by
+    keyBlocks 369 41 18 128 recovery16Bits (n + 261) = 3 * n + 286721293 := by
   have h := recovery16_beepBlocks
   unfold keyBlocks keySearchBlocks
   generalize ((List.range 18).map fun i => 1 + 2 ^ recovery16Bits i * 128).sum = S at h ⊢
   subst h
   ring
 
-/-- **An attempt at the sizes of SaplingRecovery reads at most `3 * n + 287048995` blocks**,
-for `n` squeezes of the header reading and the step list; `287048111` are blocks of the
-431 searches at the cap `128`. -/
+/-- **An attempt at the sizes of SaplingRecovery reads at most `3 * n + 287048989` blocks**, for `n`
+squeezes of the header reading and the step list (the two binding points and the `262` squeezes of
+the opening are the `264`); `287048111` are blocks of the 431 searches at the cap `128`. -/
 theorem saplingRecovery_keyBlocks (n : ℕ) :
-    keyBlocks 370 43 18 128 recovery16Bits (n + 266) = 3 * n + 287048995 := by
+    keyBlocks 370 43 18 128 recovery16Bits (n + 264) = 3 * n + 287048989 := by
   have h := recovery16_beepBlocks
   unfold keyBlocks keySearchBlocks
   generalize ((List.range 18).map fun i => 1 + 2 ^ recovery16Bits i * 128).sum = S at h ⊢
@@ -218,11 +259,11 @@ theorem saplingRecovery_keyBlocks (n : ℕ) :
   ring
 
 /-- **An attempt at the sizes of IronwoodJoinSplit with five inputs reads at most
-`3 * n + 473302346` blocks**, for `n` squeezes of the header reading and the step list (the
-two binding points and the `268` squeezes of the opening are the `270`); `473301448` are
-blocks of the 456 searches at the cap `128`. -/
+`3 * n + 473302331` blocks**, for `n` squeezes of the header reading and the step list (the two
+binding points and the `263` squeezes of the opening are the `265`); `473301448` are blocks of the
+456 searches at the cap `128`. -/
 theorem joinSplit5_keyBlocks (n : ℕ) :
-    keyBlocks 394 44 18 128 recovery17Bits (n + 270) = 3 * n + 473302346 := by
+    keyBlocks 394 44 18 128 recovery17Bits (n + 265) = 3 * n + 473302331 := by
   have h := recovery17_beepBlocks
   unfold keyBlocks keySearchBlocks
   generalize ((List.range 18).map fun i => 1 + 2 ^ recovery17Bits i * 128).sum = S at h ⊢

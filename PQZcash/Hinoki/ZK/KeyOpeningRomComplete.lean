@@ -12,7 +12,8 @@ public import PQZcash.Hinoki.ZK.RecoveryAtWorkComplete
 
 `KeyOpeningRom.lean` proves that the real game and the simulated game at a key opening are
 close. That statement holds also for a prover that never publishes. This file bounds the
-probability that the real game publishes nothing, at `2 ^ 16` and `2 ^ 17` words.
+probability that the real game publishes nothing, at the openings of the four Recovery keys of
+`KeyOpening.lean` with the placement S′.
 
 This is statement 2 of three that are kept apart: completeness of the retry policy. It is not
 hiding given the check (`KeyOpeningHiding.lean`), and the zero-knowledge statement
@@ -23,8 +24,9 @@ hiding given the check (`KeyOpeningHiding.lean`), and the zero-knowledge stateme
 `KeyOpeningComplete.lean` bounds the failure of the pruned check `Prune.goodCheckPruned`
 alone. An attempt of the designed prover also rejects a zero fold challenge or batching
 scalar (`CompactS.zeroBad`). The bounds of this file are for `Decoder.good`, which is both:
-they have the term `h0ExtraCount G / 2 ^ 128`, `87 / 2 ^ 128` at `2 ^ 16` words and
-`89 / 2 ^ 128` at `2 ^ 17` (`Prune.goodCheckPruned_h0_fail_pins_prob_le`).
+they have the term `h0ExtraCount G / 2 ^ 128`: `81`, `82`, `85` and `84` over `2 ^ 128` at
+IronwoodJoinSplit with two inputs, OrchardRecovery, SaplingRecovery and IronwoodJoinSplit with
+five inputs (`Prune.goodCheckPruned_h0_fail_pins_prob_le`).
 
 ## For every geometry, placement, layout and profile
 
@@ -38,36 +40,41 @@ they have the term `h0ExtraCount G / 2 ^ 128`, `87 / 2 ^ 128` at `2 ^ 16` words 
 * `key_rom_exhaustion_prob_le`: the real game publishes nothing with probability at most
   `pfail ^ c + ε`, from the two other statements.
 
-## At a size
+## At a key
 
-| | `2 ^ 16` words | `2 ^ 17` words |
-| --- | --- | --- |
-| one attempt, no hypothesis on the positions | `186 / 10 ^ 6 + rest` | `47 / 10 ^ 6 + rest` |
-| one attempt, **conditional** | `106 / 10 ^ 12 + rest` | `14 / 10 ^ 12 + rest` |
-| `rest` | at most `10 ^ -30` | at most `10 ^ -30` |
-| no proof, `c` attempts, no hypothesis | `(187 / 10 ^ 6) ^ c + ε` | `(48 / 10 ^ 6) ^ c + ε` |
-| no proof, `c` attempts, **conditional** | `(107 / 10 ^ 12) ^ c + ε` | `(15 / 10 ^ 12) ^ c + ε` |
+| Prefix | one attempt | conditional | per attempt of `c` | conditional |
+| --- | --- | --- | --- | --- |
+| `joinSplit2_` | `100 / 10 ^ 6` | `72 / 10 ^ 12` | `101 / 10 ^ 6` | `73 / 10 ^ 12` |
+| `orchardRecovery_` | `114 / 10 ^ 6` | `80 / 10 ^ 12` | `115 / 10 ^ 6` | `81 / 10 ^ 12` |
+| `saplingRecovery_` | `153 / 10 ^ 6` | `94 / 10 ^ 12` | `154 / 10 ^ 6` | `95 / 10 ^ 12` |
+| `joinSplit5_` | `29 / 10 ^ 6` | `10 / 10 ^ 12` | `30 / 10 ^ 6` | `11 / 10 ^ 12` |
 
-Here `rest` is `recovery16AttemptRest p` or `recovery17AttemptRest p`, `ε = 1 / 2 ^ 149`, and
-conditional means under `CoinFreeIndepPruned` at that size.
+One attempt fails with probability at most `b + rest` for the `b` of the first two columns, with
+no hypothesis on the positions or conditional. With `c ≤ 2 ^ 10` attempts the real game gives no
+proof with probability at most `b ^ c + ε` for the `b` of the last two columns. Here `rest` is
+`joinSplit2AttemptRest p` and its siblings, at most `10 ^ -30` (`joinSplit2AttemptRest_le`), and
+`ε = 1 / 2 ^ 149`; the `+ 1` from the first columns to the last bounds `rest` and the searches at
+their caps (`joinSplit2_tier2_round_le`, `joinSplit2_indep_round_le`). Conditional means under
+`CoinFreeIndepPruned` at that key.
 
-The theorems are `recovery16_attempt_fail_tier2_prob_le`,
-`recovery16_attempt_fail_indep_prob_le`, `recovery16_rom_exhaustion_tier2_prob_le`,
-`recovery16_rom_exhaustion_indep_prob_le`, and the same with `recovery17_`. The rows without
-a hypothesis rest on the bounds of `PruneStructAny.lean`; they are proved upper bounds, not
-the rate of the check, which was not measured at these sizes.
+The theorems are `joinSplit2_attempt_fail_tier2_prob_le`, `joinSplit2_attempt_fail_indep_prob_le`,
+`joinSplit2_rom_exhaustion_tier2_prob_le`, `joinSplit2_rom_exhaustion_indep_prob_le`, and the same
+with `orchardRecovery_`, `saplingRecovery_` and `joinSplit5_`. The columns without a hypothesis
+rest on the bounds of `PruneStructAny.lean`, through
+`Prune.joinSplit2_coinFreeBadPruned_tier2_prob_le` and its siblings (`KeyOpeningComplete.lean`);
+they are proved upper bounds, not the rate of the check, which was not measured at these keys.
+The conditional columns use `Prune.joinSplit2_extraWide_prob_le` and its siblings.
 
-**The conditional rows are kept apart, in theorems whose names end in `_indep_prob_le` and
+**The conditional columns are kept apart, in theorems whose names end in `_indep_prob_le` and
 whose docstrings begin with CONDITIONAL.** `Prune.CoinFreeIndepPruned` is a hypothesis about
-the basis, the placement and the positions. It is not proved at any size. At `2 ^ 15` words
-there is numerical evidence, which is not a proof; at `2 ^ 16` and `2 ^ 17` words none was
-collected, and the count of blocks `5` is taken over from `2 ^ 15` words without a check.
+the basis, the placement and the positions. It is not proved at any key. At `2 ^ 15` words
+there is numerical evidence, which is not a proof; at the four keys none was collected, and the
+count of blocks `5` is taken over from `2 ^ 15` words without a check.
 
-**The region of 2560 words of the opening of `2 ^ 17` words is NOT decided by the
-designers.** The statements with `recovery17_` are about the placement `recovery17S`.
+**The region of 2176 words of the opening of IronwoodJoinSplit with five inputs is NOT decided
+by the designers.** The statements with `joinSplit5_` are about the placement `joinSplit5S`.
 
-The sections at `2 ^ 16` and `2 ^ 17` words are written out in full and maintained by hand; they
-differ only in the numerals of each size.
+The sections of the four keys are written out in full and differ only in the numerals of each key.
 
 ## What is hypothesis
 
@@ -76,15 +83,16 @@ The profile `p` is a parameter. `TF` (the facts on the steps of the clear prover
 `hsp`, `hsf` (at most `2 ^ 16` sacrifices of each kind in the step list of `p`), `hcbits` (a
 search of the compact proof has at most 9 bits) and the base field (`q` elements,
 `2 ^ 128 ≤ q ≤ 2 ^ 256`). The numbers hold for at most `2 ^ 10` attempts, `2 ^ 64` queries
-before the proof, at most `370` and `43` searches (`394` and `44` at `2 ^ 17`) and at most
-`2 ^ 16` samples of the header reading and the step list.
+before the proof, at most the searches of the key (`357` and `40`, `369` and `41`, `370` and
+`43`, `394` and `44`) and at most `2 ^ 16` samples of the header reading and the step list.
 
 ## The 9 bits of a search
 
-The hypothesis `hcbits` is a property of the five production keys measured at `8fd5d966`, not a
-rule of the Rust: key validation admits searches of the compact proof of up to 11 bits
-(`hinoki/src/pcs/mod.rs:472-475`). The term `cbits.length / 2 ^ 184` is proved for at most 9 bits
-only, so the theorems of this file with `hcbits` do not cover a key with a wider search.
+The hypothesis `hcbits` is a property of the five production keys measured at `8fd5d966` and at
+`9e958c4c` (`notes/key-profiles-tz.md`, section 2), not a rule of the Rust: key validation admits
+searches of the compact proof of up to 11 bits (`hinoki/src/pcs/mod.rs:472-475`). The term
+`cbits.length / 2 ^ 184` is proved for at most 9 bits only, so the theorems of this file with
+`hcbits` do not cover a key with a wider search.
 
 ## What is not shown
 
@@ -95,7 +103,7 @@ only, so the theorems of this file with `hcbits` do not cover a key with a wider
   hypothesis, and in `KeyOpeningSwitchDegree.lean`, without it.
 * That the term `1 / 2 ^ 149` is needed: it is the distance of the zero-knowledge statement.
 * The prover of the Rust. The caps of the searches and of the loops are of the model, and the
-  pivots `recovery16Piv`, `recovery17Piv` are a choice of this development.
+  pivots `joinSplit2Piv` and its siblings are a choice of this development.
 -/
 
 namespace PQZcash.Hinoki.ZK
@@ -165,7 +173,7 @@ Conditions: `hcb`, the cube block of the pivots is the first final index; `hp`, 
 points are at most `2 ^ lanes₀`; `hz`, the binding points of the header of uniform blocks are
 uniform; `hk`, a wide challenge holds every group; `hh₁`, `hh₂`, a level has at most `2 ^ 64`
 positions; the base field, `hK`, `hlo`, `hhi`. `hpins` is a hypothesis here and is proved at
-`2 ^ 16` and `2 ^ 17` words in `KeyOpeningComplete.lean`. This is completeness of the retry
+the four Recovery keys in `KeyOpeningComplete.lean`. This is completeness of the retry
 policy of the designed prover, not hiding. -/
 theorem key_attempt_fail_prob_le (cb : Fin S.cubeBlocks) (hcb : (S.blk (.inl cb) : ℕ) = 0)
     (hp : G.pins ≤ 2 ^ G.lanes₀) (i₀ i₁ : Fin G.pins) (hi : i₀ ≠ i₁) (x : Stmt)
@@ -344,27 +352,27 @@ theorem search_terms_le {a b : ℕ} (ha : a ≤ 2 ^ 10) (hb : b ≤ 2 ^ 10) :
     ENNReal.toReal_ofNat]
   norm_num
 
-/-! ## At `2 ^ 16` words -/
+/-! ## IronwoodJoinSplit with two inputs -/
 
-/-- An opening at `2 ^ 16` words has one pair of binding points. -/
-theorem recovery16_pairCount : pairCount Geometry.recovery16.pins = 1 := by decide
+/-- An opening of IronwoodJoinSplit with two inputs has one pair of binding points. -/
+theorem joinSplit2_pairCount : pairCount Geometry.joinSplit2.pins = 1 := by decide
 
-/-- **The terms of the failure of one attempt at `2 ^ 16` words that do not depend on the
-positions.** `1 / 2 ^ 128` for the pin solve; `(5 + 2 ^ 19) / 2 ^ 128` for the headers with
-binding points in `HeaderBad`; `75 / 2 ^ 128`, `59 * 2 ^ 16 / 2 ^ 128` and `311473 / 2 ^ 128` for
-the field coins of the pruned check; `87 / 2 ^ 128` for a zero among the coins that only the
-zero-coin rule of the designed prover tests; `2 ^ -280 + 2 ^ -380` for the caps `64` of the
-two loops of the positions; and `stepStopBound p` for the stops of the step list. -/
-noncomputable def recovery16AttemptRest (p : Profile) : ℝ≥0∞ :=
+/-- **The terms of the failure of one attempt at IronwoodJoinSplit with two inputs that do not
+depend on the positions.** `1 / 2 ^ 128` for the pin solve; `(5 + 2 ^ 19) / 2 ^ 128` for the headers
+with binding points in `HeaderBad`; `75 / 2 ^ 128`, `59 * 33024 / 2 ^ 128` and `157023 / 2 ^ 128`
+for the field coins of the pruned check; `81 / 2 ^ 128` for a zero among the coins that only the
+zero-coin rule of the designed prover tests; `2 ^ -280 + 2 ^ -380` for the caps `64` of the two
+loops of the positions; and `stepStopBound p` for the stops of the step list. -/
+noncomputable def joinSplit2AttemptRest (p : Profile) : ℝ≥0∞ :=
   1 / 2 ^ 128 + ((5 + 2 ^ 19) / 2 ^ 128 +
-    ((75 / 2 ^ 128 + (59 * 2 ^ 16 / 2 ^ 128 + 311473 / 2 ^ 128)) + 87 / 2 ^ 128) +
+    ((75 / 2 ^ 128 + (59 * 33024 / 2 ^ 128 + 157023 / 2 ^ 128)) + 81 / 2 ^ 128) +
       (((2 : ℝ≥0∞) ^ 280)⁻¹ + ((2 : ℝ≥0∞) ^ 380)⁻¹)) + stepStopBound p
 
 set_option exponentiation.threshold 512 in
 /-- **These terms are at most `1 / 10 ^ 30`**, for a step list with at most `2 ^ 16` sacrifices
 of each kind. Their value is below `2 ^ -104`. -/
-theorem recovery16AttemptRest_le {p : Profile} (hsp : pallasStopCount p ≤ 2 ^ 16)
-    (hsf : f128StopCount p ≤ 2 ^ 16) : recovery16AttemptRest p ≤ 1 / 10 ^ 30 := by
+theorem joinSplit2AttemptRest_le {p : Profile} (hsp : pallasStopCount p ≤ 2 ^ 16)
+    (hsf : f128StopCount p ≤ 2 ^ 16) : joinSplit2AttemptRest p ≤ 1 / 10 ^ 30 := by
   have hs : stepStopBound p ≤
       2 ^ 16 * (1 / 2 ^ 128) + 2 ^ 16 * (1 / 2 ^ 258) + 2 ^ 16 * (1 / 2 ^ 128) := by
     unfold stepStopBound
@@ -378,145 +386,113 @@ theorem recovery16AttemptRest_le {p : Profile} (hsp : pallasStopCount p ≤ 2 ^ 
     ENNReal.toReal_pow, ENNReal.toReal_ofNat]
   norm_num
 
-/-- The sum of `wideBoundReal` over the blocks `1, …, 5` at `2 ^ 16` words. -/
-theorem recovery16_wideBoundReal_sum_le :
-    ∑ k ∈ Finset.range 5, wideBoundReal 3 (38 / 2 ^ 18) (28 / 2 ^ 17) (k + 1) ≤
-      106 / 10 ^ 12 := by
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, wideBoundReal]
-  norm_num [Nat.choose_eq_descFactorial_div_factorial]
-
-/-- **At `2 ^ 16` words the patterns `extraWide` of the blocks `1, …, 5` have probability at
-most `106 / 10 ^ 12`**, under `patternLaw` with `2 ^ 18` and `2 ^ 17` positions. This is the number
-that `CoinFreeIndepPruned` would give; that hypothesis is not proved at this size. -/
-theorem recovery16_extraWide_prob_le :
-    (patternLaw (2 ^ 18) (2 ^ 17) recovery16_queries₀_le recovery16_queries₁_le).toOuterMeasure
-        (extraWide Geometry.recovery16 (2 ^ 18) (2 ^ 17) 5) ≤ 106 / 10 ^ 12 := by
-  refine (extraWide_prob_le Geometry.recovery16 (2 ^ 18) (2 ^ 17) recovery16_queries₀_le
-    recovery16_queries₁_le 5).trans ?_
-  have e₀ : ((Geometry.recovery16.queries₀ : ℝ≥0∞) / ((2 ^ 18 : ℕ) : ℝ≥0∞)) =
-      ENNReal.ofReal (38 / 2 ^ 18) := by
-    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num)]
-    norm_num [Geometry.recovery16]
-  have e₁ : ((Geometry.recovery16.queries₁ : ℝ≥0∞) / ((2 ^ 17 : ℕ) : ℝ≥0∞)) =
-      ENNReal.ofReal (28 / 2 ^ 17) := by
-    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num)]
-    norm_num [Geometry.recovery16]
-  have e₂ : ((106 / 10 ^ 12 : ℝ≥0∞)) = ENNReal.ofReal (106 / 10 ^ 12) := by
-    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num)]
-    norm_num
-  rw [e₀, e₁, e₂]
-  simp only [wideBound_ofReal _ (by positivity : (0 : ℝ) ≤ 38 / 2 ^ 18)
-    (by positivity : (0 : ℝ) ≤ 28 / 2 ^ 17)]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun k _ =>
-    wideBoundReal_nonneg _ (by positivity) (by positivity) _]
-  exact ENNReal.ofReal_le_ofReal recovery16_wideBoundReal_sum_le
-
-section Recovery16Attempt
+section JoinSplit2Attempt
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt HC Hd : Type} {header : Stmt → HC → Hd}
-  (R : HeaderReading Stmt HC Hd header Geometry.recovery16) (fq2 : Block → Fq2) (Why : Type)
-  {p : Profile} {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.recovery16.pins → F128)}
-  (D : LayoutS.DataLayout recovery16S (DataIdx p P.witnessWords))
+  (R : HeaderReading Stmt HC Hd header Geometry.joinSplit2) (fq2 : Block → Fq2) (Why : Type)
+  {p : Profile} {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit2.pins → F128)}
+  (D : LayoutS.DataLayout joinSplit2S (DataIdx p P.witnessWords))
 
-/-- **One attempt of the designed prover at `2 ^ 16` words fails with probability at most
-`pS + recovery16AttemptRest p`**, for a set `Struct` of positions of probability at most `pS`
-that contains `coinFreeBadPruned`. The check is that of the designed prover: the pruned check
-**and the reject of a zero coin** (the term `87 / 2 ^ 128` of `recovery16AttemptRest`). It is
+/-- **One attempt of the designed prover at IronwoodJoinSplit with two inputs fails with probability
+at most `pS + joinSplit2AttemptRest p`**, for a set `Struct` of positions of probability at most
+`pS` that contains `coinFreeBadPruned`. The check is that of the designed prover: the pruned check
+**and the reject of a zero coin** (the term `81 / 2 ^ 128` of `joinSplit2AttemptRest`). It is
 `key_attempt_fail_prob_le` with `hpins` proved
-(`Prune.recovery16_goodCheckPruned_fail_pins_struct_prob_le`) and the caps bounded
-(`capBound_recovery16₀`, `capBound_recovery16₁`). Any profile, compiled relation and data
-layout; the pivots are `recovery16Piv`.
+(`Prune.joinSplit2_goodCheckPruned_fail_pins_struct_prob_le`) and the caps bounded
+(`capBound_joinSplit2₀`, `capBound_joinSplit2₁`). Any profile, compiled relation and data layout;
+the pivots are `joinSplit2Piv`.
 
-Conditional on `hstruct`, `hcf`; on `hz`, the binding points of the header of uniform blocks
-are uniform; and on the base field, `hK`, `hlo`, `hhi`. This is completeness of the retry
-policy of the designed prover, not hiding. -/
-theorem recovery16_attempt_fail_struct_prob_le (x : Stmt)
+Conditional on `hstruct`, `hcf`; on `hz`, the binding points of the header of uniform blocks are
+uniform; and on the base field, `hK`, `hlo`, `hhi`. This is completeness of the retry policy of the
+designed prover, not hiding. -/
+theorem joinSplit2_attempt_fail_struct_prob_le (x : Stmt)
     (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
-      uniform (Fin Geometry.recovery16.pins → F128)) {pS : ℝ≥0∞}
-    (Struct : Set (PosSet (2 ^ 18) Geometry.recovery16.queries₀ ×
-      PosSet (2 ^ 17) Geometry.recovery16.queries₁))
-    (hstruct : (patternLaw (2 ^ 18) (2 ^ 17) recovery16_queries₀_le
-      recovery16_queries₁_le).toOuterMeasure Struct ≤ pS)
-    (hcf : coinFreeBadPruned Novel.beta128 recovery16S (2 ^ 18) (2 ^ 17) ⊆ Struct) (q : ℕ)
+      uniform (Fin Geometry.joinSplit2.pins → F128)) {pS : ℝ≥0∞}
+    (Struct : Set (PosSet (2 ^ 18) Geometry.joinSplit2.queries₀ ×
+      PosSet (2 ^ 17) Geometry.joinSplit2.queries₁))
+    (hstruct : (patternLaw (2 ^ 18) (2 ^ 17) joinSplit2_queries₀_le
+      joinSplit2_queries₁_le).toOuterMeasure Struct ≤ pS)
+    (hcf : coinFreeBadPruned Novel.beta128 joinSplit2S (2 ^ 18) (2 ^ 17) ⊆ Struct) (q : ℕ)
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     romFailProb (P := P)
-        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 recovery16_queries₀_le
-          recovery16_queries₁_le p)
-        Why D recovery16Piv x ≤ pS + recovery16AttemptRest p := by
-  have h := key_attempt_fail_prob_le (Why := Why) R fq2 64 18 17 64 64 recovery16_queries₀_le
-    recovery16_queries₁_le D (⟨0, by decide⟩ : Fin recovery16S.cubeBlocks) rfl (by decide)
-    ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide) x hz (recovery16_squeezes 0).2.2.2 (by norm_num)
-    (by norm_num) capBound_recovery16₀ capBound_recovery16₁
-    (ε := pS + (75 / 2 ^ 128 + (59 * 2 ^ 16 / 2 ^ 128 + 311473 / 2 ^ 128)))
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 joinSplit2_queries₀_le
+          joinSplit2_queries₁_le p)
+        Why D joinSplit2Piv x ≤ pS + joinSplit2AttemptRest p := by
+  have h := key_attempt_fail_prob_le (Why := Why) R fq2 64 18 17 64 64 joinSplit2_queries₀_le
+    joinSplit2_queries₁_le D (⟨0, by decide⟩ : Fin joinSplit2S.cubeBlocks) rfl (by decide)
+    ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide) x hz (joinSplit2_squeezes 0).2.2.2 (by norm_num)
+    (by norm_num) capBound_joinSplit2₀ capBound_joinSplit2₁
+    (ε := pS + (75 / 2 ^ 128 + (59 * 33024 / 2 ^ 128 + 157023 / 2 ^ 128)))
     (fun hd pub hbad =>
-      (recovery16_goodCheckPruned_fail_pins_struct_prob_le _ (R.z hd) hbad Struct hcf).trans
+      (Prune.joinSplit2_goodCheckPruned_fail_pins_struct_prob_le _ (R.z hd) hbad Struct hcf).trans
         (add_le_add hstruct le_rfl)) q hK hlo hhi
-  simp only [recovery16_pairCount, recovery16_headerCount, recovery16_h0ExtraCount, Nat.cast_add,
+  simp only [joinSplit2_pairCount, joinSplit2_headerCount, joinSplit2_h0ExtraCount, Nat.cast_add,
     Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] at h
   exact h.trans_eq (attempt_terms_comm _ _ _ _ _ _ _)
 
-/-- **One attempt of the designed prover at `2 ^ 16` words fails with probability at most
-`186 / 10 ^ 6 + recovery16AttemptRest p`, with no hypothesis on the positions.**
-`recovery16_attempt_fail_struct_prob_le` with the proved bound `186 / 10 ^ 6` on
-`coinFreeBadPruned` (`Prune.recovery16_coinFreeBadPruned_tier2_prob_le`). The check is the pruned
-check and the reject of a zero coin. `186 / 10 ^ 6` is a proved upper bound, not the rate of the
-check: no measurement is carried over from `2 ^ 15` words. Conditional on `hz` and on the base
-field. This is completeness of the retry policy of the designed prover. -/
-theorem recovery16_attempt_fail_tier2_prob_le (x : Stmt)
+/-- **One attempt of the designed prover at IronwoodJoinSplit with two inputs fails with probability
+at most `100 / 10 ^ 6 + joinSplit2AttemptRest p`, with no hypothesis on the positions.**
+`joinSplit2_attempt_fail_struct_prob_le` with the proved bound `100 / 10 ^ 6` on `coinFreeBadPruned`
+(`Prune.joinSplit2_coinFreeBadPruned_tier2_prob_le`). The check is the pruned check and the reject
+of a zero coin. `100 / 10 ^ 6` is a proved upper bound, not the rate of the check: no measurement is
+carried over from `2 ^ 15` words. Conditional on `hz` and on the base field. This is completeness of
+the retry policy of the designed prover. -/
+theorem joinSplit2_attempt_fail_tier2_prob_le (x : Stmt)
     (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
-      uniform (Fin Geometry.recovery16.pins → F128)) (q : ℕ)
+      uniform (Fin Geometry.joinSplit2.pins → F128)) (q : ℕ)
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     romFailProb (P := P)
-        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 recovery16_queries₀_le
-          recovery16_queries₁_le p)
-        Why D recovery16Piv x ≤ 186 / 10 ^ 6 + recovery16AttemptRest p :=
-  recovery16_attempt_fail_struct_prob_le R fq2 Why D x hz _
-    recovery16_coinFreeBadPruned_tier2_prob_le subset_rfl q hK hlo hhi
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 joinSplit2_queries₀_le
+          joinSplit2_queries₁_le p)
+        Why D joinSplit2Piv x ≤ 100 / 10 ^ 6 + joinSplit2AttemptRest p :=
+  joinSplit2_attempt_fail_struct_prob_le R fq2 Why D x hz _
+    Prune.joinSplit2_coinFreeBadPruned_tier2_prob_le subset_rfl q hK hlo hhi
 
-/-- **CONDITIONAL. One attempt of the designed prover at `2 ^ 16` words fails with probability
-at most `106 / 10 ^ 12 + recovery16AttemptRest p`, under `CoinFreeIndepPruned` at this size.**
-`hindep` is a hypothesis. It is not proved, at this size or at `2 ^ 15` words, and no
-numerical evidence was collected at this size: the count of blocks `5` is the one of
-`2 ^ 15` words, taken over without a check. If `hindep` is false this theorem says nothing.
-The unconditional statement is `recovery16_attempt_fail_tier2_prob_le`. Conditional also on `hz`
-and on the base field. -/
-theorem recovery16_attempt_fail_indep_prob_le (x : Stmt)
+/-- **CONDITIONAL. One attempt of the designed prover at IronwoodJoinSplit with two inputs fails
+with probability at most `72 / 10 ^ 12 + joinSplit2AttemptRest p`, under `CoinFreeIndepPruned` at
+this key.** `hindep` is a hypothesis. It is not proved, at this key or at `2 ^ 15` words, and no
+numerical evidence was collected at this key: the count of blocks `5` is the one of `2 ^ 15` words,
+taken over without a check. If `hindep` is false this theorem says nothing. The unconditional
+statement is `joinSplit2_attempt_fail_tier2_prob_le`. Conditional also on `hz` and on the base
+field. -/
+theorem joinSplit2_attempt_fail_indep_prob_le (x : Stmt)
     (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
-      uniform (Fin Geometry.recovery16.pins → F128))
-    (hindep : CoinFreeIndepPruned Novel.beta128 recovery16S (2 ^ 18) (2 ^ 17) 5) (q : ℕ)
+      uniform (Fin Geometry.joinSplit2.pins → F128))
+    (hindep : CoinFreeIndepPruned Novel.beta128 joinSplit2S (2 ^ 18) (2 ^ 17) 5) (q : ℕ)
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     romFailProb (P := P)
-        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 recovery16_queries₀_le
-          recovery16_queries₁_le p)
-        Why D recovery16Piv x ≤ 106 / 10 ^ 12 + recovery16AttemptRest p :=
-  recovery16_attempt_fail_struct_prob_le R fq2 Why D x hz _ recovery16_extraWide_prob_le hindep q hK
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 joinSplit2_queries₀_le
+          joinSplit2_queries₁_le p)
+        Why D joinSplit2Piv x ≤ 72 / 10 ^ 12 + joinSplit2AttemptRest p :=
+  joinSplit2_attempt_fail_struct_prob_le R fq2 Why D x hz _ Prune.joinSplit2_extraWide_prob_le
+    hindep q hK
     hlo hhi
 
-end Recovery16Attempt
+end JoinSplit2Attempt
 
 set_option exponentiation.threshold 512 in
-/-- `186 / 10 ^ 6 + 2 / 10 ^ 30 ≤ 187 / 10 ^ 6`. -/
-theorem recovery16_tier2_round_le : (186 / 10 ^ 6 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 187 / 10 ^ 6 := by
-  have hc : (187 / 10 ^ 6 : ℝ≥0∞) ≠ ⊤ := by finiteness
+/-- `100 / 10 ^ 6 + 2 / 10 ^ 30 ≤ 101 / 10 ^ 6`. -/
+theorem joinSplit2_tier2_round_le : (100 / 10 ^ 6 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 101 / 10 ^ 6 := by
+  have hc : (101 / 10 ^ 6 : ℝ≥0∞) ≠ ⊤ := by finiteness
   refine (ENNReal.toReal_le_toReal (by finiteness) hc).mp ?_
   rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
   simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
   norm_num
 
 set_option exponentiation.threshold 512 in
-/-- `106 / 10 ^ 12 + 2 / 10 ^ 30 ≤ 107 / 10 ^ 12`. -/
-theorem recovery16_indep_round_le : (106 / 10 ^ 12 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 107 / 10 ^ 12 := by
-  have hc : (107 / 10 ^ 12 : ℝ≥0∞) ≠ ⊤ := by finiteness
+/-- `72 / 10 ^ 12 + 2 / 10 ^ 30 ≤ 73 / 10 ^ 12`. -/
+theorem joinSplit2_indep_round_le : (72 / 10 ^ 12 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 73 / 10 ^ 12 := by
+  have hc : (73 / 10 ^ 12 : ℝ≥0∞) ≠ ⊤ := by finiteness
   refine (ENNReal.toReal_le_toReal (by finiteness) hc).mp ?_
   rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
   simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
   norm_num
 
-section Recovery16Exhaust
+section JoinSplit2Exhaust
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt Wit HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
@@ -524,36 +500,711 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
-  (R₀ : HeaderReading Stmt HC Hd header Geometry.recovery16)
-  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-    (Fin Geometry.recovery16.pins → F128)}
+  (R₀ : HeaderReading Stmt HC Hd header Geometry.joinSplit2)
+  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+    (Fin Geometry.joinSplit2.pins → F128)}
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
-  (ser serO : RoundMsg (Fin Geometry.recovery16.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
+  (ser serO : RoundMsg (Fin Geometry.joinSplit2.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
     List UInt8)
-  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-    (Fin Geometry.recovery16.pins → F128))
+  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+    (Fin Geometry.joinSplit2.pins → F128))
 
-/-- **Completeness of the retry policy of the hashed prover at `2 ^ 16` words, from a bound on
-one attempt.** If one attempt without searches fails with probability at most
-`pS + recovery16AttemptRest p` (`hatt`), then in the real game `recovery16RealGame` the hashed
+/-- **Completeness of the retry policy of the hashed prover at IronwoodJoinSplit with two inputs,
+from a bound on one attempt.** If one attempt without searches fails with probability at most
+`pS + joinSplit2AttemptRest p` (`hatt`), then in the real game `joinSplit2RealGame` the hashed
 prover with `c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
-`(pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149`. The observer makes at most `2 ^ 64` queries to each
-oracle before the proof and none after it: it reports whether it got a proof.
-`2 / 10 ^ 30` bounds `recovery16AttemptRest p` and the searches at their caps. `1 / 2 ^ 149` is the
-distance of `recovery16_rom_numeric_successOnly_finite_security` and is not shown to be needed.
+`(pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149`. The observer makes at most `2 ^ 64` queries to each oracle
+before the proof and none after it: it reports whether it got a proof. `2 / 10 ^ 30` bounds
+`joinSplit2AttemptRest p` and the searches at their caps. `1 / 2 ^ 149` is the distance of
+`joinSplit2_rom_numeric_successOnly_finite_security_of_le` and is not shown to be needed.
 
-The hypotheses are those of that theorem, and: `hcbits`, a search of the compact proof has at
-most 9 bits (see the module docstring); `hsp`, `hsf`, the step list of `p` has at most `2 ^ 16`
-sacrifices of each kind. The profile is a parameter; `TF` and `hT` are hypotheses. -/
-theorem recovery16_rom_exhaustion_prob_le_of
-    (hwords : dataWords p P.witnessWords ≤ 63488)
+The hypotheses are those of that theorem, and: `hcbits`, a search of the compact proof has at most 9
+bits (see the module docstring); `hsp`, `hsf`, the step list of `p` has at most `2 ^ 16` sacrifices
+of each kind. The profile is a parameter; `TF` and `hT` are hypotheses. -/
+theorem joinSplit2_rom_exhaustion_prob_le_of
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery16.pins → F128))
-      (Fin Geometry.recovery16.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.joinSplit2.pins → F128))
+      (Fin Geometry.joinSplit2.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery16.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit2.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
-        recovery16_queries₀_le recovery16_queries₁_le p).laws Sat)
+        joinSplit2_queries₀_le joinSplit2_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40) (hcbits : ∀ b ∈ cbits, b ≤ 9)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Sat x w) {pS : ℝ≥0∞}
+    (hatt : romFailProb (P := P)
+        (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        joinSplit2_queries₀_le joinSplit2_queries₁_le p)
+        Why (joinSplit2Layout p P.witnessWords hblocks) joinSplit2Piv x ≤
+      pS + joinSplit2AttemptRest p)
+    {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
+    (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
+        fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
+      (pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149 := by
+  have hzk := joinSplit2_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁
+    hdrO₂
+    frame R₀ paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hn
+    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
+    (post := fun o _ => MultiOracleComp.pure o.isSome) hpre (fun o _ => QueryBound.pure _ _)
+    hQ₁ (fun _ => Nat.zero_le _)
+  have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le
+    joinSplit2_queries₁_le Why (joinSplit2Layout p P.witnessWords hblocks) joinSplit2Piv ser serO
+    T 128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x joinSplit2_openSized hT hcbits
+    (fun i => (recovery16Bits_le i).trans (by norm_num)) hatt
+  refine (key_rom_exhaustion_prob_le R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le
+    joinSplit2_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
+    hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre hzk hsim).trans
+    (add_le_add (pow_le_pow_left' ?_ c) le_rfl)
+  rw [add_assoc]
+  refine add_le_add le_rfl ?_
+  have hsearch : (cbits.length : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 184)⁻¹ +
+      ((2 * Geometry.joinSplit2.lanes₀ + 2 * Geometry.joinSplit2.lanes₁ + 4 + nc : ℕ) : ℝ≥0∞) *
+        ((2 : ℝ≥0∞) ^ 128)⁻¹ ≤ 1 / 10 ^ 30 :=
+    search_terms_le (hcb.trans (by norm_num))
+      (show 2 * Geometry.joinSplit2.lanes₀ + 2 * Geometry.joinSplit2.lanes₁ + 4 + nc ≤ 2 ^ 10 by
+        have h4 : Geometry.joinSplit2.lanes₀ = 4 := rfl
+        have h3 : Geometry.joinSplit2.lanes₁ = 3 := rfl
+        omega)
+  refine (add_le_add (joinSplit2AttemptRest_le hsp hsf) hsearch).trans_eq ?_
+  rw [← ENNReal.add_div]
+  norm_num
+
+/-- **Completeness of the retry policy of the hashed prover at IronwoodJoinSplit with two inputs,
+with no hypothesis on the positions.** In the real game `joinSplit2RealGame` the hashed prover with
+`c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
+`(101 / 10 ^ 6) ^ c + 1 / 2 ^ 149`, for an observer with at most `2 ^ 64` queries to each oracle
+before the proof and none after it. `101 / 10 ^ 6` per attempt is the proved bound `100 / 10 ^ 6` on
+the positions (`Prune.joinSplit2_coinFreeBadPruned_tier2_prob_le`) and less than `10 ^ -29` for
+everything else. The check of an attempt is that of the designed prover: the pruned check and the
+reject of a zero coin.
+
+It holds for a step list with at most `357` searches of the compact proof, each of at most 9 bits,
+and at most `40` of the circuit transcript. The counts are those of one honest proof of the key at
+`9e958c4c` (`KeySizes.joinSplit2`); the 9 bits are measured on the production keys and are not a
+rule of the Rust (see the module docstring). **The profile is a parameter**: `TF`, `hT`, `hsp`,
+`hsf` are hypotheses, as in `joinSplit2_rom_numeric_successOnly_finite_security_of_le`. The base
+field has `q` elements, `2 ^ 128 ≤ q ≤ 2 ^ 256`.
+
+This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
+of the model. It is not hiding, and not a statement about the Rust. The bound is a proved upper
+bound; the rate of the check at this key was not measured. -/
+theorem joinSplit2_rom_exhaustion_tier2_prob_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.joinSplit2.pins → F128))
+      (Fin Geometry.joinSplit2.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit2.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        joinSplit2_queries₀_le joinSplit2_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40) (hcbits : ∀ b ∈ cbits, b ≤ 9)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Sat x w) (q : ℕ) [NeZero q] [CharP Fp q]
+    (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q) (hhi : q ≤ 2 ^ 256)
+    {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
+    (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
+        fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
+      (101 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
+  (joinSplit2_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+    hhdrO₁ hhdrO₂ hframe hw
+    (joinSplit2_attempt_fail_tier2_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) q hK hlo
+      hhi) hc hpre hQ₁).trans
+    (add_le_add (pow_le_pow_left' joinSplit2_tier2_round_le c) le_rfl)
+
+/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at IronwoodJoinSplit with
+two inputs, under `CoinFreeIndepPruned` at this key.** With the hypothesis `hindep` the bound of
+`joinSplit2_rom_exhaustion_tier2_prob_le` becomes `(73 / 10 ^ 12) ^ c + 1 / 2 ^ 149`. **`hindep` is
+not proved**, at this key or at `2 ^ 15` words; no numerical evidence was collected at this key, and
+the count of blocks `5` is taken over from `2 ^ 15` words without a check. If `hindep` is false this
+theorem says nothing. The statement without it is `joinSplit2_rom_exhaustion_tier2_prob_le`. The
+other hypotheses are those of that theorem. -/
+theorem joinSplit2_rom_exhaustion_indep_prob_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.joinSplit2.pins → F128))
+      (Fin Geometry.joinSplit2.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit2.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        joinSplit2_queries₀_le joinSplit2_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40) (hcbits : ∀ b ∈ cbits, b ≤ 9)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Sat x w)
+    (hindep : CoinFreeIndepPruned Novel.beta128 joinSplit2S (2 ^ 18) (2 ^ 17) 5) (q : ℕ)
+    [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256) {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ}
+    {pre : Blake2sComp Aux} (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
+    (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
+        fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
+      (73 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
+  (joinSplit2_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+    hhdrO₁ hhdrO₂ hframe hw
+    (joinSplit2_attempt_fail_indep_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) hindep q
+      hK hlo hhi) hc hpre hQ₁).trans
+    (add_le_add (pow_le_pow_left' joinSplit2_indep_round_le c) le_rfl)
+
+end JoinSplit2Exhaust
+
+/-! ## OrchardRecovery -/
+
+/-- An opening of OrchardRecovery has one pair of binding points. -/
+theorem orchardRecovery_pairCount : pairCount Geometry.orchardRecovery.pins = 1 := by decide
+
+/-- **The terms of the failure of one attempt at OrchardRecovery that do not depend on the
+positions.** `1 / 2 ^ 128` for the pin solve; `(5 + 2 ^ 19) / 2 ^ 128` for the headers with
+binding points in `HeaderBad`; `75 / 2 ^ 128`, `59 * 36608 / 2 ^ 128` and `174050 / 2 ^ 128` for
+the field coins of the pruned check; `82 / 2 ^ 128` for a zero among the coins that only the
+zero-coin rule of the designed prover tests; `2 ^ -280 + 2 ^ -380` for the caps `64` of the
+two loops of the positions; and `stepStopBound p` for the stops of the step list. -/
+noncomputable def orchardRecoveryAttemptRest (p : Profile) : ℝ≥0∞ :=
+  1 / 2 ^ 128 + ((5 + 2 ^ 19) / 2 ^ 128 +
+    ((75 / 2 ^ 128 + (59 * 36608 / 2 ^ 128 + 174050 / 2 ^ 128)) + 82 / 2 ^ 128) +
+      (((2 : ℝ≥0∞) ^ 280)⁻¹ + ((2 : ℝ≥0∞) ^ 380)⁻¹)) + stepStopBound p
+
+set_option exponentiation.threshold 512 in
+/-- **These terms are at most `1 / 10 ^ 30`**, for a step list with at most `2 ^ 16` sacrifices
+of each kind. Their value is below `2 ^ -104`. -/
+theorem orchardRecoveryAttemptRest_le {p : Profile} (hsp : pallasStopCount p ≤ 2 ^ 16)
+    (hsf : f128StopCount p ≤ 2 ^ 16) : orchardRecoveryAttemptRest p ≤ 1 / 10 ^ 30 := by
+  have hs : stepStopBound p ≤
+      2 ^ 16 * (1 / 2 ^ 128) + 2 ^ 16 * (1 / 2 ^ 258) + 2 ^ 16 * (1 / 2 ^ 128) := by
+    unfold stepStopBound
+    rw [mul_add]
+    gcongr <;> exact_mod_cast ‹_›
+  refine (add_le_add_right hs _).trans ?_
+  have hc : (1 : ℝ≥0∞) / 10 ^ 30 ≠ ⊤ := by finiteness
+  refine (ENNReal.toReal_le_toReal (by finiteness) hc).mp ?_
+  repeat rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [one_div, ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_inv,
+    ENNReal.toReal_pow, ENNReal.toReal_ofNat]
+  norm_num
+
+section OrchardRecoveryAttempt
+
+variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
+  [DecidableEq Fq2] {Stmt HC Hd : Type} {header : Stmt → HC → Hd}
+  (R : HeaderReading Stmt HC Hd header Geometry.orchardRecovery) (fq2 : Block → Fq2) (Why : Type)
+  {p : Profile} {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.orchardRecovery.pins → F128)}
+  (D : LayoutS.DataLayout orchardRecoveryS (DataIdx p P.witnessWords))
+
+/-- **One attempt of the designed prover at OrchardRecovery fails with probability at most
+`pS + orchardRecoveryAttemptRest p`**, for a set `Struct` of positions of probability at most `pS`
+that contains `coinFreeBadPruned`. The check is that of the designed prover: the pruned check
+**and the reject of a zero coin** (the term `82 / 2 ^ 128` of `orchardRecoveryAttemptRest`). It is
+`key_attempt_fail_prob_le` with `hpins` proved
+(`Prune.orchardRecovery_goodCheckPruned_fail_pins_struct_prob_le`) and the caps bounded
+(`capBound_orchardRecovery₀`, `capBound_orchardRecovery₁`). Any profile, compiled relation and data
+layout; the pivots are `orchardRecoveryPiv`.
+
+Conditional on `hstruct`, `hcf`; on `hz`, the binding points of the header of uniform blocks
+are uniform; and on the base field, `hK`, `hlo`, `hhi`. This is completeness of the retry
+policy of the designed prover, not hiding. -/
+theorem orchardRecovery_attempt_fail_struct_prob_le (x : Stmt)
+    (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
+      uniform (Fin Geometry.orchardRecovery.pins → F128)) {pS : ℝ≥0∞}
+    (Struct : Set (PosSet (2 ^ 18) Geometry.orchardRecovery.queries₀ ×
+      PosSet (2 ^ 17) Geometry.orchardRecovery.queries₁))
+    (hstruct : (patternLaw (2 ^ 18) (2 ^ 17) orchardRecovery_queries₀_le
+      orchardRecovery_queries₁_le).toOuterMeasure Struct ≤ pS)
+    (hcf : coinFreeBadPruned Novel.beta128 orchardRecoveryS (2 ^ 18) (2 ^ 17) ⊆ Struct) (q : ℕ)
+    [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256) :
+    romFailProb (P := P)
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 orchardRecovery_queries₀_le
+          orchardRecovery_queries₁_le p)
+        Why D orchardRecoveryPiv x ≤ pS + orchardRecoveryAttemptRest p := by
+  have h := key_attempt_fail_prob_le (Why := Why) R fq2 64 18 17 64 64 orchardRecovery_queries₀_le
+    orchardRecovery_queries₁_le D (⟨0, by decide⟩ : Fin orchardRecoveryS.cubeBlocks) rfl (by decide)
+    ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide) x hz (orchardRecovery_squeezes 0).2.2.2 (by norm_num)
+    (by norm_num) capBound_orchardRecovery₀ capBound_orchardRecovery₁
+    (ε := pS + (75 / 2 ^ 128 + (59 * 36608 / 2 ^ 128 + 174050 / 2 ^ 128)))
+    (fun hd pub hbad =>
+      (Prune.orchardRecovery_goodCheckPruned_fail_pins_struct_prob_le _ (R.z hd) hbad Struct
+        hcf).trans
+        (add_le_add hstruct le_rfl)) q hK hlo hhi
+  simp only [orchardRecovery_pairCount, orchardRecovery_headerCount, orchardRecovery_h0ExtraCount,
+    Nat.cast_add,
+    Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] at h
+  exact h.trans_eq (attempt_terms_comm _ _ _ _ _ _ _)
+
+/-- **One attempt of the designed prover at OrchardRecovery fails with probability at most
+`114 / 10 ^ 6 + orchardRecoveryAttemptRest p`, with no hypothesis on the positions.**
+`orchardRecovery_attempt_fail_struct_prob_le` with the proved bound `114 / 10 ^ 6` on
+`coinFreeBadPruned` (`Prune.orchardRecovery_coinFreeBadPruned_tier2_prob_le`). The check is the
+pruned check and the reject of a zero coin. `114 / 10 ^ 6` is a proved upper bound, not the rate of
+the check: no measurement is carried over from `2 ^ 15` words. Conditional on `hz` and on the base
+field. This is completeness of the retry policy of the designed prover. -/
+theorem orchardRecovery_attempt_fail_tier2_prob_le (x : Stmt)
+    (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
+      uniform (Fin Geometry.orchardRecovery.pins → F128)) (q : ℕ)
+    [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256) :
+    romFailProb (P := P)
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 orchardRecovery_queries₀_le
+          orchardRecovery_queries₁_le p)
+        Why D orchardRecoveryPiv x ≤ 114 / 10 ^ 6 + orchardRecoveryAttemptRest p :=
+  orchardRecovery_attempt_fail_struct_prob_le R fq2 Why D x hz _
+    Prune.orchardRecovery_coinFreeBadPruned_tier2_prob_le subset_rfl q hK hlo hhi
+
+/-- **CONDITIONAL. One attempt of the designed prover at OrchardRecovery fails with probability at
+most `80 / 10 ^ 12 + orchardRecoveryAttemptRest p`, under `CoinFreeIndepPruned` at this key.**
+`hindep` is a hypothesis. It is not proved, at this key or at `2 ^ 15` words, and no numerical
+evidence was collected at this key: the count of blocks `5` is the one of `2 ^ 15` words, taken over
+without a check. If `hindep` is false this theorem says nothing. The unconditional statement is
+`orchardRecovery_attempt_fail_tier2_prob_le`. Conditional also on `hz` and on the base field. -/
+theorem orchardRecovery_attempt_fail_indep_prob_le (x : Stmt)
+    (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
+      uniform (Fin Geometry.orchardRecovery.pins → F128))
+    (hindep : CoinFreeIndepPruned Novel.beta128 orchardRecoveryS (2 ^ 18) (2 ^ 17) 5) (q : ℕ)
+    [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256) :
+    romFailProb (P := P)
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 orchardRecovery_queries₀_le
+          orchardRecovery_queries₁_le p)
+        Why D orchardRecoveryPiv x ≤ 80 / 10 ^ 12 + orchardRecoveryAttemptRest p :=
+  orchardRecovery_attempt_fail_struct_prob_le R fq2 Why D x hz _
+    Prune.orchardRecovery_extraWide_prob_le hindep q hK
+    hlo hhi
+
+end OrchardRecoveryAttempt
+
+set_option exponentiation.threshold 512 in
+/-- `114 / 10 ^ 6 + 2 / 10 ^ 30 ≤ 115 / 10 ^ 6`. -/
+theorem orchardRecovery_tier2_round_le : (114 / 10 ^ 6 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 115 / 10 ^ 6 := by
+  have hc : (115 / 10 ^ 6 : ℝ≥0∞) ≠ ⊤ := by finiteness
+  refine (ENNReal.toReal_le_toReal (by finiteness) hc).mp ?_
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
+  norm_num
+
+set_option exponentiation.threshold 512 in
+/-- `80 / 10 ^ 12 + 2 / 10 ^ 30 ≤ 81 / 10 ^ 12`. -/
+theorem orchardRecovery_indep_round_le : (80 / 10 ^ 12 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 81 / 10 ^ 12 := by
+  have hc : (81 / 10 ^ 12 : ℝ≥0∞) ≠ ⊤ := by finiteness
+  refine (ENNReal.toReal_le_toReal (by finiteness) hc).mp ?_
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
+  norm_num
+
+section OrchardRecoveryExhaust
+
+variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
+  [DecidableEq Fq2] {Stmt Wit HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
+  (fq2 : Block → Fq2) (Why : Type) {Aux : Type} (T : StepSites) (stmt : List (List UInt8))
+  (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
+  (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
+  (frame : List UInt8 → List (List UInt8))
+  (R₀ : HeaderReading Stmt HC Hd header Geometry.orchardRecovery)
+  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+    (Fin Geometry.orchardRecovery.pins → F128)}
+  (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
+  (ser serO : RoundMsg (Fin Geometry.orchardRecovery.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
+    List UInt8)
+  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+    (Fin Geometry.orchardRecovery.pins → F128))
+
+/-- **Completeness of the retry policy of the hashed prover at OrchardRecovery, from a bound on one
+attempt.** If one attempt without searches fails with probability at most
+`pS + orchardRecoveryAttemptRest p` (`hatt`), then in the real game `orchardRecoveryRealGame` the
+hashed prover with `c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
+`(pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149`. The observer makes at most `2 ^ 64` queries to each oracle
+before the proof and none after it: it reports whether it got a proof. `2 / 10 ^ 30` bounds
+`orchardRecoveryAttemptRest p` and the searches at their caps. `1 / 2 ^ 149` is the distance of
+`orchardRecovery_rom_numeric_successOnly_finite_security_of_le` and is not shown to be needed.
+
+The hypotheses are those of that theorem, and: `hcbits`, a search of the compact proof has at most 9
+bits (see the module docstring); `hsp`, `hsf`, the step list of `p` has at most `2 ^ 16` sacrifices
+of each kind. The profile is a parameter; `TF` and `hT` are hypotheses. -/
+theorem orchardRecovery_rom_exhaustion_prob_le_of
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 270)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.orchardRecovery.pins →
+      F128))
+      (Fin Geometry.orchardRecovery.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.orchardRecovery.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        orchardRecovery_queries₀_le orchardRecovery_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41) (hcbits : ∀ b ∈ cbits, b ≤ 9)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Sat x w) {pS : ℝ≥0∞}
+    (hatt : romFailProb (P := P)
+        (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        orchardRecovery_queries₀_le orchardRecovery_queries₁_le p)
+        Why (orchardRecoveryLayout p P.witnessWords hblocks) orchardRecoveryPiv x ≤
+      pS + orchardRecoveryAttemptRest p)
+    {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
+    (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
+        fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
+      (pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149 := by
+  have hzk := orchardRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁
+    hdrO₂
+    frame R₀ paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hn
+    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
+    (post := fun o _ => MultiOracleComp.pure o.isSome) hpre (fun o _ => QueryBound.pure _ _)
+    hQ₁ (fun _ => Nat.zero_le _)
+  have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le
+    orchardRecovery_queries₁_le Why (orchardRecoveryLayout p P.witnessWords hblocks)
+      orchardRecoveryPiv ser serO
+    T 128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x orchardRecovery_openSized hT hcbits
+    (fun i => (recovery16Bits_le i).trans (by norm_num)) hatt
+  refine (key_rom_exhaustion_prob_le R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le
+    orchardRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
+    hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre hzk hsim).trans
+    (add_le_add (pow_le_pow_left' ?_ c) le_rfl)
+  rw [add_assoc]
+  refine add_le_add le_rfl ?_
+  have hsearch : (cbits.length : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 184)⁻¹ +
+      ((2 * Geometry.orchardRecovery.lanes₀ + 2 * Geometry.orchardRecovery.lanes₁ + 4 + nc : ℕ) :
+        ℝ≥0∞) *
+        ((2 : ℝ≥0∞) ^ 128)⁻¹ ≤ 1 / 10 ^ 30 :=
+    search_terms_le (hcb.trans (by norm_num))
+      (show 2 * Geometry.orchardRecovery.lanes₀ + 2 * Geometry.orchardRecovery.lanes₁ + 4 + nc ≤ 2 ^
+        10 by
+        have h4 : Geometry.orchardRecovery.lanes₀ = 4 := rfl
+        have h3 : Geometry.orchardRecovery.lanes₁ = 3 := rfl
+        omega)
+  refine (add_le_add (orchardRecoveryAttemptRest_le hsp hsf) hsearch).trans_eq ?_
+  rw [← ENNReal.add_div]
+  norm_num
+
+/-- **Completeness of the retry policy of the hashed prover at OrchardRecovery, with no hypothesis
+on the positions.** In the real game `orchardRecoveryRealGame` the hashed prover with `c ≤ 2 ^ 10`
+attempts gives the observer no proof with probability at most `(115 / 10 ^ 6) ^ c + 1 / 2 ^ 149`,
+for an observer with at most `2 ^ 64` queries to each oracle before the proof and none after it.
+`115 / 10 ^ 6` per attempt is the proved bound `114 / 10 ^ 6` on the positions
+(`Prune.orchardRecovery_coinFreeBadPruned_tier2_prob_le`) and less than `10 ^ -29` for everything
+else. The check of an attempt is that of the designed prover: the pruned check and the reject of a
+zero coin.
+
+It holds for a step list with at most `369` searches of the compact proof, each of at most 9 bits,
+and at most `41` of the circuit transcript. The counts are those of one honest proof of the key at
+`9e958c4c` (`KeySizes.orchardRecovery`); the 9 bits are measured on the production keys and are not
+a rule of the Rust (see the module docstring). **The profile is a parameter**: `TF`, `hT`, `hsp`,
+`hsf` are hypotheses, as in `orchardRecovery_rom_numeric_successOnly_finite_security_of_le`. The
+base field has `q` elements, `2 ^ 128 ≤ q ≤ 2 ^ 256`.
+
+This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
+of the model. It is not hiding, and not a statement about the Rust. The bound is a proved upper
+bound; the rate of the check at this key was not measured. -/
+theorem orchardRecovery_rom_exhaustion_tier2_prob_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 270)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.orchardRecovery.pins →
+      F128))
+      (Fin Geometry.orchardRecovery.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.orchardRecovery.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        orchardRecovery_queries₀_le orchardRecovery_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41) (hcbits : ∀ b ∈ cbits, b ≤ 9)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Sat x w) (q : ℕ) [NeZero q] [CharP Fp q]
+    (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q) (hhi : q ≤ 2 ^ 256)
+    {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
+    (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
+        fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
+      (115 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
+  (orchardRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
+    ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+    hhdrO₁ hhdrO₂ hframe hw
+    (orchardRecovery_attempt_fail_tier2_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) q hK
+      hlo
+      hhi) hc hpre hQ₁).trans
+    (add_le_add (pow_le_pow_left' orchardRecovery_tier2_round_le c) le_rfl)
+
+/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at OrchardRecovery,
+under `CoinFreeIndepPruned` at this key.** With the hypothesis `hindep` the bound of
+`orchardRecovery_rom_exhaustion_tier2_prob_le` becomes `(81 / 10 ^ 12) ^ c + 1 / 2 ^ 149`.
+**`hindep` is not proved**, at this key or at `2 ^ 15` words; no numerical evidence was
+collected at this key, and the count of blocks `5` is taken over from `2 ^ 15` words without
+a check. If `hindep` is false this theorem says nothing. The statement without it is
+`orchardRecovery_rom_exhaustion_tier2_prob_le`. The other hypotheses are those of that theorem. -/
+theorem orchardRecovery_rom_exhaustion_indep_prob_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 270)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.orchardRecovery.pins →
+      F128))
+      (Fin Geometry.orchardRecovery.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.orchardRecovery.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        orchardRecovery_queries₀_le orchardRecovery_queries₁_le p).laws Sat)
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41) (hcbits : ∀ b ∈ cbits, b ≤ 9)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Sat x w)
+    (hindep : CoinFreeIndepPruned Novel.beta128 orchardRecoveryS (2 ^ 18) (2 ^ 17) 5) (q : ℕ)
+    [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256) {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ}
+    {pre : Blake2sComp Aux} (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
+    (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
+        fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
+      (81 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
+  (orchardRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
+    ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+    hhdrO₁ hhdrO₂ hframe hw
+    (orchardRecovery_attempt_fail_indep_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x)
+      hindep q
+      hK hlo hhi) hc hpre hQ₁).trans
+    (add_le_add (pow_le_pow_left' orchardRecovery_indep_round_le c) le_rfl)
+
+end OrchardRecoveryExhaust
+
+/-! ## SaplingRecovery -/
+
+/-- An opening of SaplingRecovery has one pair of binding points. -/
+theorem saplingRecovery_pairCount : pairCount Geometry.saplingRecovery.pins = 1 := by decide
+
+/-- **The terms of the failure of one attempt at SaplingRecovery that do not depend on the
+positions.** `1 / 2 ^ 128` for the pin solve; `(5 + 2 ^ 19) / 2 ^ 128` for the headers with
+binding points in `HeaderBad`; `75 / 2 ^ 128`, `59 * 54016 / 2 ^ 128` and `256747 / 2 ^ 128` for
+the field coins of the pruned check; `85 / 2 ^ 128` for a zero among the coins that only the
+zero-coin rule of the designed prover tests; `2 ^ -280 + 2 ^ -380` for the caps `64` of the
+two loops of the positions; and `stepStopBound p` for the stops of the step list. -/
+noncomputable def saplingRecoveryAttemptRest (p : Profile) : ℝ≥0∞ :=
+  1 / 2 ^ 128 + ((5 + 2 ^ 19) / 2 ^ 128 +
+    ((75 / 2 ^ 128 + (59 * 54016 / 2 ^ 128 + 256747 / 2 ^ 128)) + 85 / 2 ^ 128) +
+      (((2 : ℝ≥0∞) ^ 280)⁻¹ + ((2 : ℝ≥0∞) ^ 380)⁻¹)) + stepStopBound p
+
+set_option exponentiation.threshold 512 in
+/-- **These terms are at most `1 / 10 ^ 30`**, for a step list with at most `2 ^ 16` sacrifices
+of each kind. Their value is below `2 ^ -104`. -/
+theorem saplingRecoveryAttemptRest_le {p : Profile} (hsp : pallasStopCount p ≤ 2 ^ 16)
+    (hsf : f128StopCount p ≤ 2 ^ 16) : saplingRecoveryAttemptRest p ≤ 1 / 10 ^ 30 := by
+  have hs : stepStopBound p ≤
+      2 ^ 16 * (1 / 2 ^ 128) + 2 ^ 16 * (1 / 2 ^ 258) + 2 ^ 16 * (1 / 2 ^ 128) := by
+    unfold stepStopBound
+    rw [mul_add]
+    gcongr <;> exact_mod_cast ‹_›
+  refine (add_le_add_right hs _).trans ?_
+  have hc : (1 : ℝ≥0∞) / 10 ^ 30 ≠ ⊤ := by finiteness
+  refine (ENNReal.toReal_le_toReal (by finiteness) hc).mp ?_
+  repeat rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [one_div, ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_inv,
+    ENNReal.toReal_pow, ENNReal.toReal_ofNat]
+  norm_num
+
+section SaplingRecoveryAttempt
+
+variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
+  [DecidableEq Fq2] {Stmt HC Hd : Type} {header : Stmt → HC → Hd}
+  (R : HeaderReading Stmt HC Hd header Geometry.saplingRecovery) (fq2 : Block → Fq2) (Why : Type)
+  {p : Profile} {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.saplingRecovery.pins → F128)}
+  (D : LayoutS.DataLayout saplingRecoveryS (DataIdx p P.witnessWords))
+
+/-- **One attempt of the designed prover at SaplingRecovery fails with probability at most
+`pS + saplingRecoveryAttemptRest p`**, for a set `Struct` of positions of probability at most `pS`
+that contains `coinFreeBadPruned`. The check is that of the designed prover: the pruned check
+**and the reject of a zero coin** (the term `85 / 2 ^ 128` of `saplingRecoveryAttemptRest`). It is
+`key_attempt_fail_prob_le` with `hpins` proved
+(`Prune.saplingRecovery_goodCheckPruned_fail_pins_struct_prob_le`) and the caps bounded
+(`capBound_saplingRecovery₀`, `capBound_saplingRecovery₁`). Any profile, compiled relation and data
+layout; the pivots are `saplingRecoveryPiv`.
+
+Conditional on `hstruct`, `hcf`; on `hz`, the binding points of the header of uniform blocks
+are uniform; and on the base field, `hK`, `hlo`, `hhi`. This is completeness of the retry
+policy of the designed prover, not hiding. -/
+theorem saplingRecovery_attempt_fail_struct_prob_le (x : Stmt)
+    (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
+      uniform (Fin Geometry.saplingRecovery.pins → F128)) {pS : ℝ≥0∞}
+    (Struct : Set (PosSet (2 ^ 18) Geometry.saplingRecovery.queries₀ ×
+      PosSet (2 ^ 17) Geometry.saplingRecovery.queries₁))
+    (hstruct : (patternLaw (2 ^ 18) (2 ^ 17) saplingRecovery_queries₀_le
+      saplingRecovery_queries₁_le).toOuterMeasure Struct ≤ pS)
+    (hcf : coinFreeBadPruned Novel.beta128 saplingRecoveryS (2 ^ 18) (2 ^ 17) ⊆ Struct) (q : ℕ)
+    [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256) :
+    romFailProb (P := P)
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 saplingRecovery_queries₀_le
+          saplingRecovery_queries₁_le p)
+        Why D saplingRecoveryPiv x ≤ pS + saplingRecoveryAttemptRest p := by
+  have h := key_attempt_fail_prob_le (Why := Why) R fq2 64 18 17 64 64 saplingRecovery_queries₀_le
+    saplingRecovery_queries₁_le D (⟨0, by decide⟩ : Fin saplingRecoveryS.cubeBlocks) rfl (by decide)
+    ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide) x hz (saplingRecovery_squeezes 0).2.2.2 (by norm_num)
+    (by norm_num) capBound_saplingRecovery₀ capBound_saplingRecovery₁
+    (ε := pS + (75 / 2 ^ 128 + (59 * 54016 / 2 ^ 128 + 256747 / 2 ^ 128)))
+    (fun hd pub hbad =>
+      (Prune.saplingRecovery_goodCheckPruned_fail_pins_struct_prob_le _ (R.z hd) hbad Struct
+        hcf).trans
+        (add_le_add hstruct le_rfl)) q hK hlo hhi
+  simp only [saplingRecovery_pairCount, saplingRecovery_headerCount, saplingRecovery_h0ExtraCount,
+    Nat.cast_add,
+    Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] at h
+  exact h.trans_eq (attempt_terms_comm _ _ _ _ _ _ _)
+
+/-- **One attempt of the designed prover at SaplingRecovery fails with probability at most
+`153 / 10 ^ 6 + saplingRecoveryAttemptRest p`, with no hypothesis on the positions.**
+`saplingRecovery_attempt_fail_struct_prob_le` with the proved bound `153 / 10 ^ 6` on
+`coinFreeBadPruned` (`Prune.saplingRecovery_coinFreeBadPruned_tier2_prob_le`). The check is the
+pruned check and the reject of a zero coin. `153 / 10 ^ 6` is a proved upper bound, not the rate of
+the check: no measurement is carried over from `2 ^ 15` words. Conditional on `hz` and on the base
+field. This is completeness of the retry policy of the designed prover. -/
+theorem saplingRecovery_attempt_fail_tier2_prob_le (x : Stmt)
+    (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
+      uniform (Fin Geometry.saplingRecovery.pins → F128)) (q : ℕ)
+    [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256) :
+    romFailProb (P := P)
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 saplingRecovery_queries₀_le
+          saplingRecovery_queries₁_le p)
+        Why D saplingRecoveryPiv x ≤ 153 / 10 ^ 6 + saplingRecoveryAttemptRest p :=
+  saplingRecovery_attempt_fail_struct_prob_le R fq2 Why D x hz _
+    Prune.saplingRecovery_coinFreeBadPruned_tier2_prob_le subset_rfl q hK hlo hhi
+
+/-- **CONDITIONAL. One attempt of the designed prover at SaplingRecovery fails with probability at
+most `94 / 10 ^ 12 + saplingRecoveryAttemptRest p`, under `CoinFreeIndepPruned` at this key.**
+`hindep` is a hypothesis. It is not proved, at this key or at `2 ^ 15` words, and no numerical
+evidence was collected at this key: the count of blocks `5` is the one of `2 ^ 15` words, taken over
+without a check. If `hindep` is false this theorem says nothing. The unconditional statement is
+`saplingRecovery_attempt_fail_tier2_prob_le`. Conditional also on `hz` and on the base field. -/
+theorem saplingRecovery_attempt_fail_indep_prob_le (x : Stmt)
+    (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
+      uniform (Fin Geometry.saplingRecovery.pins → F128))
+    (hindep : CoinFreeIndepPruned Novel.beta128 saplingRecoveryS (2 ^ 18) (2 ^ 17) 5) (q : ℕ)
+    [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256) :
+    romFailProb (P := P)
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 18 17 64 64 saplingRecovery_queries₀_le
+          saplingRecovery_queries₁_le p)
+        Why D saplingRecoveryPiv x ≤ 94 / 10 ^ 12 + saplingRecoveryAttemptRest p :=
+  saplingRecovery_attempt_fail_struct_prob_le R fq2 Why D x hz _
+    Prune.saplingRecovery_extraWide_prob_le hindep q hK
+    hlo hhi
+
+end SaplingRecoveryAttempt
+
+set_option exponentiation.threshold 512 in
+/-- `153 / 10 ^ 6 + 2 / 10 ^ 30 ≤ 154 / 10 ^ 6`. -/
+theorem saplingRecovery_tier2_round_le : (153 / 10 ^ 6 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 154 / 10 ^ 6 := by
+  have hc : (154 / 10 ^ 6 : ℝ≥0∞) ≠ ⊤ := by finiteness
+  refine (ENNReal.toReal_le_toReal (by finiteness) hc).mp ?_
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
+  norm_num
+
+set_option exponentiation.threshold 512 in
+/-- `94 / 10 ^ 12 + 2 / 10 ^ 30 ≤ 95 / 10 ^ 12`. -/
+theorem saplingRecovery_indep_round_le : (94 / 10 ^ 12 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 95 / 10 ^ 12 := by
+  have hc : (95 / 10 ^ 12 : ℝ≥0∞) ≠ ⊤ := by finiteness
+  refine (ENNReal.toReal_le_toReal (by finiteness) hc).mp ?_
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
+  norm_num
+
+section SaplingRecoveryExhaust
+
+variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
+  [DecidableEq Fq2] {Stmt Wit HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
+  (fq2 : Block → Fq2) (Why : Type) {Aux : Type} (T : StepSites) (stmt : List (List UInt8))
+  (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
+  (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
+  (frame : List UInt8 → List (List UInt8))
+  (R₀ : HeaderReading Stmt HC Hd header Geometry.saplingRecovery)
+  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+    (Fin Geometry.saplingRecovery.pins → F128)}
+  (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
+  (ser serO : RoundMsg (Fin Geometry.saplingRecovery.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
+    List UInt8)
+  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+    (Fin Geometry.saplingRecovery.pins → F128))
+
+/-- **Completeness of the retry policy of the hashed prover at SaplingRecovery, from a bound on one
+attempt.** If one attempt without searches fails with probability at most
+`pS + saplingRecoveryAttemptRest p` (`hatt`), then in the real game `saplingRecoveryRealGame` the
+hashed prover with `c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
+`(pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149`. The observer makes at most `2 ^ 64` queries to each oracle
+before the proof and none after it: it reports whether it got a proof. `2 / 10 ^ 30` bounds
+`saplingRecoveryAttemptRest p` and the searches at their caps. `1 / 2 ^ 149` is the distance of
+`saplingRecovery_rom_numeric_successOnly_finite_security_of_le` and is not shown to be needed.
+
+The hypotheses are those of that theorem, and: `hcbits`, a search of the compact proof has at most 9
+bits (see the module docstring); `hsp`, `hsf`, the step list of `p` has at most `2 ^ 16` sacrifices
+of each kind. The profile is a parameter; `TF` and `hT` are hypotheses. -/
+theorem saplingRecovery_rom_exhaustion_prob_le_of
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 406)
+    (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.saplingRecovery.pins →
+      F128))
+      (Fin Geometry.saplingRecovery.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (TF : TableFacts P Cm Src M₀
+      (replay (Why := Why) P (withPointsHeader header Geometry.saplingRecovery.pins))
+      (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
+        saplingRecovery_queries₀_le saplingRecovery_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
@@ -569,70 +1220,75 @@ theorem recovery16_rom_exhaustion_prob_le_of
     {x : Stmt} {w : Wit} (hw : Sat x w) {pS : ℝ≥0∞}
     (hatt : romFailProb (P := P)
         (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
-        recovery16_queries₀_le recovery16_queries₁_le p)
-        Why (recovery16Layout p P.witnessWords hwords) recovery16Piv x ≤
-      pS + recovery16AttemptRest p)
+        saplingRecovery_queries₀_le saplingRecovery_queries₁_le p)
+        Why (saplingRecoveryLayout p P.witnessWords hblocks) saplingRecoveryPiv x ≤
+      pS + saplingRecoveryAttemptRest p)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (recovery16RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hwords Cm M₀ Sat x w c pre
+    (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149 := by
-  have hzk := recovery16_rom_numeric_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂
-    frame R₀ paths₁ paths₂ ser serO Src hwords Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hn
+  have hzk := saplingRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁
+    hdrO₂
+    frame R₀ paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hn
     hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
     (post := fun o _ => MultiOracleComp.pure o.isSome) hpre (fun o _ => QueryBound.pure _ _)
     hQ₁ (fun _ => Nat.zero_le _)
-  have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 18 17 64 64 recovery16_queries₀_le
-    recovery16_queries₁_le Why (recovery16Layout p P.witnessWords hwords) recovery16Piv ser serO
-    T 128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x recovery16_openSized hT hcbits
+  have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le
+    saplingRecovery_queries₁_le Why (saplingRecoveryLayout p P.witnessWords hblocks)
+      saplingRecoveryPiv ser serO
+    T 128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x saplingRecovery_openSized hT hcbits
     (fun i => (recovery16Bits_le i).trans (by norm_num)) hatt
-  refine (key_rom_exhaustion_prob_le R₀ fq2 64 18 17 64 64 recovery16_queries₀_le
-    recovery16_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
+  refine (key_rom_exhaustion_prob_le R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le
+    saplingRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
     hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre hzk hsim).trans
     (add_le_add (pow_le_pow_left' ?_ c) le_rfl)
   rw [add_assoc]
   refine add_le_add le_rfl ?_
   have hsearch : (cbits.length : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 184)⁻¹ +
-      ((2 * Geometry.recovery16.lanes₀ + 2 * Geometry.recovery16.lanes₁ + 4 + nc : ℕ) : ℝ≥0∞) *
+      ((2 * Geometry.saplingRecovery.lanes₀ + 2 * Geometry.saplingRecovery.lanes₁ + 4 + nc : ℕ) :
+        ℝ≥0∞) *
         ((2 : ℝ≥0∞) ^ 128)⁻¹ ≤ 1 / 10 ^ 30 :=
     search_terms_le (hcb.trans (by norm_num))
-      (show 2 * Geometry.recovery16.lanes₀ + 2 * Geometry.recovery16.lanes₁ + 4 + nc ≤ 2 ^ 10 by
-        have h4 : Geometry.recovery16.lanes₀ = 4 := rfl
-        have h3 : Geometry.recovery16.lanes₁ = 3 := rfl
+      (show 2 * Geometry.saplingRecovery.lanes₀ + 2 * Geometry.saplingRecovery.lanes₁ + 4 + nc ≤ 2 ^
+        10 by
+        have h4 : Geometry.saplingRecovery.lanes₀ = 4 := rfl
+        have h3 : Geometry.saplingRecovery.lanes₁ = 3 := rfl
         omega)
-  refine (add_le_add (recovery16AttemptRest_le hsp hsf) hsearch).trans_eq ?_
+  refine (add_le_add (saplingRecoveryAttemptRest_le hsp hsf) hsearch).trans_eq ?_
   rw [← ENNReal.add_div]
   norm_num
 
-/-- **Completeness of the retry policy of the hashed prover at `2 ^ 16` words, with no
-hypothesis on the positions.** In the real game `recovery16RealGame` the hashed prover with
-`c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
-`(187 / 10 ^ 6) ^ c + 1 / 2 ^ 149`, for an observer with at most `2 ^ 64` queries to each oracle
-before the proof and none after it. `187 / 10 ^ 6` per attempt is the proved bound `186 / 10 ^ 6` on
-the positions (`Prune.recovery16_coinFreeBadPruned_tier2_prob_le`) and less than `10 ^ -29` for
-everything else. The check of an attempt is that of the designed prover: the pruned check and
-the reject of a zero coin.
+/-- **Completeness of the retry policy of the hashed prover at SaplingRecovery, with no hypothesis
+on the positions.** In the real game `saplingRecoveryRealGame` the hashed prover with `c ≤ 2 ^ 10`
+attempts gives the observer no proof with probability at most `(154 / 10 ^ 6) ^ c + 1 / 2 ^ 149`,
+for an observer with at most `2 ^ 64` queries to each oracle before the proof and none after it.
+`154 / 10 ^ 6` per attempt is the proved bound `153 / 10 ^ 6` on the positions
+(`Prune.saplingRecovery_coinFreeBadPruned_tier2_prob_le`) and less than `10 ^ -29` for everything
+else. The check of an attempt is that of the designed prover: the pruned check and the reject of a
+zero coin.
 
-It holds for a step list with at most `370` searches of the compact proof, each of at most 9
-bits, and at most `43` of the circuit transcript. The counts cover every production key of this
-size at `8fd5d966` (`KeySizes`); the 9 bits are measured on those keys and are not a rule of the
-Rust (see the module docstring). **The profile is a parameter**: `TF`, `hT`, `hsp`, `hsf` are
-hypotheses, as in `recovery16_rom_numeric_successOnly_finite_security`. The base field has `q`
-elements, `2 ^ 128 ≤ q ≤ 2 ^ 256`.
+It holds for a step list with at most `370` searches of the compact proof, each of at most 9 bits,
+and at most `43` of the circuit transcript. The counts are those of one honest proof of the key at
+`9e958c4c` (`KeySizes.saplingRecovery`); the 9 bits are measured on the production keys and are not
+a rule of the Rust (see the module docstring). **The profile is a parameter**: `TF`, `hT`, `hsp`,
+`hsf` are hypotheses, as in `saplingRecovery_rom_numeric_successOnly_finite_security_of_le`. The
+base field has `q` elements, `2 ^ 128 ≤ q ≤ 2 ^ 256`.
 
-This is statement 2 of three, completeness of the retry policy of the designed prover with
-the caps of the model. It is not hiding, and not a statement about the Rust. The bound is a
-proved upper bound; the rate of the check at this size was not measured. -/
-theorem recovery16_rom_exhaustion_tier2_prob_le
-    (hwords : dataWords p P.witnessWords ≤ 63488)
+This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
+of the model. It is not hiding, and not a statement about the Rust. The bound is a proved upper
+bound; the rate of the check at this key was not measured. -/
+theorem saplingRecovery_rom_exhaustion_tier2_prob_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 406)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery16.pins → F128))
-      (Fin Geometry.recovery16.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.saplingRecovery.pins →
+      F128))
+      (Fin Geometry.saplingRecovery.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery16.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.saplingRecovery.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
-        recovery16_queries₀_le recovery16_queries₁_le p).laws Sat)
+        saplingRecovery_queries₀_le saplingRecovery_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
@@ -649,33 +1305,36 @@ theorem recovery16_rom_exhaustion_tier2_prob_le
     (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q) (hhi : q ≤ 2 ^ 256)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (recovery16RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hwords Cm M₀ Sat x w c pre
+    (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
-      (187 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  (recovery16_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
-    serO Src hwords Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+      (154 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
+  (saplingRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
+    ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
     hhdrO₁ hhdrO₂ hframe hw
-    (recovery16_attempt_fail_tier2_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) q hK hlo
+    (saplingRecovery_attempt_fail_tier2_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) q hK
+      hlo
       hhi) hc hpre hQ₁).trans
-    (add_le_add (pow_le_pow_left' recovery16_tier2_round_le c) le_rfl)
+    (add_le_add (pow_le_pow_left' saplingRecovery_tier2_round_le c) le_rfl)
 
-/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at `2 ^ 16` words,
-under `CoinFreeIndepPruned` at this size.** With the hypothesis `hindep` the bound of
-`recovery16_rom_exhaustion_tier2_prob_le` becomes `(107 / 10 ^ 12) ^ c + 1 / 2 ^ 149`.
-**`hindep` is not proved**, at this size or at `2 ^ 15` words; no numerical evidence was
-collected at this size, and the count of blocks `5` is taken over from `2 ^ 15` words without
+/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at SaplingRecovery,
+under `CoinFreeIndepPruned` at this key.** With the hypothesis `hindep` the bound of
+`saplingRecovery_rom_exhaustion_tier2_prob_le` becomes `(95 / 10 ^ 12) ^ c + 1 / 2 ^ 149`.
+**`hindep` is not proved**, at this key or at `2 ^ 15` words; no numerical evidence was
+collected at this key, and the count of blocks `5` is taken over from `2 ^ 15` words without
 a check. If `hindep` is false this theorem says nothing. The statement without it is
-`recovery16_rom_exhaustion_tier2_prob_le`. The other hypotheses are those of that theorem. -/
-theorem recovery16_rom_exhaustion_indep_prob_le
-    (hwords : dataWords p P.witnessWords ≤ 63488)
+`saplingRecovery_rom_exhaustion_tier2_prob_le`. The other hypotheses are those of that theorem. -/
+theorem saplingRecovery_rom_exhaustion_indep_prob_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 406)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery16.pins → F128))
-      (Fin Geometry.recovery16.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.saplingRecovery.pins →
+      F128))
+      (Fin Geometry.saplingRecovery.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery16.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.saplingRecovery.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 18 17 64 64
-        recovery16_queries₀_le recovery16_queries₁_le p).laws Sat)
+        saplingRecovery_queries₀_le saplingRecovery_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
@@ -689,44 +1348,46 @@ theorem recovery16_rom_exhaustion_indep_prob_le
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
     {x : Stmt} {w : Wit} (hw : Sat x w)
-    (hindep : CoinFreeIndepPruned Novel.beta128 recovery16S (2 ^ 18) (2 ^ 17) 5) (q : ℕ)
+    (hindep : CoinFreeIndepPruned Novel.beta128 saplingRecoveryS (2 ^ 18) (2 ^ 17) 5) (q : ℕ)
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ}
     {pre : Blake2sComp Aux} (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (recovery16RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hwords Cm M₀ Sat x w c pre
+    (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
-      (107 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
-  (recovery16_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
-    serO Src hwords Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+      (95 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
+  (saplingRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
+    ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
     hhdrO₁ hhdrO₂ hframe hw
-    (recovery16_attempt_fail_indep_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) hindep q
+    (saplingRecovery_attempt_fail_indep_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x)
+      hindep q
       hK hlo hhi) hc hpre hQ₁).trans
-    (add_le_add (pow_le_pow_left' recovery16_indep_round_le c) le_rfl)
+    (add_le_add (pow_le_pow_left' saplingRecovery_indep_round_le c) le_rfl)
 
-end Recovery16Exhaust
+end SaplingRecoveryExhaust
 
-/-! ## At `2 ^ 17` words -/
+/-! ## IronwoodJoinSplit with five inputs -/
 
-/-- An opening at `2 ^ 17` words has one pair of binding points. -/
-theorem recovery17_pairCount : pairCount Geometry.recovery17.pins = 1 := by decide
+/-- An opening of IronwoodJoinSplit with five inputs has one pair of binding points. -/
+theorem joinSplit5_pairCount : pairCount Geometry.joinSplit5.pins = 1 := by decide
 
-/-- **The terms of the failure of one attempt at `2 ^ 17` words that do not depend on the
-positions.** `1 / 2 ^ 128` for the pin solve; `(5 + 2 ^ 20) / 2 ^ 128` for the headers with
-binding points in `HeaderBad`; `75 / 2 ^ 128`, `60 * 2 ^ 17 / 2 ^ 128` and `671923 / 2 ^ 128` for
-the field coins of the pruned check; `89 / 2 ^ 128` for a zero among the coins that only the
-zero-coin rule of the designed prover tests; `2 ^ -280 + 2 ^ -380` for the caps `64` of the
-two loops of the positions; and `stepStopBound p` for the stops of the step list. -/
-noncomputable def recovery17AttemptRest (p : Profile) : ℝ≥0∞ :=
+/-- **The terms of the failure of one attempt at IronwoodJoinSplit with five inputs that do not
+depend on the positions.** `1 / 2 ^ 128` for the pin solve; `(5 + 2 ^ 20) / 2 ^ 128` for the headers
+with binding points in `HeaderBad`; `75 / 2 ^ 128`, `60 * 71552 / 2 ^ 128` and `366868 / 2 ^ 128`
+for the field coins of the pruned check; `84 / 2 ^ 128` for a zero among the coins that only the
+zero-coin rule of the designed prover tests; `2 ^ -280 + 2 ^ -380` for the caps `64` of the two
+loops of the positions; and `stepStopBound p` for the stops of the step list. -/
+noncomputable def joinSplit5AttemptRest (p : Profile) : ℝ≥0∞ :=
   1 / 2 ^ 128 + ((5 + 2 ^ 20) / 2 ^ 128 +
-    ((75 / 2 ^ 128 + (60 * 2 ^ 17 / 2 ^ 128 + 671923 / 2 ^ 128)) + 89 / 2 ^ 128) +
+    ((75 / 2 ^ 128 + (60 * 71552 / 2 ^ 128 + 366868 / 2 ^ 128)) + 84 / 2 ^ 128) +
       (((2 : ℝ≥0∞) ^ 280)⁻¹ + ((2 : ℝ≥0∞) ^ 380)⁻¹)) + stepStopBound p
 
 set_option exponentiation.threshold 512 in
 /-- **These terms are at most `1 / 10 ^ 30`**, for a step list with at most `2 ^ 16` sacrifices
 of each kind. Their value is below `2 ^ -104`. -/
-theorem recovery17AttemptRest_le {p : Profile} (hsp : pallasStopCount p ≤ 2 ^ 16)
-    (hsf : f128StopCount p ≤ 2 ^ 16) : recovery17AttemptRest p ≤ 1 / 10 ^ 30 := by
+theorem joinSplit5AttemptRest_le {p : Profile} (hsp : pallasStopCount p ≤ 2 ^ 16)
+    (hsf : f128StopCount p ≤ 2 ^ 16) : joinSplit5AttemptRest p ≤ 1 / 10 ^ 30 := by
   have hs : stepStopBound p ≤
       2 ^ 16 * (1 / 2 ^ 128) + 2 ^ 16 * (1 / 2 ^ 258) + 2 ^ 16 * (1 / 2 ^ 128) := by
     unfold stepStopBound
@@ -740,151 +1401,113 @@ theorem recovery17AttemptRest_le {p : Profile} (hsp : pallasStopCount p ≤ 2 ^ 
     ENNReal.toReal_pow, ENNReal.toReal_ofNat]
   norm_num
 
-/-- The sum of `wideBoundReal` over the blocks `1, …, 5` at `2 ^ 17` words. -/
-theorem recovery17_wideBoundReal_sum_le :
-    ∑ k ∈ Finset.range 5, wideBoundReal 3 (38 / 2 ^ 19) (28 / 2 ^ 18) (k + 1) ≤
-      14 / 10 ^ 12 := by
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, wideBoundReal]
-  norm_num [Nat.choose_eq_descFactorial_div_factorial]
-
-/-- **At `2 ^ 17` words the patterns `extraWide` of the blocks `1, …, 5` have probability at
-most `14 / 10 ^ 12`**, under `patternLaw` with `2 ^ 19` and `2 ^ 18` positions. This is the number
-that `CoinFreeIndepPruned` would give; that hypothesis is not proved at this size. -/
-theorem recovery17_extraWide_prob_le :
-    (patternLaw (2 ^ 19) (2 ^ 18) recovery17_queries₀_le recovery17_queries₁_le).toOuterMeasure
-        (extraWide Geometry.recovery17 (2 ^ 19) (2 ^ 18) 5) ≤ 14 / 10 ^ 12 := by
-  refine (extraWide_prob_le Geometry.recovery17 (2 ^ 19) (2 ^ 18) recovery17_queries₀_le
-    recovery17_queries₁_le 5).trans ?_
-  have e₀ : ((Geometry.recovery17.queries₀ : ℝ≥0∞) / ((2 ^ 19 : ℕ) : ℝ≥0∞)) =
-      ENNReal.ofReal (38 / 2 ^ 19) := by
-    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num)]
-    norm_num [Geometry.recovery17]
-  have e₁ : ((Geometry.recovery17.queries₁ : ℝ≥0∞) / ((2 ^ 18 : ℕ) : ℝ≥0∞)) =
-      ENNReal.ofReal (28 / 2 ^ 18) := by
-    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num)]
-    norm_num [Geometry.recovery17]
-  have e₂ : ((14 / 10 ^ 12 : ℝ≥0∞)) = ENNReal.ofReal (14 / 10 ^ 12) := by
-    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num)]
-    norm_num
-  rw [e₀, e₁, e₂]
-  simp only [wideBound_ofReal _ (by positivity : (0 : ℝ) ≤ 38 / 2 ^ 19)
-    (by positivity : (0 : ℝ) ≤ 28 / 2 ^ 18)]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun k _ =>
-    wideBoundReal_nonneg _ (by positivity) (by positivity) _]
-  exact ENNReal.ofReal_le_ofReal recovery17_wideBoundReal_sum_le
-
-section Recovery17Attempt
+section JoinSplit5Attempt
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt HC Hd : Type} {header : Stmt → HC → Hd}
-  (R : HeaderReading Stmt HC Hd header Geometry.recovery17) (fq2 : Block → Fq2) (Why : Type)
-  {p : Profile} {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.recovery17.pins → F128)}
-  (D : LayoutS.DataLayout recovery17S (DataIdx p P.witnessWords))
+  (R : HeaderReading Stmt HC Hd header Geometry.joinSplit5) (fq2 : Block → Fq2) (Why : Type)
+  {p : Profile} {P : Compiled p Fp Fq2 Stmt Hd (Fin Geometry.joinSplit5.pins → F128)}
+  (D : LayoutS.DataLayout joinSplit5S (DataIdx p P.witnessWords))
 
-/-- **One attempt of the designed prover at `2 ^ 17` words fails with probability at most
-`pS + recovery17AttemptRest p`**, for a set `Struct` of positions of probability at most `pS`
-that contains `coinFreeBadPruned`. The check is that of the designed prover: the pruned check
-**and the reject of a zero coin** (the term `89 / 2 ^ 128` of `recovery17AttemptRest`). It is
+/-- **One attempt of the designed prover at IronwoodJoinSplit with five inputs fails with
+probability at most `pS + joinSplit5AttemptRest p`**, for a set `Struct` of positions of probability
+at most `pS` that contains `coinFreeBadPruned`. The check is that of the designed prover: the pruned
+check **and the reject of a zero coin** (the term `84 / 2 ^ 128` of `joinSplit5AttemptRest`). It is
 `key_attempt_fail_prob_le` with `hpins` proved
-(`Prune.recovery17_goodCheckPruned_fail_pins_struct_prob_le`) and the caps bounded
-(`capBound_recovery17₀`, `capBound_recovery17₁`). Any profile, compiled relation and data
-layout; the pivots are `recovery17Piv`.
+(`Prune.joinSplit5_goodCheckPruned_fail_pins_struct_prob_le`) and the caps bounded
+(`capBound_joinSplit5₀`, `capBound_joinSplit5₁`). Any profile, compiled relation and data layout;
+the pivots are `joinSplit5Piv`.
 
-Conditional on `hstruct`, `hcf`; on `hz`, the binding points of the header of uniform blocks
-are uniform; and on the base field, `hK`, `hlo`, `hhi`. This is completeness of the retry
-policy of the designed prover, not hiding.
-
-**The region of 2560 words of this opening is NOT decided by the designers.** -/
-theorem recovery17_attempt_fail_struct_prob_le (x : Stmt)
+Conditional on `hstruct`, `hcf`; on `hz`, the binding points of the header of uniform blocks are
+uniform; and on the base field, `hK`, `hlo`, `hhi`. This is completeness of the retry policy of the
+designed prover, not hiding. -/
+theorem joinSplit5_attempt_fail_struct_prob_le (x : Stmt)
     (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
-      uniform (Fin Geometry.recovery17.pins → F128)) {pS : ℝ≥0∞}
-    (Struct : Set (PosSet (2 ^ 19) Geometry.recovery17.queries₀ ×
-      PosSet (2 ^ 18) Geometry.recovery17.queries₁))
-    (hstruct : (patternLaw (2 ^ 19) (2 ^ 18) recovery17_queries₀_le
-      recovery17_queries₁_le).toOuterMeasure Struct ≤ pS)
-    (hcf : coinFreeBadPruned Novel.beta128 recovery17S (2 ^ 19) (2 ^ 18) ⊆ Struct) (q : ℕ)
+      uniform (Fin Geometry.joinSplit5.pins → F128)) {pS : ℝ≥0∞}
+    (Struct : Set (PosSet (2 ^ 19) Geometry.joinSplit5.queries₀ ×
+      PosSet (2 ^ 18) Geometry.joinSplit5.queries₁))
+    (hstruct : (patternLaw (2 ^ 19) (2 ^ 18) joinSplit5_queries₀_le
+      joinSplit5_queries₁_le).toOuterMeasure Struct ≤ pS)
+    (hcf : coinFreeBadPruned Novel.beta128 joinSplit5S (2 ^ 19) (2 ^ 18) ⊆ Struct) (q : ℕ)
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     romFailProb (P := P)
-        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 19 18 64 64 recovery17_queries₀_le
-          recovery17_queries₁_le p)
-        Why D recovery17Piv x ≤ pS + recovery17AttemptRest p := by
-  have h := key_attempt_fail_prob_le (Why := Why) R fq2 64 19 18 64 64 recovery17_queries₀_le
-    recovery17_queries₁_le D (⟨0, by decide⟩ : Fin recovery17S.cubeBlocks) rfl (by decide)
-    ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide) x hz (recovery17_squeezes 0).2.2.2 (by norm_num)
-    (by norm_num) capBound_recovery17₀ capBound_recovery17₁
-    (ε := pS + (75 / 2 ^ 128 + (60 * 2 ^ 17 / 2 ^ 128 + 671923 / 2 ^ 128)))
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 19 18 64 64 joinSplit5_queries₀_le
+          joinSplit5_queries₁_le p)
+        Why D joinSplit5Piv x ≤ pS + joinSplit5AttemptRest p := by
+  have h := key_attempt_fail_prob_le (Why := Why) R fq2 64 19 18 64 64 joinSplit5_queries₀_le
+    joinSplit5_queries₁_le D (⟨0, by decide⟩ : Fin joinSplit5S.cubeBlocks) rfl (by decide)
+    ⟨0, by decide⟩ ⟨1, by decide⟩ (by decide) x hz (joinSplit5_squeezes 0).2.2.2 (by norm_num)
+    (by norm_num) capBound_joinSplit5₀ capBound_joinSplit5₁
+    (ε := pS + (75 / 2 ^ 128 + (60 * 71552 / 2 ^ 128 + 366868 / 2 ^ 128)))
     (fun hd pub hbad =>
-      (recovery17_goodCheckPruned_fail_pins_struct_prob_le _ (R.z hd) hbad Struct hcf).trans
+      (Prune.joinSplit5_goodCheckPruned_fail_pins_struct_prob_le _ (R.z hd) hbad Struct hcf).trans
         (add_le_add hstruct le_rfl)) q hK hlo hhi
-  simp only [recovery17_pairCount, recovery17_headerCount, recovery17_h0ExtraCount, Nat.cast_add,
+  simp only [joinSplit5_pairCount, joinSplit5_headerCount, joinSplit5_h0ExtraCount, Nat.cast_add,
     Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] at h
   exact h.trans_eq (attempt_terms_comm _ _ _ _ _ _ _)
 
-/-- **One attempt of the designed prover at `2 ^ 17` words fails with probability at most
-`47 / 10 ^ 6 + recovery17AttemptRest p`, with no hypothesis on the positions.**
-`recovery17_attempt_fail_struct_prob_le` with the proved bound `47 / 10 ^ 6` on
-`coinFreeBadPruned` (`Prune.recovery17_coinFreeBadPruned_tier2_prob_le`). The check is the pruned
-check and the reject of a zero coin. `47 / 10 ^ 6` is a proved upper bound, not the rate of the
-check: no measurement is carried over from `2 ^ 15` words. Conditional on `hz` and on the base
-field. This is completeness of the retry policy of the designed prover.
-
-**The region of 2560 words of this opening is NOT decided by the designers.** -/
-theorem recovery17_attempt_fail_tier2_prob_le (x : Stmt)
+/-- **One attempt of the designed prover at IronwoodJoinSplit with five inputs fails with
+probability at most `29 / 10 ^ 6 + joinSplit5AttemptRest p`, with no hypothesis on the positions.**
+`joinSplit5_attempt_fail_struct_prob_le` with the proved bound `29 / 10 ^ 6` on `coinFreeBadPruned`
+(`Prune.joinSplit5_coinFreeBadPruned_tier2_prob_le`). The check is the pruned check and the reject
+of a zero coin. `29 / 10 ^ 6` is a proved upper bound, not the rate of the check: no measurement is
+carried over from `2 ^ 15` words. Conditional on `hz` and on the base field. This is completeness of
+the retry policy of the designed prover. -/
+theorem joinSplit5_attempt_fail_tier2_prob_le (x : Stmt)
     (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
-      uniform (Fin Geometry.recovery17.pins → F128)) (q : ℕ)
+      uniform (Fin Geometry.joinSplit5.pins → F128)) (q : ℕ)
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     romFailProb (P := P)
-        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 19 18 64 64 recovery17_queries₀_le
-          recovery17_queries₁_le p)
-        Why D recovery17Piv x ≤ 47 / 10 ^ 6 + recovery17AttemptRest p :=
-  recovery17_attempt_fail_struct_prob_le R fq2 Why D x hz _
-    recovery17_coinFreeBadPruned_tier2_prob_le subset_rfl q hK hlo hhi
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 19 18 64 64 joinSplit5_queries₀_le
+          joinSplit5_queries₁_le p)
+        Why D joinSplit5Piv x ≤ 29 / 10 ^ 6 + joinSplit5AttemptRest p :=
+  joinSplit5_attempt_fail_struct_prob_le R fq2 Why D x hz _
+    Prune.joinSplit5_coinFreeBadPruned_tier2_prob_le subset_rfl q hK hlo hhi
 
-/-- **CONDITIONAL. One attempt of the designed prover at `2 ^ 17` words fails with probability
-at most `14 / 10 ^ 12 + recovery17AttemptRest p`, under `CoinFreeIndepPruned` at this size.**
-`hindep` is a hypothesis. It is not proved, at this size or at `2 ^ 15` words, and no
-numerical evidence was collected at this size: the count of blocks `5` is the one of
-`2 ^ 15` words, taken over without a check. If `hindep` is false this theorem says nothing.
-The unconditional statement is `recovery17_attempt_fail_tier2_prob_le`. Conditional also on `hz`
-and on the base field.
-
-**The region of 2560 words of this opening is NOT decided by the designers.** -/
-theorem recovery17_attempt_fail_indep_prob_le (x : Stmt)
+/-- **CONDITIONAL. One attempt of the designed prover at IronwoodJoinSplit with five inputs fails
+with probability at most `10 / 10 ^ 12 + joinSplit5AttemptRest p`, under `CoinFreeIndepPruned` at
+this key.** `hindep` is a hypothesis. It is not proved, at this key or at `2 ^ 15` words, and no
+numerical evidence was collected at this key: the count of blocks `5` is the one of `2 ^ 15` words,
+taken over without a check. If `hindep` is false this theorem says nothing. The unconditional
+statement is `joinSplit5_attempt_fail_tier2_prob_le`. Conditional also on `hz` and on the base
+field. -/
+theorem joinSplit5_attempt_fail_indep_prob_le (x : Stmt)
     (hz : (uniform (Fin R.nh → Block)).map (fun f => R.z (header x (R.decH f))) =
-      uniform (Fin Geometry.recovery17.pins → F128))
-    (hindep : CoinFreeIndepPruned Novel.beta128 recovery17S (2 ^ 19) (2 ^ 18) 5) (q : ℕ)
+      uniform (Fin Geometry.joinSplit5.pins → F128))
+    (hindep : CoinFreeIndepPruned Novel.beta128 joinSplit5S (2 ^ 19) (2 ^ 18) 5) (q : ℕ)
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     romFailProb (P := P)
-        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 19 18 64 64 recovery17_queries₀_le
-          recovery17_queries₁_le p)
-        Why D recovery17Piv x ≤ 14 / 10 ^ 12 + recovery17AttemptRest p :=
-  recovery17_attempt_fail_struct_prob_le R fq2 Why D x hz _ recovery17_extraWide_prob_le hindep q hK
+        (rustDecoder (Fp := Fp) R fq2 Novel.beta128 64 19 18 64 64 joinSplit5_queries₀_le
+          joinSplit5_queries₁_le p)
+        Why D joinSplit5Piv x ≤ 10 / 10 ^ 12 + joinSplit5AttemptRest p :=
+  joinSplit5_attempt_fail_struct_prob_le R fq2 Why D x hz _ Prune.joinSplit5_extraWide_prob_le
+    hindep q hK
     hlo hhi
 
-end Recovery17Attempt
+end JoinSplit5Attempt
 
 set_option exponentiation.threshold 512 in
-/-- `47 / 10 ^ 6 + 2 / 10 ^ 30 ≤ 48 / 10 ^ 6`. -/
-theorem recovery17_tier2_round_le : (47 / 10 ^ 6 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 48 / 10 ^ 6 := by
-  have hc : (48 / 10 ^ 6 : ℝ≥0∞) ≠ ⊤ := by finiteness
+/-- `29 / 10 ^ 6 + 2 / 10 ^ 30 ≤ 30 / 10 ^ 6`. -/
+theorem joinSplit5_tier2_round_le : (29 / 10 ^ 6 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 30 / 10 ^ 6 := by
+  have hc : (30 / 10 ^ 6 : ℝ≥0∞) ≠ ⊤ := by finiteness
   refine (ENNReal.toReal_le_toReal (by finiteness) hc).mp ?_
   rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
   simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
   norm_num
 
 set_option exponentiation.threshold 512 in
-/-- `14 / 10 ^ 12 + 2 / 10 ^ 30 ≤ 15 / 10 ^ 12`. -/
-theorem recovery17_indep_round_le : (14 / 10 ^ 12 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 15 / 10 ^ 12 := by
-  have hc : (15 / 10 ^ 12 : ℝ≥0∞) ≠ ⊤ := by finiteness
+/-- `10 / 10 ^ 12 + 2 / 10 ^ 30 ≤ 11 / 10 ^ 12`. -/
+theorem joinSplit5_indep_round_le : (10 / 10 ^ 12 : ℝ≥0∞) + 2 / 10 ^ 30 ≤ 11 / 10 ^ 12 := by
+  have hc : (11 / 10 ^ 12 : ℝ≥0∞) ≠ ⊤ := by finiteness
   refine (ENNReal.toReal_le_toReal (by finiteness) hc).mp ?_
   rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
   simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
   norm_num
 
-section Recovery17Exhaust
+section JoinSplit5Exhaust
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt Wit HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
@@ -892,36 +1515,36 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
-  (R₀ : HeaderReading Stmt HC Hd header Geometry.recovery17)
-  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-    (Fin Geometry.recovery17.pins → F128)}
+  (R₀ : HeaderReading Stmt HC Hd header Geometry.joinSplit5)
+  {P : Compiled p Fp Fq2 Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+    (Fin Geometry.joinSplit5.pins → F128)}
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 19 + 2 ^ 18)) → List Digest)
-  (ser serO : RoundMsg (Fin Geometry.recovery17.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
+  (ser serO : RoundMsg (Fin Geometry.joinSplit5.pins → F128) (Chunk (sorts Fp Fq2)) F128 →
     List UInt8)
-  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-    (Fin Geometry.recovery17.pins → F128))
+  (Src : Source p Fp Fq2 Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+    (Fin Geometry.joinSplit5.pins → F128))
 
-/-- **Completeness of the retry policy of the hashed prover at `2 ^ 17` words, from a bound on
-one attempt.** If one attempt without searches fails with probability at most
-`pS + recovery17AttemptRest p` (`hatt`), then in the real game `recovery17RealGame` the hashed
+/-- **Completeness of the retry policy of the hashed prover at IronwoodJoinSplit with five inputs,
+from a bound on one attempt.** If one attempt without searches fails with probability at most
+`pS + joinSplit5AttemptRest p` (`hatt`), then in the real game `joinSplit5RealGame` the hashed
 prover with `c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
-`(pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149`. The observer makes at most `2 ^ 64` queries to each
-oracle before the proof and none after it: it reports whether it got a proof.
-`2 / 10 ^ 30` bounds `recovery17AttemptRest p` and the searches at their caps. `1 / 2 ^ 149` is the
-distance of `recovery17_rom_numeric_successOnly_finite_security` and is not shown to be needed.
+`(pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149`. The observer makes at most `2 ^ 64` queries to each oracle
+before the proof and none after it: it reports whether it got a proof. `2 / 10 ^ 30` bounds
+`joinSplit5AttemptRest p` and the searches at their caps. `1 / 2 ^ 149` is the distance of
+`joinSplit5_rom_numeric_successOnly_finite_security_of_le` and is not shown to be needed.
 
-The hypotheses are those of that theorem, and: `hcbits`, a search of the compact proof has at
-most 9 bits (see the module docstring); `hsp`, `hsf`, the step list of `p` has at most `2 ^ 16`
-sacrifices of each kind. The profile is a parameter; `TF` and `hT` are hypotheses. -/
-theorem recovery17_rom_exhaustion_prob_le_of
-    (hwords : dataWords p P.witnessWords ≤ 128512)
+The hypotheses are those of that theorem, and: `hcbits`, a search of the compact proof has at most 9
+bits (see the module docstring); `hsp`, `hsf`, the step list of `p` has at most `2 ^ 16` sacrifices
+of each kind. The profile is a parameter; `TF` and `hT` are hypotheses. -/
+theorem joinSplit5_rom_exhaustion_prob_le_of
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery17.pins → F128))
-      (Fin Geometry.recovery17.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.joinSplit5.pins → F128))
+      (Fin Geometry.joinSplit5.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery17.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit5.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 19 18 64 64
-        recovery17_queries₀_le recovery17_queries₁_le p).laws Sat)
+        joinSplit5_queries₀_le joinSplit5_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
@@ -937,72 +1560,75 @@ theorem recovery17_rom_exhaustion_prob_le_of
     {x : Stmt} {w : Wit} (hw : Sat x w) {pS : ℝ≥0∞}
     (hatt : romFailProb (P := P)
         (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 19 18 64 64
-        recovery17_queries₀_le recovery17_queries₁_le p)
-        Why (recovery17Layout p P.witnessWords hwords) recovery17Piv x ≤
-      pS + recovery17AttemptRest p)
+        joinSplit5_queries₀_le joinSplit5_queries₁_le p)
+        Why (joinSplit5Layout p P.witnessWords hblocks) joinSplit5Piv x ≤
+      pS + joinSplit5AttemptRest p)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (recovery17RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hwords Cm M₀ Sat x w c pre
+    (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149 := by
-  have hzk := recovery17_rom_numeric_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂
-    frame R₀ paths₁ paths₂ ser serO Src hwords Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hn
+  have hzk := joinSplit5_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁
+    hdrO₂
+    frame R₀ paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hn
     hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
     (post := fun o _ => MultiOracleComp.pure o.isSome) hpre (fun o _ => QueryBound.pure _ _)
     hQ₁ (fun _ => Nat.zero_le _)
-  have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 19 18 64 64 recovery17_queries₀_le
-    recovery17_queries₁_le Why (recovery17Layout p P.witnessWords hwords) recovery17Piv ser serO
-    T 128 recovery17Bits stmt hdr hdrO₁ hdrO₂ frame x recovery17_openSized hT hcbits
+  have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le
+    joinSplit5_queries₁_le Why (joinSplit5Layout p P.witnessWords hblocks) joinSplit5Piv ser serO
+    T 128 recovery17Bits stmt hdr hdrO₁ hdrO₂ frame x joinSplit5_openSized hT hcbits
     (fun i => (recovery17Bits_le i).trans (by norm_num)) hatt
-  refine (key_rom_exhaustion_prob_le R₀ fq2 64 19 18 64 64 recovery17_queries₀_le
-    recovery17_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery17Bits stmt hdr
+  refine (key_rom_exhaustion_prob_le R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le
+    joinSplit5_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery17Bits stmt hdr
     hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre hzk hsim).trans
     (add_le_add (pow_le_pow_left' ?_ c) le_rfl)
   rw [add_assoc]
   refine add_le_add le_rfl ?_
   have hsearch : (cbits.length : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 184)⁻¹ +
-      ((2 * Geometry.recovery17.lanes₀ + 2 * Geometry.recovery17.lanes₁ + 4 + nc : ℕ) : ℝ≥0∞) *
+      ((2 * Geometry.joinSplit5.lanes₀ + 2 * Geometry.joinSplit5.lanes₁ + 4 + nc : ℕ) : ℝ≥0∞) *
         ((2 : ℝ≥0∞) ^ 128)⁻¹ ≤ 1 / 10 ^ 30 :=
     search_terms_le (hcb.trans (by norm_num))
-      (show 2 * Geometry.recovery17.lanes₀ + 2 * Geometry.recovery17.lanes₁ + 4 + nc ≤ 2 ^ 10 by
-        have h4 : Geometry.recovery17.lanes₀ = 4 := rfl
-        have h3 : Geometry.recovery17.lanes₁ = 3 := rfl
+      (show 2 * Geometry.joinSplit5.lanes₀ + 2 * Geometry.joinSplit5.lanes₁ + 4 + nc ≤ 2 ^ 10 by
+        have h4 : Geometry.joinSplit5.lanes₀ = 4 := rfl
+        have h3 : Geometry.joinSplit5.lanes₁ = 3 := rfl
         omega)
-  refine (add_le_add (recovery17AttemptRest_le hsp hsf) hsearch).trans_eq ?_
+  refine (add_le_add (joinSplit5AttemptRest_le hsp hsf) hsearch).trans_eq ?_
   rw [← ENNReal.add_div]
   norm_num
 
-/-- **Completeness of the retry policy of the hashed prover at `2 ^ 17` words, with no
-hypothesis on the positions.** In the real game `recovery17RealGame` the hashed prover with
+/-- **Completeness of the retry policy of the hashed prover at IronwoodJoinSplit with five inputs,
+with no hypothesis on the positions.** In the real game `joinSplit5RealGame` the hashed prover with
 `c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
-`(48 / 10 ^ 6) ^ c + 1 / 2 ^ 149`, for an observer with at most `2 ^ 64` queries to each oracle
-before the proof and none after it. `48 / 10 ^ 6` per attempt is the proved bound `47 / 10 ^ 6` on
-the positions (`Prune.recovery17_coinFreeBadPruned_tier2_prob_le`) and less than `10 ^ -29` for
-everything else. The check of an attempt is that of the designed prover: the pruned check and
-the reject of a zero coin.
+`(30 / 10 ^ 6) ^ c + 1 / 2 ^ 149`, for an observer with at most `2 ^ 64` queries to each oracle
+before the proof and none after it. `30 / 10 ^ 6` per attempt is the proved bound `29 / 10 ^ 6` on
+the positions (`Prune.joinSplit5_coinFreeBadPruned_tier2_prob_le`) and less than `10 ^ -29` for
+everything else. The check of an attempt is that of the designed prover: the pruned check and the
+reject of a zero coin.
 
-It holds for a step list with at most `394` searches of the compact proof, each of at most 9
-bits, and at most `44` of the circuit transcript. The counts are those of the one production key
-of this size at `8fd5d966` (`KeySizes`); the 9 bits are measured on that key and are not a rule
-of the Rust (see the module docstring). **The profile is a parameter**: `TF`, `hT`, `hsp`, `hsf` are
-hypotheses, as in `recovery17_rom_numeric_successOnly_finite_security`. The base field has `q`
-elements, `2 ^ 128 ≤ q ≤ 2 ^ 256`.
+It holds for a step list with at most `394` searches of the compact proof, each of at most 9 bits,
+and at most `44` of the circuit transcript. The counts are those of one honest proof of the key at
+`9e958c4c` (`KeySizes.joinSplit5`); the 9 bits are measured on the production keys and are not a
+rule of the Rust (see the module docstring). **The profile is a parameter**: `TF`, `hT`, `hsp`,
+`hsf` are hypotheses, as in `joinSplit5_rom_numeric_successOnly_finite_security_of_le`. The base
+field has `q` elements, `2 ^ 128 ≤ q ≤ 2 ^ 256`.
 
-This is statement 2 of three, completeness of the retry policy of the designed prover with
-the caps of the model. It is not hiding, and not a statement about the Rust. The bound is a
-proved upper bound; the rate of the check at this size was not measured.
+This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
+of the model. It is not hiding, and not a statement about the Rust. The bound is a proved upper
+bound; the rate of the check at this key was not measured.
 
-**The region of 2560 words of this opening is NOT decided by the designers.** -/
-theorem recovery17_rom_exhaustion_tier2_prob_le
-    (hwords : dataWords p P.witnessWords ≤ 128512)
+**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves 2048
+words at every size; at this key the placement S′ needs 17 blocks (`KeyOpening.lean`,
+`notes/s-trailing-zero.md`, decision D1). -/
+theorem joinSplit5_rom_exhaustion_tier2_prob_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery17.pins → F128))
-      (Fin Geometry.recovery17.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.joinSplit5.pins → F128))
+      (Fin Geometry.joinSplit5.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery17.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit5.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 19 18 64 64
-        recovery17_queries₀_le recovery17_queries₁_le p).laws Sat)
+        joinSplit5_queries₀_le joinSplit5_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
@@ -1019,35 +1645,33 @@ theorem recovery17_rom_exhaustion_tier2_prob_le
     (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q) (hhi : q ≤ 2 ^ 256)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (recovery17RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hwords Cm M₀ Sat x w c pre
+    (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
-      (48 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  (recovery17_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
-    serO Src hwords Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+      (30 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
+  (joinSplit5_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
     hhdrO₁ hhdrO₂ hframe hw
-    (recovery17_attempt_fail_tier2_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) q hK hlo
+    (joinSplit5_attempt_fail_tier2_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) q hK hlo
       hhi) hc hpre hQ₁).trans
-    (add_le_add (pow_le_pow_left' recovery17_tier2_round_le c) le_rfl)
+    (add_le_add (pow_le_pow_left' joinSplit5_tier2_round_le c) le_rfl)
 
-/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at `2 ^ 17` words,
-under `CoinFreeIndepPruned` at this size.** With the hypothesis `hindep` the bound of
-`recovery17_rom_exhaustion_tier2_prob_le` becomes `(15 / 10 ^ 12) ^ c + 1 / 2 ^ 149`.
-**`hindep` is not proved**, at this size or at `2 ^ 15` words; no numerical evidence was
-collected at this size, and the count of blocks `5` is taken over from `2 ^ 15` words without
-a check. If `hindep` is false this theorem says nothing. The statement without it is
-`recovery17_rom_exhaustion_tier2_prob_le`. The other hypotheses are those of that theorem.
-
-**The region of 2560 words of this opening is NOT decided by the designers.** -/
-theorem recovery17_rom_exhaustion_indep_prob_le
-    (hwords : dataWords p P.witnessWords ≤ 128512)
+/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at IronwoodJoinSplit with
+five inputs, under `CoinFreeIndepPruned` at this key.** With the hypothesis `hindep` the bound of
+`joinSplit5_rom_exhaustion_tier2_prob_le` becomes `(11 / 10 ^ 12) ^ c + 1 / 2 ^ 149`. **`hindep` is
+not proved**, at this key or at `2 ^ 15` words; no numerical evidence was collected at this key, and
+the count of blocks `5` is taken over from `2 ^ 15` words without a check. If `hindep` is false this
+theorem says nothing. The statement without it is `joinSplit5_rom_exhaustion_tier2_prob_le`. The
+other hypotheses are those of that theorem. -/
+theorem joinSplit5_rom_exhaustion_indep_prob_le
+    (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)
-    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.recovery17.pins → F128))
-      (Fin Geometry.recovery17.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
+    (M₀ : ProverModel (sorts Fp Fq2) (kind p) Stmt Wit (Hd × (Fin Geometry.joinSplit5.pins → F128))
+      (Fin Geometry.joinSplit5.pins → F128) (Data p P.witnessWords)) (Sat : Stmt → Wit → Prop)
     (TF : TableFacts P Cm Src M₀
-      (replay (Why := Why) P (withPointsHeader header Geometry.recovery17.pins))
+      (replay (Why := Why) P (withPointsHeader header Geometry.joinSplit5.pins))
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 64 19 18 64 64
-        recovery17_queries₀_le recovery17_queries₁_le p).laws Sat)
+        joinSplit5_queries₀_le joinSplit5_queries₁_le p).laws Sat)
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
@@ -1061,22 +1685,22 @@ theorem recovery17_rom_exhaustion_indep_prob_le
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
     {x : Stmt} {w : Wit} (hw : Sat x w)
-    (hindep : CoinFreeIndepPruned Novel.beta128 recovery17S (2 ^ 19) (2 ^ 18) 5) (q : ℕ)
+    (hindep : CoinFreeIndepPruned Novel.beta128 joinSplit5S (2 ^ 19) (2 ^ 18) 5) (q : ℕ)
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ}
     {pre : Blake2sComp Aux} (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (recovery17RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hwords Cm M₀ Sat x w c pre
+    (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+        hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
-      (15 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
-  (recovery17_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
-    serO Src hwords Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+      (11 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
+  (joinSplit5_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
     hhdrO₁ hhdrO₂ hframe hw
-    (recovery17_attempt_fail_indep_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) hindep q
+    (joinSplit5_attempt_fail_indep_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) hindep q
       hK hlo hhi) hc hpre hQ₁).trans
-    (add_le_add (pow_le_pow_left' recovery17_indep_round_le c) le_rfl)
+    (add_le_add (pow_le_pow_left' joinSplit5_indep_round_le c) le_rfl)
 
-end Recovery17Exhaust
+end JoinSplit5Exhaust
 
 end Recovery
 

@@ -41,31 +41,36 @@ mentions the geometry of `2 ^ 15` words or the placement `recoveryS`.
 Three kinds of statement are kept apart; this file has kinds 3 and 2.
 
 * Statement 3, zero knowledge in the random-oracle model.
-  `key_pallas_rom_successOnly_finite_security` for every geometry, placement and data layout;
-  at a size, the closed form and the number: `recovery16_pallas_rom_successOnly_finite_security`
-  and `recovery16_pallas_rom_numeric_successOnly_finite_security` (`1 / 2 ^ 149`), the same
-  with `recovery17_` (`1 / 2 ^ 149`) and `keySwitch_` (`1 / 2 ^ 152`); and at the sizes of a
-  key, `joinSplit2_`, `orchardRecovery_`, `saplingRecovery_`, `joinSplit5_` and
-  `keySwitchKey_pallas_rom_numeric_successOnly_finite_security`.
-* Statement 2, completeness of the retry policy, at `2 ^ 16` and `2 ^ 17` words:
-  `recovery16_pallas_rom_exhaustion_tier2_prob_le` (`(187 / 10 ^ 6) ^ c + 1 / 2 ^ 149`) and
-  `recovery17_pallas_rom_exhaustion_tier2_prob_le` (`(48 / 10 ^ 6) ^ c + 1 / 2 ^ 149`), with no
-  hypothesis on the positions; and the forms `_indep_prob_le`, **conditional** on
-  `Prune.CoinFreeIndepPruned` at that size, which is not proved. None at the key switch in
-  this file: they are in `KeyProfilesSwitchDegree.lean`.
+  `key_pallas_rom_successOnly_finite_security` for every geometry, placement and data layout.
+  At each Recovery key of `KeyOpening.lean`, with the placement S′ and committed words that fill
+  the blocks of its opening (`hblocks`): the closed form
+  `joinSplit2_pallas_rom_successOnly_finite_security`, the number for a step list with at most
+  the searches of the key `joinSplit2_pallas_rom_numeric_successOnly_finite_security_of_le`
+  (`1 / 2 ^ 149`), and the number at the sizes of the key (`KeySizes`, `9e958c4c`)
+  `joinSplit2_pallas_rom_numeric_successOnly_finite_security`; the same with
+  `orchardRecovery_`, `saplingRecovery_` and `joinSplit5_`. At the key switch:
+  `keySwitch_pallas_rom_successOnly_finite_security`,
+  `keySwitch_pallas_rom_numeric_successOnly_finite_security` (`1 / 2 ^ 152`) and, at the sizes
+  of the key, `keySwitchKey_pallas_rom_numeric_successOnly_finite_security`.
+* Statement 2, completeness of the retry policy, at the four Recovery keys:
+  `joinSplit2_pallas_rom_exhaustion_tier2_prob_le` (`(101 / 10 ^ 6) ^ c + 1 / 2 ^ 149`), and
+  `115`, `154`, `30` over `10 ^ 6` with `orchardRecovery_`, `saplingRecovery_`, `joinSplit5_`,
+  with no hypothesis on the positions; and the forms `_indep_prob_le` (`73`, `81`, `95`, `11`
+  over `10 ^ 12`), **conditional** on `Prune.CoinFreeIndepPruned` at that key, which is not
+  proved. None at the key switch in this file: they are in `KeyProfilesSwitchDegree.lean`.
 
 Each is the theorem of the same name without `pallas_`, applied to
-`pallas_tableFacts_of_data`. The games `recovery16PallasRealGame`, `recovery16PallasSimGame`
+`pallas_tableFacts_of_data`. The games `joinSplit2PallasRealGame`, `joinSplit2PallasSimGame`
 and the others are the games of `KeyOpeningRom.lean` for the prover built at pad addresses.
-The sections at each size are written out in full, one per size, and maintained by hand.
+The sections of the openings are written out in full, one per opening.
 
 ## What is hypothesis
 
 * **The profile `p` is a parameter.** `N : KeyNumbers Ad p active limbBits digits` is a list of
   equations and inequalities between natural numbers. It is proved for the profile of the key of `2
   ^ 15` words (`recovery_keyNumbers`) and, in `KeyProfiles.lean`, for the measured profiles of the
-  five production keys at `8fd5d966`. `KeyProfilesRom.lean` has the statements of this file at those
-  profiles.
+  five production keys at `9e958c4c`. `KeyProfilesRom.lean` has the statements of this file at
+  those profiles.
 * The facts on the compiled circuit, `hshape`, `hread`, `hcirc`, `hrel`, and on its limbs.
   They are assumed of the arguments `circuit`, `gate`, `limbs` and `data`, and proved for no
   circuit of Hinoki. `hrel` is reduced no further than at the headline.
@@ -87,8 +92,8 @@ The sections at each size are written out in full, one per size, and maintained 
   there are literals measured on one build, and `KeyNumbers` is proved for them.
 * That the model of the Pallas side at pad addresses (`PadAddresses.pallas`, read at
   `aebabca8`) is the Pallas side of the Rust at `8fd5d966`.
-* Everything that the theorems without `pallas_` do not show. The region of 2560 words of the
-  opening of `2 ^ 17` words is NOT decided by the designers.
+* Everything that the theorems without `pallas_` do not show. The region of 2176 words of the
+  opening of IronwoodJoinSplit with five inputs is NOT decided by the designers.
 -/
 
 namespace PQZcash.Hinoki.ZK
@@ -572,91 +577,93 @@ section Sizes
 variable {Fp : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] {Stmt Wit HC Hd : Type}
   {p : Profile} {m : ℕ} {header : Stmt → HC → Hd}
 
-/-! ## At `2 ^ 16` words -/
+/-! ## At IronwoodJoinSplit with two inputs -/
 
-section Recovery16
+section JoinSplit2
 
-variable (R₀ : HeaderReading Stmt HC Hd header Geometry.recovery16) (fq2 : Block → Fp64.Fq2)
+variable (R₀ : HeaderReading Stmt HC Hd header Geometry.joinSplit2) (fq2 : Block → Fp64.Fq2)
   (Why : Type)
 
 variable (Ad : PadAddresses) (words packingLog : ℕ) (coord : F128 → Fin p.lanes → F128)
   (basis dual : Fin p.lanes → F128) (rho : F128) (g : F128ˣ) (active : ℕ)
   (data : Stmt → Wit → ℕ → Bool) (C : Canon Fp m) (limbBits digits slots : ℕ)
-  (limbs : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-    (Fin Geometry.recovery16.pins → F128) → List Limb)
-  (gate : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-    (Fin Geometry.recovery16.pins → F128) →
+  (limbs : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+    (Fin Geometry.joinSplit2.pins → F128) → List Limb)
+  (gate : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+    (Fin Geometry.joinSplit2.pins → F128) →
     (Fin p.eqLog → Fp) → Gate Fp)
-  (circuit : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-    (Fin Geometry.recovery16.pins → F128) → Circuit F128)
-  (gateWeight : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-    (Fin Geometry.recovery16.pins → F128) →
+  (circuit : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+    (Fin Geometry.joinSplit2.pins → F128) → Circuit F128)
+  (gateWeight : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+    (Fin Geometry.joinSplit2.pins → F128) →
     List F128 → ℕ → F128)
-  (bindWeight : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-    (Fin Geometry.recovery16.pins → F128) →
+  (bindWeight : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+    (Fin Geometry.joinSplit2.pins → F128) →
     List (Event p Fp Fp64.Fq2) → ℕ → F128)
 
 local notation "𝔄" =>
   (PadAddresses.pallas Ad p words packingLog basis fq2Quadratic active data C limbBits digits
     slots limbs gate :
-      Pallas p words Fp64.modulus m Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.recovery16.pins →
+      Pallas p words Fp64.modulus m Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.joinSplit2.pins →
         F128))
-        (Fin Geometry.recovery16.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128))
 
 local notation "𝒮" =>
   (PadAddresses.pallasSource Ad words packingLog basis g fq2Quadratic active data C limbBits
     digits slots limbs gate circuit gateWeight bindWeight :
-      Source p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128))
+      Source p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128))
 
 local notation "𝒫" =>
   (PadAddresses.pallasCompiled Ad words packingLog coord basis dual rho g fq2Quadratic active
     data C limbBits digits slots limbs gate circuit gateWeight bindWeight :
-      Compiled p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128))
+      Compiled p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128))
 
 local notation "𝔅" =>
   (Pallas.bridge 𝒫 𝔄 :
-    Bridge p words Fp64.modulus Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.recovery16.pins → F128))
-      (Fin Geometry.recovery16.pins → F128))
+    Bridge p words Fp64.modulus Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.joinSplit2.pins → F128))
+      (Fin Geometry.joinSplit2.pins → F128))
 
 variable
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
-  (ser serO : RoundMsg (Fin Geometry.recovery16.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
+  (ser serO : RoundMsg (Fin Geometry.joinSplit2.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
     List UInt8)
   {Aux γ : Type} (T : StepSites) (stmt : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
 
-/-- **The real game at `2 ^ 16` words, for the prover built at pad addresses.**
-`recovery16RealGame` (`KeyOpeningRom.lean`) for the compiled relation, the source of the tables,
+/-- **The real game at IronwoodJoinSplit with two inputs, for the prover built at pad addresses.**
+`joinSplit2RealGame` (`KeyOpeningRom.lean`) for the compiled relation, the source of the tables,
 the committed rows and the prover model of the model of the Pallas side at the addresses `Ad`
 (`PadAddresses.pallasCompiled`, `pallasSource`, and the rows of `Pallas.bridge`). The profile
 `p`, the addresses, the limbs, the gate and the circuit are parameters. -/
-noncomputable def recovery16PallasRealGame (Satisfies : Stmt → Wit → Prop)
-    (hwords : dataWords p words ≤ 63488) (x : Stmt) (w : Wit) (c : ℕ)
+noncomputable def joinSplit2PallasRealGame (Satisfies : Stmt → Wit → Prop)
+    (hblocks : (dataWords p words + 127) / 128 = 242) (x : Stmt) (w : Wit) (c : ℕ)
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  recovery16RealGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
-    hwords
+  joinSplit2RealGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
+    hblocks
     (Bridge.rows 𝒫 𝔅).committed ((Bridge.rows 𝒫 𝔅).model 𝒫) Satisfies x w c pre post
 
-/-- **The simulated game at `2 ^ 16` words, for the prover built at pad addresses.**
-`recovery16SimGame` for the compiled relation `PadAddresses.pallasCompiled`. Neither a witness
-nor the relation `Satisfies` is an argument. -/
-noncomputable def recovery16PallasSimGame (hwords : dataWords p words ≤ 63488) (x : Stmt)
+/-- **The simulated game at IronwoodJoinSplit with two inputs, for the prover built at pad
+addresses.** `joinSplit2SimGame` for the compiled relation `PadAddresses.pallasCompiled`. Neither a
+witness nor the relation `Satisfies` is an argument. -/
+noncomputable def joinSplit2PallasSimGame (hblocks : (dataWords p words + 127) / 128 = 242) (x :
+    Stmt)
     (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  recovery16SimGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hwords x
+  joinSplit2SimGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hblocks
+    x
     c pre post
 
-/-- **Zero knowledge of the designed prover in the random-oracle model at `2 ^ 16` words, from
-facts on the compiled circuit.** `recovery16_rom_successOnly_finite_security` for the prover
-built at pad addresses, with its hypothesis `TF` proved (`pallas_tableFacts_of_data`): the games
-`recovery16PallasRealGame` and `recovery16PallasSimGame` give every event probabilities that
-differ by at most `c * X * (2 ^ 22 + 8 * Tt) / 2 ^ 256`, with `X = Q₁ + Q₃ + c * (Tt + 2 ^ 20)`,
-for any bound `Tt` on the blocks of one attempt (`hTt`).
+/-- **Zero knowledge of the designed prover in the random-oracle model at IronwoodJoinSplit with two
+inputs, from facts on the compiled circuit.** `joinSplit2_rom_successOnly_finite_security` for the
+prover built at pad addresses, with its hypothesis `TF` proved (`pallas_tableFacts_of_data`): the
+games `joinSplit2PallasRealGame` and `joinSplit2PallasSimGame` give every event probabilities that
+differ by at most `c * X * (2 ^ 22 + 8 * Tt) / 2 ^ 256`, with `X = Q₁ + Q₃ + c * (Tt + 2 ^ 20)`, for
+any bound `Tt` on the blocks of one attempt (`hTt`).
 
 This is statement 3 of three. It is not hiding given the check and not completeness.
 
@@ -667,9 +674,9 @@ which are proved for no circuit of Hinoki. **The profile `p` is a parameter**: `
 has the measured profiles of the five production keys and proves `N` for each. `hT`, the sizes of
 the sites of the step list, is a hypothesis, and the sites are not a site-by-site reading of the
 Rust. The other hypotheses, the scope, the revisions of the numbers and what is not shown are those
-of `recovery16_rom_successOnly_finite_security`. -/
-theorem recovery16_pallas_rom_successOnly_finite_security
-    {Satisfies : Stmt → Wit → Prop} (hwords : dataWords p words ≤ 63488)
+of `joinSplit2_rom_successOnly_finite_security`. -/
+theorem joinSplit2_pallas_rom_successOnly_finite_security
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 242)
     (N : KeyNumbers Ad p active limbBits digits)
     (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
     (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
@@ -681,11 +688,11 @@ theorem recovery16_pallas_rom_successOnly_finite_security
     (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
     (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
     (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128), cx.stmt = x →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128), cx.stmt = x →
         (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128)) (w : Wit), Satisfies cx.stmt w →
       ∀ e : Fin p.eqLog → Fp,
         gateSum p.groups p.gateRounds
             ((gate cx e).table slots fun s =>
@@ -704,7 +711,7 @@ theorem recovery16_pallas_rom_successOnly_finite_security
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
     {Tt : ℕ}
     (hTt : keyBlocks cbits.length nc 18 128 recovery16Bits
-      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 266) ≤ Tt)
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 260) ≤ Tt)
     (hsize : Tt ≤ 2 ^ 64) {x : Stmt} {w : Wit} (hw : Satisfies x w) (c Q₁ Q₃ : ℕ)
     {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
@@ -712,27 +719,27 @@ theorem recovery16_pallas_rom_successOnly_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
     (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 20) ≤ 2 ^ 237) :
     EventClose
-      (recovery16PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+      (joinSplit2PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre post)
-      (recovery16PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+      (joinSplit2PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame hwords x c pre post)
+        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 20)) * (2 ^ 22 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) :=
-  recovery16_rom_successOnly_finite_security (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO 𝒮 hwords _ _ Satisfies
+  joinSplit2_rom_successOnly_finite_security (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
     hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂ hframe hTt hsize hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
     hX
 
-/-- **The number at `2 ^ 16` words, from facts on the compiled circuit: the distance is at most
-`1 / 2 ^ 149`** for at most `2 ^ 10` attempts, `2 ^ 64` queries to each oracle before and after
-the proof, at most `370` searches of the compact proof and `43` of the circuit transcript, and
-at most `2 ^ 16` samples of the header reading and the step list.
-`recovery16_rom_numeric_successOnly_finite_security` for the prover built at pad addresses, with
-its hypothesis `TF` proved.
+/-- **The number at IronwoodJoinSplit with two inputs, from facts on the compiled circuit: the
+distance is at most `1 / 2 ^ 149`** for at most `2 ^ 10` attempts, `2 ^ 64` queries to each oracle
+before and after the proof, at most `357` searches of the compact proof and `40` of the circuit
+transcript, and at most `2 ^ 16` samples of the header reading and the step list.
+`joinSplit2_rom_numeric_successOnly_finite_security_of_le` for the prover built at pad addresses,
+with its hypothesis `TF` proved.
 
 This is statement 3 of three. The hypotheses on the key and on the circuit are those of
 `pallas_tableFacts_of_data`: the integers `N`, `hpk`, `hpacking`, `hend`, `hm` and the trace-dual
@@ -740,9 +747,9 @@ basis `D`; the limbs `hslot`, `hpos`, `hwidth`, `hlen`, `hlimb`; and the facts o
 circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved for no circuit of Hinoki. **The profile
 `p` is a parameter**: `KeyProfiles.lean` has the measured profiles of the five production keys and
 proves `N` for each. `hT` is a hypothesis. The scope, the revisions of the numbers and what is not
-shown are those of `recovery16_rom_numeric_successOnly_finite_security`. -/
-theorem recovery16_pallas_rom_numeric_successOnly_finite_security
-    {Satisfies : Stmt → Wit → Prop} (hwords : dataWords p words ≤ 63488)
+shown are those of `joinSplit2_rom_numeric_successOnly_finite_security_of_le`. -/
+theorem joinSplit2_pallas_rom_numeric_successOnly_finite_security_of_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 242)
     (N : KeyNumbers Ad p active limbBits digits)
     (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
     (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
@@ -754,11 +761,911 @@ theorem recovery16_pallas_rom_numeric_successOnly_finite_security
     (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
     (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
     (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128), cx.stmt = x →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128), cx.stmt = x →
         (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+      ∀ e : Fin p.eqLog → Fp,
+        gateSum p.groups p.gateRounds
+            ((gate cx e).table slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
+          -(gate cx e).constant -
+            (gate cx e).linear slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Satisfies x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
+    EventClose
+      (joinSplit2PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+      (joinSplit2PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
+      (1 / 2 ^ 149) :=
+  joinSplit2_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂
+    frame
+    R₀ paths₁ paths₂ ser serO 𝒮 hblocks _ _ Satisfies
+    (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
+      digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
+      hwidth hlen hlimb hshape hread hcirc hrel)
+    hall₀ hser hserO hT hcb hnc hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+
+/-- **IronwoodJoinSplit with two inputs, from facts on the compiled circuit: at most
+`1 / 2 ^ 149`.** `joinSplit2_pallas_rom_numeric_successOnly_finite_security_of_le` for `30916`
+committed words, which fill the `242` blocks of the opening, `357` searches of the compact proof and
+`40` of the circuit transcript: the sizes of this key at `9e958c4c` (`KeySizes.joinSplit2`). The
+statement fixes these sizes and **not a profile or a circuit**: `p`, `N` and the facts `hshape`,
+`hread`, `hcirc`, `hrel` on the compiled circuit are parameters and hypotheses, as in
+`pallas_tableFacts_of_data`. The measured profile of this key in `KeyProfiles.lean`, at
+`9e958c4c`, has these sizes, and `KeyProfilesRom.lean` states this theorem at it. -/
+theorem joinSplit2_pallas_rom_numeric_successOnly_finite_security
+    {Satisfies : Stmt → Wit → Prop} (hdata : dataWords p words = 30916)
+    (N : KeyNumbers Ad p active limbBits digits)
+    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
+    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
+    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
+    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
+    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
+    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
+    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
+    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
+    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
+    (hcirc : ∀ x w, Satisfies x w →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128), cx.stmt = x →
+        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+      ∀ e : Fin p.eqLog → Fp,
+        gateSum p.groups p.gateRounds
+            ((gate cx e).table slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
+          -(gate cx e).constant -
+            (gate cx e).linear slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 40)
+    (hcb : cbits.length = 357)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Satisfies x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
+    EventClose
+      (joinSplit2PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame Satisfies (congrArg (fun n => (n + 127) / 128) hdata) x w c pre post)
+      (joinSplit2PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
+      (1 / 2 ^ 149) :=
+  joinSplit2_pallas_rom_numeric_successOnly_finite_security_of_le R₀ fq2 Why Ad words packingLog
+    coord
+    basis dual rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
+    paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame (congrArg (fun n => (n + 127) / 128) hdata)
+      N D hpk
+    hpacking hend hm hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hT
+    hcb.le le_rfl hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost
+    hQ₁ hQ₃
+
+/-- **Completeness of the retry policy of the hashed prover at IronwoodJoinSplit with two inputs,
+from facts on the compiled circuit, with no hypothesis on the positions.**
+`joinSplit2_rom_exhaustion_tier2_prob_le` for the prover built at pad addresses, with its hypothesis
+`TF` proved (`pallas_tableFacts_of_data`): in the real game `joinSplit2PallasRealGame` the hashed
+prover with `c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
+`(101 / 10 ^ 6) ^ c + 1 / 2 ^ 149`.
+
+This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
+of the model, for the pruned check and the reject of a zero coin. It is not hiding. The hypotheses
+on the key and on the circuit are those of `pallas_tableFacts_of_data`: the integers `N`, `hpk`,
+`hpacking`, `hend`, `hm` and the trace-dual basis `D`; the limbs `hslot`, `hpos`, `hwidth`, `hlen`,
+`hlimb`; and the facts on the compiled circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved
+for no circuit of Hinoki. **The profile `p` is a parameter**: `KeyProfiles.lean` has the measured
+profiles of the five production keys and proves `N` for each. `hT`, `hsp`, `hsf`, `hcbits` and the
+base field (`hK`, `hlo`, `hhi`) are hypotheses as in `joinSplit2_rom_exhaustion_tier2_prob_le`. For
+the 9 bits of `hcbits` see the module docstring. -/
+theorem joinSplit2_pallas_rom_exhaustion_tier2_prob_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 242)
+    (N : KeyNumbers Ad p active limbBits digits)
+    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
+    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
+    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
+    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
+    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
+    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
+    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
+    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
+    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
+    (hcirc : ∀ x w, Satisfies x w →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128), cx.stmt = x →
+        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+      ∀ e : Fin p.eqLog → Fp,
+        gateSum p.groups p.gateRounds
+            ((gate cx e).table slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
+          -(gate cx e).constant -
+            (gate cx e).linear slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40) (hcbits : ∀ b ∈ cbits, b ≤ 9)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Satisfies x w)
+    (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256)
+    {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
+    (joinSplit2PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+      limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
+        fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
+      (101 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
+  joinSplit2_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
+    (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
+      digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
+      hwidth hlen hlimb hshape hread hcirc hrel)
+    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi hc
+      hpre hQ₁
+
+/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at IronwoodJoinSplit with
+two inputs, from facts on the compiled circuit, under `CoinFreeIndepPruned`.**
+`joinSplit2_rom_exhaustion_indep_prob_le` for the prover built at pad addresses, with its hypothesis
+`TF` proved (`pallas_tableFacts_of_data`): in the real game `joinSplit2PallasRealGame` the hashed
+prover with `c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
+`(73 / 10 ^ 12) ^ c + 1 / 2 ^ 149`.
+
+`hindep` is a hypothesis. It is not proved at any size, no numerical evidence was collected at this
+size, and the count of blocks `5` is taken over from `2 ^ 15` words without a check. If `hindep` is
+false this theorem says nothing.
+
+This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
+of the model, for the pruned check and the reject of a zero coin. It is not hiding. The hypotheses
+on the key and on the circuit are those of `pallas_tableFacts_of_data`: the integers `N`, `hpk`,
+`hpacking`, `hend`, `hm` and the trace-dual basis `D`; the limbs `hslot`, `hpos`, `hwidth`, `hlen`,
+`hlimb`; and the facts on the compiled circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved
+for no circuit of Hinoki. **The profile `p` is a parameter**: `KeyProfiles.lean` has the measured
+profiles of the five production keys and proves `N` for each. `hT`, `hsp`, `hsf`, `hcbits` and the
+base field (`hK`, `hlo`, `hhi`) are hypotheses as in `joinSplit2_rom_exhaustion_indep_prob_le`. For
+the 9 bits of `hcbits` see the module docstring. -/
+theorem joinSplit2_pallas_rom_exhaustion_indep_prob_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 242)
+    (N : KeyNumbers Ad p active limbBits digits)
+    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
+    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
+    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
+    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
+    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
+    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
+    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
+    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
+    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
+    (hcirc : ∀ x w, Satisfies x w →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128), cx.stmt = x →
+        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit2.pins → F128))
+        (Fin Geometry.joinSplit2.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+      ∀ e : Fin p.eqLog → Fp,
+        gateSum p.groups p.gateRounds
+            ((gate cx e).table slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
+          -(gate cx e).constant -
+            (gate cx e).linear slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40) (hcbits : ∀ b ∈ cbits, b ≤ 9)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Satisfies x w)
+    (hindep : CoinFreeIndepPruned Novel.beta128 joinSplit2S (2 ^ 18) (2 ^ 17) 5)
+    (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256)
+    {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
+    (joinSplit2PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+      limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
+        fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
+      (73 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
+  joinSplit2_rom_exhaustion_indep_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
+    (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
+      digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
+      hwidth hlen hlimb hshape hread hcirc hrel)
+    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hindep q hK hlo
+      hhi hc hpre hQ₁
+
+end JoinSplit2
+
+/-! ## At OrchardRecovery -/
+
+section OrchardRecovery
+
+variable (R₀ : HeaderReading Stmt HC Hd header Geometry.orchardRecovery) (fq2 : Block → Fp64.Fq2)
+  (Why : Type)
+
+variable (Ad : PadAddresses) (words packingLog : ℕ) (coord : F128 → Fin p.lanes → F128)
+  (basis dual : Fin p.lanes → F128) (rho : F128) (g : F128ˣ) (active : ℕ)
+  (data : Stmt → Wit → ℕ → Bool) (C : Canon Fp m) (limbBits digits slots : ℕ)
+  (limbs : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+    (Fin Geometry.orchardRecovery.pins → F128) → List Limb)
+  (gate : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+    (Fin Geometry.orchardRecovery.pins → F128) →
+    (Fin p.eqLog → Fp) → Gate Fp)
+  (circuit : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+    (Fin Geometry.orchardRecovery.pins → F128) → Circuit F128)
+  (gateWeight : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+    (Fin Geometry.orchardRecovery.pins → F128) →
+    List F128 → ℕ → F128)
+  (bindWeight : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+    (Fin Geometry.orchardRecovery.pins → F128) →
+    List (Event p Fp Fp64.Fq2) → ℕ → F128)
+
+local notation "𝔄" =>
+  (PadAddresses.pallas Ad p words packingLog basis fq2Quadratic active data C limbBits digits
+    slots limbs gate :
+      Pallas p words Fp64.modulus m Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.orchardRecovery.pins →
+        F128))
+        (Fin Geometry.orchardRecovery.pins → F128))
+
+local notation "𝒮" =>
+  (PadAddresses.pallasSource Ad words packingLog basis g fq2Quadratic active data C limbBits
+    digits slots limbs gate circuit gateWeight bindWeight :
+      Source p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128))
+
+local notation "𝒫" =>
+  (PadAddresses.pallasCompiled Ad words packingLog coord basis dual rho g fq2Quadratic active
+    data C limbBits digits slots limbs gate circuit gateWeight bindWeight :
+      Compiled p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128))
+
+local notation "𝔅" =>
+  (Pallas.bridge 𝒫 𝔄 :
+    Bridge p words Fp64.modulus Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.orchardRecovery.pins →
+      F128))
+      (Fin Geometry.orchardRecovery.pins → F128))
+
+variable
+  (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
+  (ser serO : RoundMsg (Fin Geometry.orchardRecovery.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
+    List UInt8)
+  {Aux γ : Type} (T : StepSites) (stmt : List (List UInt8))
+  (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
+  (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
+  (frame : List UInt8 → List (List UInt8))
+
+/-- **The real game at OrchardRecovery, for the prover built at pad addresses.**
+`orchardRecoveryRealGame` (`KeyOpeningRom.lean`) for the compiled relation, the source of the
+tables, the committed rows and the prover model of the model of the Pallas side at the addresses
+`Ad` (`PadAddresses.pallasCompiled`, `pallasSource`, and the rows of `Pallas.bridge`). The profile
+`p`, the addresses, the limbs, the gate and the circuit are parameters. -/
+noncomputable def orchardRecoveryPallasRealGame (Satisfies : Stmt → Wit → Prop)
+    (hblocks : (dataWords p words + 127) / 128 = 270) (x : Stmt) (w : Wit) (c : ℕ)
+    (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
+    PMF (Option γ) :=
+  orchardRecoveryRealGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
+    hblocks
+    (Bridge.rows 𝒫 𝔅).committed ((Bridge.rows 𝒫 𝔅).model 𝒫) Satisfies x w c pre post
+
+/-- **The simulated game at OrchardRecovery, for the prover built at pad addresses.**
+`orchardRecoverySimGame` for the compiled relation `PadAddresses.pallasCompiled`. Neither a witness
+nor the relation `Satisfies` is an argument. -/
+noncomputable def orchardRecoveryPallasSimGame (hblocks : (dataWords p words + 127) / 128 = 270) (x
+    : Stmt)
+    (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
+    PMF (Option γ) :=
+  orchardRecoverySimGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+    hblocks x
+    c pre post
+
+/-- **Zero knowledge of the designed prover in the random-oracle model at OrchardRecovery, from
+facts on the compiled circuit.** `orchardRecovery_rom_successOnly_finite_security` for the prover
+built at pad addresses, with its hypothesis `TF` proved (`pallas_tableFacts_of_data`): the games
+`orchardRecoveryPallasRealGame` and `orchardRecoveryPallasSimGame` give every event probabilities
+that differ by at most `c * X * (2 ^ 22 + 8 * Tt) / 2 ^ 256`, with
+`X = Q₁ + Q₃ + c * (Tt + 2 ^ 20)`, for any bound `Tt` on the blocks of one attempt (`hTt`).
+
+This is statement 3 of three. It is not hiding given the check and not completeness.
+
+The hypotheses on the key and on the circuit are those of `pallas_tableFacts_of_data`: the integers
+`N`, `hpk`, `hpacking`, `hend`, `hm` and the trace-dual basis `D`; the limbs `hslot`, `hpos`,
+`hwidth`, `hlen`, `hlimb`; and the facts on the compiled circuit `hshape`, `hread`, `hcirc`, `hrel`,
+which are proved for no circuit of Hinoki. **The profile `p` is a parameter**: `KeyProfiles.lean`
+has the measured profiles of the five production keys and proves `N` for each. `hT`, the sizes of
+the sites of the step list, is a hypothesis, and the sites are not a site-by-site reading of the
+Rust. The other hypotheses, the scope, the revisions of the numbers and what is not shown are those
+of `orchardRecovery_rom_successOnly_finite_security`. -/
+theorem orchardRecovery_pallas_rom_successOnly_finite_security
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 270)
+    (N : KeyNumbers Ad p active limbBits digits)
+    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
+    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
+    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
+    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
+    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
+    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
+    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
+    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
+    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
+    (hcirc : ∀ x w, Satisfies x w →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128), cx.stmt = x →
+        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+      ∀ e : Fin p.eqLog → Fp,
+        gateSum p.groups p.gateRounds
+            ((gate cx e).table slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
+          -(gate cx e).constant -
+            (gate cx e).linear slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {Tt : ℕ}
+    (hTt : keyBlocks cbits.length nc 18 128 recovery16Bits
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 261) ≤ Tt)
+    (hsize : Tt ≤ 2 ^ 64) {x : Stmt} {w : Wit} (hw : Satisfies x w) (c Q₁ Q₃ : ℕ)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
+    (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 20) ≤ 2 ^ 237) :
+    EventClose
+      (orchardRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+      (orchardRecoveryPallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
+      (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 20)) * (2 ^ 22 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) :=
+  orchardRecovery_rom_successOnly_finite_security (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
+    (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
+      digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
+      hwidth hlen hlimb hshape hread hcirc hrel)
+    hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂ hframe hTt hsize hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
+    hX
+
+/-- **The number at OrchardRecovery, from facts on the compiled circuit: the distance is at most
+`1 / 2 ^ 149`** for at most `2 ^ 10` attempts, `2 ^ 64` queries to each oracle before and after the
+proof, at most `369` searches of the compact proof and `41` of the circuit transcript, and at most
+`2 ^ 16` samples of the header reading and the step list.
+`orchardRecovery_rom_numeric_successOnly_finite_security_of_le` for the prover built at pad
+addresses, with its hypothesis `TF` proved.
+
+This is statement 3 of three. The hypotheses on the key and on the circuit are those of
+`pallas_tableFacts_of_data`: the integers `N`, `hpk`, `hpacking`, `hend`, `hm` and the trace-dual
+basis `D`; the limbs `hslot`, `hpos`, `hwidth`, `hlen`, `hlimb`; and the facts on the compiled
+circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved for no circuit of Hinoki. **The profile
+`p` is a parameter**: `KeyProfiles.lean` has the measured profiles of the five production keys and
+proves `N` for each. `hT` is a hypothesis. The scope, the revisions of the numbers and what is not
+shown are those of `orchardRecovery_rom_numeric_successOnly_finite_security_of_le`. -/
+theorem orchardRecovery_pallas_rom_numeric_successOnly_finite_security_of_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 270)
+    (N : KeyNumbers Ad p active limbBits digits)
+    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
+    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
+    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
+    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
+    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
+    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
+    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
+    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
+    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
+    (hcirc : ∀ x w, Satisfies x w →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128), cx.stmt = x →
+        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+      ∀ e : Fin p.eqLog → Fp,
+        gateSum p.groups p.gateRounds
+            ((gate cx e).table slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
+          -(gate cx e).constant -
+            (gate cx e).linear slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Satisfies x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
+    EventClose
+      (orchardRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+      (orchardRecoveryPallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
+      (1 / 2 ^ 149) :=
+  orchardRecovery_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁
+    hdrO₂ frame
+    R₀ paths₁ paths₂ ser serO 𝒮 hblocks _ _ Satisfies
+    (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
+      digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
+      hwidth hlen hlimb hshape hread hcirc hrel)
+    hall₀ hser hserO hT hcb hnc hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+
+/-- **OrchardRecovery, from facts on the compiled circuit: at most `1 / 2 ^ 149`.**
+`orchardRecovery_pallas_rom_numeric_successOnly_finite_security_of_le` for `34525` committed words,
+which fill the `270` blocks of the opening, `369` searches of the compact proof and `41` of the
+circuit transcript: the sizes of this key at `9e958c4c` (`KeySizes.orchardRecovery`). The statement
+fixes these sizes and **not a profile or a circuit**: `p`, `N` and the facts `hshape`, `hread`,
+`hcirc`, `hrel` on the compiled circuit are parameters and hypotheses, as in
+`pallas_tableFacts_of_data`. The measured profile of this key in `KeyProfiles.lean`, at
+`9e958c4c`, has these sizes, and `KeyProfilesRom.lean` states this theorem at it. -/
+theorem orchardRecovery_pallas_rom_numeric_successOnly_finite_security
+    {Satisfies : Stmt → Wit → Prop} (hdata : dataWords p words = 34525)
+    (N : KeyNumbers Ad p active limbBits digits)
+    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
+    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
+    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
+    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
+    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
+    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
+    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
+    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
+    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
+    (hcirc : ∀ x w, Satisfies x w →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128), cx.stmt = x →
+        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+      ∀ e : Fin p.eqLog → Fp,
+        gateSum p.groups p.gateRounds
+            ((gate cx e).table slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
+          -(gate cx e).constant -
+            (gate cx e).linear slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 41)
+    (hcb : cbits.length = 369)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Satisfies x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
+    EventClose
+      (orchardRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame Satisfies (congrArg (fun n => (n + 127) / 128) hdata) x w c pre post)
+      (orchardRecoveryPallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
+      (1 / 2 ^ 149) :=
+  orchardRecovery_pallas_rom_numeric_successOnly_finite_security_of_le R₀ fq2 Why Ad words
+    packingLog coord
+    basis dual rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
+    paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame (congrArg (fun n => (n + 127) / 128) hdata)
+      N D hpk
+    hpacking hend hm hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hT
+    hcb.le le_rfl hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost
+    hQ₁ hQ₃
+
+/-- **Completeness of the retry policy of the hashed prover at OrchardRecovery, from facts on the
+compiled circuit, with no hypothesis on the positions.**
+`orchardRecovery_rom_exhaustion_tier2_prob_le` for the prover built at pad addresses, with its
+hypothesis `TF` proved (`pallas_tableFacts_of_data`): in the real game
+`orchardRecoveryPallasRealGame` the hashed prover with `c ≤ 2 ^ 10` attempts gives the observer no
+proof with probability at most `(115 / 10 ^ 6) ^ c + 1 / 2 ^ 149`.
+
+This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
+of the model, for the pruned check and the reject of a zero coin. It is not hiding. The hypotheses
+on the key and on the circuit are those of `pallas_tableFacts_of_data`: the integers `N`, `hpk`,
+`hpacking`, `hend`, `hm` and the trace-dual basis `D`; the limbs `hslot`, `hpos`, `hwidth`, `hlen`,
+`hlimb`; and the facts on the compiled circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved
+for no circuit of Hinoki. **The profile `p` is a parameter**: `KeyProfiles.lean` has the measured
+profiles of the five production keys and proves `N` for each. `hT`, `hsp`, `hsf`, `hcbits` and the
+base field (`hK`, `hlo`, `hhi`) are hypotheses as in `orchardRecovery_rom_exhaustion_tier2_prob_le`.
+For the 9 bits of `hcbits` see the module docstring. -/
+theorem orchardRecovery_pallas_rom_exhaustion_tier2_prob_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 270)
+    (N : KeyNumbers Ad p active limbBits digits)
+    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
+    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
+    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
+    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
+    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
+    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
+    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
+    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
+    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
+    (hcirc : ∀ x w, Satisfies x w →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128), cx.stmt = x →
+        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+      ∀ e : Fin p.eqLog → Fp,
+        gateSum p.groups p.gateRounds
+            ((gate cx e).table slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
+          -(gate cx e).constant -
+            (gate cx e).linear slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41) (hcbits : ∀ b ∈ cbits, b ≤ 9)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Satisfies x w)
+    (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256)
+    {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
+    (orchardRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data
+      C
+      limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
+        fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
+      (115 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
+  orchardRecovery_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
+    (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
+      digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
+      hwidth hlen hlimb hshape hread hcirc hrel)
+    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi hc
+      hpre hQ₁
+
+/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at OrchardRecovery, from
+facts on the compiled circuit, under `CoinFreeIndepPruned`.**
+`orchardRecovery_rom_exhaustion_indep_prob_le` for the prover built at pad addresses, with its
+hypothesis `TF` proved (`pallas_tableFacts_of_data`): in the real game
+`orchardRecoveryPallasRealGame` the hashed prover with `c ≤ 2 ^ 10` attempts gives the observer no
+proof with probability at most `(81 / 10 ^ 12) ^ c + 1 / 2 ^ 149`.
+
+`hindep` is a hypothesis. It is not proved at any size, no numerical evidence was collected at this
+size, and the count of blocks `5` is taken over from `2 ^ 15` words without a check. If `hindep` is
+false this theorem says nothing.
+
+This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
+of the model, for the pruned check and the reject of a zero coin. It is not hiding. The hypotheses
+on the key and on the circuit are those of `pallas_tableFacts_of_data`: the integers `N`, `hpk`,
+`hpacking`, `hend`, `hm` and the trace-dual basis `D`; the limbs `hslot`, `hpos`, `hwidth`, `hlen`,
+`hlimb`; and the facts on the compiled circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved
+for no circuit of Hinoki. **The profile `p` is a parameter**: `KeyProfiles.lean` has the measured
+profiles of the five production keys and proves `N` for each. `hT`, `hsp`, `hsf`, `hcbits` and the
+base field (`hK`, `hlo`, `hhi`) are hypotheses as in `orchardRecovery_rom_exhaustion_indep_prob_le`.
+For the 9 bits of `hcbits` see the module docstring. -/
+theorem orchardRecovery_pallas_rom_exhaustion_indep_prob_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 270)
+    (N : KeyNumbers Ad p active limbBits digits)
+    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
+    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
+    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
+    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
+    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
+    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
+    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
+    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
+    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
+    (hcirc : ∀ x w, Satisfies x w →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128), cx.stmt = x →
+        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.orchardRecovery.pins → F128))
+        (Fin Geometry.orchardRecovery.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+      ∀ e : Fin p.eqLog → Fp,
+        gateSum p.groups p.gateRounds
+            ((gate cx e).table slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
+          -(gate cx e).constant -
+            (gate cx e).linear slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41) (hcbits : ∀ b ∈ cbits, b ≤ 9)
+    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
+    (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {x : Stmt} {w : Wit} (hw : Satisfies x w)
+    (hindep : CoinFreeIndepPruned Novel.beta128 orchardRecoveryS (2 ^ 18) (2 ^ 17) 5)
+    (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
+    (hhi : q ≤ 2 ^ 256)
+    {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
+    (orchardRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data
+      C
+      limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
+        fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
+      (81 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
+  orchardRecovery_rom_exhaustion_indep_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
+    (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
+      digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
+      hwidth hlen hlimb hshape hread hcirc hrel)
+    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hindep q hK hlo
+      hhi hc hpre hQ₁
+
+end OrchardRecovery
+
+/-! ## At SaplingRecovery -/
+
+section SaplingRecovery
+
+variable (R₀ : HeaderReading Stmt HC Hd header Geometry.saplingRecovery) (fq2 : Block → Fp64.Fq2)
+  (Why : Type)
+
+variable (Ad : PadAddresses) (words packingLog : ℕ) (coord : F128 → Fin p.lanes → F128)
+  (basis dual : Fin p.lanes → F128) (rho : F128) (g : F128ˣ) (active : ℕ)
+  (data : Stmt → Wit → ℕ → Bool) (C : Canon Fp m) (limbBits digits slots : ℕ)
+  (limbs : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+    (Fin Geometry.saplingRecovery.pins → F128) → List Limb)
+  (gate : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+    (Fin Geometry.saplingRecovery.pins → F128) →
+    (Fin p.eqLog → Fp) → Gate Fp)
+  (circuit : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+    (Fin Geometry.saplingRecovery.pins → F128) → Circuit F128)
+  (gateWeight : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+    (Fin Geometry.saplingRecovery.pins → F128) →
+    List F128 → ℕ → F128)
+  (bindWeight : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+    (Fin Geometry.saplingRecovery.pins → F128) →
+    List (Event p Fp Fp64.Fq2) → ℕ → F128)
+
+local notation "𝔄" =>
+  (PadAddresses.pallas Ad p words packingLog basis fq2Quadratic active data C limbBits digits
+    slots limbs gate :
+      Pallas p words Fp64.modulus m Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.saplingRecovery.pins →
+        F128))
+        (Fin Geometry.saplingRecovery.pins → F128))
+
+local notation "𝒮" =>
+  (PadAddresses.pallasSource Ad words packingLog basis g fq2Quadratic active data C limbBits
+    digits slots limbs gate circuit gateWeight bindWeight :
+      Source p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128))
+
+local notation "𝒫" =>
+  (PadAddresses.pallasCompiled Ad words packingLog coord basis dual rho g fq2Quadratic active
+    data C limbBits digits slots limbs gate circuit gateWeight bindWeight :
+      Compiled p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128))
+
+local notation "𝔅" =>
+  (Pallas.bridge 𝒫 𝔄 :
+    Bridge p words Fp64.modulus Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.saplingRecovery.pins →
+      F128))
+      (Fin Geometry.saplingRecovery.pins → F128))
+
+variable
+  (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
+  (ser serO : RoundMsg (Fin Geometry.saplingRecovery.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
+    List UInt8)
+  {Aux γ : Type} (T : StepSites) (stmt : List (List UInt8))
+  (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
+  (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
+  (frame : List UInt8 → List (List UInt8))
+
+/-- **The real game at SaplingRecovery, for the prover built at pad addresses.**
+`saplingRecoveryRealGame` (`KeyOpeningRom.lean`) for the compiled relation, the source of the
+tables, the committed rows and the prover model of the model of the Pallas side at the addresses
+`Ad` (`PadAddresses.pallasCompiled`, `pallasSource`, and the rows of `Pallas.bridge`). The profile
+`p`, the addresses, the limbs, the gate and the circuit are parameters. -/
+noncomputable def saplingRecoveryPallasRealGame (Satisfies : Stmt → Wit → Prop)
+    (hblocks : (dataWords p words + 127) / 128 = 406) (x : Stmt) (w : Wit) (c : ℕ)
+    (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
+    PMF (Option γ) :=
+  saplingRecoveryRealGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
+    hblocks
+    (Bridge.rows 𝒫 𝔅).committed ((Bridge.rows 𝒫 𝔅).model 𝒫) Satisfies x w c pre post
+
+/-- **The simulated game at SaplingRecovery, for the prover built at pad addresses.**
+`saplingRecoverySimGame` for the compiled relation `PadAddresses.pallasCompiled`. Neither a witness
+nor the relation `Satisfies` is an argument. -/
+noncomputable def saplingRecoveryPallasSimGame (hblocks : (dataWords p words + 127) / 128 = 406) (x
+    : Stmt)
+    (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
+    PMF (Option γ) :=
+  saplingRecoverySimGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+    hblocks x
+    c pre post
+
+/-- **Zero knowledge of the designed prover in the random-oracle model at SaplingRecovery, from
+facts on the compiled circuit.** `saplingRecovery_rom_successOnly_finite_security` for the prover
+built at pad addresses, with its hypothesis `TF` proved (`pallas_tableFacts_of_data`): the games
+`saplingRecoveryPallasRealGame` and `saplingRecoveryPallasSimGame` give every event probabilities
+that differ by at most `c * X * (2 ^ 22 + 8 * Tt) / 2 ^ 256`, with
+`X = Q₁ + Q₃ + c * (Tt + 2 ^ 20)`, for any bound `Tt` on the blocks of one attempt (`hTt`).
+
+This is statement 3 of three. It is not hiding given the check and not completeness.
+
+The hypotheses on the key and on the circuit are those of `pallas_tableFacts_of_data`: the integers
+`N`, `hpk`, `hpacking`, `hend`, `hm` and the trace-dual basis `D`; the limbs `hslot`, `hpos`,
+`hwidth`, `hlen`, `hlimb`; and the facts on the compiled circuit `hshape`, `hread`, `hcirc`, `hrel`,
+which are proved for no circuit of Hinoki. **The profile `p` is a parameter**: `KeyProfiles.lean`
+has the measured profiles of the five production keys and proves `N` for each. `hT`, the sizes of
+the sites of the step list, is a hypothesis, and the sites are not a site-by-site reading of the
+Rust. The other hypotheses, the scope, the revisions of the numbers and what is not shown are those
+of `saplingRecovery_rom_successOnly_finite_security`. -/
+theorem saplingRecovery_pallas_rom_successOnly_finite_security
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 406)
+    (N : KeyNumbers Ad p active limbBits digits)
+    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
+    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
+    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
+    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
+    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
+    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
+    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
+    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
+    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
+    (hcirc : ∀ x w, Satisfies x w →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128), cx.stmt = x →
+        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+      ∀ e : Fin p.eqLog → Fp,
+        gateSum p.groups p.gateRounds
+            ((gate cx e).table slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
+          -(gate cx e).constant -
+            (gate cx e).linear slots fun s =>
+              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
+    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
+    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
+    {nc : ℕ} {cbits : List ℕ}
+    (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
+    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
+    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
+    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
+    {Tt : ℕ}
+    (hTt : keyBlocks cbits.length nc 18 128 recovery16Bits
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 264) ≤ Tt)
+    (hsize : Tt ≤ 2 ^ 64) {x : Stmt} {w : Wit} (hw : Satisfies x w) (c Q₁ Q₃ : ℕ)
+    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
+    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
+    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
+    (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
+    (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 20) ≤ 2 ^ 237) :
+    EventClose
+      (saplingRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+      (saplingRecoveryPallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
+        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
+        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
+      (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 20)) * (2 ^ 22 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) :=
+  saplingRecovery_rom_successOnly_finite_security (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
+    (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
+      digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
+      hwidth hlen hlimb hshape hread hcirc hrel)
+    hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂ hframe hTt hsize hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
+    hX
+
+/-- **The number at SaplingRecovery, from facts on the compiled circuit: the distance is at most
+`1 / 2 ^ 149`** for at most `2 ^ 10` attempts, `2 ^ 64` queries to each oracle before and after the
+proof, at most `370` searches of the compact proof and `43` of the circuit transcript, and at most
+`2 ^ 16` samples of the header reading and the step list.
+`saplingRecovery_rom_numeric_successOnly_finite_security_of_le` for the prover built at pad
+addresses, with its hypothesis `TF` proved.
+
+This is statement 3 of three. The hypotheses on the key and on the circuit are those of
+`pallas_tableFacts_of_data`: the integers `N`, `hpk`, `hpacking`, `hend`, `hm` and the trace-dual
+basis `D`; the limbs `hslot`, `hpos`, `hwidth`, `hlen`, `hlimb`; and the facts on the compiled
+circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved for no circuit of Hinoki. **The profile
+`p` is a parameter**: `KeyProfiles.lean` has the measured profiles of the five production keys and
+proves `N` for each. `hT` is a hypothesis. The scope, the revisions of the numbers and what is not
+shown are those of `saplingRecovery_rom_numeric_successOnly_finite_security_of_le`. -/
+theorem saplingRecovery_pallas_rom_numeric_successOnly_finite_security_of_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 406)
+    (N : KeyNumbers Ad p active limbBits digits)
+    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
+    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
+    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
+    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
+    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
+    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
+    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
+    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
+    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
+    (hcirc : ∀ x w, Satisfies x w →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128), cx.stmt = x →
+        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128)) (w : Wit), Satisfies cx.stmt w →
       ∀ e : Fin p.eqLog → Fp,
         gateSum p.groups p.gateRounds
             ((gate cx e).table slots fun s =>
@@ -783,151 +1690,31 @@ theorem recovery16_pallas_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (recovery16PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+      (saplingRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre post)
-      (recovery16PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+      (saplingRecoveryPallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame hwords x c pre post)
+        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
       (1 / 2 ^ 149) :=
-  recovery16_rom_numeric_successOnly_finite_security (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame
-    R₀ paths₁ paths₂ ser serO 𝒮 hwords _ _ Satisfies
+  saplingRecovery_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁
+    hdrO₂ frame
+    R₀ paths₁ paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
     hall₀ hser hserO hT hcb hnc hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
-/-- **The number at the sizes of the JoinSplit key with two inputs, from facts on the compiled
-circuit: at most `1 / 2 ^ 149`.** `recovery16_pallas_rom_numeric_successOnly_finite_security` for
-`32460` committed words, `357` searches of the compact proof and `40` of the circuit transcript, the
-sizes of this key at `8fd5d966`. The statement fixes these sizes and **not a profile or a circuit**:
-`p`, `N` and the facts `hshape`, `hread`, `hcirc`, `hrel` on the compiled circuit are parameters and
-hypotheses, as in `pallas_tableFacts_of_data`. `joinSplit2_profile_rom_finite_security`
-(`KeyProfilesRom.lean`) is this statement at the measured profile of the key. -/
-theorem joinSplit2_pallas_rom_numeric_successOnly_finite_security
-    {Satisfies : Stmt → Wit → Prop} (hdata : dataWords p words = 32460)
-    (N : KeyNumbers Ad p active limbBits digits)
-    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
-    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
-    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
-    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
-    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
-    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
-    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
-    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
-    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
-    (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128), cx.stmt = x →
-        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128)) (w : Wit), Satisfies cx.stmt w →
-      ∀ e : Fin p.eqLog → Fp,
-        gateSum p.groups p.gateRounds
-            ((gate cx e).table slots fun s =>
-              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
-          -(gate cx e).constant -
-            (gate cx e).linear slots fun s =>
-              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
-    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
-    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
-    {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 40)
-    (hcb : cbits.length = 357)
-    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
-    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
-    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
-    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
-    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
-    {x : Stmt} {w : Wit} (hw : Satisfies x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
-    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
-    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
-    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
-    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
-    EventClose
-      (recovery16PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
-        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies (hdata.trans_le (by norm_num)) x w c pre post)
-      (recovery16PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
-        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame (hdata.trans_le (by norm_num)) x c pre post)
-      (1 / 2 ^ 149) :=
-  recovery16_pallas_rom_numeric_successOnly_finite_security R₀ fq2 Why Ad words packingLog coord
-    basis dual rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-    paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame (hdata.trans_le (by norm_num)) N D hpk
-    hpacking hend hm hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hT
-    (hcb.trans_le (by norm_num)) (by norm_num) hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost
-    hQ₁ hQ₃
-
-/-- **The number at the sizes of the OrchardRecovery key, from facts on the compiled circuit: at
-most `1 / 2 ^ 149`.** `recovery16_pallas_rom_numeric_successOnly_finite_security` for `36581`
-committed words, `369` searches of the compact proof and `41` of the circuit transcript, the sizes
-of this key at `8fd5d966`. The statement fixes these sizes and **not a profile or a circuit**: `p`,
-`N` and the facts `hshape`, `hread`, `hcirc`, `hrel` on the compiled circuit are parameters and
-hypotheses, as in `pallas_tableFacts_of_data`. `orchardRecovery_profile_rom_finite_security`
-(`KeyProfilesRom.lean`) is this statement at the measured profile of the key. -/
-theorem orchardRecovery_pallas_rom_numeric_successOnly_finite_security
-    {Satisfies : Stmt → Wit → Prop} (hdata : dataWords p words = 36581)
-    (N : KeyNumbers Ad p active limbBits digits)
-    (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
-    (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
-    (hm : m ≤ 2 ^ 256) (hslot : ∀ cx, ∀ l ∈ limbs cx, l.slot < slots)
-    (hpos : ∀ cx, ∀ l ∈ limbs cx, l.pos + digits ≤ p.columns)
-    (hwidth : ∀ cx, ∀ l ∈ limbs cx, l.width ≤ limbBits)
-    (hlen : ∀ cx, (limbs cx).length * (2 ^ limbBits - 1) ^ 2 < 2 ^ p.columnBits)
-    (hlimb : ∀ cx, ∀ l ∈ limbs cx, l.address + l.width ≤ active * 2 ^ p.rowsLog)
-    (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
-    (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
-    (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128), cx.stmt = x →
-        (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128)) (w : Wit), Satisfies cx.stmt w →
-      ∀ e : Fin p.eqLog → Fp,
-        gateSum p.groups p.gateRounds
-            ((gate cx e).table slots fun s =>
-              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp)) =
-          -(gate cx e).constant -
-            (gate cx e).linear slots fun s =>
-              (slotVal limbBits (data cx.stmt w) (limbs cx) s : Fp))
-    (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
-    (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
-    {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 41)
-    (hcb : cbits.length = 369)
-    (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
-    (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
-    (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
-    (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
-    (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
-    {x : Stmt} {w : Wit} (hw : Satisfies x w) {c : ℕ} (hc : c ≤ 2 ^ 10)
-    {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
-    {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
-    (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
-    (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
-    EventClose
-      (recovery16PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
-        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies (hdata.trans_le (by norm_num)) x w c pre post)
-      (recovery16PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
-        limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame (hdata.trans_le (by norm_num)) x c pre post)
-      (1 / 2 ^ 149) :=
-  recovery16_pallas_rom_numeric_successOnly_finite_security R₀ fq2 Why Ad words packingLog coord
-    basis dual rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-    paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame (hdata.trans_le (by norm_num)) N D hpk
-    hpacking hend hm hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hT
-    (hcb.trans_le (by norm_num)) (by norm_num) hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost
-    hQ₁ hQ₃
-
-/-- **The number at the sizes of the SaplingRecovery key, from facts on the compiled circuit: at
-most `1 / 2 ^ 149`.** `recovery16_pallas_rom_numeric_successOnly_finite_security` for `51931`
-committed words, `370` searches of the compact proof and `43` of the circuit transcript, the sizes
-of this key at `8fd5d966`. The statement fixes these sizes and **not a profile or a circuit**: `p`,
-`N` and the facts `hshape`, `hread`, `hcirc`, `hrel` on the compiled circuit are parameters and
-hypotheses, as in `pallas_tableFacts_of_data`. `saplingRecovery_profile_rom_finite_security`
-(`KeyProfilesRom.lean`) is this statement at the measured profile of the key. -/
+/-- **SaplingRecovery, from facts on the compiled circuit: at most `1 / 2 ^ 149`.**
+`saplingRecovery_pallas_rom_numeric_successOnly_finite_security_of_le` for `51931` committed words,
+which fill the `406` blocks of the opening, `370` searches of the compact proof and `43` of the
+circuit transcript: the sizes of this key at `9e958c4c` (`KeySizes.saplingRecovery`). The statement
+fixes these sizes and **not a profile or a circuit**: `p`, `N` and the facts `hshape`, `hread`,
+`hcirc`, `hrel` on the compiled circuit are parameters and hypotheses, as in
+`pallas_tableFacts_of_data`. The measured profile of this key in `KeyProfiles.lean`, at
+`9e958c4c`, has these sizes, and `KeyProfilesRom.lean` states this theorem at it. -/
 theorem saplingRecovery_pallas_rom_numeric_successOnly_finite_security
     {Satisfies : Stmt → Wit → Prop} (hdata : dataWords p words = 51931)
     (N : KeyNumbers Ad p active limbBits digits)
@@ -941,11 +1728,11 @@ theorem saplingRecovery_pallas_rom_numeric_successOnly_finite_security
     (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
     (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
     (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128), cx.stmt = x →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128), cx.stmt = x →
         (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128)) (w : Wit), Satisfies cx.stmt w →
       ∀ e : Fin p.eqLog → Fp,
         gateSum p.groups p.gateRounds
             ((gate cx e).table slots fun s =>
@@ -969,26 +1756,30 @@ theorem saplingRecovery_pallas_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (recovery16PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+      (saplingRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies (hdata.trans_le (by norm_num)) x w c pre post)
-      (recovery16PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+        hdr hdrO₁ hdrO₂ frame Satisfies (congrArg (fun n => (n + 127) / 128) hdata) x w c pre post)
+      (saplingRecoveryPallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
+        data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame (hdata.trans_le (by norm_num)) x c pre post)
+        hdr hdrO₁ hdrO₂ frame (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
       (1 / 2 ^ 149) :=
-  recovery16_pallas_rom_numeric_successOnly_finite_security R₀ fq2 Why Ad words packingLog coord
+  saplingRecovery_pallas_rom_numeric_successOnly_finite_security_of_le R₀ fq2 Why Ad words
+    packingLog coord
     basis dual rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-    paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame (hdata.trans_le (by norm_num)) N D hpk
+    paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame (congrArg (fun n => (n + 127) / 128) hdata)
+      N D hpk
     hpacking hend hm hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hT
-    (hcb.trans_le (by norm_num)) (by norm_num) hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost
+    hcb.le le_rfl hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost
     hQ₁ hQ₃
 
-/-- **Completeness of the retry policy of the hashed prover at `2 ^ 16` words, from facts on the
+/-- **Completeness of the retry policy of the hashed prover at SaplingRecovery, from facts on the
 compiled circuit, with no hypothesis on the positions.**
-`recovery16_rom_exhaustion_tier2_prob_le` for the prover built at pad addresses, with its
+`saplingRecovery_rom_exhaustion_tier2_prob_le` for the prover built at pad addresses, with its
 hypothesis `TF` proved (`pallas_tableFacts_of_data`): in the real game
-`recovery16PallasRealGame` the hashed prover with `c ≤ 2 ^ 10` attempts gives the observer no
-proof with probability at most `(187 / 10 ^ 6) ^ c + 1 / 2 ^ 149`.
+`saplingRecoveryPallasRealGame` the hashed prover with `c ≤ 2 ^ 10` attempts gives the observer no
+proof with probability at most `(154 / 10 ^ 6) ^ c + 1 / 2 ^ 149`.
 
 This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
 of the model, for the pruned check and the reject of a zero coin. It is not hiding. The hypotheses
@@ -997,10 +1788,10 @@ on the key and on the circuit are those of `pallas_tableFacts_of_data`: the inte
 `hlimb`; and the facts on the compiled circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved
 for no circuit of Hinoki. **The profile `p` is a parameter**: `KeyProfiles.lean` has the measured
 profiles of the five production keys and proves `N` for each. `hT`, `hsp`, `hsf`, `hcbits` and the
-base field (`hK`, `hlo`, `hhi`) are hypotheses as in `recovery16_rom_exhaustion_tier2_prob_le`. For
-the 9 bits of `hcbits` see the module docstring. -/
-theorem recovery16_pallas_rom_exhaustion_tier2_prob_le
-    {Satisfies : Stmt → Wit → Prop} (hwords : dataWords p words ≤ 63488)
+base field (`hK`, `hlo`, `hhi`) are hypotheses as in `saplingRecovery_rom_exhaustion_tier2_prob_le`.
+For the 9 bits of `hcbits` see the module docstring. -/
+theorem saplingRecovery_pallas_rom_exhaustion_tier2_prob_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 406)
     (N : KeyNumbers Ad p active limbBits digits)
     (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
     (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
@@ -1012,11 +1803,11 @@ theorem recovery16_pallas_rom_exhaustion_tier2_prob_le
     (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
     (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
     (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128), cx.stmt = x →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128), cx.stmt = x →
         (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128)) (w : Wit), Satisfies cx.stmt w →
       ∀ e : Fin p.eqLog → Fp,
         gateSum p.groups p.gateRounds
             ((gate cx e).table slots fun s =>
@@ -1041,29 +1832,31 @@ theorem recovery16_pallas_rom_exhaustion_tier2_prob_le
     (hhi : q ≤ 2 ^ 256)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (recovery16PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+    (saplingRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data
+      C
       limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-      hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre
+      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
-      (187 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  recovery16_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO 𝒮 hwords _ _ Satisfies
+      (154 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
+  saplingRecovery_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
     hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi hc
       hpre hQ₁
 
-/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at `2 ^ 16` words, from
+/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at SaplingRecovery, from
 facts on the compiled circuit, under `CoinFreeIndepPruned`.**
-`recovery16_rom_exhaustion_indep_prob_le` for the prover built at pad addresses, with its
+`saplingRecovery_rom_exhaustion_indep_prob_le` for the prover built at pad addresses, with its
 hypothesis `TF` proved (`pallas_tableFacts_of_data`): in the real game
-`recovery16PallasRealGame` the hashed prover with `c ≤ 2 ^ 10` attempts gives the observer no
-proof with probability at most `(107 / 10 ^ 12) ^ c + 1 / 2 ^ 149`.
+`saplingRecoveryPallasRealGame` the hashed prover with `c ≤ 2 ^ 10` attempts gives the observer no
+proof with probability at most `(95 / 10 ^ 12) ^ c + 1 / 2 ^ 149`.
 
-`hindep` is a hypothesis. It is not proved at any size, no numerical evidence was collected at
-this size, and the count of blocks `5` is taken over from `2 ^ 15` words without a check. If
-`hindep` is false this theorem says nothing.
+`hindep` is a hypothesis. It is not proved at any size, no numerical evidence was collected at this
+size, and the count of blocks `5` is taken over from `2 ^ 15` words without a check. If `hindep` is
+false this theorem says nothing.
 
 This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
 of the model, for the pruned check and the reject of a zero coin. It is not hiding. The hypotheses
@@ -1072,10 +1865,10 @@ on the key and on the circuit are those of `pallas_tableFacts_of_data`: the inte
 `hlimb`; and the facts on the compiled circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved
 for no circuit of Hinoki. **The profile `p` is a parameter**: `KeyProfiles.lean` has the measured
 profiles of the five production keys and proves `N` for each. `hT`, `hsp`, `hsf`, `hcbits` and the
-base field (`hK`, `hlo`, `hhi`) are hypotheses as in `recovery16_rom_exhaustion_indep_prob_le`. For
-the 9 bits of `hcbits` see the module docstring. -/
-theorem recovery16_pallas_rom_exhaustion_indep_prob_le
-    {Satisfies : Stmt → Wit → Prop} (hwords : dataWords p words ≤ 63488)
+base field (`hK`, `hlo`, `hhi`) are hypotheses as in `saplingRecovery_rom_exhaustion_indep_prob_le`.
+For the 9 bits of `hcbits` see the module docstring. -/
+theorem saplingRecovery_pallas_rom_exhaustion_indep_prob_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 406)
     (N : KeyNumbers Ad p active limbBits digits)
     (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
     (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
@@ -1087,11 +1880,11 @@ theorem recovery16_pallas_rom_exhaustion_indep_prob_le
     (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
     (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
     (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128), cx.stmt = x →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128), cx.stmt = x →
         (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery16.pins → F128))
-        (Fin Geometry.recovery16.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.saplingRecovery.pins → F128))
+        (Fin Geometry.saplingRecovery.pins → F128)) (w : Wit), Satisfies cx.stmt w →
       ∀ e : Fin p.eqLog → Fp,
         gateSum p.groups p.gateRounds
             ((gate cx e).table slots fun s =>
@@ -1112,111 +1905,115 @@ theorem recovery16_pallas_rom_exhaustion_indep_prob_le
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
     {x : Stmt} {w : Wit} (hw : Satisfies x w)
-    (hindep : CoinFreeIndepPruned Novel.beta128 recovery16S (2 ^ 18) (2 ^ 17) 5)
+    (hindep : CoinFreeIndepPruned Novel.beta128 saplingRecoveryS (2 ^ 18) (2 ^ 17) 5)
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (recovery16PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+    (saplingRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data
+      C
       limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-      hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre
+      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
-      (107 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
-  recovery16_rom_exhaustion_indep_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO 𝒮 hwords _ _ Satisfies
+      (95 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
+  saplingRecovery_rom_exhaustion_indep_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+    paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
     hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hindep q hK hlo
       hhi hc hpre hQ₁
 
-end Recovery16
+end SaplingRecovery
 
-/-! ## At `2 ^ 17` words -/
+/-! ## At IronwoodJoinSplit with five inputs -/
 
-section Recovery17
+section JoinSplit5
 
-variable (R₀ : HeaderReading Stmt HC Hd header Geometry.recovery17) (fq2 : Block → Fp64.Fq2)
+variable (R₀ : HeaderReading Stmt HC Hd header Geometry.joinSplit5) (fq2 : Block → Fp64.Fq2)
   (Why : Type)
 
 variable (Ad : PadAddresses) (words packingLog : ℕ) (coord : F128 → Fin p.lanes → F128)
   (basis dual : Fin p.lanes → F128) (rho : F128) (g : F128ˣ) (active : ℕ)
   (data : Stmt → Wit → ℕ → Bool) (C : Canon Fp m) (limbBits digits slots : ℕ)
-  (limbs : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-    (Fin Geometry.recovery17.pins → F128) → List Limb)
-  (gate : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-    (Fin Geometry.recovery17.pins → F128) →
+  (limbs : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+    (Fin Geometry.joinSplit5.pins → F128) → List Limb)
+  (gate : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+    (Fin Geometry.joinSplit5.pins → F128) →
     (Fin p.eqLog → Fp) → Gate Fp)
-  (circuit : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-    (Fin Geometry.recovery17.pins → F128) → Circuit F128)
-  (gateWeight : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-    (Fin Geometry.recovery17.pins → F128) →
+  (circuit : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+    (Fin Geometry.joinSplit5.pins → F128) → Circuit F128)
+  (gateWeight : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+    (Fin Geometry.joinSplit5.pins → F128) →
     List F128 → ℕ → F128)
-  (bindWeight : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-    (Fin Geometry.recovery17.pins → F128) →
+  (bindWeight : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+    (Fin Geometry.joinSplit5.pins → F128) →
     List (Event p Fp Fp64.Fq2) → ℕ → F128)
 
 local notation "𝔄" =>
   (PadAddresses.pallas Ad p words packingLog basis fq2Quadratic active data C limbBits digits
     slots limbs gate :
-      Pallas p words Fp64.modulus m Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.recovery17.pins →
+      Pallas p words Fp64.modulus m Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.joinSplit5.pins →
         F128))
-        (Fin Geometry.recovery17.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128))
 
 local notation "𝒮" =>
   (PadAddresses.pallasSource Ad words packingLog basis g fq2Quadratic active data C limbBits
     digits slots limbs gate circuit gateWeight bindWeight :
-      Source p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128))
+      Source p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128))
 
 local notation "𝒫" =>
   (PadAddresses.pallasCompiled Ad words packingLog coord basis dual rho g fq2Quadratic active
     data C limbBits digits slots limbs gate circuit gateWeight bindWeight :
-      Compiled p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128))
+      Compiled p Fp Fp64.Fq2 Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128))
 
 local notation "𝔅" =>
   (Pallas.bridge 𝒫 𝔄 :
-    Bridge p words Fp64.modulus Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.recovery17.pins → F128))
-      (Fin Geometry.recovery17.pins → F128))
+    Bridge p words Fp64.modulus Fp Fp64.Fq2 Stmt Wit (Hd × (Fin Geometry.joinSplit5.pins → F128))
+      (Fin Geometry.joinSplit5.pins → F128))
 
 variable
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 19 + 2 ^ 18)) → List Digest)
-  (ser serO : RoundMsg (Fin Geometry.recovery17.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
+  (ser serO : RoundMsg (Fin Geometry.joinSplit5.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
     List UInt8)
   {Aux γ : Type} (T : StepSites) (stmt : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
 
-/-- **The real game at `2 ^ 17` words, for the prover built at pad addresses.**
-`recovery17RealGame` (`KeyOpeningRom.lean`) for the compiled relation, the source of the tables,
+/-- **The real game at IronwoodJoinSplit with five inputs, for the prover built at pad addresses.**
+`joinSplit5RealGame` (`KeyOpeningRom.lean`) for the compiled relation, the source of the tables,
 the committed rows and the prover model of the model of the Pallas side at the addresses `Ad`
 (`PadAddresses.pallasCompiled`, `pallasSource`, and the rows of `Pallas.bridge`). The profile
 `p`, the addresses, the limbs, the gate and the circuit are parameters. -/
-noncomputable def recovery17PallasRealGame (Satisfies : Stmt → Wit → Prop)
-    (hwords : dataWords p words ≤ 128512) (x : Stmt) (w : Wit) (c : ℕ)
+noncomputable def joinSplit5PallasRealGame (Satisfies : Stmt → Wit → Prop)
+    (hblocks : (dataWords p words + 127) / 128 = 542) (x : Stmt) (w : Wit) (c : ℕ)
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  recovery17RealGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
-    hwords
+  joinSplit5RealGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
+    hblocks
     (Bridge.rows 𝒫 𝔅).committed ((Bridge.rows 𝒫 𝔅).model 𝒫) Satisfies x w c pre post
 
-/-- **The simulated game at `2 ^ 17` words, for the prover built at pad addresses.**
-`recovery17SimGame` for the compiled relation `PadAddresses.pallasCompiled`. Neither a witness
-nor the relation `Satisfies` is an argument. -/
-noncomputable def recovery17PallasSimGame (hwords : dataWords p words ≤ 128512) (x : Stmt)
+/-- **The simulated game at IronwoodJoinSplit with five inputs, for the prover built at pad
+addresses.** `joinSplit5SimGame` for the compiled relation `PadAddresses.pallasCompiled`. Neither a
+witness nor the relation `Satisfies` is an argument. -/
+noncomputable def joinSplit5PallasSimGame (hblocks : (dataWords p words + 127) / 128 = 542) (x :
+    Stmt)
     (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  recovery17SimGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hwords x
+  joinSplit5SimGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hblocks
+    x
     c pre post
 
-/-- **Zero knowledge of the designed prover in the random-oracle model at `2 ^ 17` words, from
-facts on the compiled circuit.** `recovery17_rom_successOnly_finite_security` for the prover
-built at pad addresses, with its hypothesis `TF` proved (`pallas_tableFacts_of_data`): the games
-`recovery17PallasRealGame` and `recovery17PallasSimGame` give every event probabilities that
-differ by at most `c * X * (2 ^ 23 + 8 * Tt) / 2 ^ 256`, with `X = Q₁ + Q₃ + c * (Tt + 2 ^ 21)`,
-for any bound `Tt` on the blocks of one attempt (`hTt`).
+/-- **Zero knowledge of the designed prover in the random-oracle model at IronwoodJoinSplit with
+five inputs, from facts on the compiled circuit.** `joinSplit5_rom_successOnly_finite_security` for
+the prover built at pad addresses, with its hypothesis `TF` proved (`pallas_tableFacts_of_data`):
+the games `joinSplit5PallasRealGame` and `joinSplit5PallasSimGame` give every event probabilities
+that differ by at most `c * X * (2 ^ 23 + 8 * Tt) / 2 ^ 256`, with
+`X = Q₁ + Q₃ + c * (Tt + 2 ^ 21)`, for any bound `Tt` on the blocks of one attempt (`hTt`).
 
 This is statement 3 of three. It is not hiding given the check and not completeness.
 
@@ -1227,11 +2024,9 @@ which are proved for no circuit of Hinoki. **The profile `p` is a parameter**: `
 has the measured profiles of the five production keys and proves `N` for each. `hT`, the sizes of
 the sites of the step list, is a hypothesis, and the sites are not a site-by-site reading of the
 Rust. The other hypotheses, the scope, the revisions of the numbers and what is not shown are those
-of `recovery17_rom_successOnly_finite_security`.
-
-**The region of 2560 words of this opening is NOT decided by the designers.** -/
-theorem recovery17_pallas_rom_successOnly_finite_security
-    {Satisfies : Stmt → Wit → Prop} (hwords : dataWords p words ≤ 128512)
+of `joinSplit5_rom_successOnly_finite_security`. -/
+theorem joinSplit5_pallas_rom_successOnly_finite_security
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 542)
     (N : KeyNumbers Ad p active limbBits digits)
     (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
     (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
@@ -1243,11 +2038,11 @@ theorem recovery17_pallas_rom_successOnly_finite_security
     (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
     (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
     (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128), cx.stmt = x →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128), cx.stmt = x →
         (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128)) (w : Wit), Satisfies cx.stmt w →
       ∀ e : Fin p.eqLog → Fp,
         gateSum p.groups p.gateRounds
             ((gate cx e).table slots fun s =>
@@ -1266,7 +2061,7 @@ theorem recovery17_pallas_rom_successOnly_finite_security
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
     {Tt : ℕ}
     (hTt : keyBlocks cbits.length nc 18 128 recovery17Bits
-      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 270) ≤ Tt)
+      (R₀.nh + nRounds (kind p) rustCnt (schedule p) + 265) ≤ Tt)
     (hsize : Tt ≤ 2 ^ 64) {x : Stmt} {w : Wit} (hw : Satisfies x w) (c Q₁ Q₃ : ℕ)
     {q₁ q₃ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     {post : Option Blake2sProof₃ → Aux → Blake2sComp γ}
@@ -1274,27 +2069,27 @@ theorem recovery17_pallas_rom_successOnly_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
     (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 21) ≤ 2 ^ 236) :
     EventClose
-      (recovery17PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+      (joinSplit5PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre post)
-      (recovery17PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+      (joinSplit5PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame hwords x c pre post)
+        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 21)) * (2 ^ 23 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) :=
-  recovery17_rom_successOnly_finite_security (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO 𝒮 hwords _ _ Satisfies
+  joinSplit5_rom_successOnly_finite_security (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
     hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂ hframe hTt hsize hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
     hX
 
-/-- **The number at `2 ^ 17` words, from facts on the compiled circuit: the distance is at most
-`1 / 2 ^ 149`** for at most `2 ^ 10` attempts, `2 ^ 64` queries to each oracle before and after
-the proof, at most `394` searches of the compact proof and `44` of the circuit transcript, and
-at most `2 ^ 16` samples of the header reading and the step list.
-`recovery17_rom_numeric_successOnly_finite_security` for the prover built at pad addresses, with
-its hypothesis `TF` proved.
+/-- **The number at IronwoodJoinSplit with five inputs, from facts on the compiled circuit: the
+distance is at most `1 / 2 ^ 149`** for at most `2 ^ 10` attempts, `2 ^ 64` queries to each oracle
+before and after the proof, at most `394` searches of the compact proof and `44` of the circuit
+transcript, and at most `2 ^ 16` samples of the header reading and the step list.
+`joinSplit5_rom_numeric_successOnly_finite_security_of_le` for the prover built at pad addresses,
+with its hypothesis `TF` proved.
 
 This is statement 3 of three. The hypotheses on the key and on the circuit are those of
 `pallas_tableFacts_of_data`: the integers `N`, `hpk`, `hpacking`, `hend`, `hm` and the trace-dual
@@ -1302,11 +2097,9 @@ basis `D`; the limbs `hslot`, `hpos`, `hwidth`, `hlen`, `hlimb`; and the facts o
 circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved for no circuit of Hinoki. **The profile
 `p` is a parameter**: `KeyProfiles.lean` has the measured profiles of the five production keys and
 proves `N` for each. `hT` is a hypothesis. The scope, the revisions of the numbers and what is not
-shown are those of `recovery17_rom_numeric_successOnly_finite_security`.
-
-**The region of 2560 words of this opening is NOT decided by the designers.** -/
-theorem recovery17_pallas_rom_numeric_successOnly_finite_security
-    {Satisfies : Stmt → Wit → Prop} (hwords : dataWords p words ≤ 128512)
+shown are those of `joinSplit5_rom_numeric_successOnly_finite_security_of_le`. -/
+theorem joinSplit5_pallas_rom_numeric_successOnly_finite_security_of_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 542)
     (N : KeyNumbers Ad p active limbBits digits)
     (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
     (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
@@ -1318,11 +2111,11 @@ theorem recovery17_pallas_rom_numeric_successOnly_finite_security
     (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
     (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
     (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128), cx.stmt = x →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128), cx.stmt = x →
         (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128)) (w : Wit), Satisfies cx.stmt w →
       ∀ e : Fin p.eqLog → Fp,
         gateSum p.groups p.gateRounds
             ((gate cx e).table slots fun s =>
@@ -1347,31 +2140,35 @@ theorem recovery17_pallas_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (recovery17PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+      (joinSplit5PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre post)
-      (recovery17PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+      (joinSplit5PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame hwords x c pre post)
+        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
       (1 / 2 ^ 149) :=
-  recovery17_rom_numeric_successOnly_finite_security (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame
-    R₀ paths₁ paths₂ ser serO 𝒮 hwords _ _ Satisfies
+  joinSplit5_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂
+    frame
+    R₀ paths₁ paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
     hall₀ hser hserO hT hcb hnc hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
-/-- **The number at the sizes of the JoinSplit key with five inputs, from facts on the compiled
-circuit: at most `1 / 2 ^ 149`.** `recovery17_pallas_rom_numeric_successOnly_finite_security` for
-`73449` committed words, `394` searches of the compact proof and `44` of the circuit transcript, the
-sizes of this key at `8fd5d966`. The statement fixes these sizes and **not a profile or a circuit**:
-`p`, `N` and the facts `hshape`, `hread`, `hcirc`, `hrel` on the compiled circuit are parameters and
-hypotheses, as in `pallas_tableFacts_of_data`. `joinSplit5_profile_rom_finite_security`
-(`KeyProfilesRom.lean`) is this statement at the measured profile of the key.
+/-- **IronwoodJoinSplit with five inputs, from facts on the compiled circuit: at most
+`1 / 2 ^ 149`.** `joinSplit5_pallas_rom_numeric_successOnly_finite_security_of_le` for `69332`
+committed words, which fill the `542` blocks of the opening, `394` searches of the compact proof and
+`44` of the circuit transcript: the sizes of this key at `9e958c4c` (`KeySizes.joinSplit5`). The
+statement fixes these sizes and **not a profile or a circuit**: `p`, `N` and the facts `hshape`,
+`hread`, `hcirc`, `hrel` on the compiled circuit are parameters and hypotheses, as in
+`pallas_tableFacts_of_data`. The measured profile of this key in `KeyProfiles.lean`, at
+`9e958c4c`, has these sizes, and `KeyProfilesRom.lean` states this theorem at it.
 
-**The region of 2560 words of this opening is NOT decided by the designers.** -/
+**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves 2048
+words at every size; at this key the placement S′ needs 17 blocks (`KeyOpening.lean`,
+`notes/s-trailing-zero.md`, decision D1). -/
 theorem joinSplit5_pallas_rom_numeric_successOnly_finite_security
-    {Satisfies : Stmt → Wit → Prop} (hdata : dataWords p words = 73449)
+    {Satisfies : Stmt → Wit → Prop} (hdata : dataWords p words = 69332)
     (N : KeyNumbers Ad p active limbBits digits)
     (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
     (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
@@ -1383,11 +2180,11 @@ theorem joinSplit5_pallas_rom_numeric_successOnly_finite_security
     (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
     (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
     (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128), cx.stmt = x →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128), cx.stmt = x →
         (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128)) (w : Wit), Satisfies cx.stmt w →
       ∀ e : Fin p.eqLog → Fp,
         gateSum p.groups p.gateRounds
             ((gate cx e).table slots fun s =>
@@ -1411,26 +2208,28 @@ theorem joinSplit5_pallas_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (recovery17PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+      (joinSplit5PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies (hdata.trans_le (by norm_num)) x w c pre post)
-      (recovery17PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+        hdr hdrO₁ hdrO₂ frame Satisfies (congrArg (fun n => (n + 127) / 128) hdata) x w c pre post)
+      (joinSplit5PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame (hdata.trans_le (by norm_num)) x c pre post)
+        hdr hdrO₁ hdrO₂ frame (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
       (1 / 2 ^ 149) :=
-  recovery17_pallas_rom_numeric_successOnly_finite_security R₀ fq2 Why Ad words packingLog coord
+  joinSplit5_pallas_rom_numeric_successOnly_finite_security_of_le R₀ fq2 Why Ad words packingLog
+    coord
     basis dual rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-    paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame (hdata.trans_le (by norm_num)) N D hpk
+    paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame (congrArg (fun n => (n + 127) / 128) hdata)
+      N D hpk
     hpacking hend hm hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hT
-    (hcb.trans_le (by norm_num)) (by norm_num) hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost
+    hcb.le le_rfl hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost
     hQ₁ hQ₃
 
-/-- **Completeness of the retry policy of the hashed prover at `2 ^ 17` words, from facts on the
-compiled circuit, with no hypothesis on the positions.**
-`recovery17_rom_exhaustion_tier2_prob_le` for the prover built at pad addresses, with its
-hypothesis `TF` proved (`pallas_tableFacts_of_data`): in the real game
-`recovery17PallasRealGame` the hashed prover with `c ≤ 2 ^ 10` attempts gives the observer no
-proof with probability at most `(48 / 10 ^ 6) ^ c + 1 / 2 ^ 149`.
+/-- **Completeness of the retry policy of the hashed prover at IronwoodJoinSplit with five inputs,
+from facts on the compiled circuit, with no hypothesis on the positions.**
+`joinSplit5_rom_exhaustion_tier2_prob_le` for the prover built at pad addresses, with its hypothesis
+`TF` proved (`pallas_tableFacts_of_data`): in the real game `joinSplit5PallasRealGame` the hashed
+prover with `c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
+`(30 / 10 ^ 6) ^ c + 1 / 2 ^ 149`.
 
 This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
 of the model, for the pruned check and the reject of a zero coin. It is not hiding. The hypotheses
@@ -1439,12 +2238,10 @@ on the key and on the circuit are those of `pallas_tableFacts_of_data`: the inte
 `hlimb`; and the facts on the compiled circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved
 for no circuit of Hinoki. **The profile `p` is a parameter**: `KeyProfiles.lean` has the measured
 profiles of the five production keys and proves `N` for each. `hT`, `hsp`, `hsf`, `hcbits` and the
-base field (`hK`, `hlo`, `hhi`) are hypotheses as in `recovery17_rom_exhaustion_tier2_prob_le`. For
-the 9 bits of `hcbits` see the module docstring.
-
-**The region of 2560 words of this opening is NOT decided by the designers.** -/
-theorem recovery17_pallas_rom_exhaustion_tier2_prob_le
-    {Satisfies : Stmt → Wit → Prop} (hwords : dataWords p words ≤ 128512)
+base field (`hK`, `hlo`, `hhi`) are hypotheses as in `joinSplit5_rom_exhaustion_tier2_prob_le`. For
+the 9 bits of `hcbits` see the module docstring. -/
+theorem joinSplit5_pallas_rom_exhaustion_tier2_prob_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 542)
     (N : KeyNumbers Ad p active limbBits digits)
     (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
     (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
@@ -1456,11 +2253,11 @@ theorem recovery17_pallas_rom_exhaustion_tier2_prob_le
     (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
     (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
     (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128), cx.stmt = x →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128), cx.stmt = x →
         (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128)) (w : Wit), Satisfies cx.stmt w →
       ∀ e : Fin p.eqLog → Fp,
         gateSum p.groups p.gateRounds
             ((gate cx e).table slots fun s =>
@@ -1485,29 +2282,29 @@ theorem recovery17_pallas_rom_exhaustion_tier2_prob_le
     (hhi : q ≤ 2 ^ 256)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (recovery17PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+    (joinSplit5PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
       limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-      hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre
+      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
-      (48 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  recovery17_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO 𝒮 hwords _ _ Satisfies
+      (30 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
+  joinSplit5_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
     hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi hc
       hpre hQ₁
 
-/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at `2 ^ 17` words, from
-facts on the compiled circuit, under `CoinFreeIndepPruned`.**
-`recovery17_rom_exhaustion_indep_prob_le` for the prover built at pad addresses, with its
-hypothesis `TF` proved (`pallas_tableFacts_of_data`): in the real game
-`recovery17PallasRealGame` the hashed prover with `c ≤ 2 ^ 10` attempts gives the observer no
-proof with probability at most `(15 / 10 ^ 12) ^ c + 1 / 2 ^ 149`.
+/-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at IronwoodJoinSplit with
+five inputs, from facts on the compiled circuit, under `CoinFreeIndepPruned`.**
+`joinSplit5_rom_exhaustion_indep_prob_le` for the prover built at pad addresses, with its hypothesis
+`TF` proved (`pallas_tableFacts_of_data`): in the real game `joinSplit5PallasRealGame` the hashed
+prover with `c ≤ 2 ^ 10` attempts gives the observer no proof with probability at most
+`(11 / 10 ^ 12) ^ c + 1 / 2 ^ 149`.
 
-`hindep` is a hypothesis. It is not proved at any size, no numerical evidence was collected at
-this size, and the count of blocks `5` is taken over from `2 ^ 15` words without a check. If
-`hindep` is false this theorem says nothing.
+`hindep` is a hypothesis. It is not proved at any size, no numerical evidence was collected at this
+size, and the count of blocks `5` is taken over from `2 ^ 15` words without a check. If `hindep` is
+false this theorem says nothing.
 
 This is statement 2 of three, completeness of the retry policy of the designed prover with the caps
 of the model, for the pruned check and the reject of a zero coin. It is not hiding. The hypotheses
@@ -1516,12 +2313,10 @@ on the key and on the circuit are those of `pallas_tableFacts_of_data`: the inte
 `hlimb`; and the facts on the compiled circuit `hshape`, `hread`, `hcirc`, `hrel`, which are proved
 for no circuit of Hinoki. **The profile `p` is a parameter**: `KeyProfiles.lean` has the measured
 profiles of the five production keys and proves `N` for each. `hT`, `hsp`, `hsf`, `hcbits` and the
-base field (`hK`, `hlo`, `hhi`) are hypotheses as in `recovery17_rom_exhaustion_indep_prob_le`. For
-the 9 bits of `hcbits` see the module docstring.
-
-**The region of 2560 words of this opening is NOT decided by the designers.** -/
-theorem recovery17_pallas_rom_exhaustion_indep_prob_le
-    {Satisfies : Stmt → Wit → Prop} (hwords : dataWords p words ≤ 128512)
+base field (`hK`, `hlo`, `hhi`) are hypotheses as in `joinSplit5_rom_exhaustion_indep_prob_le`. For
+the 9 bits of `hcbits` see the module docstring. -/
+theorem joinSplit5_pallas_rom_exhaustion_indep_prob_le
+    {Satisfies : Stmt → Wit → Prop} (hblocks : (dataWords p words + 127) / 128 = 542)
     (N : KeyNumbers Ad p active limbBits digits)
     (D : DualBasis 128 coord basis dual rho) (hpk : 2 ^ packingLog ≤ p.lanes)
     (hpacking : packingLog ≤ p.logBits) (hend : Ad.endBit ≤ words * 2 ^ packingLog)
@@ -1533,11 +2328,11 @@ theorem recovery17_pallas_rom_exhaustion_indep_prob_le
     (hshape : ∀ cx, (circuit cx).WellFormed p.productLog)
     (hread : ∀ cx, (circuit cx).Below Ad.firstBit)
     (hcirc : ∀ x w, Satisfies x w →
-      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128), cx.stmt = x →
+      ∀ cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128), cx.stmt = x →
         (circuit cx).Holds (2 ^ p.logBits) (bitsOf (data x w)))
-    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.recovery17.pins → F128))
-        (Fin Geometry.recovery17.pins → F128)) (w : Wit), Satisfies cx.stmt w →
+    (hrel : ∀ (cx : Ctx Stmt (Hd × (Fin Geometry.joinSplit5.pins → F128))
+        (Fin Geometry.joinSplit5.pins → F128)) (w : Wit), Satisfies cx.stmt w →
       ∀ e : Fin p.eqLog → Fp,
         gateSum p.groups p.gateRounds
             ((gate cx e).table slots fun s =>
@@ -1558,25 +2353,25 @@ theorem recovery17_pallas_rom_exhaustion_indep_prob_le
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ b ∈ frame a, b.length < 2 ^ 64)
     {x : Stmt} {w : Wit} (hw : Satisfies x w)
-    (hindep : CoinFreeIndepPruned Novel.beta128 recovery17S (2 ^ 19) (2 ^ 18) 5)
+    (hindep : CoinFreeIndepPruned Novel.beta128 joinSplit5S (2 ^ 19) (2 ^ 18) 5)
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (recovery17PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
+    (joinSplit5PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
       limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-      hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre
+      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
-      (15 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
-  recovery17_rom_exhaustion_indep_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO 𝒮 hwords _ _ Satisfies
+      (11 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
+  joinSplit5_rom_exhaustion_indep_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
+    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
     hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hindep q hK hlo
       hhi hc hpre hQ₁
 
-end Recovery17
+end JoinSplit5
 
 /-! ## At the key switch (`2 ^ 13` words) -/
 

@@ -9,8 +9,10 @@ public import PQZcash.Hinoki.ZK.KeyOpeningRomPallas
 
 The statements of `KeyOpeningRomPallas.lean` take the profile `p` of a relation as a parameter
 and its integer facts `KeyNumbers` as a hypothesis. This file defines the profile and the pad
-addresses of each of the five production keys of the Rust at `8fd5d966` and checks
-`KeyNumbers` for them.
+addresses of each of the five production keys and checks `KeyNumbers` for them. The profiles
+of the four Recovery keys are measured at `9e958c4c`. That of the key switch was measured at
+`8fd5d966`, the revision its statements are at, and the probe at `9e958c4c` gave the same
+numbers (`notes/key-profiles-tz.md`).
 
 ## Result
 
@@ -35,12 +37,17 @@ maintained by hand.
 
 ## Where the numbers come from
 
-Revision `8fd5d966` of `zakura-core/common`; paths under `crates/hinoki/src`. **Measured**
-means: printed by a probe in `HinokiKey::from_relation` (`proof/keygen.rs:49-91`) in a scratch
-copy of that revision, when the test of the key builds it. `notes/key-profiles.md` has the
-command and the output. The keys of IronwoodJoinSplit and of the key switch are checked
-against their pinned digests by the code that builds them; those of OrchardRecovery and
-SaplingRecovery are built by `from_circuit`, as a verifier builds them.
+Revision `9e958c4c` of `zakura-core/common`, and `8fd5d966` for the key switch; paths under
+`crates/hinoki/src`. **Measured** means: printed by a probe at key generation in a scratch copy
+of that revision, when the test of the key builds it. `notes/key-profiles-tz.md` has the probe,
+the commands and the output at `9e958c4c`, `notes/key-profiles.md` at `8fd5d966`; the key
+switch has the same numbers at both. The
+keys of IronwoodJoinSplit and of the key switch are checked against their pinned digests by the
+code that builds them; those of OrchardRecovery and SaplingRecovery are built by
+`from_circuit`, as a verifier builds them.
+
+The source lines in the table are those of `notes/key-profiles.md`, read at `8fd5d966`; section 5
+of `notes/key-profiles-tz.md` has them at `9e958c4c`, where the constants are the same.
 
 | Field | Rust | Kind |
 | --- | --- | --- |
@@ -87,10 +94,10 @@ that the probe printed and that a proof of the key showed.
 * Any fact on a compiled circuit. The owner's scope is zero knowledge of the proof system and
   not of one circuit.
 * That the numbers of OrchardRecovery and SaplingRecovery are final. Nothing pins the digest of
-  these two keys: the source says that "the specification still has placeholders in the
-  domains of its hashes" (`orchard_recovery/proof.rs:29-32`, `sapling_recovery/proof.rs:27-30`
-  under `crates/orchard/src/circuit/halo2/recovery`). Their numbers can still move, and the
-  statements at their profiles then are about the relation as built at `8fd5d966`.
+  these two keys (`orchard_recovery/proof.rs:31`, `sapling_recovery/proof.rs:31` under
+  `crates/orchard/src/circuit/halo2/recovery`, read at `9e958c4c`). Their numbers can still
+  move, and the statements at their profiles then are about the relation as built at
+  `9e958c4c`.
 -/
 
 namespace PQZcash.Hinoki.ZK.Recovery
@@ -101,9 +108,9 @@ open PQZcash.Oracle PQZcash.Fields Schedule Checks
 
 namespace Profile
 
-/-- The profile of the IronwoodJoinSplit key with two inputs at `8fd5d966`, measured: 15
+/-- The profile of the IronwoodJoinSplit key with two inputs at `9e958c4c`, measured: 15
 coordinates, 15 gate rounds of degree 5, the groups `[2, 3, 4, 5, 3]` (four groups of products
-and one lookup selection), 22 rounds with `2 ^ 16` rows and 40 data columns, column sums of 58
+and one lookup selection), 22 rounds with `2 ^ 16` rows and 37 data columns, column sums of 58
 bits, `2 ^ 21` binary gates and products. `slackBits` is an argument and was not measured. -/
 def joinSplit2 (slackBits : ℕ) : Profile where
   eqLog := 15
@@ -114,7 +121,7 @@ def joinSplit2 (slackBits : ℕ) : Profile where
   columns := 25
   columnBits := 58
   logBits := 22
-  folds := 80
+  folds := 74
   foldBits := 80
   quotientBits := 24
   columnsLog := 6
@@ -124,9 +131,9 @@ def joinSplit2 (slackBits : ℕ) : Profile where
   lanes := 128
   slackBits := slackBits
 
-/-- The profile of the IronwoodJoinSplit key with five inputs at `8fd5d966`, measured: 16
+/-- The profile of the IronwoodJoinSplit key with five inputs at `9e958c4c`, measured: 16
 coordinates, 17 gate rounds of degree 5, the groups `[2, 3, 4, 5, 3]`, 24 rounds with `2 ^ 16`
-rows and 87 data columns, column sums of 59 bits, `2 ^ 22` binary gates and products.
+rows and 79 data columns, column sums of 59 bits, `2 ^ 22` binary gates and products.
 `slackBits` is an argument and was not measured. -/
 def joinSplit5 (slackBits : ℕ) : Profile where
   eqLog := 16
@@ -137,7 +144,7 @@ def joinSplit5 (slackBits : ℕ) : Profile where
   columns := 25
   columnBits := 59
   logBits := 24
-  folds := 174
+  folds := 158
   foldBits := 80
   quotientBits := 24
   columnsLog := 8
@@ -147,14 +154,13 @@ def joinSplit5 (slackBits : ℕ) : Profile where
   lanes := 128
   slackBits := slackBits
 
-/-- The profile of the OrchardRecovery key at `8fd5d966`, measured: 16 coordinates, 15 gate
-rounds of degree 5, the groups `[2, 3, 4, 5, 3]`, 23 rounds with `2 ^ 16` rows and 68 data
+/-- The profile of the OrchardRecovery key at `9e958c4c`, measured: 16 coordinates, 15 gate
+rounds of degree 5, the groups `[2, 3, 4, 5, 3]`, 23 rounds with `2 ^ 16` rows and 64 data
 columns, column sums of 59 bits, `2 ^ 21` binary gates and `2 ^ 15` products. `slackBits` is an
 argument and was not measured.
 
-Nothing pins the digest of this key: the source says that the specification "still has
-placeholders in the domains of its hashes" (`orchard_recovery/proof.rs:29-32`). The numbers are
-those of the relation as built at `8fd5d966` and can still move. -/
+Nothing pins the digest of this key (`orchard_recovery/proof.rs:31`, read at `9e958c4c`). The
+numbers are those of the relation as built at `9e958c4c` and can still move. -/
 def orchardRecovery (slackBits : ℕ) : Profile where
   eqLog := 16
   degree := 5
@@ -164,7 +170,7 @@ def orchardRecovery (slackBits : ℕ) : Profile where
   columns := 25
   columnBits := 59
   logBits := 23
-  folds := 136
+  folds := 128
   foldBits := 80
   quotientBits := 24
   columnsLog := 7
@@ -174,15 +180,14 @@ def orchardRecovery (slackBits : ℕ) : Profile where
   lanes := 128
   slackBits := slackBits
 
-/-- The profile of the SaplingRecovery key at `8fd5d966`, measured: 16 coordinates, 17 gate
+/-- The profile of the SaplingRecovery key at `9e958c4c`, measured: 16 coordinates, 17 gate
 rounds of degree 2, **one group of two factors and no lookup selection**, 23 rounds with
 `2 ^ 16` rows and 98 data columns, column sums of 59 bits, `2 ^ 20` binary gates and `2 ^ 16`
 products. It has one product, so the Rust runs no product sumcheck and `batchRounds` is unused.
 `slackBits` is an argument and was not measured.
 
-Nothing pins the digest of this key: the source says that the specification "still has
-placeholders in the domains of its hashes" (`sapling_recovery/proof.rs:27-30`). The numbers are
-those of the relation as built at `8fd5d966` and can still move. -/
+Nothing pins the digest of this key (`sapling_recovery/proof.rs:31`, read at `9e958c4c`). The
+numbers are those of the relation as built at `9e958c4c` and can still move. -/
 def saplingRecovery (slackBits : ℕ) : Profile where
   eqLog := 16
   degree := 2
@@ -206,7 +211,8 @@ def saplingRecovery (slackBits : ℕ) : Profile where
 gate rounds of degree 2, **one group of two factors and no lookup selection**, 20 rounds with
 `2 ^ 14` rows and 16 data columns, column sums of 55 bits, row folds of 78 bits, `2 ^ 18`
 binary gates and `2 ^ 17` products. It has one product, so the Rust runs no product sumcheck
-and `batchRounds` is unused. `slackBits` is an argument and was not measured. -/
+and `batchRounds` is unused. `slackBits` is an argument and was not measured. The probe at
+`9e958c4c` measured the same numbers. -/
 def keySwitchKey (slackBits : ℕ) : Profile where
   eqLog := 11
   degree := 2
@@ -230,30 +236,30 @@ end Profile
 
 /-! ## The pad addresses -/
 
-/-- The pad addresses of IronwoodJoinSplit with two inputs: `3989094` witness bits and 143
+/-- The pad addresses of IronwoodJoinSplit with two inputs: `3792238` witness bits and 143
 Pallas pad words, both measured. -/
 def joinSplit2Addresses : PadAddresses where
-  witnessBits := 3989094
+  witnessBits := 3792238
   pallasWords := 143
-  folds := 80
+  folds := 74
   columns := 25
   logBits := 22
 
-/-- The pad addresses of IronwoodJoinSplit with five inputs: `9211109` witness bits and 153
+/-- The pad addresses of IronwoodJoinSplit with five inputs: `8686201` witness bits and 153
 Pallas pad words, both measured. -/
 def joinSplit5Addresses : PadAddresses where
-  witnessBits := 9211109
+  witnessBits := 8686201
   pallasWords := 153
-  folds := 174
+  folds := 158
   columns := 25
   logBits := 24
 
-/-- The pad addresses of OrchardRecovery: `4506000` witness bits and 143 Pallas pad words, both
+/-- The pad addresses of OrchardRecovery: `4243856` witness bits and 143 Pallas pad words, both
 measured. -/
 def orchardRecoveryAddresses : PadAddresses where
-  witnessBits := 4506000
+  witnessBits := 4243856
   pallasWords := 143
-  folds := 136
+  folds := 128
   columns := 25
   logBits := 23
 
@@ -276,36 +282,36 @@ def keySwitchKeyAddresses : PadAddresses where
   logBits := 20
 
 /-- The starts of the pad regions of IronwoodJoinSplit with two inputs are the measured ones,
-and the pads end at word `31591`, the measured `end_word`. -/
+and the pads end at word `30047`, the measured `end_word`. -/
 theorem joinSplit2Addresses_starts :
-    joinSplit2Addresses.firstBit = 3989120 ∧ joinSplit2Addresses.columnStart = 3999360 ∧
-      joinSplit2Addresses.roundStart = 4001024 ∧ joinSplit2Addresses.pallasStart = 4006656 ∧
-      joinSplit2Addresses.quotientStart = 4043264 ∧
-      joinSplit2Addresses.endBit = 31591 * 128 := by
+    joinSplit2Addresses.firstBit = 3792256 ∧ joinSplit2Addresses.columnStart = 3801728 ∧
+      joinSplit2Addresses.roundStart = 3803392 ∧ joinSplit2Addresses.pallasStart = 3809024 ∧
+      joinSplit2Addresses.quotientStart = 3845632 ∧
+      joinSplit2Addresses.endBit = 30047 * 128 := by
   simp only [PadAddresses.endBit, PadAddresses.quotientStart, PadAddresses.pallasStart,
     PadAddresses.roundStart, PadAddresses.columnStart, PadAddresses.firstBit,
     joinSplit2Addresses, and_self]
 
 /-- The starts of the pad regions of IronwoodJoinSplit with five inputs are the measured ones,
-and the pads end at word `72506`, the measured `end_word`. -/
+and the pads end at word `68389`, the measured `end_word`. -/
 theorem joinSplit5Addresses_starts :
-    joinSplit5Addresses.firstBit = 9211136 ∧ joinSplit5Addresses.columnStart = 9233408 ∧
-      joinSplit5Addresses.roundStart = 9235072 ∧ joinSplit5Addresses.pallasStart = 9241216 ∧
-      joinSplit5Addresses.quotientStart = 9280384 ∧
-      joinSplit5Addresses.endBit = 72506 * 128 := by
+    joinSplit5Addresses.firstBit = 8686208 ∧ joinSplit5Addresses.columnStart = 8706432 ∧
+      joinSplit5Addresses.roundStart = 8708096 ∧ joinSplit5Addresses.pallasStart = 8714240 ∧
+      joinSplit5Addresses.quotientStart = 8753408 ∧
+      joinSplit5Addresses.endBit = 68389 * 128 := by
   simp only [PadAddresses.endBit, PadAddresses.quotientStart, PadAddresses.pallasStart,
     PadAddresses.roundStart, PadAddresses.columnStart, PadAddresses.firstBit,
     joinSplit5Addresses, and_self]
 
 /-- The starts of the pad regions of OrchardRecovery are the measured ones, and the pads end at
-word `35688`, the measured `end_word`. -/
+word `33632`, the measured `end_word`. -/
 theorem orchardRecoveryAddresses_starts :
-    orchardRecoveryAddresses.firstBit = 4506112 ∧
-      orchardRecoveryAddresses.columnStart = 4523520 ∧
-      orchardRecoveryAddresses.roundStart = 4525184 ∧
-      orchardRecoveryAddresses.pallasStart = 4531072 ∧
-      orchardRecoveryAddresses.quotientStart = 4567680 ∧
-      orchardRecoveryAddresses.endBit = 35688 * 128 := by
+    orchardRecoveryAddresses.firstBit = 4243968 ∧
+      orchardRecoveryAddresses.columnStart = 4260352 ∧
+      orchardRecoveryAddresses.roundStart = 4262016 ∧
+      orchardRecoveryAddresses.pallasStart = 4267904 ∧
+      orchardRecoveryAddresses.quotientStart = 4304512 ∧
+      orchardRecoveryAddresses.endBit = 33632 * 128 := by
   simp only [PadAddresses.endBit, PadAddresses.quotientStart, PadAddresses.pallasStart,
     PadAddresses.roundStart, PadAddresses.columnStart, PadAddresses.firstBit,
     orchardRecoveryAddresses, and_self]
@@ -336,11 +342,11 @@ theorem keySwitchKeyAddresses_starts :
 
 /-! ## The regions of the pads fit the tables -/
 
-/-- **The pad addresses of IronwoodJoinSplit with two inputs fit its profile with 40 data
-columns.** The data columns end at bit `40 * 2 ^ 16 = 2621440`, before the first pad at
-`3989120`, and the pads end at bit `4043648`, inside the `2 ^ 22` bits of the table. -/
+/-- **The pad addresses of IronwoodJoinSplit with two inputs fit its profile with 37 data
+columns.** The data columns end at bit `37 * 2 ^ 16 = 2424832`, before the first pad at
+`3792256`, and the pads end at bit `3846016`, inside the `2 ^ 22` bits of the table. -/
 theorem joinSplit2_fits (slackBits : ℕ) :
-    joinSplit2Addresses.Fits (Profile.joinSplit2 slackBits) 40 where
+    joinSplit2Addresses.Fits (Profile.joinSplit2 slackBits) 37 where
   folds_eq := rfl
   columns_eq := rfl
   logBits_eq := rfl
@@ -348,7 +354,7 @@ theorem joinSplit2_fits (slackBits : ℕ) :
   columnBits_le := (by norm_num : 58 ≤ 64)
   quotientBits_le := (by norm_num : 24 ≤ 64)
   data_le := by
-    change 40 * 2 ^ 16 ≤ joinSplit2Addresses.firstBit
+    change 37 * 2 ^ 16 ≤ joinSplit2Addresses.firstBit
     rw [joinSplit2Addresses_starts.1]
     norm_num
   end_le := by
@@ -356,11 +362,11 @@ theorem joinSplit2_fits (slackBits : ℕ) :
     rw [joinSplit2Addresses_starts.2.2.2.2.2]
     norm_num
 
-/-- **The pad addresses of IronwoodJoinSplit with five inputs fit its profile with 87 data
-columns.** The data columns end at bit `87 * 2 ^ 16 = 5701632`, before the first pad at
-`9211136`, and the pads end at bit `9280768`, inside the `2 ^ 24` bits of the table. -/
+/-- **The pad addresses of IronwoodJoinSplit with five inputs fit its profile with 79 data
+columns.** The data columns end at bit `79 * 2 ^ 16 = 5177344`, before the first pad at
+`8686208`, and the pads end at bit `8753792`, inside the `2 ^ 24` bits of the table. -/
 theorem joinSplit5_fits (slackBits : ℕ) :
-    joinSplit5Addresses.Fits (Profile.joinSplit5 slackBits) 87 where
+    joinSplit5Addresses.Fits (Profile.joinSplit5 slackBits) 79 where
   folds_eq := rfl
   columns_eq := rfl
   logBits_eq := rfl
@@ -368,7 +374,7 @@ theorem joinSplit5_fits (slackBits : ℕ) :
   columnBits_le := (by norm_num : 59 ≤ 64)
   quotientBits_le := (by norm_num : 24 ≤ 64)
   data_le := by
-    change 87 * 2 ^ 16 ≤ joinSplit5Addresses.firstBit
+    change 79 * 2 ^ 16 ≤ joinSplit5Addresses.firstBit
     rw [joinSplit5Addresses_starts.1]
     norm_num
   end_le := by
@@ -376,11 +382,11 @@ theorem joinSplit5_fits (slackBits : ℕ) :
     rw [joinSplit5Addresses_starts.2.2.2.2.2]
     norm_num
 
-/-- **The pad addresses of OrchardRecovery fit its profile with 68 data columns.** The data
-columns end at bit `68 * 2 ^ 16 = 4456448`, before the first pad at `4506112`, and the pads end
-at bit `4568064`, inside the `2 ^ 23` bits of the table. -/
+/-- **The pad addresses of OrchardRecovery fit its profile with 64 data columns.** The data
+columns end at bit `64 * 2 ^ 16 = 4194304`, before the first pad at `4243968`, and the pads end
+at bit `4304896`, inside the `2 ^ 23` bits of the table. -/
 theorem orchardRecovery_fits (slackBits : ℕ) :
-    orchardRecoveryAddresses.Fits (Profile.orchardRecovery slackBits) 68 where
+    orchardRecoveryAddresses.Fits (Profile.orchardRecovery slackBits) 64 where
   folds_eq := rfl
   columns_eq := rfl
   logBits_eq := rfl
@@ -388,7 +394,7 @@ theorem orchardRecovery_fits (slackBits : ℕ) :
   columnBits_le := (by norm_num : 59 ≤ 64)
   quotientBits_le := (by norm_num : 24 ≤ 64)
   data_le := by
-    change 68 * 2 ^ 16 ≤ orchardRecoveryAddresses.firstBit
+    change 64 * 2 ^ 16 ≤ orchardRecoveryAddresses.firstBit
     rw [orchardRecoveryAddresses_starts.1]
     norm_num
   end_le := by
@@ -438,31 +444,31 @@ theorem keySwitchKey_fits (slackBits : ℕ) :
 
 /-! ## The committed words -/
 
-/-- **IronwoodJoinSplit with two inputs commits `32460` words**: its `31591` witness words, 739
-mask words of the profile and 130 words of trace packing. `32460` is the measured `data_words`
+/-- **IronwoodJoinSplit with two inputs commits `30916` words**: its `30047` witness words, 739
+mask words of the profile and 130 words of trace packing. `30916` is the measured `data_words`
 of its opening policy. -/
 theorem joinSplit2_dataWords (slackBits : ℕ) :
-    dataWords (Profile.joinSplit2 slackBits) 31591 = 32460 := by
+    dataWords (Profile.joinSplit2 slackBits) 30047 = 30916 := by
   have h0 : (Profile.joinSplit2 0).maskWords = 739 := by decide +kernel
   have h : (Profile.joinSplit2 slackBits).maskWords = (Profile.joinSplit2 0).maskWords := rfl
   rw [dataWords, h, h0]
   rfl
 
-/-- **IronwoodJoinSplit with five inputs commits `73449` words**: its `72506` witness words,
-813 mask words of the profile and 130 words of trace packing. `73449` is the measured
+/-- **IronwoodJoinSplit with five inputs commits `69332` words**: its `68389` witness words,
+813 mask words of the profile and 130 words of trace packing. `69332` is the measured
 `data_words` of its opening policy. -/
 theorem joinSplit5_dataWords (slackBits : ℕ) :
-    dataWords (Profile.joinSplit5 slackBits) 72506 = 73449 := by
+    dataWords (Profile.joinSplit5 slackBits) 68389 = 69332 := by
   have h0 : (Profile.joinSplit5 0).maskWords = 813 := by decide +kernel
   have h : (Profile.joinSplit5 slackBits).maskWords = (Profile.joinSplit5 0).maskWords := rfl
   rw [dataWords, h, h0]
   rfl
 
-/-- **OrchardRecovery commits `36581` words**: its `35688` witness words, 763 mask words of the
-profile and 130 words of trace packing. `36581` is the measured `data_words` of its opening
+/-- **OrchardRecovery commits `34525` words**: its `33632` witness words, 763 mask words of the
+profile and 130 words of trace packing. `34525` is the measured `data_words` of its opening
 policy. -/
 theorem orchardRecovery_dataWords (slackBits : ℕ) :
-    dataWords (Profile.orchardRecovery slackBits) 35688 = 36581 := by
+    dataWords (Profile.orchardRecovery slackBits) 33632 = 34525 := by
   have h0 : (Profile.orchardRecovery 0).maskWords = 763 := by decide +kernel
   have h : (Profile.orchardRecovery slackBits).maskWords =
       (Profile.orchardRecovery 0).maskWords := rfl
@@ -523,66 +529,66 @@ theorem orchardRecovery_padTotal (slackBits : ℕ) :
   (by decide : padTotal (Profile.orchardRecovery 0) = 143)
 
 /-- **The integers of the IronwoodJoinSplit key with two inputs**: `KeyNumbers` for its
-profile at its pad addresses, with 40 data columns and 13 digits of 20 bits. No hypothesis is
-left. The numbers are measurements at `8fd5d966` (module docstring). -/
+profile at its pad addresses, with 37 data columns and 13 digits of 20 bits. No hypothesis is
+left. The numbers are measurements at `9e958c4c` (module docstring). -/
 theorem joinSplit2_keyNumbers (slackBits : ℕ) :
-    KeyNumbers joinSplit2Addresses (Profile.joinSplit2 slackBits) 40 20 13 where
+    KeyNumbers joinSplit2Addresses (Profile.joinSplit2 slackBits) 37 20 13 where
   lanes := rfl
   fits := joinSplit2_fits slackBits
   pad := le_of_eq (joinSplit2_padTotal slackBits)
   folds := rfl
-  active_le := (by norm_num : 40 ≤ 2 ^ 6)
+  active_le := (by norm_num : 37 ≤ 2 ^ 6)
   log := rfl
   pallas_count := (by norm_num : 25 * 58 + 143 * 256 + 24 < 2 ^ 24)
   fold := (by norm_num : 64 + 16 ≤ 80)
-  count := (by norm_num : 80 * 80 + 256 * 22 + 25 * 58 < 2 ^ 24)
+  count := (by norm_num : 74 * 80 + 256 * 22 + 25 * 58 < 2 ^ 24)
   fold_le := (by norm_num : 80 ≤ 2 ^ 16)
   fingerprint := (by norm_num : 1 + (25 * 58 + 143 * 256 + 24) + 24 ≤ 2 * 2 ^ 16)
-  coordinate := (by norm_num : 1 + (80 * 80 + 256 * 22 + 25 * 58) + 24 ≤ 2 * 2 ^ 16)
+  coordinate := (by norm_num : 1 + (74 * 80 + 256 * 22 + 25 * 58) + 24 ≤ 2 * 2 ^ 16)
   shaped := (joinSplit2_batched slackBits).shaped
   degree_pos := show 0 < 5 from by decide
   group_le := show ∀ k ∈ [2, 3, 4, 5, 3], k ≤ 5 from by decide
   digits := (by decide : 256 ≤ 20 * 13)
 
 /-- **The integers of the IronwoodJoinSplit key with five inputs**: `KeyNumbers` for its
-profile at its pad addresses, with 87 data columns and 13 digits of 20 bits. No hypothesis is
-left. The numbers are measurements at `8fd5d966` (module docstring). -/
+profile at its pad addresses, with 79 data columns and 13 digits of 20 bits. No hypothesis is
+left. The numbers are measurements at `9e958c4c` (module docstring). -/
 theorem joinSplit5_keyNumbers (slackBits : ℕ) :
-    KeyNumbers joinSplit5Addresses (Profile.joinSplit5 slackBits) 87 20 13 where
+    KeyNumbers joinSplit5Addresses (Profile.joinSplit5 slackBits) 79 20 13 where
   lanes := rfl
   fits := joinSplit5_fits slackBits
   pad := le_of_eq (joinSplit5_padTotal slackBits)
   folds := rfl
-  active_le := (by norm_num : 87 ≤ 2 ^ 8)
+  active_le := (by norm_num : 79 ≤ 2 ^ 8)
   log := rfl
   pallas_count := (by norm_num : 25 * 59 + 153 * 256 + 24 < 2 ^ 24)
   fold := (by norm_num : 64 + 16 ≤ 80)
-  count := (by norm_num : 174 * 80 + 256 * 24 + 25 * 59 < 2 ^ 24)
+  count := (by norm_num : 158 * 80 + 256 * 24 + 25 * 59 < 2 ^ 24)
   fold_le := (by norm_num : 80 ≤ 2 ^ 16)
   fingerprint := (by norm_num : 1 + (25 * 59 + 153 * 256 + 24) + 24 ≤ 2 * 2 ^ 16)
-  coordinate := (by norm_num : 1 + (174 * 80 + 256 * 24 + 25 * 59) + 24 ≤ 2 * 2 ^ 16)
+  coordinate := (by norm_num : 1 + (158 * 80 + 256 * 24 + 25 * 59) + 24 ≤ 2 * 2 ^ 16)
   shaped := (joinSplit5_batched slackBits).shaped
   degree_pos := show 0 < 5 from by decide
   group_le := show ∀ k ∈ [2, 3, 4, 5, 3], k ≤ 5 from by decide
   digits := (by decide : 256 ≤ 20 * 13)
 
 /-- **The integers of the OrchardRecovery key**: `KeyNumbers` for its profile at its pad
-addresses, with 68 data columns and 13 digits of 20 bits. No hypothesis is left. The numbers
-are measurements at `8fd5d966` (module docstring). -/
+addresses, with 64 data columns and 13 digits of 20 bits. No hypothesis is left. The numbers
+are measurements at `9e958c4c` (module docstring). -/
 theorem orchardRecovery_keyNumbers (slackBits : ℕ) :
-    KeyNumbers orchardRecoveryAddresses (Profile.orchardRecovery slackBits) 68 20 13 where
+    KeyNumbers orchardRecoveryAddresses (Profile.orchardRecovery slackBits) 64 20 13 where
   lanes := rfl
   fits := orchardRecovery_fits slackBits
   pad := le_of_eq (orchardRecovery_padTotal slackBits)
   folds := rfl
-  active_le := (by norm_num : 68 ≤ 2 ^ 7)
+  active_le := (by norm_num : 64 ≤ 2 ^ 7)
   log := rfl
   pallas_count := (by norm_num : 25 * 59 + 143 * 256 + 24 < 2 ^ 24)
   fold := (by norm_num : 64 + 16 ≤ 80)
-  count := (by norm_num : 136 * 80 + 256 * 23 + 25 * 59 < 2 ^ 24)
+  count := (by norm_num : 128 * 80 + 256 * 23 + 25 * 59 < 2 ^ 24)
   fold_le := (by norm_num : 80 ≤ 2 ^ 16)
   fingerprint := (by norm_num : 1 + (25 * 59 + 143 * 256 + 24) + 24 ≤ 2 * 2 ^ 16)
-  coordinate := (by norm_num : 1 + (136 * 80 + 256 * 23 + 25 * 59) + 24 ≤ 2 * 2 ^ 16)
+  coordinate := (by norm_num : 1 + (128 * 80 + 256 * 23 + 25 * 59) + 24 ≤ 2 * 2 ^ 16)
   shaped := (orchardRecovery_batched slackBits).shaped
   degree_pos := show 0 < 5 from by decide
   group_le := show ∀ k ∈ [2, 3, 4, 5, 3], k ≤ 5 from by decide
@@ -638,7 +644,7 @@ theorem keySwitchKey_padTotal (slackBits : ℕ) :
 /-- **The integers of the SaplingRecovery key**: `KeyNumbers` for its profile at its pad
 addresses, with 98 data columns and 13 digits of 20 bits. No hypothesis is left. The profile
 is below four products, and the field `shaped` is `saplingRecovery_shaped`. The numbers are
-measurements at `8fd5d966` (module docstring), of a key whose digest nothing pins. -/
+measurements at `9e958c4c` (module docstring), of a key whose digest nothing pins. -/
 theorem saplingRecovery_keyNumbers (slackBits : ℕ) :
     KeyNumbers saplingRecoveryAddresses (Profile.saplingRecovery slackBits) 98 20 13 where
   lanes := rfl
@@ -661,7 +667,7 @@ theorem saplingRecovery_keyNumbers (slackBits : ℕ) :
 /-- **The integers of the key switch authorization key**: `KeyNumbers` for its profile at its
 pad addresses, with 16 data columns and 13 digits of 20 bits. No hypothesis is left. The
 profile is below four products, and the field `shaped` is `keySwitchKey_shaped`. The numbers
-are measurements at `8fd5d966` (module docstring). -/
+are measurements at `8fd5d966`, and the same at `9e958c4c` (module docstring). -/
 theorem keySwitchKey_keyNumbers (slackBits : ℕ) :
     KeyNumbers keySwitchKeyAddresses (Profile.keySwitchKey slackBits) 16 20 13 where
   lanes := rfl
