@@ -79,6 +79,7 @@ import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.Limits.Challenge
+import PQZcash.Hinoki.Soundness.Composition.Limits.Positions
 import PQZcash.Hinoki.Soundness.Composition.Limits.Prime
 import PQZcash.Hinoki.Soundness.Composition.Positions
 import PQZcash.Hinoki.Soundness.Composition.Preamble
@@ -4203,4 +4204,21 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.lastAbsorbed_absorb
 assert_computable PQZcash.Hinoki.Composition.Limits.absorbedValue
 assert_computable PQZcash.Hinoki.Composition.Limits.lastAbsorbed
 assert_computable PQZcash.Hinoki.Composition.Limits.notNewPrime
+
+-- The limit on the samples of the positions of a level's queries (`…/Limits/Positions.lean`).
+-- The test is the verifier's sampling, and it passes if `n` samples leave fewer than `count`
+-- distinct positions. Then `n - (count - 1)` of the samples at least each gave one of at most
+-- `count - 1` positions that were found before, so against fresh answers the chance is at
+-- most `2 ^ n * ((count - 1) / modulus) ^ (n - (count - 1))`, and a computation ends with such
+-- samples in its log with that chance for each of its queries.
+assert_axioms PQZcash.Hinoki.Composition.Limits.positionsLimit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.chance_shortTest_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.chance_shortTest_le_shortBound
+assert_axioms PQZcash.Hinoki.Composition.Limits.shortBound_step
+assert_axioms PQZcash.Hinoki.Composition.Limits.chance_shortTest_fresh
+assert_axioms PQZcash.Hinoki.Composition.Limits.inBlock_of_reaches_shortTest
+assert_axioms PQZcash.Hinoki.Composition.Limits.shortTest_of_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.shortTest_zero_of_lt
+assert_axioms PQZcash.Hinoki.Composition.Limits.shortTest_succ_of_lt
+assert_computable PQZcash.Hinoki.Composition.Limits.shortTest
 
