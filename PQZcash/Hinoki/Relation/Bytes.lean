@@ -65,6 +65,9 @@ not proved: the key check reads the Recovery key with `parse`. The paths are und
   (`Relation.BinarySection.derivedInOrder`). halo2 checks the form of a derived wire against
   the derived wires that there are before it adds the wire (`BinaryCircuitBuilder::derive`,
   `circuit/binary_circuit/mod.rs:635`).
+* A binary circuit with the tag of one that has derived wires, and none of them. halo2 writes
+  the other tag for a circuit without derived wires (`BinaryCircuit::absorb`,
+  `circuit/binary_circuit/mod.rs:416`), so these would be other bytes for the same circuit.
 
 It does not compare a slot with the bits that the bit sumcheck counts. halo2's compiler places
 every slot among them, and no line of it tests that, so the condition stays one that is
@@ -368,7 +371,9 @@ def affine (hasDerived : Bool) (needs : WireNeeds) : Reader WireNeeds := do
 `start`. The parts are counted and passed over, and their bytes are kept. Every wire is read,
 and a circuit with a wire that names a bit or a derived wire that it does not have is refused.
 Of a placement, the number of bits of the arithmetic witness is read, which is its first number
-(`separated_binary.rs:184`). -/
+(`separated_binary.rs:184`). A circuit that has the tag of one with derived wires and no derived
+wire is refused: halo2 writes that tag only for a circuit that has some
+(`circuit/binary_circuit/mod.rs:416`, `:431-439`). -/
 def binaryCircuit (start : ℕ) : Reader BinarySection := do
   let first ← get
   let hasDerived ← tag? "bitz-binary-circuit-v2"
@@ -376,6 +381,7 @@ def binaryCircuit (start : ℕ) : Reader BinarySection := do
   let mut needs : WireNeeds := { bits := 0, derived := 0 }
   if hasDerived then
     derived ← u64
+    if derived = 0 then throw "a binary circuit without derived wires has the tag of one with them"
     for _ in [0:derived] do
       needs ← affine hasDerived needs
   else if !(← tag? "bitz-binary-circuit-v1") then
@@ -813,6 +819,15 @@ def testDerived (kind : UInt8) (index : ℕ) : Relation :=
 -- derived wire that the circuit has.
 #guard (Relation.parse (testDerived 1 0).encode).toOption.isNone
 #guard (Relation.parse (testDerived 1 1).encode).toOption.isNone
+
+-- A binary circuit of one bit that has the tag of a circuit with derived wires and none of
+-- them is refused. With the other tag, and without the number of the derived wires, it is the
+-- binary circuit of the small circuit.
+#guard
+  let tagged := putU64 (putU64 (putU64 (putU64 (putU64 "bitz-binary-circuit-v2".toUTF8 0) 1) 0) 0) 0
+  (Relation.parse ({ testRelation with
+    binary := testRelation.binary.map ({ · with bytes := tagged }) } : Relation).encode
+      ).toOption.isNone
 
 /-- The bytes of a binary circuit of two bits that is placed apart: no gate, a word addition of
 two input bits, which are a constant and the first bit, a binding, and a placement with an

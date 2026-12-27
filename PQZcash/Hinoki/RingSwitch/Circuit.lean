@@ -91,11 +91,16 @@ runs have the constant in a target and the value at two points.
 `Circuit.read?` finds the parts of a circuit in its bytes, and refuses bytes that do not end
 where their parts end. It checks that the outputs of the gates, the addresses and the bindings
 name bits that there are, that no binding is wider than 255 bits, and that the first witness
-bit and the number of bits add up to less than `2 ^ 64`. It does not read the wires: `Relation.parse` has, for the circuit of a
-key that it returns. A wire that named no bit would count as zero here, where the Rust would
-stop. So would a wire of a derived wire that named that derived wire or a later one
-(`Circuit.derive`). `Relation.parse` returns no circuit with either
-(`Relation.BinarySection.derivedInOrder`, in `PQZcash/Hinoki/Relation/Bytes.lean`).
+bit and the number of bits add up to less than `2 ^ 64`.
+
+It does not read the wires: `Relation.parse` has, for the circuit of a key that it returns. A
+wire that named no bit would count as zero here, where the Rust would stop. So would a wire of
+a derived wire that named that derived wire or a later one (`Circuit.derive`). `Relation.parse`
+returns no circuit with either (`Relation.BinarySection.derivedInOrder`, in
+`PQZcash/Hinoki/Relation/Bytes.lean`).
+
+It takes a circuit that has the tag of one with derived wires and none of them, which halo2
+does not write. `Relation.parse` returns no such circuit either.
 -/
 
 namespace PQZcash.Hinoki.RingSwitch
