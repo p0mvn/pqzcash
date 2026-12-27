@@ -14,6 +14,7 @@ import PQZcash.Hinoki.Beep.Claim
 import PQZcash.Hinoki.Beep.Complete
 import PQZcash.Hinoki.Beep.Mask
 import PQZcash.Hinoki.Beep.Opening
+import PQZcash.Hinoki.Beep.Scales
 import PQZcash.Hinoki.BitSumcheck
 import PQZcash.Hinoki.Bitz
 import PQZcash.Hinoki.Bitz.Candidates
@@ -4221,4 +4222,17 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.shortTest_of_le
 assert_axioms PQZcash.Hinoki.Composition.Limits.shortTest_zero_of_lt
 assert_axioms PQZcash.Hinoki.Composition.Limits.shortTest_succ_of_lt
 assert_computable PQZcash.Hinoki.Composition.Limits.shortTest
+
+-- The bound on the reads of a scale of the compact mask (`PQZcash/Hinoki/Beep/Scales.lean`).
+-- A larger bound changes nothing, unless the smaller one was met: the weights extend to the
+-- same, or they are refused alike. `Beep.FindsScales` is a hypothesis about BLAKE3, whose key
+-- derivation gives the mixer its stream: for every seed, every scale of the layout is found
+-- within the bound. The stream is not one of the oracles, so it is not proved, and no chance
+-- is stated for it. With it the weights extend alike within any larger bound.
+assert_axioms PQZcash.Hinoki.Beep.extend_blake3Mixer_eq
+assert_axioms PQZcash.Hinoki.Beep.Mask.extend_eq_of_visit_ne_bound
+assert_axioms PQZcash.Hinoki.Beep.Mask.visit_eq_of_ne_bound
+assert_axioms PQZcash.Hinoki.Beep.Mask.lanesMixes_eq_of_ne_bound
+assert_axioms PQZcash.Hinoki.Beep.Mask.laneMixes_eq_of_ne_bound
+assert_axioms PQZcash.Hinoki.Beep.Mask.scale_eq_of_ne_none
 
