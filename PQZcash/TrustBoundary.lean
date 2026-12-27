@@ -77,9 +77,12 @@ import PQZcash.Hinoki.Soundness.Bridge.Weights
 import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
+import PQZcash.Hinoki.Soundness.Composition.Limits.Challenge
 import PQZcash.Hinoki.Soundness.Composition.Positions
 import PQZcash.Hinoki.Soundness.Composition.Preamble
 import PQZcash.Hinoki.Soundness.Composition.Recorded
+import PQZcash.Hinoki.Soundness.Composition.Touched
+import PQZcash.Hinoki.Soundness.Composition.Unusable
 import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitStates
@@ -4130,3 +4133,49 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Gates.width_le_of_ringSwitchSetup?
 -- more, for which halo2's verifier refuses every proof and which `Circuit.read?` refuses.
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.start_add_bits_lt_of_read?
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.start_add_bits_lt_of_ringSwitchSetup?
+
+/-! ## The limits on the samples (`…/Composition/Touched.lean`, `Unusable.lean`, `Limits/`) -/
+
+-- Tests that the first query to touch them starts (`…/Composition/Touched.lean`). A family of
+-- tests, one for each start, where a query belongs to the test of one start at most. The test
+-- of a start is started by the first query of the log that belongs to it, whichever that is, so
+-- its chance is the chance against fresh answers, and a computation ends with a test that
+-- passes with that chance for each of its queries.
+assert_axioms PQZcash.Hinoki.Composition.passed_prob_le
+assert_axioms PQZcash.Hinoki.Composition.passed_logFrom
+assert_axioms PQZcash.Hinoki.Composition.PassedAmong.mono
+assert_axioms PQZcash.Hinoki.Composition.mem_touchStarts
+
+-- Samples in a row that will not do (`…/Composition/Unusable.lean`). The verifier samples
+-- again where the bytes will not do, and the model refuses after `n` such samples in a row. A
+-- state that is not one that such a sample leaves starts a run, and a query is a sample of the
+-- run of one valid start at most. Against fresh answers `n` samples in a row will not do with
+-- probability at most `p ^ n`, so a computation ends with such a run in its log with that
+-- chance for each of its queries.
+assert_axioms PQZcash.Hinoki.Composition.unusableRun_prob_le
+assert_axioms PQZcash.Hinoki.Composition.chance_unusableTest_le
+assert_axioms PQZcash.Hinoki.Composition.eq_of_inRun
+assert_axioms PQZcash.Hinoki.Composition.inRun_of_reaches
+assert_axioms PQZcash.Hinoki.Composition.runTables_unusableTest_succ
+assert_axioms PQZcash.Hinoki.Composition.queries_unusableTest_succ
+assert_axioms PQZcash.Hinoki.Composition.AfterUnusable.start_eq
+assert_axioms PQZcash.Hinoki.Composition.AfterUnusable.valid
+assert_axioms PQZcash.Hinoki.Composition.AfterUnusable.length_history
+assert_axioms PQZcash.Hinoki.Composition.startsRun_of_getLast?
+assert_axioms PQZcash.Hinoki.Composition.startsRun_withSampled
+assert_axioms PQZcash.Hinoki.Composition.sample_snd_eq_withSampled
+assert_axioms PQZcash.Hinoki.Composition.valid_withSampled
+assert_axioms PQZcash.Hinoki.Composition.withSampled_inj
+assert_computable PQZcash.Hinoki.Composition.withSampled
+assert_computable PQZcash.Hinoki.Composition.unusableTest
+
+-- The limit on the samples of a challenge of the bit sumcheck (`…/Limits/Challenge.lean`). 16
+-- bytes are no element of the extension of the fp64 field with probability at most
+-- `1 / 2 ^ 57`, so a computation ends with `n` such samples in a row in its log with
+-- probability at most `(1 / 2 ^ 57) ^ n` for each of its queries: `1 / 2 ^ 171` for the
+-- verifier's three samples.
+assert_axioms PQZcash.Hinoki.Composition.Limits.challengeLimit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.uniform_notElement_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.ncard_notElement_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.bound_pow
+
