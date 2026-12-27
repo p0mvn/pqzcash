@@ -178,6 +178,7 @@ import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bits
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bitz
 import PQZcash.Hinoki.Soundness.KeyConditions
 import PQZcash.Hinoki.Soundness.KeyConditions.Checks
+import PQZcash.Hinoki.Soundness.KeyConditions.Circuit
 import PQZcash.Hinoki.Soundness.KeyConditions.Parse
 import PQZcash.Hinoki.Soundness.KeyConditions.Read
 import PQZcash.Hinoki.Soundness.Lookup
@@ -4116,3 +4117,11 @@ assert_axioms PQZcash.Hinoki.Capture.KeyFile.checked_of_key
 assert_computable PQZcash.Hinoki.Relation.Reader.derivedInOrder
 assert_computable PQZcash.Hinoki.Relation.BinarySection.derivedInOrder
 assert_axioms PQZcash.Hinoki.Relation.derivedInOrder_of_parse
+
+-- A binding of the binary circuit that is wider than 255 bits, which halo2 cannot build and
+-- `Circuit.read?` refuses (`PQZcash/Hinoki/Soundness/KeyConditions/Circuit.lean`). So the
+-- circuit that the sixth stage takes from a key, which is one that `read?` returned, has none.
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.width_le_of_readPlacement
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.width_le_of_read?
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.read?_of_ringSwitchSetup?
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.width_le_of_ringSwitchSetup?
