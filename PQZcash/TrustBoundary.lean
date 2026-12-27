@@ -4089,3 +4089,12 @@ assert_axioms PQZcash.Hinoki.Capture.KeyFile.gateDegree_of_key
 -- and, for the second, the comparison with the Recovery key's numbers.
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_read_prob_le
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_read_prob_le_of_check
+
+-- The counts of the binary circuit, which `Relation.encode` does not write. The reader counts
+-- them a second time, in the bytes of the section read alone, and refuses a compiled circuit
+-- whose section is not what that gives (`PQZcash/Hinoki/Relation/Bytes.lean`). So the bytes of
+-- a compiled circuit that is read, and of a key that is read, fix them.
+assert_computable PQZcash.Hinoki.Relation.BinarySection.ofBytes
+assert_computable PQZcash.Hinoki.Relation.binaryCounted
+assert_axioms PQZcash.Hinoki.Relation.binary_of_parse
+assert_axioms PQZcash.Hinoki.Capture.KeyFile.binary_of_key

@@ -15,7 +15,10 @@ and two of the three conditions of the second
 ## What is still assumed
 
 * `hread`: the key is read from a key file, as `PQZcash/Hinoki/Fixtures/KeyCheck.lean` reads
-  the Recovery key.
+  the Recovery key. With it the counts of the key's binary circuit, which its layouts are
+  derived from, are those of its bytes (`Capture.KeyFile.binary_of_key`): the theorem that
+  this one follows from holds as well of a key with other counts, whose layouts are not those
+  of its bytes.
 * `P : KeyParts key`: the key derives its layouts. A key that does not accepts nothing.
 * `hslots : key.slotsCounted = true`: the bit sumcheck counts every bit of every slot. It is a
   computation on the key, which no reader checks: halo2's compiler places the slots so, and

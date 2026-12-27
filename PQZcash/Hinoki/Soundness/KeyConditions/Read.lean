@@ -28,10 +28,23 @@ indices and refuses a product with fewer than two forms and a query on an odd eq
 (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`). So `Key.soundnessConditions`, which is
 the three conditions together, is `Key.slotsCounted` for a key that is read.
 
+## What the bytes do not fix of a key that is not read
+
+`Relation.encode` writes the first bit and the bytes of the binary circuit, and not the eight
+numbers that the reader counts in the bytes. So two keys can have the same bytes and the same
+digests, and differ in a count: in the number of bits of the arithmetic witness, which the
+layout of the BitZ reduction is derived from. For a key that is read the counts are those of
+the bytes (`KeyFile.binary_of_key`). So the theorems for a key that is read
+(`Composition.verify_soundness_read_prob_le`,
+`Composition.Recovery.verify_soundness_read_prob_le_of_check`) are about the layout that the
+key's bytes give, and the theorems that they follow from are about the layout of a key's
+counts, whatever its bytes.
+
 ## What is proved, and what is not
 
-Proved: the first four rows of the table, and that the degree of the gate sumcheck of a key
-that is read is the one that halo2 computes (`KeyFile.gateDegree_of_key`).
+Proved: the first four rows of the table, that the binary section of a key that is read is
+what the reader counts in its bytes, and that the degree of the gate sumcheck of a key that is
+read is the one that halo2 computes (`KeyFile.gateDegree_of_key`).
 
 Not proved: `Key.slotsCounted` for a key that is read. It compares the slots with the layout
 that the key derives, and no reader checks it: halo2's compiler places every slot among the
@@ -184,6 +197,16 @@ theorem KeyFile.soundnessConditions_eq_of_key {file : KeyFile} {key : Key}
     (Relation.productsHaveForms_iff _).mpr (Pallas.productsHaveForms_of_parse hparse),
     (Relation.evenEquations_iff _).mpr (Pallas.Lookup.evenEquations_of_parse hparse),
     Bool.true_and, Bool.true_and]
+
+/-- **The binary section of a key that is read is what the reader gives for the section's own
+first bit and bytes.** So the key's bytes fix the section's eight counts, which
+`Relation.encode` does not write. One of them is the number of bits of the arithmetic witness,
+which the key's layout of the BitZ reduction is derived from (`Key.bitz?`). A key that is not
+read can have other counts with the same bytes and the same digests. -/
+theorem KeyFile.binary_of_key {file : KeyFile} {key : Key} (h : file.key = .ok key)
+    {binary : Relation.BinarySection} (hbinary : key.relation.binary = some binary) :
+    Relation.BinarySection.ofBytes binary.start binary.bytes = some binary :=
+  Relation.binary_of_parse (KeyFile.parse_of_key h) hbinary
 
 /-- The degree of the gate sumcheck of a key that is read is the one that halo2 computes from
 the same groups (`Relation.halo2GateDegree`). -/

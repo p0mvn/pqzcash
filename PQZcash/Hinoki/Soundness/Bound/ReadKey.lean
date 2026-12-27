@@ -19,6 +19,9 @@ counts every bit of every slot (`hslots`), and that it passes the comparison wit
 (`hcheck`). The last two are runs of a program on the key, and not theorems for the Recovery
 key, which is too large to commit: `PQZcash/Hinoki/Fixtures/KeyCheck.lean` reports both. The
 others are that the test of primality takes only primes, and the bound on the queries.
+
+With `hread` the counts of the key's binary circuit, which its layouts are derived from, are
+those of its bytes (`Capture.KeyFile.binary_of_key`).
 -/
 
 namespace PQZcash.Hinoki.Composition.Recovery

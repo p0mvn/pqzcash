@@ -34,8 +34,8 @@ It reads the whole file, and it exits with 1 if a check fails. The checks are:
 
 * The file is a key file, and its key is the key of every Recovery fixture.
 * Its compiled circuit is read whole by `Relation.parse`, which refuses what `Relation.encode`
-  does not give back, and three shapes that no compiled circuit of halo2 has
-  (`PQZcash/Hinoki/Relation/Bytes.lean`).
+  does not give back, three shapes that no compiled circuit of halo2 has, and a binary circuit
+  whose counts are not those of its bytes read alone (`PQZcash/Hinoki/Relation/Bytes.lean`).
 * The compiled circuit hashes to the circuit digest that the key and every fixture carry
   (`Key.bindsCircuit`): the Lean BLAKE3 hashes all of it, which takes some minutes.
 * The key has the layouts of a key that key generation builds: its grid and its frame are what

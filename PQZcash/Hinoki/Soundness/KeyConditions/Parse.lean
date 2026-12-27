@@ -8,7 +8,8 @@ Of the three conditions that the soundness lemmas take of a key, a compiled circ
 `Relation.parse` returns has two: every product has a form (`Pallas.productsHaveForms_of_parse`),
 and the first equation of each query of each point selection is even
 (`Pallas.Lookup.evenEquations_of_parse`). It also has the degree of the gate sumcheck that halo2
-computes (`Relation.gateDegree_eq_of_parse`).
+computes (`Relation.gateDegree_eq_of_parse`), and the counts of its binary circuit are those of
+its bytes (`Relation.binary_of_parse`).
 
 ## Why it gives them
 
@@ -17,6 +18,14 @@ computes (`Relation.gateDegree_eq_of_parse`).
 (`Relation.evenEquations`). By the Rust, no compiled circuit of halo2 has either:
 `PQZcash/Hinoki/Relation/Bytes.lean` gives the lines. A key with factored gates carries the
 number of a product's forms, and one without has two.
+
+## The counts of the binary circuit
+
+`Relation.encode` writes the first bit and the bytes of the binary circuit, and not the eight
+numbers that the reader counts in them. `Relation.read` counts them a second time, in the
+bytes of the section read alone, and refuses a circuit whose section is not what that gives
+(`Relation.binaryCounted`). So for a compiled circuit that is read the counts are a function of
+what is written, and the circuit digest fixes them.
 
 ## The degree of the gate sumcheck
 
@@ -29,13 +38,15 @@ are equal.
 ## What is proved, and what is not
 
 Proved, for every compiled circuit that `Relation.parse` returns: the two conditions, in the
-form in which the lemma of the third stage takes them, and that `Relation.gateDegree` is
+form in which the lemma of the third stage takes them, that its binary section is what the
+reader gives for the section's bytes, and that `Relation.gateDegree` is
 `Relation.halo2GateDegree`.
 
 Not proved: the third condition, that the bit sumcheck counts every bit of every slot
 (`Key.slotsCounted`). It is about the layout of the key, and the reader does not check it. Nor
 that `Relation.gateGroups` are the groups of halo2: they follow `Layout::new` and are compared
-with it at the Recovery circuit (`PQZcash/Hinoki/Layout.lean`).
+with it at the Recovery circuit (`PQZcash/Hinoki/Layout.lean`). Nor that the reader counts in a
+binary circuit what halo2 counts: the theorem is that it counts the same in the same bytes.
 -/
 
 namespace PQZcash.Hinoki.Relation
@@ -43,9 +54,10 @@ namespace PQZcash.Hinoki.Relation
 /-! ## What the reader checks -/
 
 /-- What `Relation.read` checks of a compiled circuit before it returns it: every product has
-two forms at least, and the first equation of each query is even. -/
+two forms at least, the first equation of each query is even, and the binary section is what
+the reader gives for its own bytes. -/
 theorem of_read {bytes : ByteArray} {r : Relation} (h : Relation.read bytes = .ok r) :
-    r.productsHaveTwoForms = true ∧ r.evenEquations = true := by
+    r.productsHaveTwoForms = true ∧ r.evenEquations = true ∧ r.binaryCounted = true := by
   unfold Relation.read at h
   cases hrun : (Reader.relation.run bytes).run 0 with
   | error message =>
@@ -57,10 +69,15 @@ theorem of_read {bytes : ByteArray} {r : Relation} (h : Relation.read bytes = .o
     by_cases hlast : last = bytes.size
     · by_cases hforms : relation.productsHaveTwoForms = true
       · by_cases heven : relation.evenEquations = true
-        · have hr : relation = r := by
-            simpa [bind, Except.bind, hlast, hforms, heven, pure, Except.pure] using h
-          rw [← hr]
-          exact ⟨hforms, heven⟩
+        · by_cases hcounted : relation.binaryCounted = true
+          · have hr : relation = r := by
+              simpa [bind, Except.bind, hlast, hforms, heven, hcounted, pure, Except.pure]
+                using h
+            rw [← hr]
+            exact ⟨hforms, heven, hcounted⟩
+          · exact absurd h (by
+              simp [bind, Except.bind, hlast, hforms, heven, hcounted, throw, throwThe,
+                MonadExceptOf.throw])
         · exact absurd h (by
             simp [bind, Except.bind, hlast, hforms, heven, throw, throwThe, MonadExceptOf.throw])
       · exact absurd h
@@ -97,6 +114,19 @@ theorem two_le_length_forms_of_parse {bytes : ByteArray} {r : Relation}
   rw [productsHaveTwoForms, Array.all_eq_true_iff_forall_mem] at hforms
   intro product hproduct
   exact of_decide_eq_true (hforms product (Array.mem_toList_iff.mp hproduct))
+
+/-! ## The counts of the binary circuit -/
+
+/-- **The binary section of a compiled circuit that `Relation.parse` returns is what the reader
+gives for the section's own first bit and bytes.** Those two are what `Relation.encode` writes
+of the section. So the bytes of the compiled circuit, which the circuit digest hashes, fix the
+section's eight counts, among them the number of bits of the arithmetic witness. -/
+theorem binary_of_parse {bytes : ByteArray} {r : Relation} (h : Relation.parse bytes = .ok r)
+    {binary : BinarySection} (hbinary : r.binary = some binary) :
+    BinarySection.ofBytes binary.start binary.bytes = some binary := by
+  obtain ⟨-, -, hcounted⟩ := of_read (read_of_parse h)
+  rw [binaryCounted, hbinary] at hcounted
+  simpa using hcounted
 
 /-! ## The degree of the gate sumcheck -/
 
@@ -192,7 +222,7 @@ a key that is read. -/
 theorem Lookup.evenEquations_of_parse {bytes : ByteArray} {r : Relation}
     (h : Relation.parse bytes = .ok r) :
     ∀ selection ∈ r.selections.toList, Lookup.EvenEquations selection := by
-  obtain ⟨-, heven⟩ := Relation.of_read (Relation.read_of_parse h)
+  obtain ⟨-, heven, -⟩ := Relation.of_read (Relation.read_of_parse h)
   rw [Relation.evenEquations, Array.all_eq_true_iff_forall_mem] at heven
   intro selection hselection row hrow
   have hrows := heven selection (Array.mem_toList_iff.mp hselection)
