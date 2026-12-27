@@ -19,12 +19,14 @@ are distinct. The model refuses if it has fewer after `Beep.bounds.samples` samp
   a valid state that does not end with a sample.
 * `positionsLimit_prob_le`: a computation ends with such a log with probability at most
   `positionsError modulus count n`, which is that bound, for each of its queries.
+* `positionsError_le`: the term is at most a power of two, if `count - 1` positions are a small
+  part of all.
 
 ## What is proved
 
 The bound, for a number of positions that divides `2 ^ 128` and every computation with a
-budget. That a run of the verifier which refuses for want of a sample leaves such a log is not
-proved here.
+budget. That a run of the verifier which larger limits decide otherwise leaves such a log is
+proved in `PQZcash/Hinoki/Soundness/Composition/Limits/Soundness.lean`.
 -/
 
 namespace PQZcash.Hinoki.Composition.Limits
@@ -269,6 +271,23 @@ theorem chance_shortTest_le {modulus count : ℕ} (hdvd : modulus ∣ 2 ^ 128) (
 among `modulus` and `n` samples: `2 ^ n * ((count - 1) / modulus) ^ (n - (count - 1))`. -/
 def positionsError (modulus count n : ℕ) : ℚ≥0 :=
   2 ^ n * (((count - 1 : ℕ) : ℚ≥0) / (modulus : ℚ≥0)) ^ (n - (count - 1))
+
+/-- **The term is at most a power of two.** If `count - 1` positions are at most `1 / 2 ^ k` of
+all, and `k` times the `n - (count - 1)` samples that found nothing new is `n + j`, the term is
+at most `1 / 2 ^ j`. -/
+theorem positionsError_le {modulus count n k j : ℕ} (hmod : modulus ≠ 0)
+    (hratio : (count - 1) * 2 ^ k ≤ modulus) (hj : k * (n - (count - 1)) = n + j) :
+    positionsError modulus count n ≤ 1 / 2 ^ j := by
+  have hpos : (0 : ℚ≥0) < modulus := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hmod)
+  have hbase : ((count - 1 : ℕ) : ℚ≥0) / (modulus : ℚ≥0) ≤ 1 / 2 ^ k := by
+    rw [div_le_div_iff₀ hpos (by positivity), one_mul]
+    exact_mod_cast hratio
+  calc positionsError modulus count n
+      ≤ 2 ^ n * (1 / 2 ^ k) ^ (n - (count - 1)) :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ zero_le hbase _) zero_le
+    _ = 1 / 2 ^ j := by
+        rw [one_div_pow, ← pow_mul, hj, pow_add, one_div, mul_inv, ← mul_assoc,
+          mul_inv_cancel₀ (by positivity), one_mul, one_div]
 
 /-- **The positions of a level met their limit, in a log**: the log has the answers to `n`
 samples of 16 bytes, from a valid state that does not end with a sample, which leave fewer than

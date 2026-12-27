@@ -20,8 +20,9 @@ samples until the bytes are an element (`Fq2::sample`).
 
 ## What is proved
 
-The bound, for every computation with a budget. That a run of the verifier which refuses for
-want of a sample leaves such a log is not proved here.
+The bound, for every computation with a budget. That a run of the verifier which larger limits
+decide otherwise leaves such a log is proved in
+`PQZcash/Hinoki/Soundness/Composition/Limits/Soundness.lean`.
 -/
 
 namespace PQZcash.Hinoki.Composition.Limits

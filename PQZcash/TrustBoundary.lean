@@ -62,6 +62,7 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Sumcheck
 import PQZcash.Hinoki.Soundness.BitSumcheck
 import PQZcash.Hinoki.Soundness.Bound
 import PQZcash.Hinoki.Soundness.Bound.KeyNumbers
+import PQZcash.Hinoki.Soundness.Bound.Limits
 import PQZcash.Hinoki.Soundness.Bound.Opening
 import PQZcash.Hinoki.Soundness.Bound.Quotient
 import PQZcash.Hinoki.Soundness.Bound.ReadKey
@@ -87,6 +88,7 @@ import PQZcash.Hinoki.Soundness.Composition.Limits.Challenge
 import PQZcash.Hinoki.Soundness.Composition.Limits.Opening
 import PQZcash.Hinoki.Soundness.Composition.Limits.Positions
 import PQZcash.Hinoki.Soundness.Composition.Limits.Prime
+import PQZcash.Hinoki.Soundness.Composition.Limits.Soundness
 import PQZcash.Hinoki.Soundness.Composition.Limits.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Positions
 import PQZcash.Hinoki.Soundness.Composition.Preamble
@@ -231,6 +233,7 @@ import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
 import PQZcash.Meta.AxiomCheck
 import PQZcash.Oracle.Breaks
+import PQZcash.Oracle.Compare
 import PQZcash.Oracle.Guess
 import PQZcash.Oracle.Intercept
 import PQZcash.Oracle.Potential
@@ -4220,6 +4223,7 @@ assert_computable PQZcash.Hinoki.Composition.Limits.notNewPrime
 -- most `2 ^ n * ((count - 1) / modulus) ^ (n - (count - 1))`, and a computation ends with such
 -- samples in its log with that chance for each of its queries.
 assert_axioms PQZcash.Hinoki.Composition.Limits.positionsLimit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.positionsError_le
 assert_axioms PQZcash.Hinoki.Composition.Limits.chance_shortTest_le
 assert_axioms PQZcash.Hinoki.Composition.Limits.chance_shortTest_le_shortBound
 assert_axioms PQZcash.Hinoki.Composition.Limits.shortBound_step
@@ -4334,3 +4338,39 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.bitzOfBytesWithin_agrees
 assert_axioms PQZcash.Hinoki.Composition.Limits.ringSwitchOfBytesWithin_agrees
 assert_axioms PQZcash.Hinoki.Composition.Limits.beepOfBytesWithin_agrees
 assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_agrees
+
+-- Soundness with the chance that a run meets a limit (`…/Limits/Soundness.lean`). `LimitMet key
+-- log` says that the log has the samples of a limit that is met, and a run of the verifier that
+-- meets a limit leaves such a log. A computation ends with it with probability at most
+-- `limitError key` for each query, if the test of primality takes one candidate in 23
+-- (`Bitz.TakesManyCandidates`), which is not proved. In the game of
+-- `verify_soundness_tied_prob_le`, the verifier accepts a false statement or a limit is met with
+-- probability at most that theorem's bound plus the budget times `limitError key`. The same
+-- bounds the chance that the verifier within any larger limits accepts a false statement, in
+-- the game in which that verifier decides, if the mixer finds every scale (`Key.FindsScales`),
+-- which is an assumption about BLAKE3 and is not proved. The two games are compared against
+-- the same functions (`PQZcash/Oracle/Compare.lean`): an event of one computation's result
+-- has at most the chance of an event of another's result and log that it implies against any
+-- fixed functions.
+assert_axioms PQZcash.Hinoki.Composition.Limits.verify_soundness_or_limit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_soundness_prob_le
+assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_tables
+assert_axioms PQZcash.Hinoki.Composition.Limits.limitMet_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.limitMet_of_meetsLimit
+assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_iff_accepts_of_not_limitMet
+
+-- The same at the Recovery key's numbers (`PQZcash/Hinoki/Soundness/Bound/Limits.lean`). For a
+-- key that passes the check, the term of the limits is at most `1 / 2 ^ 130` for each unit of
+-- the budget, and the formula at most `263 / 2 ^ 128`, so the level stays: with a budget of
+-- `2 ^ bits`, the event with a limit met and the verifier within larger limits accepting a
+-- false statement each have probability at most `1 / 2 ^ (119 - bits)`.
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_prob_le_of_check
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_prob_le_of_check
+assert_axioms PQZcash.Hinoki.Composition.Recovery.epsilon_le_of_pairs
+assert_axioms PQZcash.Hinoki.Composition.Recovery.policy?_of_hasCounts
+assert_axioms PQZcash.Hinoki.Composition.Recovery.levels_eq
+assert_axioms PQZcash.Hinoki.Composition.Recovery.one_div_two_pow_le
+assert_axioms PQZcash.Hinoki.Composition.Recovery.challengeError_eq
+assert_axioms PQZcash.Hinoki.Composition.Recovery.levelsError_le
+assert_axioms PQZcash.Hinoki.Composition.Recovery.limitError_le_of_check
+assert_axioms PQZcash.Hinoki.Composition.Recovery.level_error_bound_with_limits

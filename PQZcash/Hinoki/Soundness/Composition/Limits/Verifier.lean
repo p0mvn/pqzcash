@@ -35,7 +35,8 @@ among the queries of `Key.verify`, the verifier within those limits decides as `
 does. The Rust's verifier is the one within limits that its run does not meet, so on such a
 run it decides as the model does.
 
-Nothing here is about a chance.
+Nothing here is about a chance. The chance of the event in the game is in
+`PQZcash/Hinoki/Soundness/Composition/Limits/Soundness.lean`.
 -/
 
 namespace PQZcash.Hinoki.Composition.Limits

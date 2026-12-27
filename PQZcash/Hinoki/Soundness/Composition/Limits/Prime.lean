@@ -27,7 +27,8 @@ candidates in a row that will not do (`Bitz.prime`). The Rust samples until one 
 
 Proved: the bound, for every computation with a budget, from `Bitz.TakesManyCandidates`, which
 is a hypothesis: `PQZcash/Hinoki/Bitz/Candidates.lean` says what it rests on. That a run of the
-verifier which refuses for want of a candidate leaves such a log is not proved here.
+verifier which larger limits decide otherwise leaves such a log is proved in
+`PQZcash/Hinoki/Soundness/Composition/Limits/Soundness.lean`.
 -/
 
 namespace PQZcash.Hinoki.Composition.Limits
