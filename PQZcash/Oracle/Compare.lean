@@ -12,6 +12,8 @@ functions over to the chances.
 * `event_prob_le_of_tables`: if, against any fixed functions, the result of `B` is in `E` only
   when the result and the log of `A` are in `F`, then `B` ends in `E` with probability at most
   that of `F` for `A`.
+* `event_prob_le_of_runs`: the same for two events of one computation, each of which may
+  depend on the log.
 
 The proof runs `A` first and `B` after it, from the log that `A` leaves. That gives the result
 of `B` the distribution that it has alone (`outcome_after`), and every run of the two is a run
@@ -71,6 +73,19 @@ theorem event_prob_le_of_tables (A : MultiOracleComp spec α) (B : MultiOracleCo
         exact hy hF
       rw [hzero, mul_zero]
     · rw [(PMF.apply_eq_zero_iff _ _).mpr hsupp, zero_mul]
+
+/-- **An event of a computation, bounded by another of its events.** If, against any fixed
+functions, the result and the log of `A` are in `E` only when they are in `F`, then against
+random oracles `A` ends in `E` with probability at most that of `F`. Every random run is a run
+against some functions that leaves the same log. -/
+theorem event_prob_le_of_runs (A : MultiOracleComp spec α) {E F : Set (α × spec.Log)}
+    (h : ∀ O : spec.Tables, (A.runTables O, A.logFrom O []) ∈ E →
+      (A.runTables O, A.logFrom O []) ∈ F) :
+    (A.runRandom []).toOuterMeasure E ≤ (A.runRandom []).toOuterMeasure F := by
+  refine PMF.toOuterMeasure_mono _ ?_
+  rintro ⟨a, log⟩ ⟨hy, hsupp⟩
+  obtain ⟨O, rfl, rfl⟩ := exists_tables_log_of_mem_support hsupp
+  exact h O hy
 
 end MultiOracleComp
 

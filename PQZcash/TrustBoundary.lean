@@ -117,6 +117,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Trace
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ways
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Instance
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Binding
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
@@ -4374,3 +4375,13 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.challengeError_eq
 assert_axioms PQZcash.Hinoki.Composition.Recovery.levelsError_le
 assert_axioms PQZcash.Hinoki.Composition.Recovery.limitError_le_of_check
 assert_axioms PQZcash.Hinoki.Composition.Recovery.level_error_bound_with_limits
+
+-- The rule of the public inputs (`PQZcash/Hinoki/Soundness/Composition/Verifier/Instance.lean`).
+-- The relation of the verifier's theorem does not say that the key takes the public inputs. An
+-- accepted run is on public inputs that the key takes, against any functions, so the theorem
+-- holds with the same bound for the statement with both parts. The comparison of two events of
+-- one computation, run by run, is in `PQZcash/Oracle/Compare.lean`.
+assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_runs
+assert_axioms PQZcash.Hinoki.Composition.acceptsInstance_of_verify
+assert_axioms PQZcash.Hinoki.Composition.acceptsInstance_of_game
+assert_axioms PQZcash.Hinoki.Composition.verify_soundness_instance_prob_le
