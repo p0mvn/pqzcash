@@ -6,20 +6,22 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Circuit
 
 `Circuit.read?` finds the parts of a binary circuit in its bytes
 (`PQZcash/Hinoki/RingSwitch/Circuit.lean`), and the sixth stage of the verifier takes the
-circuit of a key from it (`Key.ringSwitchSetup?`). It refuses a shape that halo2 cannot build,
-and at which halo2's verifier stops where the Lean one would go on: a binding wider than 255
-bits. This file proves that a circuit that `read?` returns does not have it, and so neither
-does the circuit that the stage takes from a key.
+circuit of a key from it (`Key.ringSwitchSetup?`). It refuses two shapes that halo2 cannot
+build, and at which halo2's verifier stops where the Lean one would go on: a binding wider than
+255 bits, and a first witness bit and a number of bits that add up to `2 ^ 64` or more. This
+file proves that a circuit that `read?` returns has neither, and so neither has the circuit
+that the stage takes from a key.
 
 ## What is proved, and what is not
 
 Proved: no binding of a circuit that `read?` returns is wider than 255 bits
-(`width_le_of_read?`), and the circuit that the sixth stage takes from a key is one that
-`read?` returned (`read?_of_ringSwitchSetup?`), so it has no wider binding either
-(`width_le_of_ringSwitchSetup?`).
+(`width_le_of_read?`), and its first witness bit and its number of bits add up to less than
+`2 ^ 64` (`start_add_bits_lt_of_read?`). The circuit that the sixth stage takes from a key is
+one that `read?` returned (`read?_of_ringSwitchSetup?`), so both hold of it
+(`width_le_of_ringSwitchSetup?`, `start_add_bits_lt_of_ringSwitchSetup?`).
 
-Not proved: that halo2 builds no such circuit. The docstring of `Circuit.readPlacement` gives
-the lines of the Rust.
+Not proved: that halo2 builds no such circuit. The docstrings of `Circuit.readPlacement` and
+`Circuit.read?` give the lines of the Rust.
 -/
 
 namespace PQZcash.Hinoki.RingSwitch.Gates
@@ -64,6 +66,23 @@ theorem width_le_of_read? {binary : Relation.BinarySection} {c : Circuit}
     rw [hplaced] at hplacement
     exact width_le_of_readPlacement hplacement
 
+/-! ## The end of the circuit's bits -/
+
+/-- **The first witness bit and the number of bits of a circuit that `Circuit.read?` returns
+add up to less than `2 ^ 64`.** halo2's verifier refuses every proof for a circuit where they
+do not, placed apart or not. -/
+theorem start_add_bits_lt_of_read? {binary : Relation.BinarySection} {c : Circuit}
+    (h : Circuit.read? binary = some c) : c.start + c.bits < 2 ^ 64 := by
+  unfold Circuit.read? at h
+  -- The tests of `read?` are taken as in `of_read?`: the last one lets the circuit through.
+  obtain ⟨-, h⟩ := Option.ite_none_left_eq_some.mp h
+  obtain ⟨bindingsAt, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨placement, last⟩, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨htest, h⟩ := Option.ite_none_right_eq_some.mp h
+  rw [Option.some.injEq] at h
+  rw [← h]
+  exact htest.2.2.2.2.2.2
+
 /-! ## The circuit of a key -/
 
 /-- The binary circuit that the sixth stage takes from a key is one that `Circuit.read?`
@@ -91,5 +110,13 @@ theorem width_le_of_ringSwitchSetup? {key : Key} {setup : Setup} {c : Circuit}
     ∀ binding ∈ c.bindings, binding.width ≤ 255 := by
   obtain ⟨binary, -, hread⟩ := read?_of_ringSwitchSetup? hsetup hcircuit
   exact width_le_of_read? hread
+
+/-- The first witness bit and the number of bits of the binary circuit that the sixth stage
+takes from a key add up to less than `2 ^ 64`. -/
+theorem start_add_bits_lt_of_ringSwitchSetup? {key : Key} {setup : Setup} {c : Circuit}
+    (hsetup : key.ringSwitchSetup? = some setup) (hcircuit : setup.circuit = some c) :
+    c.start + c.bits < 2 ^ 64 := by
+  obtain ⟨binary, -, hread⟩ := read?_of_ringSwitchSetup? hsetup hcircuit
+  exact start_add_bits_lt_of_read? hread
 
 end PQZcash.Hinoki.RingSwitch.Gates

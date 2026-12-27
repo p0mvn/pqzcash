@@ -90,7 +90,8 @@ runs have the constant in a target and the value at two points.
 
 `Circuit.read?` finds the parts of a circuit in its bytes, and refuses bytes that do not end
 where their parts end. It checks that the outputs of the gates, the addresses and the bindings
-name bits that there are, and that no binding is wider than 255 bits. It does not read the wires: `Relation.parse` has, for the circuit of a
+name bits that there are, that no binding is wider than 255 bits, and that the first witness
+bit and the number of bits add up to less than `2 ^ 64`. It does not read the wires: `Relation.parse` has, for the circuit of a
 key that it returns. A wire that named no bit would count as zero here, where the Rust would
 stop. So would a wire of a derived wire that named that derived wire or a later one
 (`Circuit.derive`). `Relation.parse` returns no circuit with either
@@ -327,7 +328,15 @@ circuit that has them, the number of bits, the inputs, the gates, the word addit
 are any, the bindings, and the placement if the circuit is placed apart. It is `none` if the
 bytes are not those parts and nothing more, if they do not have the numbers of derived wires, of
 bits, of gates and of products that the section counts, or if the output of a gate, an address
-or a binding names a bit that there is not. The wires are not read. -/
+or a binding names a bit that there is not. The wires are not read.
+
+It is `none` as well if the first witness bit and the number of bits add up to `2 ^ 64` or more.
+halo2's verifier adds the two in a machine word before it looks at the placement, and refuses
+every proof if the sum does not fit (`project`, `proof/reductions/binary_sumcheck.rs:584`),
+where `reduce` compares the end of the placement alone. Key generation keeps the sum at most
+the number of witness bits: it is that number for a circuit that is not placed apart, from a
+checked sum (`circuit/relation/mod.rs:773-776`), and below an end that fits 32 bits for one that
+is (`circuit/relation/separated_binary.rs:263-276`). -/
 def read? (binary : Relation.BinarySection) : Option Circuit :=
   let bytes := binary.bytes
   let tagged := hasTag bytes 0 "bitz-binary-circuit-v2"
@@ -351,7 +360,8 @@ def read? (binary : Relation.BinarySection) : Option Circuit :=
         fun (placement, last) =>
           if derived = binary.derived ∧ wordAt bytes bitsAt = binary.bits
               ∧ wordAt bytes (gatesAt - 8) = binary.gates ∧ skipped.valid
-              ∧ skipped.products = binary.products ∧ last = bytes.size then
+              ∧ skipped.products = binary.products ∧ last = bytes.size
+              ∧ binary.start + binary.bits < 2 ^ 64 then
             some
               { bytes := bytes, tagged := tagged, start := binary.start
                 bits := binary.bits, derived := derived, derivedAt := derivedAt
@@ -1164,6 +1174,13 @@ def withByte (binary : Relation.BinarySection) (position : ℕ) (byte : UInt8) :
   [Bound.constant 2, .cell 0 4].all fun bits =>
     (read? ((wide 255 bits).section 0 true)).isSome
       && (read? ((wide 256 bits).section 0 true)).isNone
+
+-- A circuit whose first witness bit and whose eight bits add up to `2 ^ 64` is refused, placed
+-- apart or not: halo2's verifier adds the two in a machine word. With one bit less it is read.
+#guard
+  [(testCircuit 3 2 5, false), (testPlaced, true)].all fun (t, addition) =>
+    (read? (t.section (2 ^ 64 - 9) addition)).isSome
+      && (read? (t.section (2 ^ 64 - 8) addition)).isNone
 
 -- A value that was taken before is taken again for the same question, and not for another.
 #guard

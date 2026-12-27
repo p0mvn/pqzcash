@@ -4125,3 +4125,8 @@ assert_axioms PQZcash.Hinoki.RingSwitch.Gates.width_le_of_readPlacement
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.width_le_of_read?
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.read?_of_ringSwitchSetup?
 assert_axioms PQZcash.Hinoki.RingSwitch.Gates.width_le_of_ringSwitchSetup?
+
+-- A first witness bit and a number of bits of the binary circuit that add up to `2 ^ 64` or
+-- more, for which halo2's verifier refuses every proof and which `Circuit.read?` refuses.
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.start_add_bits_lt_of_read?
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.start_add_bits_lt_of_ringSwitchSetup?
