@@ -34,7 +34,8 @@ It reads the whole file, and it exits with 1 if a check fails. The checks are:
 
 * The file is a key file, and its key is the key of every Recovery fixture.
 * Its compiled circuit is read whole by `Relation.parse`, which refuses what `Relation.encode`
-  does not give back (`PQZcash/Hinoki/Relation/Bytes.lean`).
+  does not give back, and three shapes that no compiled circuit of halo2 has
+  (`PQZcash/Hinoki/Relation/Bytes.lean`).
 * The compiled circuit hashes to the circuit digest that the key and every fixture carry
   (`Key.bindsCircuit`): the Lean BLAKE3 hashes all of it, which takes some minutes.
 * The key has the layouts of a key that key generation builds: its grid and its frame are what
@@ -44,8 +45,10 @@ It reads the whole file, and it exits with 1 if a check fails. The checks are:
 * The key meets the conditions that the soundness lemmas take of a key
   (`Key.soundnessConditions`, in `PQZcash/Hinoki/Soundness/KeyConditions/Checks.lean`): every
   product has a form, the first equation of each query of a point selection is even, and
-  every bit of every slot is one that the bit sumcheck counts. `Relation.parse` checks none of
-  the three.
+  every bit of every slot is one that the bit sumcheck counts. The first two are theorems for
+  a compiled circuit that `Relation.parse` returns, as this key's is
+  (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`): it refuses a circuit without them. So
+  what this report adds is the third, `Key.slotsCounted`, which no reader checks.
 * The key has the numbers that the bound on the verifier's soundness error is evaluated at
   (`Composition.Recovery.hasCounts`, in `PQZcash/Hinoki/Soundness/Bound/KeyNumbers.lean`): its
   equations, the rounds and the degree of its gate sumcheck, the products that are left and the

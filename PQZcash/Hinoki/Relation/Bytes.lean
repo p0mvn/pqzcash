@@ -38,13 +38,35 @@ which is the rule of `validate` in
 circuit are not checked against each other: the outputs of its gates, its inputs, its word
 additions and its bindings.
 
+## What is refused that halo2 does not write
+
+Beside bytes that are no encoding, `parse` refuses three shapes that no compiled circuit of
+halo2 has. That halo2 writes none of them is read from the Rust, at the lines below, and is not
+proved: the key check reads the Recovery key with `parse`. The paths are under
+`halo2_proofs/src/plonk/hinoki/`.
+
+* An index that names nothing that the circuit has (`Relation.inRange`).
+* A product with fewer than two forms (`Relation.productsHaveTwoForms`). halo2's type of a
+  product has a left form and a right form (`FactoredProduct`, `circuit/relation/mod.rs:127`).
+* A query of a point selection whose first equation is odd (`Relation.evenEquations`). halo2's
+  compiler gives each query an even equation and the next (`split_lookup`,
+  `circuit/relation/split_lookup.rs:147`).
+
+It does not compare a slot with the bits that the bit sumcheck counts. halo2's compiler places
+every slot among them, and no line of it tests that, so the condition stays one that is
+computed for a key (`Key.slotsCounted`, `PQZcash/Hinoki/Soundness/KeyConditions/Checks.lean`).
+
 ## What is proved, and what is checked
 
 `parse` writes what it has read again, and refuses bytes that are not what `encode` gives for it.
 So a compiled circuit that `parse` returns encodes to the bytes that it was read from
 (`Relation.encode_of_parse`), and its digest is the hash of those bytes: the reader is not
-trusted to be right, and a wrong reading is refused. It is not proved that `parse` takes every
-encoding, or that two compiled circuits have different bytes.
+trusted to be right, and a wrong reading is refused. That a compiled circuit that `parse`
+returns has none of the three shapes is proved: `inRange_of_parse` in
+`PQZcash/Hinoki/Soundness/Lookup/Projection.lean` for the first, and
+`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean` for the other two. It is not proved that
+`parse` takes every encoding of a circuit without them, or that two compiled circuits have
+different bytes.
 
 `PQZcash/Hinoki/Fixtures/KeyCheck.lean` reads the Recovery key with `parse`, which has to take
 every byte, and compares `Relation.digest` with the circuit digest that the key and the fixtures
@@ -449,12 +471,35 @@ end Reader
 
 end Relation
 
+/-- Whether every product has two forms at least. In halo2 a product is a left form, a right form
+and a list of more (`FactoredProduct { left, right, extra }`, `circuit/relation/mod.rs:127-133`),
+and a key with factored gates carries their number, `2 + extra.len()` (`:136-138`, written at
+`proof/keygen.rs:180-182`). So halo2 writes no smaller number. -/
+def Relation.productsHaveTwoForms (r : Relation) : Bool :=
+  r.products.all fun product => 2 ≤ product.forms.length
+
+/-- Whether the first equation of each query of each point selection has an even index. The
+third stage gives a query's two equations one weight and mixes the two coordinates, which is
+right for the equations `2 * j` and `2 * j + 1` alone. halo2's compiler builds every query that
+way, in the one place that builds one: it brings the number of equations to an even one, and
+then gives each query the next two (`split_lookup`, `circuit/relation/split_lookup.rs:147-157`,
+and the comment on the field at `:21`). -/
+def Relation.evenEquations (r : Relation) : Bool :=
+  r.selections.all fun selection => selection.rows.all fun row => row.equation % 2 == 0
+
 /-- Read a compiled circuit from its bytes, all of them: bytes after the last part are refused.
-`Relation.parse` checks what this reads. -/
+So are two shapes that no compiled circuit of halo2 has: a product with fewer than two forms
+(`Relation.productsHaveTwoForms`), and a query of a point selection whose first equation is odd
+(`Relation.evenEquations`). `Relation.parse` checks what this reads. -/
 def Relation.read (bytes : ByteArray) : Except String Relation := do
   let (relation, last) ← (Relation.Reader.relation.run bytes).run 0
-  if last = bytes.size then return relation
-  else throw s!"the compiled circuit has {bytes.size - last} bytes after its last part"
+  if last ≠ bytes.size then
+    throw s!"the compiled circuit has {bytes.size - last} bytes after its last part"
+  if !relation.productsHaveTwoForms then
+    throw "a product of the compiled circuit has fewer than two forms"
+  if !relation.evenEquations then
+    throw "the first equation of a query of a point selection is odd"
+  return relation
 
 /-- Whether every index of the Pallas side of a compiled circuit names something that the circuit
 has: the slot of every term, the equation of every product, public cell, bit product and query,
@@ -478,7 +523,8 @@ def Relation.inRange (r : Relation) : Bool :=
 
 /-- **Read a compiled circuit from its bytes.** What `Relation.read` reads is written again, and
 it is refused if that does not give the bytes back. It is also refused if an index of its Pallas
-side names nothing that the circuit has (`Relation.inRange`). -/
+side names nothing that the circuit has (`Relation.inRange`). `Relation.read` refuses a product
+with fewer than two forms and a query on an odd equation. -/
 def Relation.parse (bytes : ByteArray) : Except String Relation := do
   let relation ← Relation.read bytes
   if !relation.inRange then throw "an index of the compiled circuit is out of range"
@@ -641,6 +687,24 @@ def testWired (slot index : ℕ) (tag : UInt8 := 1) : Relation :=
 #guard (Relation.parse ({ testRelation with
   products := #[{ equation := 2, forms := [[], [], []], coefficient := 5 }] }
     : Relation).encode).toOption.isNone
+
+-- With a product of one form, or of none, it is refused: a product of halo2 has two at least.
+#guard (Relation.parse ({ testRelation with
+  products := #[{ equation := 0, forms := [[]], coefficient := 5 }] } : Relation).encode
+    ).toOption.isNone
+#guard (Relation.parse ({ testRelation with
+  products := #[{ equation := 0, forms := [], coefficient := 5 }] } : Relation).encode
+    ).toOption.isNone
+
+-- With a third equation and its query on the equations 1 and 2, it is refused: halo2 gives a
+-- query an even equation and the next. With the query on the equations 0 and 1 it is read back.
+#guard
+  let longer : Relation := { testRelation with
+    equations := testRelation.equations.push { constant := 0, linear := [] } }
+  let odd : Relation := { longer with
+    selections := longer.selections.map fun selection =>
+      { selection with rows := selection.rows.map fun row => { row with equation := 1 } } }
+  Relation.parse longer.encode = .ok longer && (Relation.parse odd.encode).toOption.isNone
 
 -- Without its last byte, it is refused.
 #guard (Relation.parse

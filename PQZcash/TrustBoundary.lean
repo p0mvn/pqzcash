@@ -1093,9 +1093,9 @@ assert_axioms PQZcash.Hinoki.Pallas.Lookup.tagged_of_equations
 -- its three weights times the values, at the point of the gate sumcheck, of the selection's
 -- three tables. The sum over the cube of the product of the three tables is the sum, over the
 -- equations, of the batch's weight times what the selection adds to the equation, if the first
--- equation of each query is even (`EvenEquations`, a hypothesis that `Relation.parse` does not
--- check). The other hypotheses are what `Relation.parse` checks and what the rounds of the gate
--- sumcheck give.
+-- equation of each query is even (`EvenEquations`, a hypothesis here, which a compiled circuit
+-- that `Relation.parse` returns has). The other hypotheses are what `Relation.parse` checks
+-- and what the rounds of the gate sumcheck give.
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.projectSelection_eq
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.projectSelection_same
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.getD_eqTable_append_append
@@ -1115,7 +1115,8 @@ assert_axioms PQZcash.Hinoki.Pallas.Lookup.of_inRange
 -- Where each query has its own pair of equations, an even one and the next, what the selection
 -- adds to the pair is what that query selects, so the two equations hold only for the table's
 -- point at the index. That the queries have such pairs is two hypotheses (`EvenEquations`,
--- `OwnEquations`) that `Relation.parse` does not check.
+-- `OwnEquations`). `Relation.parse` refuses a query on an odd equation, and does not check
+-- that each query has its own.
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.added_of_own
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.plain_of_added
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.tagged_of_added
@@ -2101,7 +2102,9 @@ assert_axioms PQZcash.Hinoki.Beep.Join.messageOfBytes_eq
 -- hypotheses, each as a function that reads the key once
 -- (`PQZcash/Hinoki/Soundness/KeyConditions/Checks.lean`): every product has a form, the first
 -- equation of each query of a point selection is even, and the slots are among the bits that
--- the bit sumcheck counts. A program runs them on a key.
+-- the bit sumcheck counts. A program runs them on a key. The second is defined with the reader
+-- of a compiled circuit, which refuses a circuit that fails it
+-- (`PQZcash/Hinoki/Relation/Bytes.lean`).
 assert_computable PQZcash.Hinoki.Relation.productsHaveForms
 assert_computable PQZcash.Hinoki.Relation.evenEquations
 assert_computable PQZcash.Hinoki.BitzLayout.countedBits
@@ -2110,8 +2113,10 @@ assert_computable PQZcash.Hinoki.Key.slotsCounted
 assert_computable PQZcash.Hinoki.Key.soundnessConditions
 
 -- Each check holds exactly when its hypothesis does, in the form in which the lemma of its
--- stage takes it (`PQZcash/Hinoki/Soundness/KeyConditions.lean`). That a key meets the
--- conditions is not proved: `Relation.parse` takes compiled circuits that do not.
+-- stage takes it (`PQZcash/Hinoki/Soundness/KeyConditions.lean`). A compiled circuit that
+-- `Relation.parse` returns meets the first two conditions, by the entries below and those of
+-- the last section of this file. That a key meets the third is computed for a key, and is not
+-- a theorem.
 assert_axioms PQZcash.Hinoki.Relation.productsHaveForms_iff
 assert_axioms PQZcash.Hinoki.Relation.evenEquations_iff
 assert_axioms PQZcash.Hinoki.BitzLayout.lt_countedBits_iff
@@ -2121,20 +2126,10 @@ assert_axioms PQZcash.Hinoki.Key.soundnessConditions_iff
 assert_axioms PQZcash.Hinoki.Key.of_soundnessConditions
 
 -- What `Relation.parse` gives of the conditions
--- (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`). A compiled circuit without factored
--- gates that it returns has two forms in each product, so every product has a form. With
--- factored gates the reader takes the number of forms from the bytes, and gives nothing.
-assert_axioms PQZcash.Hinoki.Relation.Reader.gives_of_forall
-assert_axioms PQZcash.Hinoki.Relation.Reader.gives_mono
-assert_axioms PQZcash.Hinoki.Relation.Reader.gives_pure
-assert_axioms PQZcash.Hinoki.Relation.Reader.gives_bind
-assert_axioms PQZcash.Hinoki.Relation.Reader.gives_bind_any
-assert_axioms PQZcash.Hinoki.Relation.Reader.gives_forIn
-assert_axioms PQZcash.Hinoki.Relation.Reader.gives_many
-assert_axioms PQZcash.Hinoki.Relation.Reader.gives_relation
-assert_axioms PQZcash.Hinoki.Relation.length_forms_of_read
+-- (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`). Every product of a compiled circuit
+-- that it returns has a form, with factored gates or without: the reader refuses a product
+-- with fewer than two forms. The last section of this file has what else it gives.
 assert_axioms PQZcash.Hinoki.Relation.read_of_parse
-assert_axioms PQZcash.Hinoki.Relation.length_forms_of_parse
 assert_axioms PQZcash.Hinoki.Pallas.productsHaveForms_of_parse
 
 /-! ## The verifier's dual basis is dual (`PQZcash/Hinoki/Soundness/RingSwitch/Dual/`) -/
@@ -4040,3 +4035,15 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.seedAt_eq
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.of_reaches_weightsFrom
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.seedAt
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightsAsk
+
+/-! ## What reading a key from its bytes gives (`PQZcash/Hinoki/Soundness/KeyConditions/`) -/
+
+-- Two shapes that the reader of a compiled circuit refuses, because no compiled circuit of
+-- halo2 has them (`PQZcash/Hinoki/Relation/Bytes.lean`): a product with fewer than two forms,
+-- and a query of a point selection whose first equation is odd. So a compiled circuit that
+-- `Relation.parse` returns has two forms at least in every product, and an even first equation
+-- in every query (`PQZcash/Hinoki/Soundness/KeyConditions/Parse.lean`).
+assert_computable PQZcash.Hinoki.Relation.productsHaveTwoForms
+assert_axioms PQZcash.Hinoki.Relation.of_read
+assert_axioms PQZcash.Hinoki.Relation.two_le_length_forms_of_parse
+assert_axioms PQZcash.Hinoki.Pallas.Lookup.evenEquations_of_parse
