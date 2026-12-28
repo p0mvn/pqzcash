@@ -203,6 +203,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Data
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Density
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Exchange
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Inputs
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.InputsAt
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Primes
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.PrimesTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.PrimesTie
@@ -3634,11 +3635,13 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.contextGuess_le
 -- left, and the reading takes them for the circuit state that the log has the sample of the
 -- reduction's context from. It is right unless two answers of the log agree in 32 bytes.
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.Leaves.unique
+assert_computable PQZcash.Hinoki.Composition.BitzTie.inputsOfCircuit +choice
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.inputsOfCircuit_eq
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.context_afterChallenges
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.grows_pallasReduction
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.circuit_of_run
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.circuitAt_eq
+assert_computable PQZcash.Hinoki.Composition.BitzTie.inputsAt +choice
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.inputsAt_eq
 
 -- The reading of the fifth stage is right (`Reads.lean`). Cut the log of the game that asks
@@ -7195,3 +7198,10 @@ assert_computable PQZcash.Hinoki.Composition.breakFinder +choice
 assert_computable PQZcash.Hinoki.Composition.breakOf +choice
 assert_axioms PQZcash.Hinoki.Composition.isSome_breakOf_iff
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_break_capstone
+
+-- find-b2: the fifth stage's reading is computed. The inputs of the reduction are those that the
+-- replay of the third and the fourth stage reads back from the circuit transcript (`leaves?`,
+-- `Bitz/InputsAt.lean`), so `inputsOfCircuit`, `inputsAt` and `bitzReading` are computed. The
+-- `+choice` is that of `leaves?` (pinned `+choice` by `find-b1`); nothing computed calls
+-- `Classical.choice`.
+assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzReading +choice
