@@ -6407,6 +6407,9 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.of_bindingLead
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.getD_append_cons
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bindingLead_parts
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bindingLeadReplay
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.result_bind_assoc
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.result_pure_bind
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.result_bind_congr
 -- The computed twins of the families through the weights of the bound bits
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/BindingFamilies.lean`).
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.boundConstant_empty
@@ -6419,6 +6422,19 @@ assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.betaReach? +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.betaReach?_iff
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.betaAcceptOf +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.betaAcceptOf_eq
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.LeadReplay.ofConst
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.switchEntries
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.switchConsume
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.switchTables +choice
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.switchParam
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.switchReplay
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundRest
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundRestConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.roundReplay
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundReach? +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.roundReach?_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundAcceptOf +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.roundAcceptOf_eq
 -- The generic finders (`Hinoki/Transcript/Decode.lean`, `Composition/Find/`). The state of a
 -- query is read from its bytes by functions that are computed: the inverse of
 -- `Transcript.encode`, and from it the valid state whose digest a query asks for, the valid

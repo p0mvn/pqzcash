@@ -59,7 +59,7 @@ theorem betaReplay (setup : Setup) (c : Circuit) :
       (betaSpell c)
       (bindingTables c (binaryOf c) 0 (binarySpell c.gates c.products) (binaryTarget setup c))
       (bindingParam c (binaryOf c) 0 claimOf) :=
-  bindingLeadReplay (A := Bitz.SumClaim.target) (Z := fun m => Pure.pure m) (fun _ => rfl)
+  bindingLeadReplay (A := Bitz.SumClaim.target) (Z := fun m => Pure.pure m) (fun _ _ _ => rfl)
     (plays_binaryExchange _ _) (spells_binaryExchange _ _) (fun m => Plays.pure m) (fun _ => rfl)
     (binaryTarget_eq setup c) ((spells_betaLead setup c).of_eq rfl)
 
@@ -88,5 +88,144 @@ def betaAcceptOf (setup : Setup) (c : Circuit) (r : Reading) (s : Transcript)
 theorem betaAcceptOf_eq (setup : Setup) (c : Circuit) (r : Reading) (s : Transcript)
     (block : List F128) : betaAcceptOf setup c r s block = (betaBlocks setup c).accept r s block :=
   Blocks.acceptOfPlain_eq _ (betaReach?_iff setup c) _ (betaMemTest_iff setup c) r s block
+
+/-! ## The leads through the first part -/
+
+/-- **A family of leads that does not take its parameter has its replay against `canon`**, for
+any parameter, if one of them plays. -/
+theorem LeadReplay.ofConst {π δ : Type} {n : ℕ} {consume : Bool → List Transcript.Entry → List UInt8}
+    {spell : List Transcript.Entry → δ} {lead : π → Bitz.Step δ} {p₀ : π}
+    (hconst : ∀ p, lead p = lead p₀) (hspells : Spells n spell lead)
+    (hplays : Plays n consume (lead p₀)) :
+    LeadReplay lead n consume spell (fun t => canon t.history) (fun _ => p₀) := by
+  have hU := LeadReplay.ofPlays (lead := fun _ : Unit => lead p₀) (fun _ => hspells p₀) hplays
+  refine ⟨hspells, fun p O e a last h => ?_, fun _ => rfl, fun O p first e d hctx h rest => ?_⟩
+  · rw [hconst] at h
+    exact hU.moves () O e a last h
+  · rw [hconst] at h
+    exact hU.replay O () first e d hctx h rest
+
+/-- The number of entries of a lead through the first part of the stage and then a step of
+`nR` entries. -/
+def switchEntries (setup : Setup) (nR : ℕ) : ℕ :=
+  match setup.circuit with
+  | some c => bindingLeadEntries c (binaryOf c) (1 + nR)
+  | none => 0 + nR
+
+/-- The bytes that a lead through the first part of the stage reads. -/
+def switchConsume (setup : Setup) (cR : Bool → List Transcript.Entry → List UInt8) :
+    Bool → List Transcript.Entry → List UInt8 :=
+  match setup.circuit with
+  | some c => bindingLeadConsume c (binaryOf c) (binaryConsume c.gates c.products)
+      (Consume.bind 1 Consume.none cR)
+  | none => Consume.bind 0 Consume.none cR
+
+/-- The oracles of the replay of a lead through the first part of the stage: with the solved
+weights, for a circuit, and those of the history if there is none. -/
+def switchTables (setup : Setup) (nR : ℕ) : Transcript → blake3.Tables :=
+  match setup.circuit with
+  | some c => bindingTables c (binaryOf c) (1 + nR) (binarySpell c.gates c.products)
+      (binaryTarget setup c)
+  | none => fun t => canon t.history
+
+/-- The parameter of the replay of a lead through the first part of the stage. -/
+def switchParam (setup : Setup) (nR : ℕ) : Transcript → Bitz.SumClaim :=
+  match setup.circuit with
+  | some c => bindingParam c (binaryOf c) (1 + nR) claimOf
+  | none => fun _ => claimOf 0
+
+/-- **A lead through the first part of the stage replays**, if what follows the first part
+plays. -/
+theorem switchReplay {D : Type} (setup : Setup) {nR : ℕ}
+    {cR : Bool → List Transcript.Entry → List UInt8} {spell : List Transcript.Entry → D}
+    {next : Option (BinaryMessages × F128) → Bitz.Step D} {lead : Bitz.SumClaim → Bitz.Step D}
+    (hlead : ∀ p, lead p = firstLead setup p >>= next) (hnext : ∀ b, Plays nR cR (next b))
+    (hspells : Spells (switchEntries setup nR) spell lead) :
+    LeadReplay lead (switchEntries setup nR) (switchConsume setup cR) spell
+      (switchTables setup nR) (switchParam setup nR) := by
+  unfold switchEntries switchConsume switchTables switchParam at *
+  cases hc : setup.circuit with
+  | none =>
+    simp only [hc] at hspells ⊢
+    have hlead' : ∀ p, lead p = Pure.pure none >>= next := by
+      intro p
+      rw [hlead]
+      unfold firstLead
+      rw [hc]
+    exact LeadReplay.ofConst (p₀ := claimOf 0) (fun p => by rw [hlead', hlead'])
+      hspells (by rw [hlead']; exact Plays.bind (Plays.pure none) hnext)
+  | some c =>
+    simp only [hc] at hspells ⊢
+    refine bindingLeadReplay (A := Bitz.SumClaim.target)
+      (Z := fun m => Bitz.fields 1 >>= fun sampled => next (some (m, sampled.headD 0)))
+      (fun p O e => ?_) (plays_binaryExchange _ _) (spells_binaryExchange _ _)
+      (fun m => Plays.bind (plays_fields 1) fun _ => hnext _) (fun _ => rfl)
+      (binaryTarget_eq setup c) hspells
+    rw [hlead]
+    unfold firstLead
+    simp only [hc]
+    rw [result_bind_assoc]
+    refine result_bind_congr (fun m O e => ?_) O e
+    rw [result_bind_assoc]
+    refine result_bind_congr (fun w O e => ?_) O e
+    unfold batchExchange
+    rw [result_bind_assoc, result_bind_assoc]
+    refine result_bind_congr (fun _ O e => ?_) O e
+    rw [result_bind_assoc]
+    refine result_bind_congr (fun _ O e => ?_) O e
+    rw [result_bind_assoc]
+    refine result_bind_congr (fun sampled O e => ?_) O e
+    rw [result_pure_bind, result_pure_bind]
+
+/-! ## A round of the opening's sumcheck -/
+
+/-- The number of entries after the first part, for a round of the opening's sumcheck. -/
+abbrev roundRest (j : ℕ) : ℕ := 4 * j + 2 + 0
+
+/-- The bytes read after the first part, for a round of the opening's sumcheck. -/
+def roundRestConsume (j : ℕ) : Bool → List Transcript.Entry → List UInt8 :=
+  Consume.bind (4 * j + 2) (roundLeadConsume j) Consume.none
+
+/-- **The lead of a round of the opening's sumcheck replays.** -/
+theorem roundReplay (setup : Setup) (j : ℕ) :
+    LeadReplay (openingRoundLead setup j) (switchEntries setup (roundRest j))
+      (switchConsume setup (roundRestConsume j)) (openingRoundSpell setup j)
+      (switchTables setup (roundRest j)) (switchParam setup (roundRest j)) :=
+  switchReplay setup (next := fun b => roundLead j >>= fun d => Pure.pure (b, d)) (fun _ => rfl)
+    (fun _ => Plays.bind (plays_roundLead j) fun _ => Plays.pure _)
+    ((spells_openingRoundLead setup j).of_eq (by
+      unfold roundEntries firstEntries switchEntries bindingLeadEntries
+      cases setup.circuit
+      · simp
+      · simp [binaryOf]; omega))
+
+/-- The replay of the lead of a round of the opening's sumcheck: its data at a state, if a run
+leads there. -/
+def roundReach? (setup : Setup) (j : ℕ) (s : Transcript) :
+    Option (Option (BinaryMessages × F128) × List Bitz.Round × F128 × F128) :=
+  workReach? 1 (openingRoundLead setup j) (switchEntries setup (roundRest j))
+    (switchConsume setup (roundRestConsume j)) (openingRoundSpell setup j)
+    (switchTables setup (roundRest j)) (switchParam setup (roundRest j)) s
+
+/-- **The replay of a round of the opening's sumcheck finds the data of exactly the runs that
+lead to the state.** -/
+theorem roundReach?_iff (setup : Setup) (j : ℕ) (s : Transcript)
+    (d : Option (BinaryMessages × F128) × List Bitz.Round × F128 × F128) :
+    roundReach? setup j s = some d
+      ↔ ∃ i : Reach 1 (openingRoundLead setup j),
+        afterWork i.exchange.transcript i.nonce = s ∧ i.data = d :=
+  workReach?_iff (roundReplay setup j) s d
+
+/-- The computed blocks of a round of the opening's sumcheck at a state. -/
+def roundAcceptOf (setup : Setup) (j : ℕ) (r : Reading) (s : Transcript) (block : List F128) :
+    Bool :=
+  Blocks.acceptOfWork (roundReach? setup j) (roundMemTest setup j) r s block
+
+/-- **The computed blocks of a round of the opening's sumcheck are `Blocks.accept` of its
+family.** -/
+theorem roundAcceptOf_eq (setup : Setup) (j : ℕ) (r : Reading) (s : Transcript)
+    (block : List F128) :
+    roundAcceptOf setup j r s block = (roundBlocks setup j).accept r s block :=
+  Blocks.acceptOfWork_eq _ (roundReach?_iff setup j) _ (roundMemTest_iff setup j) r s block
 
 end PQZcash.Hinoki.Composition.RingSwitchTie

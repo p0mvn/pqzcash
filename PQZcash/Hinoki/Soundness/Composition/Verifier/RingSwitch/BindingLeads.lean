@@ -30,6 +30,31 @@ open PQZcash.Hinoki.RingSwitch.Gates
 
 variable {π δ : Type}
 
+/-! ## Steps in sequence, by their results -/
+
+/-- Steps in sequence, grouped either way, leave the same. -/
+theorem result_bind_assoc {σ α β γ : Type} (a : Step σ α) (f : α → Step σ β)
+    (g : β → Step σ γ) (O : blake3.Tables) (s : σ) :
+    ((a >>= f) >>= g).result O s = (a >>= fun x => f x >>= g).result O s := by
+  simp only [Step.result_bind]
+  cases a.result O s with
+  | error e => rfl
+  | ok p => rfl
+
+/-- A step after one that only returns is that step. -/
+theorem result_pure_bind {σ α β : Type} (x : α) (f : α → Step σ β) (O : blake3.Tables)
+    (s : σ) : (Pure.pure x >>= f).result O s = (f x).result O s := by
+  rw [Step.result_bind, Step.result_pure]
+
+/-- Steps in sequence whose second steps leave the same leave the same. -/
+theorem result_bind_congr {σ α β : Type} {a : Step σ α} {f g : α → Step σ β}
+    (h : ∀ x O s, (f x).result O s = (g x).result O s) (O : blake3.Tables) (s : σ) :
+    (a >>= f).result O s = (a >>= g).result O s := by
+  simp only [Step.result_bind]
+  cases a.result O s with
+  | error e => rfl
+  | ok p => exact h p.1 O p.2
+
 /-- **The solved weights give the constant of the bindings of any weights that the step took.**
 -/
 theorem boundConstant_boundWeights {c : Circuit} {O : blake3.Tables} {e last : Bitz.Exchange}
@@ -84,9 +109,9 @@ variable {c : Circuit} {X : Bitz.Step BinaryMessages} {nX nZ : ℕ}
 
 /-- What a run of a lead through the weights did, step by step. -/
 theorem of_bindingLead
-    (hlead : ∀ p, lead p = X >>= fun m => bindingStep c >>= fun w =>
+    (hlead : ∀ p O e, (lead p).result O e = (X >>= fun m => bindingStep c >>= fun w =>
       RingSwitch.absorb (fieldBytes (A p)) >>= fun _ =>
-        RingSwitch.absorb (fieldBytes (tgt m w)) >>= fun _ => Z m)
+        RingSwitch.absorb (fieldBytes (tgt m w)) >>= fun _ => Z m).result O e)
     {O : blake3.Tables} {p : π} {first e : Bitz.Exchange} {d : δ}
     (h : (lead p).result O first = .ok (d, e)) :
     ∃ m e₁ w e₂, X.result O first = .ok (m, e₁) ∧ (bindingStep c).result O e₁ = .ok (w, e₂)
@@ -117,9 +142,9 @@ theorem getD_append_cons {l₁ l₂ : List Transcript.Entry} {x d : Transcript.E
 weights, the two targets and those of `Z`; what it read; and that it kept the width of a nonce
 and the context. -/
 theorem bindingLead_parts
-    (hlead : ∀ p, lead p = X >>= fun m => bindingStep c >>= fun w =>
+    (hlead : ∀ p O e, (lead p).result O e = (X >>= fun m => bindingStep c >>= fun w =>
       RingSwitch.absorb (fieldBytes (A p)) >>= fun _ =>
-        RingSwitch.absorb (fieldBytes (tgt m w)) >>= fun _ => Z m)
+        RingSwitch.absorb (fieldBytes (tgt m w)) >>= fun _ => Z m).result O e)
     (hX : Plays nX cX X) (hZ : ∀ m, Plays nZ cZ (Z m))
     {O : blake3.Tables} {p : π} {first e : Bitz.Exchange} {d : δ}
     (h : (lead p).result O first = .ok (d, e)) :
@@ -152,9 +177,9 @@ theorem bindingLead_parts
 /-- **A lead through the weights has the replay that the tests take**, against the oracles of
 the history with the solved weights, for the parameter that the entries spell. -/
 theorem bindingLeadReplay {spell : List Transcript.Entry → δ}
-    (hlead : ∀ p, lead p = X >>= fun m => bindingStep c >>= fun w =>
+    (hlead : ∀ p O e, (lead p).result O e = (X >>= fun m => bindingStep c >>= fun w =>
       RingSwitch.absorb (fieldBytes (A p)) >>= fun _ =>
-        RingSwitch.absorb (fieldBytes (tgt m w)) >>= fun _ => Z m)
+        RingSwitch.absorb (fieldBytes (tgt m w)) >>= fun _ => Z m).result O e)
     (hX : Plays nX cX X) (hsX : Spells nX sX fun _ : Unit => X) (hZ : ∀ m, Plays nZ cZ (Z m))
     (hmk : ∀ x, A (mk x) = x) (htgt : ∀ m w, tgt m w = tgt m #[] + c.boundConstant w)
     (hspells : Spells (bindingLeadEntries c nX nZ) spell lead) :
