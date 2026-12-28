@@ -4478,12 +4478,15 @@ assert_axioms PQZcash.Hinoki.Bitz.prod_small_primes_le
 
 -- halo2's evaluation of a point selection (`SplitSelection::evaluate`), transcribed loop for loop
 -- (`PQZcash/Hinoki/Soundness/Lookup/Evaluate.lean`), adds to each equation in the array what the
--- model's reading of the selection (`Lookup.added`) adds to it.
+-- model's reading of the selection (`Lookup.added`) adds to it. The transcription is computed.
+assert_computable PQZcash.Hinoki.Pallas.Lookup.evaluate +choice
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.getD_evaluate
 
 -- The check that no two queries of a point selection share an equation
 -- (`Relation.ownEquations`, `PQZcash/Hinoki/Soundness/KeyConditions/Checks.lean`) is true exactly
 -- when every selection has `Lookup.OwnEquations`. It is not part of `Key.soundnessConditions`.
+-- The check is computed, for the key check to run.
+assert_computable PQZcash.Hinoki.Relation.ownEquations
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.ownEquations_iff
 
 -- What the top theorems' conclusion means for a query of a point selection
@@ -4501,6 +4504,10 @@ assert_axioms PQZcash.Hinoki.Pallas.Lookup.reads_table
 -- of the key file, of a length, and of the key digest's input. The whole file reads back to
 -- the key for a key that halo2 can export and whose compiled circuit has what `Relation.parse`
 -- checks (`PQZcash/Hinoki/Relation/WriteBytes.lean`) and numbers that fit in their bytes.
+-- The writers are computed.
+assert_computable PQZcash.Hinoki.Capture.KeyFile.write
+assert_computable PQZcash.Hinoki.Capture.keyInputBytes
+assert_computable PQZcash.Hinoki.Capture.exportKey
 assert_axioms PQZcash.Hinoki.Capture.readU64_putU64
 assert_axioms PQZcash.Hinoki.Capture.KeyFile.parse_write
 assert_axioms PQZcash.Hinoki.Capture.KeyInput.parse_keyInputBytes
