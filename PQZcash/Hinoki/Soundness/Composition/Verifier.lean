@@ -67,11 +67,11 @@ asks two more queries for each query to the transcript oracle. A class of the th
 fourth, the sixth stage or of the opening counts the budget, and so does an event of two
 queries.
 
-A class of the fifth stage counts `∑ i, q i`, the queries of the game itself
-(`StageTies.Own`). The binding points are sampled in the context of the witness binding, and
-the sets of the fifth stage's classes are empty for a state in that context, so a query of the
-binding points starts no instance of such a class. `verifierError` is the bound with the two
-counts.
+A class of the fifth stage counts `∑ i, q i`, the queries of the game itself. The classes of
+the stage charge only the queries of the stage (`StageTies.OfStage`): its challenges are
+sampled in the context of the fp64 reduction, and its sets are empty for a state in another
+context. The binding points are sampled in the context of the witness binding, so a query of
+the binding points is charged nothing. `verifierError` is the bound with the two counts.
 -/
 
 namespace PQZcash.Hinoki.Composition
@@ -365,14 +365,12 @@ def StageTies.ofImp {classes classes' : List Class}
   extra_le := T.extra_le
   bad O s hrun hwrong := T.bad O s hrun (himp O s hwrong)
 
-/-- **The ways of a stage count only the game's own queries**: the chance of each, in the game
-that asks for the binding points first, is at most the number of the queries of the game itself
-times its term. No query of the binding points is counted. -/
-def StageTies.Own {classes : List Class} {Wrong : blake3.Tables → Stages → Prop}
-    (T : StageTies key A classes Wrong) : Prop :=
-  ∀ w ∈ T.ways, ∀ {q : Blake3Oracle → ℕ}, (game key A).QueryBound q →
-    ((pointsFirst key A).runRandom []).toOuterMeasure {y | w.Bad y.2}
-      ≤ bound ((∑ i, q i : ℕ) * w.term.error)
+/-- **The ways of a stage charge only the queries of the stage**, whose transcript has the
+context `k`: each way charges such a query its term, and any other query nothing
+(`Way.OfStage`). -/
+def StageTies.OfStage {classes : List Class} {Wrong : blake3.Tables → Stages → Prop}
+    (T : StageTies key A classes Wrong) (k : Context) : Prop :=
+  ∀ w ∈ T.ways, w.OfStage k
 
 /-- The bounds of a list of ways for one count add up to the count times the sum of their
 terms. -/
@@ -432,24 +430,30 @@ structure Tied (key : Key) (A : Adversary) (P : KeyParts key) where
       Breaks ways (pairEvents ++ extra) (logOf key A O)
 
 /-- **The ties of the verifier, from the ties of its five stages.** The ways are the stages'
-ways in the order of the stages, and so are the added events. The ways of the fifth stage count
-only the game's own queries (`hbitz`), and those of the other stages count the budget, so the
-chance that the log is bad in a way is at most the verifier's error for the key. A run that
-went wrong in a stage's ways went wrong in the verifier's. -/
+ways in the order of the stages, and so are the added events. The ways of the fifth stage
+charge only the queries of the stage (`hbitz`), so they count the game's own queries, and
+those of the other stages count the budget. So the chance that the log is bad in a way is at
+most the verifier's error for the key. A run that went wrong in a stage's ways went wrong in
+the verifier's. -/
 def Tied.ofStages (P : KeyParts key)
     (pallas : StageTies key A P.counts.pallas (pallasWrongOf key A P))
     (bitSumcheck : StageTies key A P.counts.bitSumcheck (bitSumcheckWrongOf key A P))
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
-    (opening : StageTies key A P.counts.opening (openingWrongOf key A)) (hbitz : bitz.Own) :
-    Tied key A P where
+    (opening : StageTies key A P.counts.opening (openingWrongOf key A))
+    (hbitz : bitz.OfStage .fp64Reduction) : Tied key A P where
   ways := pallas.ways ++ bitSumcheck.ways ++ bitz.ways ++ ringSwitch.ways ++ opening.ways
   le := fun {q} hq => by
     have hfull := queryBound_pointsFirst hq
-    -- The ways of the fifth stage, with the queries of the game.
-    have hown := toOuterMeasure_exists_mem_le ((pointsFirst key A).runRandom []) bitz.ways
-      (fun w => {y | w.Bad y.2}) (fun w => bound ((∑ i, q i : ℕ) * w.term.error))
-      fun w hw => hbitz w hw hq
+    -- The ways of the fifth stage, with the queries of the game: a query of a binding point
+    -- is of no stage, and is charged nothing.
+    have hown : ((pointsFirst key A).runRandom []).toOuterMeasure
+          {y | ∃ w ∈ bitz.ways, y ∈ {y | w.Bad y.2}}
+        ≤ ((∑ i, q i : ℕ) : ℝ≥0∞) * bound ((bitz.ways.map Way.term).map Term.error).sum :=
+      (Way.charged_of_ofStage hbitz).prob_le (P := Counted)
+        (fun log x _ _ _ => stageCharge_le _ _ log x)
+        (fun log x _ _ hx => stageCharge_of_ne (stageOf_of_not_counted hx log) (by decide) _)
+        (chargeBound_pointsFirst hq)
     -- The ways of the other stages, with the budget.
     have hrest := toOuterMeasure_exists_mem_le ((pointsFirst key A).runRandom [])
       (pallas.ways ++ bitSumcheck.ways ++ ringSwitch.ways ++ opening.ways)
@@ -487,8 +491,8 @@ def Tied.ofStages (P : KeyParts key)
       simp only [Class.terms_append, List.append_assoc]
     refine (MeasureTheory.measure_mono hsub).trans ((MeasureTheory.measure_union_le _ _).trans
       ((add_le_add hown hrest).trans_eq ?_))
-    rw [sum_bound_ways, sum_bound_ways, bitz.terms_eq, hterms, ← bound_add,
-      verifierError_eq P.ofKey?_eq, Counts.error, epsilon]
+    rw [sum_bound_ways, bitz.terms_eq, hterms, ← bound_natCast (∑ i, q i), ← bound_mul,
+      ← bound_add, verifierError_eq P.ofKey?_eq, Counts.error, epsilon]
     simp
   extra := pallas.extra ++ bitSumcheck.extra ++ bitz.extra ++ ringSwitch.extra ++ opening.extra
   extra_le B hB := by
@@ -521,7 +525,8 @@ theorem Tied.length_extra_ofStages (P : KeyParts key)
     (bitSumcheck : StageTies key A P.counts.bitSumcheck (bitSumcheckWrongOf key A P))
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
-    (opening : StageTies key A P.counts.opening (openingWrongOf key A)) (hbitz : bitz.Own) :
+    (opening : StageTies key A P.counts.opening (openingWrongOf key A))
+    (hbitz : bitz.OfStage .fp64Reduction) :
     (Tied.ofStages P pallas bitSumcheck bitz ringSwitch opening hbitz).extra.length
       = pallas.extra.length + bitSumcheck.extra.length + bitz.extra.length
         + ringSwitch.extra.length + opening.extra.length := by
@@ -651,7 +656,7 @@ message with probability at most `verifierError key queries budget (pairs + extr
 the queries are `∑ i, q i`, the budget is `∑ i, q i + 2 * q .transcript`, and `extra` counts
 the events of two queries that the ties of the five stages add to the eight of `pairs`.
 
-The ties of each of the five stages (`StageTies`) are hypotheses here, with the count of the
+The ties of each of the five stages (`StageTies`) are hypotheses here, with the charge of the
 fifth stage's ways (`hbitz`), and
 `verify_soundness_tied_prob_le` puts in the ties that are built. Not proved: that the test of
 primality takes only primes, and the conditions on the key, which are computed for a key. -/
@@ -660,7 +665,8 @@ theorem verify_soundness_extract_prob_le (P : KeyParts key)
     (bitSumcheck : StageTies key A P.counts.bitSumcheck (bitSumcheckWrongOf key A P))
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
-    (opening : StageTies key A P.counts.opening (openingWrongOf key A)) (hbitz : bitz.Own)
+    (opening : StageTies key A P.counts.opening (openingWrongOf key A))
+    (hbitz : bitz.OfStage .fp64Reduction)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes) {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
     ((game key A).runRandom []).toOuterMeasure
@@ -680,7 +686,7 @@ message with probability at most `verifierError key queries budget (pairs + extr
 the queries are `∑ i, q i`, the budget is `∑ i, q i + 2 * q .transcript`, and `extra` counts
 the events of two queries that the ties of the five stages add to the eight of `pairs`.
 
-The ties of each of the five stages (`StageTies`) are hypotheses here, with the count of the
+The ties of each of the five stages (`StageTies`) are hypotheses here, with the charge of the
 fifth stage's ways (`hbitz`), and
 `verify_soundness_tied_prob_le` puts in the ties that are built. Not proved: that the test of
 primality takes only primes, and the conditions on the key, which are computed for a key. It
@@ -690,7 +696,8 @@ theorem verify_soundness_prob_le (P : KeyParts key)
     (bitSumcheck : StageTies key A P.counts.bitSumcheck (bitSumcheckWrongOf key A P))
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
-    (opening : StageTies key A P.counts.opening (openingWrongOf key A)) (hbitz : bitz.Own)
+    (opening : StageTies key A P.counts.opening (openingWrongOf key A))
+    (hbitz : bitz.OfStage .fp64Reduction)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes) {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
     ((game key A).runRandom []).toOuterMeasure

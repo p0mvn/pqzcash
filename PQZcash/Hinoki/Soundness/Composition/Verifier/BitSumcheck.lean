@@ -513,7 +513,8 @@ theorem verify_soundness_tied_bits_extract_prob_le (P : KeyParts key)
     (pallas : StageTies key A P.counts.pallas (pallasWrongOf key A P))
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
-    (opening : StageTies key A P.counts.opening (openingWrongOf key A)) (hbitz : bitz.Own)
+    (opening : StageTies key A P.counts.opening (openingWrongOf key A))
+    (hbitz : bitz.OfStage .fp64Reduction)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes) {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
     ((game key A).runRandom []).toOuterMeasure
@@ -530,14 +531,15 @@ theorem verify_soundness_tied_bits_extract_prob_le (P : KeyParts key)
 /-- **Soundness of Hinoki's verifier, with the fourth stage's ties proved.** As
 `verify_soundness_prob_le`, for a key whose domain is shorter than `2 ^ 64` bytes, with the
 ties of the fourth stage from `bitSumcheckTies`. The ties of the other four stages stay
-hypotheses, with the count of the fifth stage's ways. It follows from
+hypotheses, with the charge of the fifth stage's ways. It follows from
 `verify_soundness_tied_bits_extract_prob_le`, whose event contains this one. -/
 theorem verify_soundness_tied_bits_prob_le (P : KeyParts key)
     (hdomain : key.header.domain.length < 2 ^ 64)
     (pallas : StageTies key A P.counts.pallas (pallasWrongOf key A P))
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
-    (opening : StageTies key A P.counts.opening (openingWrongOf key A)) (hbitz : bitz.Own)
+    (opening : StageTies key A P.counts.opening (openingWrongOf key A))
+    (hbitz : bitz.OfStage .fp64Reduction)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes) {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
     ((game key A).runRandom []).toOuterMeasure

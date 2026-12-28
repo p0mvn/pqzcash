@@ -2709,7 +2709,7 @@ assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
 -- classes, the eight events of two queries and those that the ties add count the budget, which has
 -- two more queries for each of the game's queries to the transcript oracle. Hypotheses of the
 -- theorem: the ties of the challenges to the log, one structure for each of the five stages
--- (`StageTies`) and the count of the fifth stage's ways (`StageTies.Own`), which
+-- (`StageTies`) and the charge of the fifth stage's ways (`StageTies.OfStage`), which
 -- the sections below build and `verify_soundness_tied_prob_le` puts in, and that the test of
 -- primality takes only primes, which is not proved. The conditions on the key are a check that is
 -- computed for a key. That the dual basis is dual and the round-by-round soundness of the opening
@@ -3100,18 +3100,17 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.batchValues_first
 
 -- The classes of the product tree's challenges (`Ways.lean`): the root point, each round,
 -- sacrifice challenge and join of a layer, and the last block, each a block behind its proof
--- of work with the term `Term.block` that `Verifier/Terms.lean` has for it. The chance of each
--- is at most the number of counted queries times its term, for a grid that key generation
--- takes: a query in the context of the witness binding is not counted, and a state in that
--- context has no block in a class.
-assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockWay_le
+-- of work with the term `Term.block` that `Verifier/Terms.lean` has for it. Each charges a
+-- query of the fifth stage its term, and any other query nothing, for a grid that key
+-- generation takes: a state outside the context of the fp64 reduction has no block in a class.
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockWay_stage
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockWay_bad
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_rootTargets_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_roundTargets_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_tauTargets_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_joinTargets_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_batchTargets_le
-assert_axioms PQZcash.Hinoki.Composition.BitzTie.treeWays_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.treeWays_stage
 
 -- The ties of the product tree's challenges (`Ties.lean`), for any computation whose run has
 -- the queries of the exchange: a challenge of the product tree in its set makes the log bad in
@@ -3166,16 +3165,16 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.chance_primeTest_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.chance_primesTest_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.eq_of_later
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.mem_primesStarts
-assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesHit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesHit_charged
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesBound_eq
-assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesWay_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesWay_stage
 
 -- The tie of the three primes (`PrimesTie.lean`). A run of the verifier's `Bitz.primes` is a
 -- run of the test of the primes, so three primes of a run that are all accepted, for the log
 -- before the first query after the state that they start from, make the log bad in the class
 -- of the primes. The class accepts the primes of the residual of the bridge, for the reading
 -- and the quotient that the state holds, if at most four integers of 64 bits are among them,
--- and none for a state in the context of the witness binding.
+-- and none for a state outside the context of the fp64 reduction.
 -- An accepted exchange ran the primes from a valid state that ends with that quotient.
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.prime_test
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_test
@@ -3183,17 +3182,19 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.first_query_of_primes
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_bad
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primeAccept_eq_true
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_primeAccept_le
-assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesClass_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.context_of_primeAccept
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesClass_stage
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_fin_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_of_exchange
 
 -- The classes of the fifth stage for a run, and the tie of the primes
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Bitz.lean`): for an accepted BitZ reduction of a
 -- key, if each of the three primes is in the set of the residual of the bridge, the log is bad in
--- the class of the primes. The chance of each class of `bitzWays` is at most the number of
--- counted queries times its term. The reading of the log before the primes are first touched
--- (`ReadsPrimesAt`) is a hypothesis.
+-- the class of the primes. Each class of `bitzWays` charges a query of the fifth stage its
+-- term, and any other query nothing. The reading of the log before the primes are first
+-- touched (`ReadsPrimesAt`) is a hypothesis.
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_bad_of_bitzReduction
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzWays_stage
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzWays_le
 
 -- The ties of the fifth stage, for the verifier's theorem (`Stage.lean`): the terms of the
@@ -5501,32 +5502,55 @@ assert_axioms PQZcash.Hinoki.Composition.message_or_pair_of_touchesCircuitWork
 
 -- The queries that a class counts (`PQZcash/Oracle/Charge.lean`,
 -- `PQZcash/Hinoki/Soundness/Composition/Counted.lean`). `ChargeBound P A n` says that a
--- computation asks at most `n` queries with a property on every path. The potential method and
--- the bound for a family of tests hold with that count, when a query without the property does
--- not raise the potential, or starts only tests of chance 0. A computation that asks more
--- before each query has the count of its own queries, if what it asks first is without the
--- property. For the verifier the property is `Counted`: not a query to the transcript oracle
--- in the context of the witness binding, where the binding points are sampled. The product for
--- a proof of work has the form with a count (`workHit_charge_prob_le`), and the form with a
--- budget follows from it.
+-- computation asks at most `n` queries with a property on every path. The potential method
+-- holds with that count, when a query without the property does not raise the potential. A
+-- computation that asks more before each query has the count of its own queries, if what it
+-- asks first is without the property. For the verifier the property is `Counted`: not a query
+-- to the transcript oracle in the context of the witness binding, where the binding points are
+-- sampled.
+-- An event of a log has a charge for each query (`Charged`) when a potential of logs is 0 at
+-- the empty log, at least 1 at a log with the event, and a fresh answer raises it by the
+-- charge of its query at most. The charges of a list of events add up, a family of tests has
+-- the charge of the tests that a query starts, and the chance of the event is at most the
+-- number of queries with a property times the largest charge, if the other queries are
+-- charged nothing. `stageOf log x` is the stage that a query to the transcript oracle can
+-- start a test of, as the context of the stage's transcript: its own context, or for the hash
+-- of a proof of work the context of the digest that the log has for its first 32 bytes. A
+-- class of one stage (`Way.OfStage`) charges a query of the stage its term and any other
+-- query nothing. The product for a proof of work has the form with a charge
+-- (`workHit_charged`), and the form with a budget follows from it.
 assert_axioms PQZcash.Oracle.MultiOracleComp.ChargeBound.mono
 assert_axioms PQZcash.Oracle.MultiOracleComp.ChargeBound.bind
 assert_axioms PQZcash.Oracle.MultiOracleComp.sum_update_add_one
 assert_axioms PQZcash.Oracle.MultiOracleComp.QueryBound.chargeBound
 assert_axioms PQZcash.Oracle.MultiOracleComp.ChargeBound.intercept
 assert_axioms PQZcash.Oracle.MultiOracleComp.potential_charge_prob_le
-assert_axioms PQZcash.Oracle.MultiOracleComp.tests_charge_prob_le
-assert_axioms PQZcash.Hinoki.Composition.context_of_not_counted
+assert_axioms PQZcash.Oracle.MultiOracleComp.Charged.mono
+assert_axioms PQZcash.Oracle.MultiOracleComp.Charged.exists_mem
+assert_axioms PQZcash.Oracle.MultiOracleComp.Charged.prob_le
+assert_axioms PQZcash.Oracle.MultiOracleComp.Charged.queries_prob_le
+assert_axioms PQZcash.Oracle.MultiOracleComp.tests_charged
 assert_axioms PQZcash.Hinoki.Composition.not_counted_sampleQuery
-assert_axioms PQZcash.Hinoki.Composition.context_of_touchesWork
-assert_axioms PQZcash.Hinoki.Composition.workHit_charge_prob_le
-assert_axioms PQZcash.Hinoki.Composition.Way.ofWorkBlocks_charge_le
+assert_axioms PQZcash.Hinoki.Composition.stageOf_sampleQuery
+assert_axioms PQZcash.Hinoki.Composition.stageOf_of_not_counted
+assert_axioms PQZcash.Hinoki.Composition.stageCharge_le
+assert_axioms PQZcash.Hinoki.Composition.stageCharge_of_stageOf
+assert_axioms PQZcash.Hinoki.Composition.stageCharge_of_ne
+assert_axioms PQZcash.Hinoki.Composition.sum_map_stageCharge
+assert_axioms PQZcash.Hinoki.Composition.Way.OfStage.le
+assert_axioms PQZcash.Hinoki.Composition.Way.charged_of_ofStage
+assert_axioms PQZcash.Hinoki.Composition.stageOf_workQuery
+assert_axioms PQZcash.Hinoki.Composition.stageOf_of_touchesWork
+assert_axioms PQZcash.Hinoki.Composition.workHit_charged
+assert_axioms PQZcash.Hinoki.Composition.bound_bytes16_error
+assert_axioms PQZcash.Hinoki.Composition.Way.ofWorkBlocks_stage
 
 -- The fifth stage counts only the game's own queries. The game that asks for the binding
 -- points first has at most as many counted queries as the game has queries
--- (`chargeBound_pointsFirst`), and the classes of the fifth stage have no block and no prime
--- for a state in the context of the witness binding, so the chance of each is at most the
--- number of the game's queries times its term (`bitzTies_own`). The verifier's error
+-- (`chargeBound_pointsFirst`), and the classes of the fifth stage charge only the queries of
+-- the stage (`bitzTies_stage`): they have no block and no prime for a state outside the
+-- context of the fp64 reduction. So the chance that the log is bad in one of them is at most
+-- the number of the game's queries times the sum of their terms. The verifier's error
 -- (`verifierError`, `Counts.error`) has that count for the terms of the fifth stage and the
 -- budget, with two more queries for each query to the transcript oracle, for the other terms
 -- and the events of two queries. It is at most the formula at the budget and all the terms.
@@ -5545,9 +5569,8 @@ assert_axioms PQZcash.Hinoki.Composition.verifierError_eq
 assert_axioms PQZcash.Hinoki.Composition.verifierError_zero_add
 assert_axioms PQZcash.Hinoki.Composition.verifierError_le_epsilon
 assert_axioms PQZcash.Hinoki.Composition.sum_bound_ways
-assert_axioms PQZcash.Hinoki.Composition.BitzTie.primeAccept_eq_false
-assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzTies_own
-assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies_own
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzTies_stage
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies_stage
 assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_thrice
 assert_axioms PQZcash.Hinoki.Composition.Recovery.error_le_of_pairs
 assert_axioms PQZcash.Hinoki.Composition.Recovery.lt_error
