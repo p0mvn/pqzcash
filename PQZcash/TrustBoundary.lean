@@ -247,7 +247,9 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasGate
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasNamed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasOwn
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPoint
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPrefixReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSacrificeTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSacrificed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSplit
@@ -6461,6 +6463,49 @@ assert_axioms PQZcash.Hinoki.Composition.Frame.ReplaysFrom.forIn
 assert_axioms PQZcash.Hinoki.Composition.Frame.ReplaysFrom.of_state
 assert_axioms PQZcash.Hinoki.Composition.Frame.ReplaysFrom.get_bind
 assert_axioms PQZcash.Hinoki.Composition.Frame.ReplaysFrom.exists_prefix_iff
+
+-- The masked Pallas exchange replays from its history and reads a start of its stream
+-- (`Composition/Verifier/PallasReplay.lean`, `PallasPrefixReplay.lean`).
+assert_computable PQZcash.Hinoki.Composition.pallasStream
+assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.of_state
+assert_axioms PQZcash.Hinoki.Composition.result_pallasRead
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_read
+assert_axioms PQZcash.Hinoki.Composition.result_pallasChallenge
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_challenge
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_constrain
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_maskAt
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_maskedProduct
+assert_axioms PQZcash.Hinoki.Composition.of_pallasGrind_run
+assert_axioms PQZcash.Hinoki.Composition.result_pallasGrind_of
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_grind
+assert_axioms PQZcash.Hinoki.Composition.PallasReplays.of_state
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_message
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_sacrifice
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_mul
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_gateRounds
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_checkBatchedProducts
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchChecks
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_finish
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_reduce
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_finishPrefix
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_gateMessages
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_gateRound
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_gateRoundsBefore
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_gateRoundPrefix
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_gatePrefix
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_projectionPrefix
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_formsPrefix
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchMix
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchRound
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchRoundsBefore
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchRoundPrefix
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchRoundPart
+assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchPrefix
+assert_axioms PQZcash.Hinoki.Composition.PallasReplays.pure
+assert_axioms PQZcash.Hinoki.Composition.PallasReplays.refuse
+assert_axioms PQZcash.Hinoki.Composition.PallasReplays.bind
+assert_axioms PQZcash.Hinoki.Composition.PallasReplays.forIn
+assert_axioms PQZcash.Hinoki.Composition.PallasReplays.get_bind
 
 -- A step that reads only a start of its stream is accepted alike on any stream with that start
 -- (`Composition/Consumes.lean`): what a replay needs of the bytes that were not read.
