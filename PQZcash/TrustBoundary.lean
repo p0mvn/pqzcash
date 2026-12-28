@@ -35,10 +35,12 @@ import PQZcash.Hinoki.Capture.WriteKey
 import PQZcash.Hinoki.Complete.Opening
 import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningMerkle
+import PQZcash.Hinoki.Complete.OpeningStage
 import PQZcash.Hinoki.Complete.Pallas
 import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
+import PQZcash.Hinoki.Complete.RingSwitchStage
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Encoding
 import PQZcash.Hinoki.Encoding.Bitz
@@ -47,7 +49,6 @@ import PQZcash.Hinoki.Encoding.Pallas
 import PQZcash.Hinoki.Encoding.Proof
 import PQZcash.Hinoki.Encoding.Reads
 import PQZcash.Hinoki.Encoding.RingSwitch
-import PQZcash.Hinoki.Complete.RingSwitchStage
 import PQZcash.Hinoki.Key
 import PQZcash.Hinoki.Merkle
 import PQZcash.Hinoki.Pallas
@@ -4676,3 +4677,8 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.unmask_maskedOf
 assert_computable PQZcash.Hinoki.Complete.Opening.honestMessage
 assert_axioms PQZcash.Hinoki.Complete.Opening.dataOf_honestMessage
 assert_axioms PQZcash.Hinoki.Complete.Opening.holdsOf_honestMessage
+-- The opening, joined: if the ring switch's claim holds of the data words (`Packing.PackedHolds`)
+-- and the claim's weights extend, then for an honest prover's messages, any functions of the
+-- hashes and any challenges, the four checks of the opening pass: the Merkle check of each level,
+-- the final test, and the rebuilding of the rows of the second level.
+assert_axioms PQZcash.Hinoki.Complete.Opening.checks_of_packedHolds
