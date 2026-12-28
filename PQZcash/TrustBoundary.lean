@@ -71,6 +71,7 @@ import PQZcash.Hinoki.Relation.Bytes
 import PQZcash.Hinoki.Relation.WriteBinary
 import PQZcash.Hinoki.Relation.WriteBinaryRead
 import PQZcash.Hinoki.Relation.WriteBytes
+import PQZcash.Hinoki.Relation.WriteGroups
 import PQZcash.Hinoki.Relation.WriteReader
 import PQZcash.Hinoki.Relation.WriteShift
 import PQZcash.Hinoki.RingSwitch
@@ -5215,6 +5216,11 @@ assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinary_section
 assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinary_fits
 assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_written
 assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_exportKey_written
+-- The groups of the gate sumcheck as halo2 makes them (`Layout::new`), and that
+-- `Relation.gateGroups` is that (`PQZcash/Hinoki/Relation/WriteGroups.lean`).
+assert_computable PQZcash.Hinoki.Relation.halo2GateGroups
+assert_axioms List.splitBy_map
+assert_axioms PQZcash.Hinoki.Relation.gateGroups_eq_halo2
 /-! ## A proof of work of the circuit transcript in front of a challenge -/
 
 -- The proof of work of the circuit transcript (`Transcript.checkCircuitWork`), in front of a
