@@ -145,4 +145,29 @@ theorem fourAcceptOf_eq (setup : Setup) (c : Circuit) (r : List F128) (s : Trans
     (block : List F128) : fourAcceptOf setup c r s block = (fourBlocks setup c).accept r s block :=
   Blocks.acceptOfWork_eq _ (fourReach?_iff c) _ (fourMemTest_iff setup c) r s block
 
+/-! ## The weights of the bound bits -/
+
+/-- The replay of the lead of the seed of the weights: its data at a state, if a run leaves
+it. -/
+def seedLead? (c : Circuit) (s : Transcript) : Option BinaryMessages :=
+  plainReach? (seedLead c ()) (seedEntries c) (seedConsume c) (seedSpell c) s
+
+/-- **The replay of the seed's lead finds the data of exactly the runs that leave the
+state.** -/
+theorem seedLead?_iff (c : Circuit) (s : Transcript) (d : BinaryMessages) :
+    seedLead? c s = some d ↔ ∃ i : Lead (seedLead c), i.exchange.transcript = s ∧ i.data = d :=
+  plainReach?_iff (spells_seedLead c) (plays_seedLead c) s d
+
+/-- The computed set of the weights of the bound bits, from the replay of the seed's lead. -/
+def weightsAcceptReplay (scales : ℕ) (key : Key) (setup : Setup) (c : Circuit)
+    (before : blake3.Log) (u : Transcript) (w : Array F128) : Bool :=
+  weightsAcceptOf (seedLead? c) scales key setup c before u w
+
+/-- **The computed set of the weights is `weightsAccept`.** -/
+theorem weightsAcceptReplay_eq (scales : ℕ) (key : Key) (setup : Setup) (c : Circuit)
+    (before : blake3.Log) (u : Transcript) (w : Array F128) :
+    weightsAcceptReplay scales key setup c before u w
+      = weightsAccept scales key setup c before u w :=
+  weightsAcceptOf_eq _ (seedLead?_iff c) before u w
+
 end PQZcash.Hinoki.Composition.RingSwitchTie
