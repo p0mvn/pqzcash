@@ -150,9 +150,11 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Asked
 import PQZcash.Hinoki.Soundness.Composition.Find.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Find.CircuitWork
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
+import PQZcash.Hinoki.Soundness.Composition.Find.Primes
 import PQZcash.Hinoki.Soundness.Composition.Find.Search
 import PQZcash.Hinoki.Soundness.Composition.Find.Sets
 import PQZcash.Hinoki.Soundness.Composition.Find.States
+import PQZcash.Hinoki.Soundness.Composition.Find.Weights
 import PQZcash.Hinoki.Soundness.Composition.Find.Work
 import PQZcash.Hinoki.Soundness.Composition.Find.WorkTest
 import PQZcash.Hinoki.Soundness.Composition.Limits.Agree
@@ -6499,3 +6501,22 @@ assert_computable PQZcash.Hinoki.Composition.TouchedCircuitWork.decidable +choic
 assert_computable PQZcash.Hinoki.Composition.CircuitWorkHitAt.decidable +choice
 assert_computable PQZcash.Hinoki.Composition.circuitWorkFinder +choice
 assert_computable PQZcash.Hinoki.Composition.Finder.ofCircuitWorkFq2 +choice
+
+-- The three primes and the weights of a seed (`Composition/Find/Primes.lean`,
+-- `Weights.lean`): the same search for the fifth stage's class of the primes and the sixth
+-- stage's class of the weights. `+choice` as above.
+assert_axioms PQZcash.Hinoki.Composition.answerAt?_eq_some_iff
+assert_axioms PQZcash.Hinoki.Composition.later_iff
+assert_axioms PQZcash.Hinoki.Composition.seedAsked_iff
+assert_computable PQZcash.Hinoki.Composition.answerAt?
+assert_computable PQZcash.Hinoki.Composition.seedIs
+assert_computable PQZcash.Hinoki.Composition.isSeedQuery
+assert_computable PQZcash.Hinoki.Composition.Later.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.StartsPrimes.decidable
+assert_computable PQZcash.Hinoki.Composition.PrimesHitAt.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.primesFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofPrimes +choice
+assert_computable PQZcash.Hinoki.Composition.SeedAsked.decidable
+assert_computable PQZcash.Hinoki.Composition.WeightsHitAt.decidable
+assert_computable PQZcash.Hinoki.Composition.weightsFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofWeights +choice

@@ -294,6 +294,39 @@ theorem mem_transcriptAnswers {log : blake3.Log} {input : Context × List UInt8}
     change answerIf input input answer = some answer
     simp [answerIf]
 
+/-- The answer of an entry of a log, if the entry is the query to the transcript oracle with the
+given input. -/
+def answerAt? (input : Context × List UInt8) :
+    (Σ x : blake3.Query, blake3.range x.1) → Option Block
+  | ⟨⟨.transcript, input'⟩, answer⟩ => answerIf input input' answer
+  | ⟨⟨.merkleLeaf, _⟩, _⟩ => none
+  | ⟨⟨.merkleSaltedLeaf, _⟩, _⟩ => none
+  | ⟨⟨.merkleNode, _⟩, _⟩ => none
+  | ⟨⟨.bindingWeights, _⟩, _⟩ => none
+
+/-- The reader gives an answer exactly when the entry is the query with that answer. -/
+theorem answerAt?_eq_some_iff {input : Context × List UInt8}
+    {e : Σ x : blake3.Query, blake3.range x.1} {answer : Block} :
+    answerAt? input e = some answer ↔ e = ⟨⟨.transcript, input⟩, answer⟩ := by
+  constructor
+  · obtain ⟨⟨i, t⟩, r⟩ := e
+    cases i
+    case transcript =>
+      intro h
+      change answerIf input t r = some answer at h
+      unfold answerIf at h
+      split at h
+      · next heq =>
+        obtain rfl : r = answer := Option.some.inj h
+        exact heq ▸ rfl
+      · exact absurd h (Option.some_ne_none answer).symm
+    all_goals
+      intro h
+      exact absurd h (Option.some_ne_none answer).symm
+  · rintro rfl
+    change answerIf input input answer = some answer
+    simp [answerIf]
+
 /-- The valid transcripts whose digests a log asks for. -/
 def digestStates (log : blake3.Log) : List Transcript :=
   (transcriptInputs log).filterMap Transcript.digestState?
