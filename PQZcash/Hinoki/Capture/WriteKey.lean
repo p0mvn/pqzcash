@@ -1,4 +1,5 @@
 import PQZcash.Hinoki.Capture.Key
+import PQZcash.Hinoki.Relation.WriteBytes
 
 /-!
 # Writing a key file, and reading it back
@@ -18,16 +19,20 @@ Reading what they write gives it back:
 * `KeyInput.parse_keyInputBytes` and `KeyInput.key?_ofKey`: the key digest's input, for a
   domain shorter than `2 ^ 64` bytes and two logarithms below 256;
 * `key_of_exportKey`: **the whole key file**. `KeyFile.key` of what `KeyFile.parse` reads of
-  `exportKey key` is `key`, for a key that halo2 can export (`Exportable`), if `Relation.parse`
-  reads the bytes of its compiled circuit back.
+  `exportKey key` is `key`, for a key that halo2 can export (`Exportable`) and whose compiled
+  circuit has what `Relation.parse` checks (`Relation.Compiled`), if the reader reads the
+  compiled circuit from its bytes.
 
 ## What is proved, and what is not
 
 Proved: the four round trips above. Each clause of `Exportable` is guaranteed by a type of the
-Rust or by its key generation, at the lines that its docstring gives.
+Rust or by its key generation, at the lines that its docstring gives, and so is each clause of
+`Relation.Compiled` but two, which its docstrings say
+(`PQZcash/Hinoki/Relation/WriteBytes.lean`).
 
-Not proved: that `Relation.parse` reads what `Relation.encode` writes. `key_of_exportKey`
-takes it as the hypothesis `hcircuit`, for the key's compiled circuit. That the Rust's writer
+Not proved: that `Relation.Reader.relation` reads a compiled circuit from the bytes that
+`Relation.encode` writes of it, to the last byte. `key_of_exportKey` takes it as the hypothesis
+`hread`, for the key's compiled circuit. That the Rust's writer
 is the function of this file is read by eye; `export_key` also asserts that each input hashes
 to the key's digest, which only says which keys have a file, and is not transcribed.
 -/
@@ -384,11 +389,12 @@ is. -/
 def exportKey (key : Key) : ByteArray := (KeyFile.ofKey key).write
 
 /-- **Reading a key's file gives the key back.** `KeyFile.parse` reads the file that
-`exportKey` writes of a key that halo2 can export, and `KeyFile.key` gives the key, if
-`Relation.parse` reads the key's compiled circuit back from its bytes (`hcircuit`, which is not
-proved). -/
-theorem key_of_exportKey {key : Key} (hkey : Exportable key)
-    (hcircuit : Relation.parse key.relation.encode = .ok key.relation) :
+`exportKey` writes of a key that halo2 can export, and `KeyFile.key` gives the key, if its
+compiled circuit has what `Relation.parse` checks, and the reader reads the compiled circuit
+from its bytes, to the last byte (`hread`, which is not proved). -/
+theorem key_of_exportKey {key : Key} (hkey : Exportable key) (hcompiled : key.relation.Compiled)
+    (hread : (Relation.Reader.relation.run key.relation.encode).run 0
+      = .ok (key.relation, key.relation.encode.size)) :
     ∃ file, KeyFile.parse (exportKey key) = some file ∧ file.key = .ok key := by
   refine ⟨KeyFile.ofKey key, KeyFile.parse_write _ ?_ ?_, ?_⟩
   · have h8 : (putU64 .empty key.domain.length).size = 8 := by
@@ -402,7 +408,7 @@ theorem key_of_exportKey {key : Key} (hkey : Exportable key)
     omega
   · have hinput := KeyInput.parse_keyInputBytes key (by have := hkey.domain_lt; omega)
       hkey.logRows_lt hkey.logBits_lt
-    simp only [KeyFile.key, KeyFile.ofKey, hinput, hcircuit]
+    simp only [KeyFile.key, KeyFile.ofKey, hinput, Relation.parse_encode hcompiled hread]
     show (match (KeyInput.ofKey key).key? key.relation with
       | some key => pure key
       | _ => throw "the circuit digest or the frame does not have its length") = Except.ok key
