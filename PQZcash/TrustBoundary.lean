@@ -468,7 +468,12 @@ assert_axioms BF128Ghash.toQuot_injective
 assert_axioms BF128Ghash.toQuot_add
 assert_axioms BF128Ghash.toQuot_mul
 -- A product of `F128` by nibbles (`PQZcash/Fields/Binary128/Product.lean`), which is faster under
--- Lean's interpreter than CompPoly's and is the product of the field.
+-- Lean's interpreter than CompPoly's and is the product of the field. Its three steps: the
+-- product by nibbles is the carry-less product of the integers, which is CompPoly's product of
+-- the bit vectors, and the two folds are CompPoly's reduction.
+assert_axioms PQZcash.Fields.F128.clmulNibbles_eq
+assert_axioms PQZcash.Fields.F128.toNat_clMul
+assert_axioms PQZcash.Fields.F128.toNat_reduce_clMul
 assert_axioms PQZcash.Fields.F128.mulFast_eq
 assert_axioms PQZcash.Fields.F128.mulFast_eq_mul
 -- A power modulo a number by squaring, which the kernel can evaluate, is the power
@@ -550,6 +555,8 @@ assert_axioms PQZcash.Hinoki.Merkle.binding_prob_le
 -- each below the modulus. The lengths of an opening stream that a shape takes are its fixed
 -- bytes with a number of hashes within its bounds.
 assert_axioms PQZcash.Hinoki.OpeningLengths.takes_iff
+assert_axioms PQZcash.Hinoki.decode?_encode_fq2
+assert_axioms PQZcash.Hinoki.eq_append_of_decode?_fq2
 assert_axioms PQZcash.Hinoki.Proof.decode?_encode
 assert_axioms PQZcash.Hinoki.Proof.eq_encode_of_decode?
 assert_axioms PQZcash.Hinoki.Proof.decode?_eq_some_iff
@@ -714,10 +721,14 @@ assert_axioms PQZcash.Hinoki.Bitz.mem_layOut
 assert_axioms PQZcash.Hinoki.Bitz.size_le_of_mem_layOut
 
 -- The test of primality takes every prime below `2 ^ 64`
--- (`PQZcash/Hinoki/Bitz/Primality.lean`). That it takes only primes is the hypothesis
--- `Bitz.TakesOnlyPrimes`, with which the three primes of an accepted exchange are primes.
+-- (`PQZcash/Hinoki/Bitz/Primality.lean`), and an integer from `2 ^ 63` on that it takes is odd
+-- and a strong probable prime to each of the seven bases. That such an integer is prime is the
+-- hypothesis `Bitz.BasesSuffice`, a published record that is not proved here. With it, the
+-- three primes of an accepted exchange are primes.
 assert_axioms PQZcash.Hinoki.Bitz.isPrime_of_prime
-assert_axioms PQZcash.Hinoki.Bitz.isPrime_iff
+assert_axioms PQZcash.Hinoki.Bitz.shiftRight_trailingZeros_mod_two
+assert_axioms PQZcash.Hinoki.Bitz.strongProbablePrime_of_isPrime
+assert_axioms PQZcash.Hinoki.Bitz.prime_of_isPrime
 assert_axioms PQZcash.Hinoki.Bitz.prime_of_exchange
 
 -- The rounds that the exchange reads are what the layout of the masks counts, for every layout.
@@ -943,6 +954,9 @@ assert_axioms PQZcash.Hinoki.Verifier.valid_of_start
 
 -- BLAKE3 itself, computed: what the checks of the captures against BLAKE3 evaluate.
 assert_computable PQZcash.Hash.Blake3.Mode.root
+-- A counter below `2 ^ 64` is its two words: two blocks of the output with indices below that
+-- have different counters.
+assert_axioms PQZcash.Hash.Blake3.counter_inj
 
 -- BLAKE3 of a byte array, chunk by chunk and in tasks, which the key check hashes a compiled
 -- circuit with (`PQZcash/Hash/Blake3/Bytes.lean`). It is the root that `Mode.root` gives.
@@ -1095,10 +1109,6 @@ assert_computable PQZcash.Hinoki.Capture.tablesWithNodeString
 -- these say that the sharing changes nothing: the answers of the oracles, and the replay.
 assert_axioms PQZcash.Hinoki.Capture.sharingTables_eq
 assert_axioms PQZcash.Hinoki.Capture.replaysBlake3_eq
-
--- A capture that is not well formed does not replay. A fixture's test of a malformed capture
--- gets the second fact from the first by this, in place of a second computation.
-assert_axioms PQZcash.Hinoki.Capture.replays_eq_false_of_not_wellFormed
 
 -- The BEEP opening for a key, compared with a run (`PQZcash/Hinoki/Capture/Beep.lean`): the two
 -- transcripts, the claim of each level, each Merkle check, and where a refused run stopped. The
@@ -1490,9 +1500,9 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.abs_residual_lt
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.dvd_residual_of_fingerprint
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.finite_primeSet
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.ncard_primeSet_le
--- The same of an accepted stage. That a prime of the stage is in the set rests on the test of
--- primality taking only primes, which is a hypothesis (`Bitz.TakesOnlyPrimes`). That it divides
--- the residual, and the size of the set, do not.
+-- The same of an accepted stage. That a prime of the stage is in the set rests on the seven bases
+-- of the test of primality being enough, which is a hypothesis (`Bitz.BasesSuffice`). That it
+-- divides the residual, and the size of the set, do not.
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.columns_lt_of_bitSumcheckWithin
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.dvd_residual_of_fingerprints
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.ncard_primeSet_residual_le
@@ -1546,7 +1556,7 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.terminalHolds_of_leafProducts
 -- The bridge, put together (`PQZcash/Hinoki/Soundness/Bridge.lean`): from the products of the
 -- leaves, the terminal holds of the committed message, and the hidden columns recompose the Pallas
 -- claim unless each of the three primes is in its set. It rests on `LeafProducts` and on
--- `Bitz.TakesOnlyPrimes`.
+-- `Bitz.BasesSuffice`.
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.bridge_sound
 
 -- The weights of the bit sumcheck (`PQZcash/Hinoki/Soundness/Bridge/Weights.lean`): what the
@@ -2126,21 +2136,20 @@ assert_axioms PQZcash.Hinoki.Bitz.Join.holds_iff_pallasHolds
 -- the Pallas claim, or a challenge of the product tree or the three primes are in their sets.
 -- If those two hold, the claim that the masked Pallas reduction left holds, or the challenge
 -- of a round or one of the 25 mixes is in its set. The sets have at most 2, 4, 2 and 1
--- elements. `Bitz.TakesOnlyPrimes` and `Bridge.SlotsCounted` are hypotheses.
+-- elements. `Bitz.BasesSuffice` and `Bridge.SlotsCounted` are hypotheses.
 assert_axioms PQZcash.Hinoki.Bitz.Join.bitSumcheckClaim_or_mem
 assert_axioms PQZcash.Hinoki.Bitz.Join.pallasClaim_or_mem
 
 /-! ## The join of the ring switch to the stages before it (`Hinoki/Soundness/Join/RingSwitch/`) -/
 
--- The sixth stage, from the packed claim back, for a dual basis that is dual (`IsDual`, a
--- hypothesis). If the stage accepts for a key, it ran its steps, each from a state of the
--- exchange that is named. And for every committed message of which the packed claim holds, the
--- claim of the BitZ reduction holds of the bits and the masks of the message, as the sum over
--- the witness grid that the product tree takes, and the gates and the bindings of the key's
--- binary circuit hold of the bits, or a challenge of the stage is in its set: of the sumcheck
--- over the products, of the batch, of the opening's sumcheck, or of the trace packing. The
--- chance of a challenge in its set is not bounded here, and that a run of the whole verifier
--- gives the run of the stage is not proved here.
+-- The sixth stage, from the packed claim back. If the stage accepts for a key, it ran its steps,
+-- each from a state of the exchange that is named. And for every committed message of which the
+-- packed claim holds, the claim of the BitZ reduction holds of the bits and the masks of the
+-- message, as the sum over the witness grid that the product tree takes, and the gates and the
+-- bindings of the key's binary circuit hold of the bits, or a challenge of the stage is in its
+-- set: of the sumcheck over the products, of the batch, of the opening's sumcheck, or of the
+-- trace packing. The chance of a challenge in its set is not bounded here, and that a run of the
+-- whole verifier gives the run of the stage is not proved here.
 assert_axioms PQZcash.Hinoki.RingSwitch.Join.bitz_of_packed
 assert_axioms PQZcash.Hinoki.RingSwitch.Join.claims_of_ran
 assert_axioms PQZcash.Hinoki.RingSwitch.Join.ran_of_run
@@ -2300,10 +2309,10 @@ assert_axioms PQZcash.Hinoki.Pallas.productsHaveForms_of_parse
 /-! ## The verifier's dual basis is dual (`PQZcash/Hinoki/Soundness/RingSwitch/Dual/`) -/
 
 -- The basis that the verifier computes for the trace packing is dual to `1, X, …, X ^ 127`
--- under the trace, with no hypothesis. So the lemmas of the sixth stage that take `IsDual` of the
--- verifier's basis hold of it. The kernel computes, and no compiled code: the products by `X`, the
--- bits of the traces of the powers of `X`, and the 128 steps of the elimination on the matrix of
--- the traces.
+-- under the trace, with no hypothesis. So the lemma of the trace packing that takes `IsDual` of a
+-- basis holds of it. The kernel computes, and no compiled code: the products by `X`, the bits of
+-- the traces of the powers of `X`, and the 128 steps of the elimination on the matrix of the
+-- traces.
 assert_axioms PQZcash.Hinoki.RingSwitch.Dual.isDual_dualBasis
 
 -- The elimination: at every step a row of what was the matrix is the sum of the rows of the
@@ -2794,10 +2803,10 @@ assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
 -- (`StageTies`) and the charges of the ways of those three stages (`StageTies.OfStage`, and
 -- `StageTies.ChargedBy` for the fifth, whose ways together charge a query less than the sum
 -- of their terms), which
--- the sections below build and `verify_soundness_tied_prob_le` puts in, and that the test of
--- primality takes only primes, which is not proved. The conditions on the key are a check that is
--- computed for a key. That the dual basis is dual and the round-by-round soundness of the opening
--- are proved below this file.
+-- the sections below build and `verify_soundness_tied_prob_le` puts in, and that the seven bases of
+-- the test of primality are enough, which is not proved. The conditions on the key are a check that
+-- is computed for a key. That the dual basis is dual and the round-by-round soundness of the
+-- opening are proved below this file.
 assert_computable PQZcash.Hinoki.Composition.KeyParts.counts
 assert_computable PQZcash.Hinoki.Composition.sixthClasses
 assert_axioms PQZcash.Hinoki.Composition.KeyParts.ofKey?_eq
@@ -5487,6 +5496,10 @@ assert_axioms PQZcash.Hinoki.Encoding.pallas_eq_of_pallasReduction
 -- from states that agree, with comparable histories at the end, consumed the same bytes
 -- (`Reads`), and the stage uses its stream up.
 assert_axioms PQZcash.Hinoki.Encoding.Reads.bytes_eq
+assert_axioms PQZcash.Hinoki.Encoding.reads_bitzRead
+assert_axioms PQZcash.Hinoki.Encoding.reads_bitzNonce
+assert_axioms PQZcash.Hinoki.Encoding.reads_sampleField
+assert_axioms PQZcash.Hinoki.Encoding.reads_absorb
 assert_axioms PQZcash.Hinoki.Encoding.bytes_of_bitzField
 assert_axioms PQZcash.Hinoki.Encoding.reads_bitzExchange
 assert_axioms PQZcash.Hinoki.Encoding.reduction_eq_of_runExchange
@@ -5495,6 +5508,13 @@ assert_axioms PQZcash.Hinoki.Encoding.reduction_eq_of_runExchange
 -- absorbs values that it computed, and expands a sampled seed with the keyed hash, which is the
 -- same against the same oracles. Two accepted runs that leave the same transcript consumed the
 -- same start of their opening streams.
+assert_axioms PQZcash.Hinoki.Encoding.reads_sampleContext
+assert_axioms PQZcash.Hinoki.Encoding.reads_binaryExchange
+assert_axioms PQZcash.Hinoki.Encoding.reads_bindingExchange
+assert_axioms PQZcash.Hinoki.Encoding.reads_batchExchange
+assert_axioms PQZcash.Hinoki.Encoding.reads_traceExchange
+assert_axioms PQZcash.Hinoki.Encoding.reads_ringSwitchReduce
+assert_axioms PQZcash.Hinoki.Encoding.reads_ringSwitch
 assert_axioms PQZcash.Hinoki.Encoding.opening_of_ringSwitchRun
 
 -- The opening's part of the opening stream: it absorbs what it reads as it reads it, but for the
@@ -5554,14 +5574,14 @@ assert_axioms PQZcash.Hinoki.Key.ownQueriesWithin_reading
 assert_axioms PQZcash.Hinoki.Composition.queryBound_game
 
 -- At a key with the Recovery key's numbers and bound bits the verifier's own count is 37,238 in
--- all, and the last top theorem holds for an adversary with `(∑ i, qA i) + 37238 ≤ 2 ^ bits`
--- (`Bound/OwnQueries.lean`). `hasBoundBits` (`Bound/KeyNumbers.lean`) is a program to run on the
--- key, as `hasCounts` is, and the key check reports it.
+-- all (`Bound/OwnQueries.lean`): the one equation that ties the number in the top theorems,
+-- which hold for an adversary with `(∑ i, qA i) + 37238 ≤ 2 ^ bits`, to the count of the model.
+-- `hasBoundBits` (`Bound/KeyNumbers.lean`) is a program to run on the key, as `hasCounts` is,
+-- and the key check reports it.
 assert_computable PQZcash.Hinoki.Composition.Recovery.hasBoundBits
 assert_axioms PQZcash.Hinoki.Composition.Recovery.bitz?_of_ringSwitchSetup?
 assert_axioms PQZcash.Hinoki.Composition.Recovery.logBits_of_bitz?
 assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_ownQueries_eq
-assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_prob_le_of_adversary
 
 -- The binary circuit as halo2 holds it, and its writer
 -- (`PQZcash/Hinoki/Relation/WriteBinary.lean`), and the round trip of the loader's reader on
@@ -5809,7 +5829,7 @@ assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinaryStage_stage
 assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinaryStage_holds_iff
 assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_binaryHolds_iff
 
-/-! ## Knowledge soundness: the message given by an extractor -/
+/-! ## Soundness with the message given by an extractor -/
 
 -- An event of a computation and its own log is bounded by an event of another, run by run
 -- (`PQZcash/Oracle/Logged.lean`).
@@ -5901,9 +5921,8 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.logFrom_verifyWithin_of_not_limi
 assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_soundness_extract_prob_le
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_extract_prob_le_of_check
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_queries
-assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_adversary
 
-/-! ## The top theorem as a reduction, and the chance of a break apart -/
+/-! ## The top theorem: a reduction, and the chance of a break -/
 
 -- Against any functions, with no chance and no bound on the queries: if the verifier within
 -- larger limits accepts, the statement holds of the extractor's message, or the log of the
@@ -5911,7 +5930,10 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_ex
 -- class fixes from the log before it, an event of two answers, or a limit met
 -- (`Composition/Verifier/Reduction.lean`, `Bound/Reduction.lean`). The chance of a break is its
 -- own theorem, and the top theorem follows from the two by comparing the games against the same
--- functions. A limit met in the log of the game is met in the log that asks more.
+-- functions: for an adversary with `(∑ i, qA i) + 37238 ≤ 2 ^ bits`, the verifier within larger
+-- limits accepts a statement that does not hold of the extractor's message with probability at
+-- most `1 / 2 ^ (121 - bits)`. A limit met in the log of the game is met in the log that asks
+-- more.
 assert_axioms PQZcash.Hinoki.Composition.Tied.relation_or_breaks
 assert_axioms PQZcash.Hinoki.Composition.runTables_queries_of_agree
 assert_axioms PQZcash.Hinoki.Composition.Passed.of_keys
@@ -5920,7 +5942,8 @@ assert_axioms PQZcash.Hinoki.Composition.limitMet_logOf
 assert_axioms PQZcash.Hinoki.Composition.Tied.breaks_or_limit_prob_le
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_reduction_capstone
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_breaks_prob_le_of_adversary
-assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_reduction
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_adversary
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_prob_le_of_adversary
 
 -- Finders (`Composition/Verifier/BreakData.lean`, `Oracle/Scan.lean`): a finder gives a property
 -- of a log its witnesses and a computed scan; the scans of a bad answer by a `Bool` test, of a

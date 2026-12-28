@@ -448,9 +448,9 @@ theorem breaks_of_accepts_committed (R : ReductionsAsking pre scales key A class
     · exact h
   · exact h
 
-/-- **Knowledge soundness, from the lemmas of the reductions in a game that asks more.** Under
-the hypotheses of `ReductionsAsking`, in the game that asks `pre` before each query, the
-verifier accepts a statement that does not hold of the committed message, read by `committed`
+/-- **Soundness with the extractor's message, from the lemmas of the reductions in a game that asks
+more.** Under the hypotheses of `ReductionsAsking`, in the game that asks `pre` before each query,
+the verifier accepts a statement that does not hold of the committed message, read by `committed`
 from the log of the run and from what the adversary output, with probability at most
 `classError` and `pairError budget` for each event of two answers. -/
 theorem committed_prob_le (R : ReductionsAsking pre scales key A classError budget Message) :

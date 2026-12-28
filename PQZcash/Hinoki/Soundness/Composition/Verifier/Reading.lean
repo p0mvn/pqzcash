@@ -24,8 +24,8 @@ file relates the two, in the game that asks for the binding points first.
   proof's commitment, and the log of the game that asks for the binding points first, cut at
   that sample's entry. Then *either* the reading before the sample is the message of the whole
   log, *or* the Merkle extraction is unstable from the log before the sample
-  (`Beep.Join.Unstable`). This is the hypothesis `hvalues` of a tie, up to what the tie reads
-  from the message.
+  (`Beep.Join.Unstable`). The ties of the stages take it so: a set that is fixed from the reading
+  before the sample is the set of the message of the whole log.
 * `messageAt_eq_or_unstable_entry` is the same for a cut at any entry of the log whose query
   is a sample from such a state or the query for its digest. A block behind a proof of work can
   be first touched by the work's query, after the digest's: the cut is then at the digest's

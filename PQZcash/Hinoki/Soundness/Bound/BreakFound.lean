@@ -28,7 +28,7 @@ the limits says that one is met there. -/
 theorem verifyWithin_soundness_read_break_capstone {key : Key} {A : Adversary}
     {file : Capture.KeyFile} (hread : file.key = .ok key) (P : KeyParts key)
     {limits : SamplingLimits} (hle : SamplingLimits.verifier.Within limits)
-    (hslots : key.slotsCounted = true) (htest : Bitz.TakesOnlyPrimes) (O : blake3.Tables)
+    (hslots : key.slotsCounted = true) (htest : Bitz.BasesSuffice) (O : blake3.Tables)
     (haccepted : ((soundnessGame A (key.verifyWithin limits)).runTables O).accepted = true) :
     (key.relation.acceptsInstance ((soundnessGame A (key.verifyWithin limits)).runTables O).statement
           = true
