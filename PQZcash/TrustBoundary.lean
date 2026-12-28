@@ -4372,8 +4372,8 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.StepsAgree.run
 -- `Bitz.lean`, `Opening.lean`). Each stage within more samples leaves what it leaves within
 -- fewer, against fixed oracles, unless its queries have the samples of the limit's test: a run
 -- of samples that will not do, from a valid state that starts a run, or samples that leave a
--- level too few positions. The opening takes that the mixer of the claim's seed finds every
--- scale.
+-- level too few positions. The opening is compared at the same limit on the reads of a scale,
+-- which both read the mask with.
 assert_axioms PQZcash.Hinoki.Composition.Limits.result_set_transcript
 assert_axioms PQZcash.Hinoki.Composition.Limits.result_sampleOr_of_none
 assert_axioms PQZcash.Hinoki.Composition.Limits.result_sampleOr_of_some
@@ -4422,9 +4422,9 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.beepOpeningWithin_agrees
 -- A run that meets no limit is decided alike within any larger limits
 -- (`…/Limits/Verifier.lean`). `MeetsLimit key O asked` says that among the queries `asked`
 -- there are the samples of the test of one of the three limits on a sample from an oracle.
--- For a key with a short domain and the bytes of a proof whose seed finds every scale, against
--- any oracles, the verifier within limits that are at least the model's decides as
--- `Key.verify` does, unless a limit is met among the queries of `Key.verify`.
+-- For a key with a short domain, against any oracles, the verifier within limits that are at
+-- least the model's on those three decides and asks as the model at the same limit on the
+-- reads of a scale does, unless a limit is met among the model's queries.
 assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_eq_verify_of_not_meetsLimit
 assert_axioms PQZcash.Hinoki.Composition.Limits.keptByMore_meetsLimit
 assert_axioms PQZcash.Hinoki.Composition.Limits.valid_of_pallasOfBytes
@@ -4440,10 +4440,9 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_agrees
 -- `limitError key` for each query. In the game of
 -- `verify_soundness_tied_prob_le`, the verifier accepts a false statement or a limit is met with
 -- probability at most that theorem's bound plus the budget times `limitError key`. The same
--- bounds the chance that the verifier within any larger limits accepts a false statement on a
--- proof whose seed finds every scale (`Key.FindsScalesOf`), in the game in which that verifier
--- decides. It says nothing of a proof whose seed has a scale that the model's 4 reads do not
--- find, and no chance is stated for such a proof. The two games are compared against
+-- bounds the chance that the verifier within any larger limits accepts a false statement, in
+-- the game in which that verifier decides, for the game at the same limit on the reads of a
+-- scale; the model's chain holds for every such limit. The two games are compared against
 -- the same functions (`PQZcash/Oracle/Compare.lean`): an event of one computation's result
 -- has at most the chance of an event of another's result and log that it implies against any
 -- fixed functions.
@@ -4458,7 +4457,7 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_iff_accepts_of_not_
 -- key that passes the check, the term of the limits is at most `1 / 2 ^ 130` for each unit of
 -- the budget, and the formula at most `220 / 2 ^ 128`, so the level stays: with a budget of
 -- `2 ^ bits`, the event with a limit met and the verifier within larger limits accepting a
--- false statement, on a proof whose seed finds every scale, each have probability at most
+-- false statement each have probability at most
 -- `1 / 2 ^ (120 - bits)`.
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_prob_le_of_check
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_prob_le_of_check
@@ -4484,8 +4483,8 @@ assert_axioms PQZcash.Hinoki.Composition.verify_soundness_instance_prob_le
 -- The three together, with the rule of the public inputs
 -- (`PQZcash/Hinoki/Soundness/Bound/Queries.lean`): for a key that is read from its bytes and
 -- passes the check, with at most `2 ^ bits` queries in all, the event with a limit met and the
--- verifier within larger limits accepting a false statement, on a proof whose seed finds every
--- scale, each have probability at most `1 / 2 ^ (120 - bits)`. A query costs at most
+-- verifier within larger limits accepting a false statement each have probability at most
+-- `1 / 2 ^ (120 - bits)`. A query costs at most
 -- `221 / 2 ^ 128`, and a unit of the budget `1 / 2 ^ 130` for the limits, of at most three
 -- units for a query.
 assert_axioms PQZcash.Hinoki.Composition.Recovery.queries_error_bound_with_limits

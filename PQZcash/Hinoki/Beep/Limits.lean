@@ -20,10 +20,12 @@ with a verifier that gives up later.
   `Key.verify` runs them, on the bytes of a proof, where each stage that samples takes its
   limit from `limits`.
 * `Key.verify_eq_verifyWithin`: `Key.verify` is the verifier within the model's limits.
-* `Key.FindsScalesOf key bytes` names what the limit on a scale rests on, for the bytes of a
-  proof: the stream of the verifier's mixer has no scale of the key's mask past the model's
-  limit, for the seed of the proof that the bytes decode to
-  (`PQZcash/Hinoki/Beep/Scales.lean`).
+* `SamplingLimits.reading scales` is the model's limits with `scales` reads for a scale, and
+  `Key.verifyWithin_reading_iff` and `Key.of_verifyWithin` say what an accepted verifier
+  within them opened (`Key.Accepted`). The soundness theorems are stated for every such limit.
+* `Key.FindsScalesOf key bytes`: the stream of the verifier's mixer has no scale of the key's
+  mask past the model's limit, for the seed of the proof that the bytes decode to. The honest
+  prover's lemmas take it (`PQZcash/Hinoki/Complete/`); no soundness theorem does.
 
 ## What is proved
 
@@ -280,9 +282,9 @@ mixer derives from the proof's seed never meets the bound on the reads of a scal
 carries the seed, and the prover chose it. Bytes that are no proof have the property, and so
 has every proof for a key with no policy.
 
-It is a statement about BLAKE3 at one seed. A seed without it has 64 bytes of zero in a row in
-its stream, where the four reads of a scale fall. That BLAKE3 has no such seed is not proved,
-and nothing here bounds the chance of a proof with one: the stream is not one of the oracles. -/
+It is a statement about BLAKE3 at one seed, which the honest prover's lemmas take of the honest
+proof (`PQZcash/Hinoki/Complete/`). It is in no soundness theorem: those hold for every limit on
+the reads of a scale. -/
 def Key.FindsScalesOf (key : Key) (bytes : List UInt8) : Prop :=
   ∀ policy proof, key.policy? = some policy → key.decodeProof? bytes = some proof →
     Beep.Mask.visit policy.maskLayout (Beep.blake3Mixer proof.mixerSeed) Beep.bounds.scales

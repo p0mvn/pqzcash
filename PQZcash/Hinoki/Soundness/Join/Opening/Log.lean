@@ -124,7 +124,8 @@ theorem pointsOf_eq {O : blake3.Tables} {log : blake3.Log}
 /-- **An accepted stage asks the queries of the binding points.** -/
 theorem mem_queries_beepOpening {O : blake3.Tables} {key : Key} {b : Bounds} {policy : Policy}
     (hpolicy : key.policy? = some policy) {claim : PackedClaim} {stream : List UInt8}
-    {output : Output} (hrun : (key.beepOpeningWithin b claim stream).runTables O = some (.ok output))
+    {output : Output} (hrun : (key.beepOpeningWithin b claim stream).runTables O = some (.ok
+        output))
     {x : blake3.Query} (hx : x ∈ (bindingPoints policy claim).queries O) :
     x ∈ (key.beepOpeningWithin b claim stream).queries O := by
   obtain ⟨extended, hextend, -, -⟩ :=
@@ -138,9 +139,9 @@ theorem mem_queries_beepOpening {O : blake3.Tables} {key : Key} {b : Bounds} {po
 
 /-! ## The message, by a log -/
 
-/-- **The message of an opening, by a log alone**: `messageOf` at the binding points that the
-log holds, with the mask read within `scales` reads for a scale. It is a function of the log and of the root, the seed and the two binding
-evaluations of the proof. -/
+/-- **The message of an opening, by a log alone**: `messageOf` at the binding points that the log
+holds, with the mask read within `scales` reads for a scale. It is a function of the log and of the
+root, the seed and the two binding evaluations of the proof. -/
 noncomputable def messageOfLog (scales : ℕ) (p : Policy) (log : blake3.Log) (root seed : Digest)
     (values : Vector UInt8 32) : List F128 :=
   messageOf scales p log root seed (pointsOf p log root seed) values

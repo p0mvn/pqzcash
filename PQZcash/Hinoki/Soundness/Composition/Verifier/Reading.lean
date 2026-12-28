@@ -59,7 +59,8 @@ variable {scales : ℕ}
 key's policy, by the log `before`, for the root, the seed and the binding evaluations that the
 state `s` holds. It is the empty list for a key with no policy and for a state that holds no
 commitment. -/
-noncomputable def messageAt (scales : ℕ) (key : Key) (before : blake3.Log) (s : Transcript) : List F128 :=
+noncomputable def messageAt (scales : ℕ) (key : Key) (before : blake3.Log) (s : Transcript) : List
+    F128 :=
   match key.policy?, commitment? s with
   | some policy, some c => Beep.Join.messageOfLog scales policy before c.1 c.2.1 c.2.2
   | _, _ => []
@@ -74,7 +75,8 @@ the log. -/
 theorem messageAt_eq {key : Key} {policy : Beep.Policy} (hpolicy : key.policy? = some policy)
     {proof : Proof} {s : Transcript} (hholds : HoldsProof proof s) (before : blake3.Log) :
     messageAt scales key before s
-      = Beep.Join.messageOfLog scales policy before proof.root proof.mixerSeed proof.bindingValues := by
+      = Beep.Join.messageOfLog scales policy before proof.root proof.mixerSeed proof.bindingValues
+          := by
   rw [messageAt, hpolicy, hholds]
 
 /-! ## The states of three transcripts -/
@@ -119,7 +121,8 @@ theorem messageAt_eq_or_unstable_of_points {key : Key} {A : Adversary} {O : blak
     messageAt scales key before s
         = Beep.Join.messageOfBytes scales key ((pointsFirst scales key A).logFrom O []) bytes
       ∨ Beep.Join.Unstable O before (after ++ [e]) proof.root := by
-  have hanswers := ((pointsFirst scales key A).logFrom_spec O (log := []) fun _ he => by cases he).2.2
+  have hanswers := ((pointsFirst scales key A).logFrom_spec O (log := []) fun _ he => by cases
+      he).2.2
   rw [hlog] at hanswers
   have hold : ∀ e' ∈ before, O e'.1.1 e'.1.2 = e'.2 := fun e' he =>
     hanswers e' (List.mem_append_right _ (List.mem_cons_of_mem _ he))
@@ -181,7 +184,8 @@ theorem messageAt_eq_or_unstable_entry {key : Key} {A : Adversary} {O : blake3.T
     (hs : s.Valid) (hholds : HoldsProof proof s) {input : Context × List UInt8}
     (hinput : (∃ len, len < 2 ^ 64 ∧ input = s.sampleQuery len) ∨ input = s.digestQuery)
     {after before : blake3.Log} {r : Block}
-    (hlog : (pointsFirst scales key A).logFrom O [] = after ++ ⟨⟨.transcript, input⟩, r⟩ :: before) :
+    (hlog : (pointsFirst scales key A).logFrom O [] = after ++ ⟨⟨.transcript, input⟩, r⟩ ::
+        before) :
     messageAt scales key before s
         = Beep.Join.messageOfBytes scales key ((pointsFirst scales key A).logFrom O []) bytes
       ∨ Beep.Join.Unstable O before (after ++ [⟨⟨.transcript, input⟩, r⟩]) proof.root :=

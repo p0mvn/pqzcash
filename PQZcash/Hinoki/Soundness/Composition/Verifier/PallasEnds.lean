@@ -233,7 +233,8 @@ theorem projection_breaks (P : KeyParts key) {O : blake3.Tables} {s : Stages}
     (hdomain : key.header.domain.length < 2 ^ 64)
     (hrun : s.Run O key scales (A.runTables O).1 (A.runTables O).2)
     (hwrong : etaWrongOf scales key A P O s) :
-    (projectionWay scales key P).Bad (logOf scales key A O) ∨ ∃ B ∈ pairEvents, B (logOf scales key A O) := by
+    (projectionWay scales key P).Bad (logOf scales key A O) ∨ ∃ B ∈ pairEvents, B (logOf scales
+        key A O) := by
   obtain ⟨n, hran, hmem⟩ := hwrong
   obtain ⟨entries, t, hlength, ht, hx, hto, hquery⟩ := pallasGrind_state hran.projection
   have h := pallas_breaks P hdomain hrun (recorded_projectionPrefix key.relation)
@@ -252,7 +253,8 @@ theorem forms_breaks (P : KeyParts key) {O : blake3.Tables} {s : Stages}
     (hdomain : key.header.domain.length < 2 ^ 64)
     (hrun : s.Run O key scales (A.runTables O).1 (A.runTables O).2)
     (hwrong : formsWrongOf scales key A P O s) :
-    (formsWay scales key P).Bad (logOf scales key A O) ∨ ∃ B ∈ pairEvents, B (logOf scales key A O) := by
+    (formsWay scales key P).Bad (logOf scales key A O) ∨ ∃ B ∈ pairEvents, B (logOf scales key A
+        O) := by
   obtain ⟨n, hran, hmem⟩ := hwrong
   obtain ⟨entries, t, hlength, ht, hx, hto, hquery⟩ := pallasGrind_state hran.final
   have hend : t.history <+: s.pallas.transcript.history := by

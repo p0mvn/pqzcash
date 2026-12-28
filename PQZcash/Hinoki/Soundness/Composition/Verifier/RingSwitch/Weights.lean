@@ -34,13 +34,12 @@ the chance of `SeedGuess`, which the bound counts apart.
 
 ## The set of the stage
 
-`weightsAccept scales key setup c`: the weights are on the hyperplane of the differences of the bound
-bits, for the message that the log before gives the state (`messageAt`), with the target that
-the messages of the sumcheck over the products give. Those messages are spelled by the history
-of the state (`spelled_seedLead`), so the state fixes one hyperplane (`plane_weightsAccept`).
-`bad_of_weightsHit` is the tie: weights of an accepted run on their hyperplane, for the
-committed message of the run, make the log of the game bad in the class, or one of the eight
-events happened.
+`weightsAccept scales key setup c`: the weights are on the hyperplane of the differences of the
+bound bits, for the message that the log before gives the state (`messageAt`), with the target that
+the messages of the sumcheck over the products give. Those messages are spelled by the history of
+the state (`spelled_seedLead`), so the state fixes one hyperplane (`plane_weightsAccept`).
+`bad_of_weightsHit` is the tie: weights of an accepted run on their hyperplane, for the committed
+message of the run, make the log of the game bad in the class, or one of the eight events happened.
 
 ## The reading
 
@@ -549,8 +548,8 @@ open Classical in
 state that it is sampled from: the weights on the hyperplane of the differences of the bound
 bits, for the message that the log gives the state, with the target of a run that leads to the
 state. -/
-noncomputable def weightsAccept (scales : ℕ) (key : Key) (setup : Setup) (c : Circuit) (before : blake3.Log)
-    (u : Transcript) (w : Array F128) : Bool :=
+noncomputable def weightsAccept (scales : ℕ) (key : Key) (setup : Setup) (c : Circuit)
+    (before : blake3.Log) (u : Transcript) (w : Array F128) : Bool :=
   decide (∃ i : Lead (seedLead c), i.exchange.transcript = u
     ∧ (fun t : Fin (boundList c).length => w.getD t 0)
       ∈ hyperplane
@@ -565,7 +564,8 @@ theorem weightsAccept_iff {setup : Setup} {c : Circuit} {before : blake3.Log} {u
       ↔ ∃ i : Lead (seedLead c), i.exchange.transcript = u
         ∧ (fun t : Fin (boundList c).length => w.getD t 0)
           ∈ hyperplane
-            (differences c (bitsOf setup.masks.witnessWords (wordOf (messageAt scales key before u))))
+            (differences c (bitsOf setup.masks.witnessWords (wordOf (messageAt scales key before
+                u))))
             (weightsTarget setup c (messageAt scales key before u) i.data) :=
   decide_eq_true_iff
 
@@ -586,7 +586,8 @@ theorem plane_weightsAccept (key : Key) (setup : Setup) (c : Circuit) (before : 
         d ≠ 0 ∧ ∑ i, w.getD i.val 0 * d i = target := by
   by_cases hex : ∃ i : Lead (seedLead c), i.exchange.transcript = u
   · obtain ⟨i₀, hi₀⟩ := hex
-    refine ⟨differences c (bitsOf setup.masks.witnessWords (wordOf (messageAt scales key before u))),
+    refine ⟨differences c (bitsOf setup.masks.witnessWords (wordOf (messageAt scales key before
+        u))),
       weightsTarget setup c (messageAt scales key before u) i₀.data, fun w hw => ?_⟩
     obtain ⟨i, hi, hmem⟩ := weightsAccept_iff.mp hw
     have hdata : i.data = i₀.data :=
@@ -609,7 +610,8 @@ theorem message_or_pair_of_seed {policy : Beep.Policy} (hpolicy : key.policy? = 
     (hlog : logOf scales key A O = after
       ++ (⟨⟨.transcript, u.sampleQuery 32⟩, block⟩ : Σ x : blake3.Query, blake3.range x.1)
         :: before) :
-    messageAt scales key before u = messageOfRun scales key A O ∨ ∃ B ∈ pairEvents, B (logOf scales key A O) := by
+    messageAt scales key before u = messageOfRun scales key A O ∨ ∃ B ∈ pairEvents, B (logOf
+        scales key A O) := by
   have hinput : (∃ len, len < 2 ^ 64 ∧ u.sampleQuery 32 = u.sampleQuery len)
       ∨ u.sampleQuery 32 = u.digestQuery := Or.inl ⟨32, by norm_num, rfl⟩
   rcases messageAt_eq_or_unstable_entry hpolicy hdecode hu hholds hinput hlog with

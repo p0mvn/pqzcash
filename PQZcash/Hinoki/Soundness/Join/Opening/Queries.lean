@@ -213,8 +213,8 @@ theorem mem_asked_exchange_second {O : blake3.Tables} {attempts : ℕ} {p : Poli
 /-! ## The queries of the stage -/
 
 /-- A query of the exchange is a query of the stage that runs it. -/
-theorem mem_queries_beepOpening_of_asked {O : blake3.Tables} {key : Key} {b : Bounds} {policy : Policy}
-    (hpolicy : key.policy? = some policy) {claim : PackedClaim} {stream : List UInt8}
+theorem mem_queries_beepOpening_of_asked {O : blake3.Tables} {key : Key} {b : Bounds}
+    {policy : Policy} (hpolicy : key.policy? = some policy) {claim : PackedClaim} {stream : List UInt8}
     {extended : Array F128}
     (hextend : Mask.extend (· * ·) policy.maskLayout (blake3Mixer claim.mixerSeed) b.scales
       claim.weights = .ok extended)
@@ -235,7 +235,8 @@ theorem mem_queries_beepOpening_of_asked {O : blake3.Tables} {key : Key} {b : Bo
 /-- **An accepted stage asks the queries of the first level's Merkle check.** -/
 theorem mem_queries_of_firstCheck {O : blake3.Tables} {key : Key} {b : Bounds} {policy : Policy}
     (hpolicy : key.policy? = some policy) {claim : PackedClaim} {stream : List UInt8}
-    {output : Output} (hrun : (key.beepOpeningWithin b claim stream).runTables O = some (.ok output))
+    {output : Output} (hrun : (key.beepOpeningWithin b claim stream).runTables O = some (.ok
+        output))
     {x : blake3.Query}
     (hx : x ∈ (output.messages.folded.opening.verify claim.root
       (Johnson.firstCode policy).positions.log2).queries O) :
@@ -248,7 +249,8 @@ theorem mem_queries_of_firstCheck {O : blake3.Tables} {key : Key} {b : Bounds} {
 /-- **An accepted stage asks the queries of the second level's Merkle check.** -/
 theorem mem_queries_of_secondCheck {O : blake3.Tables} {key : Key} {b : Bounds} {policy : Policy}
     (hpolicy : key.policy? = some policy) {claim : PackedClaim} {stream : List UInt8}
-    {output : Output} (hrun : (key.beepOpeningWithin b claim stream).runTables O = some (.ok output))
+    {output : Output} (hrun : (key.beepOpeningWithin b claim stream).runTables O = some (.ok
+        output))
     {x : blake3.Query}
     (hx : x ∈ (output.messages.opening.verify output.messages.folded.root
       (Johnson.secondCode policy).positions.log2).queries O) :

@@ -327,7 +327,8 @@ theorem pallasState_breaks (P : KeyParts key) {O : blake3.Tables} {s : Stages}
     {S : (ℕ → Bool) → Set Fp} (n : ℕ)
     (hmem : pallasOfBlock (O .transcript (t.sampleQuery 64))
       ∈ S (bitsOfMessage P (messageOfRun scales key A O))) :
-    (Way.ofPallasStates (fun log state => S (bitsAt scales key P log state)) n).Bad (logOf scales key A O)
+    (Way.ofPallasStates (fun log state => S (bitsAt scales key P log state)) n).Bad (logOf scales
+        key A O)
       ∨ ∃ B ∈ pairEvents, B (logOf scales key A O) := by
   obtain ⟨hvalid, hholds⟩ := state_of_pallas hdomain hrun hcontext hfrom hto
   have hquery := mem_queries_game_of_reduce hrun hasked

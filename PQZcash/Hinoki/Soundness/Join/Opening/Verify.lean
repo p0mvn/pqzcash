@@ -32,9 +32,10 @@ open RingSwitch.Packing (PackedHolds)
 
 /-! ## The message of a proof's bytes -/
 
-/-- **The message of a proof's bytes, by a log**: the message of the opening for the key's
-policy and the root, the seed and the binding evaluations of the proof that the bytes decode
-to, with the mask read within `scales` reads for a scale. It is the empty list for a key with no policy and for bytes that are not a proof. -/
+/-- **The message of a proof's bytes, by a log**: the message of the opening for the key's policy
+and the root, the seed and the binding evaluations of the proof that the bytes decode to, with the
+mask read within `scales` reads for a scale. It is the empty list for a key with no policy and for
+bytes that are not a proof. -/
 noncomputable def messageOfBytes (scales : ℕ) (key : Key) (log : blake3.Log)
     (bytes : List UInt8) : List F128 :=
   match key.policy?, key.decodeProof? bytes with

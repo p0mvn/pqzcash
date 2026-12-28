@@ -27,15 +27,16 @@ policy (`limitMet_prob_le`).
 * `verify_soundness_or_limit_prob_le`: in the game of `verify_soundness_tied_prob_le`, the
   chance that the verifier accepts a statement that holds of no message, *or* that the log has
   a limit met, is at most the bound of that theorem plus the budget times `limitError key`.
-* `verifyWithin_iff_accepts_of_not_limitMet`: against any oracles, if the log of the game has no
-  limit met and the seed of the adversary's proof finds every scale, the verifier within any
-  limits that are at least the model's accepts what the adversary outputs exactly if the
-  model's verifier does.
+* `verifyWithin_iff_accepts_of_not_limitMet`, `logFrom_verifyWithin_of_not_limitMet`: against
+  any oracles, if the log of the game at the same limit on the reads of a scale has no limit
+  met, the verifier within any limits that are at least the model's on the three samples from
+  an oracle accepts what the adversary outputs exactly if the verifier of that game does, and
+  the two games have one log.
 * `verifyWithin_soundness_prob_le` puts the two together, for the game in which the verifier
-  within such limits decides: the chance that it accepts a statement that holds of no message,
-  on a proof whose seed finds every scale, is at most the same bound. The two games are
-  compared against the same functions (`event_prob_le_of_tables` in
-  `PQZcash/Oracle/Compare.lean`).
+  within such limits decides: the chance that it accepts a statement that holds of no message
+  is at most the same bound, for the game at its limit on the reads of a scale. The two games
+  are compared against the same functions (`event_prob_le_of_tables_log` in
+  `PQZcash/Oracle/Logged.lean`).
 
 ## What is still assumed
 
@@ -43,13 +44,13 @@ The hypotheses of `verify_soundness_tied_prob_le`, and no other. The term of a p
 hypothesis: the test of primality takes one candidate in 49 at least
 (`Bitz.takesManyCandidates`).
 
-## What the theorems about larger limits leave out
+## The reads of a scale
 
-A run on a proof whose seed has a scale of the key's mask that 4 reads of the mixer's stream do
-not find. The model's verifier refuses such a proof and a verifier within larger limits reads
-on, so the two theorems have `Key.FindsScalesOf` of the proof's bytes in their event, and say
-nothing of the other runs. The mixer's stream is not an oracle and the prover chose the seed,
-so no chance is stated for such a proof, and that BLAKE3 has no such seed is not proved.
+The fourth loop reads a scale of the mask from the mixer's stream, which is not an oracle, so
+its limit has no chance. None is needed: the chain is proved for every limit on the reads of a
+scale (`game scales key A`), and a verifier within larger limits is compared with the model at
+its own limit on the scales, which reads the mask alike. So no run is left out, whatever the
+seed of the proof.
 -/
 
 namespace PQZcash.Hinoki.Composition.Limits

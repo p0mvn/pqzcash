@@ -227,7 +227,8 @@ noncomputable def batchRoundWay (scales : ℕ) (key : Key) (P : KeyParts key) (i
 
 /-- **The class of the challenge of the sacrifice of the batch's last product.** -/
 noncomputable def batchSacrificeWay (scales : ℕ) (key : Key) (P : KeyParts key) : Way :=
-  Way.ofPallasStates (fun log state => batchSacrificeSets key P.layout (bitsAt scales key P log state))
+  Way.ofPallasStates (fun log state => batchSacrificeSets key P.layout (bitsAt scales key P log
+      state))
     1
 
 /-! ## The ties -/
@@ -374,8 +375,10 @@ noncomputable def batchRoundTies (P : KeyParts key)
 for a key whose domain is shorter than `2 ^ 64` bytes. No event of two queries is added. -/
 noncomputable def batchSacrificeTies (P : KeyParts key)
     (hdomain : key.header.domain.length < 2 ^ 64) :
-    StageTies scales key A (batchSacrificeClasses P.counts) (batchSacrificeWrongOf scales key A P) where
-  ways := (List.range (if P.counts.batched then 1 else 0)).map fun _ => batchSacrificeWay scales key P
+    StageTies scales key A (batchSacrificeClasses P.counts) (batchSacrificeWrongOf scales key A P)
+        where
+  ways := (List.range (if P.counts.batched then 1 else 0)).map fun _ => batchSacrificeWay scales
+      key P
   terms_eq := by
     rw [List.map_map]
     change (List.range (if P.counts.batched then 1 else 0)).map (fun _ => Term.pallas 1) = _

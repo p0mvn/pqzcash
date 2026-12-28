@@ -179,10 +179,10 @@ theorem holds_or_hit {p : Policy} (hyp : RoundByRound p)
 /-! ## The message -/
 
 /-- **The message of an opening**: the data words of the committed message, with the mask read
-within `scales` reads for a scale, for a log of queries with their answers, the root and the
-seed of the proof, the two binding points and the proof's two binding evaluations. The committed message is the message near the word that the
-root commits to, by the log, with those evaluations at those points (`Beep.committed`). The
-list is empty if there is none. -/
+within `scales` reads for a scale, for a log of queries with their answers, the root and the seed of
+the proof, the two binding points and the proof's two binding evaluations. The committed message is
+the message near the word that the root commits to, by the log, with those evaluations at those
+points (`Beep.committed`). The list is empty if there is none. -/
 noncomputable def messageOf (scales : ℕ) (p : Policy) (log : blake3.Log) (root seed : Digest)
     (points : List F128) (values : Vector UInt8 32) : List F128 :=
   match committed p (committedWord log root (Johnson.firstCode p)) points
@@ -193,11 +193,11 @@ noncomputable def messageOf (scales : ℕ) (p : Policy) (log : blake3.Log) (root
 /-! ## The opening of an accepted stage -/
 
 /-- **The opening, for an accepted stage.** Take a key whose policy has the round-by-round
-soundness, an accepted run of its opening within any bounds on a claim, and two logs that the oracles answered as
-they say. Then *either* the packed claim holds of the message of the opening, by the first log,
-*or* the run went wrong: the binding points are in the set of the first word, or a challenge of
-the exchange is in its set, or the Merkle extraction is broken at the first level, by the first
-log, or at the second, by the second log. -/
+soundness, an accepted run of its opening within any bounds on a claim, and two logs that the
+oracles answered as they say. Then *either* the packed claim holds of the message of the opening, by
+the first log, *or* the run went wrong: the binding points are in the set of the first word, or a
+challenge of the exchange is in its set, or the Merkle extraction is broken at the first level, by
+the first log, or at the second, by the second log. -/
 theorem packedHolds_or_wrong {O : blake3.Tables} {key : Key} {b : Bounds} {policy : Policy}
     (hyp : RoundByRound policy) (hpolicy : key.policy? = some policy) {claim : PackedClaim}
     {stream : List UInt8} {output : Output}

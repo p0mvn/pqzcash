@@ -156,7 +156,8 @@ noncomputable def batchSacrificeWrongOf (scales : ℕ) (key : Key) (A : Adversar
 in the order of the stage's classes. -/
 noncomputable def batchTies (P : KeyParts key)
     (mix : StageTies scales key A (batchMixClasses P.counts) (batchMixWrongOf scales key A P))
-    (rounds : StageTies scales key A (batchRoundClasses P.counts) (batchRoundWrongOf scales key A P))
+    (rounds : StageTies scales key A (batchRoundClasses P.counts) (batchRoundWrongOf scales key A
+        P))
     (sacrifice : StageTies scales key A (batchSacrificeClasses P.counts)
       (batchSacrificeWrongOf scales key A P)) :
     StageTies scales key A (batchClasses P.counts) (batchWrongOf scales key A P) :=

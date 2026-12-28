@@ -94,8 +94,8 @@ variable {key : Key} {A : Adversary}
 
 /-- **What the classes of the fifth stage take, for the stages of a run of the game**: the bits
 and the masks of the committed message of the run, and the inputs of the reduction. -/
-noncomputable def runReading (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key) (O : blake3.Tables)
-    (s : Stages) : Reading :=
+noncomputable def runReading (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
+    (O : blake3.Tables) (s : Stages) : Reading :=
   readingOf P.layout s (bitsOfMessage P (messageOfRun scales key A O))
     (RingSwitch.Packing.masksOf P.layout.endWord
       (RingSwitch.Packing.wordOf (messageOfRun scales key A O)))

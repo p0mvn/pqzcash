@@ -41,7 +41,8 @@ variable {key : Key} {A : Adversary}
 verifier accepts, the public inputs pass the check of the key's rule: the first stage refuses
 the others, and an accepted run ran every stage (`stages_of_verify`). -/
 theorem acceptsInstance_of_verify {O : blake3.Tables} {publicInputs : List (List Fp)}
-    {bytes : List UInt8} (h : (key.verifyWithin (SamplingLimits.reading scales) publicInputs bytes).runTables O = true) :
+    {bytes : List UInt8} (h : (key.verifyWithin (SamplingLimits.reading scales) publicInputs
+        bytes).runTables O = true) :
     key.relation.acceptsInstance publicInputs = true := by
   obtain ⟨s, policy, extended, hrun, -⟩ := stages_of_verify h
   exact hrun.takes

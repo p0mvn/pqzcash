@@ -30,11 +30,11 @@ own limit on the reads of a scale (`SamplingLimits.reading`), and the two read t
 
 ## The lemma
 
-`verifyWithin_eq_verify_of_not_meetsLimit`: take any oracles `O`, a key with a short domain,
-and limits that are at least the model's on the three samples from an oracle. If no limit is
-met among the queries of the model at the same limit on the reads of a scale, the verifier
-within those limits decides as that model does, and asks the same queries. The Rust's verifier is the one within limits that its run does not meet, so
-on such a run it decides as the model does.
+`verifyWithin_eq_verify_of_not_meetsLimit`: take any oracles `O`, a key with a short domain, and
+limits that are at least the model's on the three samples from an oracle. If no limit is met among
+the queries of the model at the same limit on the reads of a scale, the verifier within those limits
+decides as that model does, and asks the same queries. The Rust's verifier is the one within limits
+that its run does not meet, so on such a run it decides as the model does.
 
 Nothing here is about a chance. The chance of the event in the game is in
 `PQZcash/Hinoki/Soundness/Composition/Limits/Soundness.lean`.
@@ -113,12 +113,14 @@ limit is met. -/
 theorem bitzOfBytesWithin_agrees (hdomain : key.header.domain.length < 2 ^ 64)
     (hle : SamplingLimits.verifier.Within limits) (publicInputs : List (List Fp))
     (bytes : List UInt8) :
-    AgreeUnless O (MeetsLimit key O) (key.bitzOfBytesWithin (.reading limits.opening.scales) publicInputs bytes)
+    AgreeUnless O (MeetsLimit key O) (key.bitzOfBytesWithin (.reading limits.opening.scales)
+        publicInputs bytes)
       (key.bitzOfBytesWithin limits publicInputs bytes) := by
   unfold Key.bitzOfBytesWithin
   refine AgreeUnless.bind (keptByMore_meetsLimit key O)
     (bitSumcheckOfBytesWithin_agrees hdomain hle publicInputs bytes) ?_
-  cases (key.bitSumcheckOfBytesWithin (.reading limits.opening.scales) publicInputs bytes).runTables O with
+  cases (key.bitSumcheckOfBytesWithin (.reading limits.opening.scales) publicInputs
+      bytes).runTables O with
   | none => exact AgreeUnless.refl _ _ _
   | some result =>
     cases result with
@@ -138,7 +140,8 @@ limit is met. -/
 theorem ringSwitchOfBytesWithin_agrees (hdomain : key.header.domain.length < 2 ^ 64)
     (hle : SamplingLimits.verifier.Within limits) (publicInputs : List (List Fp))
     (bytes : List UInt8) :
-    AgreeUnless O (MeetsLimit key O) (key.ringSwitchOfBytesWithin (.reading limits.opening.scales) publicInputs bytes)
+    AgreeUnless O (MeetsLimit key O) (key.ringSwitchOfBytesWithin (.reading limits.opening.scales)
+        publicInputs bytes)
       (key.ringSwitchOfBytesWithin limits publicInputs bytes) := by
   unfold Key.ringSwitchOfBytesWithin
   exact AgreeUnless.bind (keptByMore_meetsLimit key O)
@@ -149,12 +152,14 @@ is met. -/
 theorem beepOfBytesWithin_agrees (hdomain : key.header.domain.length < 2 ^ 64)
     (hle : SamplingLimits.verifier.Within limits) (publicInputs : List (List Fp))
     (bytes : List UInt8) :
-    AgreeUnless O (MeetsLimit key O) (key.beepOfBytesWithin (.reading limits.opening.scales) publicInputs bytes)
+    AgreeUnless O (MeetsLimit key O) (key.beepOfBytesWithin (.reading limits.opening.scales)
+        publicInputs bytes)
       (key.beepOfBytesWithin limits publicInputs bytes) := by
   unfold Key.beepOfBytesWithin
   refine AgreeUnless.bind (keptByMore_meetsLimit key O)
     (ringSwitchOfBytesWithin_agrees hdomain hle publicInputs bytes) ?_
-  cases hrun : (key.ringSwitchOfBytesWithin (.reading limits.opening.scales) publicInputs bytes).runTables O with
+  cases hrun : (key.ringSwitchOfBytesWithin (.reading limits.opening.scales) publicInputs
+      bytes).runTables O with
   | none => exact AgreeUnless.refl _ _ _
   | some result =>
     cases result with

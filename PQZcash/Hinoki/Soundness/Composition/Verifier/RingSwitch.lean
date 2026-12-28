@@ -7,10 +7,10 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Weights
 # The ties of the sixth stage, for the verifier
 
 The composition's theorem for `Key.verify` takes the ties of each stage as one structure,
-`StageTies`. For the sixth stage it is
-`StageTies scales key A (sixthClasses P.counts) (ringSwitchWrongOf scales key A P)`: a class for each term of
-the stage, the chance of each, and that a challenge of the stage in its set makes the log of the
-game bad. This file builds it (`sixthTies`), from the ties of the classes that
+`StageTies`. For the sixth stage it is `StageTies scales key A (sixthClasses P.counts)
+(ringSwitchWrongOf scales key A P)`: a class for each term of the stage, the chance of each, and
+that a challenge of the stage in its set makes the log of the game bad. This file builds it
+(`sixthTies`), from the ties of the classes that
 `PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/` proves.
 
 ## The two halves
@@ -373,7 +373,8 @@ noncomputable def weightsWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P :
               (bitsOf P.setup.masks.witnessWords (wordOf (messageOfRun scales key A O))))
             (joinedGap b.circuit
                 (bitsOf P.setup.masks.witnessWords (wordOf (messageOfRun scales key A O)))
-                (binaryMasks P.setup (messageOfRun scales key A O)) b.messages.point b.messages.linear
+                (binaryMasks P.setup (messageOfRun scales key A O)) b.messages.point
+                    b.messages.linear
                 b.messages.layer
               + ∑ i : Fin 4, b.messages.batch.getD i 0
                 * checkValues b.messages.linear b.messages.layer

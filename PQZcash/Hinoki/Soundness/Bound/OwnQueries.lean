@@ -104,7 +104,8 @@ theorem verifyWithin_soundness_read_extract_prob_le_of_adversary {key : Key} {A 
     ((soundnessGame A (key.verifyWithin limits)).runRandom []).toOuterMeasure
         {y | y.1.accepted = true
           ∧ ¬(key.relation.acceptsInstance y.1.statement = true
-            ∧ relationOf key P y.1.statement (Beep.Join.messageOfBytes limits.opening.scales key y.2 y.1.proof))}
+            ∧ relationOf key P y.1.statement (Beep.Join.messageOfBytes limits.opening.scales key
+                y.2 y.1.proof))}
       ≤ 1 / 2 ^ (120 - bits) := by
   refine verifyWithin_soundness_read_extract_prob_le_of_queries hread hcheck P hle hslots htest
     (queryBound_game hA) hbits ?_

@@ -6,8 +6,8 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 # The ties of the opening, as the verifier's theorem takes them
 
 The composition's theorem for `Key.verify` takes the ties of each stage as a `StageTies`
-(`PQZcash/Hinoki/Soundness/Composition/Verifier.lean`). This file builds the opening's,
-`StageTies scales key A P.counts.opening (openingWrongOf scales key A)`, from the opening's lemma for the log
+(`PQZcash/Hinoki/Soundness/Composition/Verifier.lean`). This file builds the opening's, `StageTies
+scales key A P.counts.opening (openingWrongOf scales key A)`, from the opening's lemma for the log
 of a run (`opening_or_bad`), under the hypotheses that are named below.
 
 ## What is built
@@ -95,7 +95,8 @@ structure UntiedTies (scales : ℕ) (key : Key) (A : Adversary) (p : Policy) (hy
         (committedWord (logOf scales key A O) s.switched.packed.root (Beep.Johnson.firstCode p))
         s.switched.packed.root s.switched.packed.bindingValues s.switched.packed.target
         (extendedOf scales p s.switched.packed) s.opened.binding.points)
-      (committedWord (logOf scales key A O) s.opened.messages.folded.root (Beep.Johnson.secondCode p))
+      (committedWord (logOf scales key A O) s.opened.messages.folded.root (Beep.Johnson.secondCode
+          p))
       s.opened.messages →
     (∃ tier, (way tier).Bad (logOf scales key A O)) ∨ PairBad offset (logOf scales key A O)
 
@@ -191,7 +192,8 @@ noncomputable def openingTies {key : Key} {A : Adversary} (P : KeyParts key)
       · exact .inr ⟨B, List.mem_append_left _ hB, h⟩
       · exact .inr ⟨_, List.mem_append_right _ List.mem_cons_self, h⟩
     obtain ⟨hroot, hseed, hvalues⟩ := Key.packed_of_ringSwitchUsing hrun.switched
-    rcases opening_or_bad hyp P.policy_eq hpin hreads hoffset (pointsFirst scales key A) O hrun.opened
+    rcases opening_or_bad hyp P.policy_eq hpin hreads hoffset (pointsFirst scales key A) O
+        hrun.opened
         (fun x hx => mem_queries_pointsFirst key A O (mem_queries_game key A O (by
           rw [hrun.queries_verify]
           exact List.mem_append_right _ hx)))

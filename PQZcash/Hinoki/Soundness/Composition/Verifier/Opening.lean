@@ -89,8 +89,8 @@ open Beep.Join (setsOf messageOfLog pointsOf pointsOf_eq extendedOf extendedOf_e
 /-- **The binding points come first**: at every cut of the log at a query that touches the
 opening's transcript for the claim, the log before has the queries of the claim's binding
 points. -/
-def PointsFirst (scales : ℕ) (O : blake3.Tables) (p : Policy) (claim : PackedClaim) (log : blake3.Log) :
-    Prop :=
+def PointsFirst (scales : ℕ) (O : blake3.Tables) (p : Policy) (claim : PackedClaim)
+    (log : blake3.Log) : Prop :=
   ∀ after entry before, log = after ++ entry :: before →
     Touches p claim (extendedOf scales p claim) before entry.1 →
     ∀ x ∈ (bindingPoints p claim).queries O, x ∈ before.keys
@@ -333,8 +333,10 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
     (hreads : ∀ round, Reads policy round (parse round)) {offset : ℕ}
     (hoffset : SecondRootAt policy offset) (G : Blake3Comp α) (O : blake3.Tables)
     {claim : PackedClaim} {stream : List UInt8} {output : Beep.Output}
-    (hrun : (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim stream).runTables O = some (.ok output))
-    (hqueries : ∀ x ∈ (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim stream).queries O, x ∈ G.queries O)
+    (hrun : (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim stream).runTables
+        O = some (.ok output))
+    (hqueries : ∀ x ∈ (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim
+        stream).queries O, x ∈ G.queries O)
     (hfirst : PointsFirst scales O policy claim (G.logFrom O [])) :
     PackedHolds claim.weights claim.target
         (messageOfLog scales policy (G.logFrom O []) claim.root claim.mixerSeed claim.bindingValues)
@@ -342,10 +344,12 @@ theorem opening_or_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByR
         (G.logFrom O []) := by
   have hL : ∀ e ∈ G.logFrom O [], O e.1.1 e.1.2 = e.2 :=
     (G.logFrom_spec O (log := []) fun _ he => by cases he).2.2
-  have hkeys : ∀ x ∈ (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim stream).queries O, x ∈ (G.logFrom O []).keys :=
+  have hkeys : ∀ x ∈ (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim
+      stream).queries O, x ∈ (G.logFrom O []).keys :=
     fun x hx => List.mem_keys_of_mem (G.mem_logFrom O (hqueries x hx))
   obtain ⟨extended, hextend, hbinding, hexchange⟩ :=
-    Beep.Join.exchange_of_beepOpeningWithin (bounds := (SamplingLimits.reading scales).opening) hpolicy hrun
+    Beep.Join.exchange_of_beepOpeningWithin (bounds := (SamplingLimits.reading scales).opening)
+        hpolicy hrun
   rw [SamplingLimits.reading_scales] at hextend
   have hbp : output.binding.points = ((bindingPoints policy claim).runTables O).points := by
     rw [hbinding]

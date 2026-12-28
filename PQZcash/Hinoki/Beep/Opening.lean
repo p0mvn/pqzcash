@@ -96,8 +96,7 @@ run is compared with a recorded one in all of them.
   (`runExchange_mono`, `Key.beepOpeningWithin_mono`). The chance that the samples of a level
   meet theirs is bounded (`Composition.Limits.positionsLimit_prob_le` in
   `PQZcash/Hinoki/Soundness/Composition/Limits/Positions.lean`). That no scale meets its bound
-  is not proved: the theorems about larger bounds are about the proofs whose seed meets none
-  (`Key.FindsScalesOf`).
+  is not proved, and not needed: the soundness theorems hold for every bound on a scale.
 * **The mixer's stream.** The oracles have none for it, so the opening takes it as a function
   (`PQZcash/Hinoki/Beep/Mask.lean`). The stage for a key takes BLAKE3's (`blake3Mixer`).
 * **The number of siblings.** The Rust refuses a multiproof with another number of siblings than
@@ -143,13 +142,12 @@ read, and the opening takes those two and nothing else of the stages before it. 
 `from_bytes` does: the verifier through the ring switch (`Key.ringSwitchOfBytes`), and then
 this stage. `Key.verify` is its decision.
 
-The claim that the opening opens is the one that the ring switch computed, which is of the
-proof's commitment and has a weight for each data word of the key's policy
-(`Key.packed_of_ringSwitchUsing`, `Key.dataWords?_of_ringSwitchUsing`). That an accepted
-verifier, with any limit on the reads of a scale, opened that claim is `Key.of_verifyWithin`
-(`PQZcash/Hinoki/Beep/Limits.lean`). What the stages before the opening checked of the proof is in their own
-files, and the files of `PQZcash/Hinoki/Soundness/Join/` put it together with this, stage by
-stage.
+The claim that the opening opens is the one that the ring switch computed, which is of the proof's
+commitment and has a weight for each data word of the key's policy (`Key.packed_of_ringSwitchUsing`,
+`Key.dataWords?_of_ringSwitchUsing`). That an accepted verifier, with any limit on the reads of a
+scale, opened that claim is `Key.of_verifyWithin` (`PQZcash/Hinoki/Beep/Limits.lean`). What the
+stages before the opening checked of the proof is in their own files, and the files of
+`PQZcash/Hinoki/Soundness/Join/` put it together with this, stage by stage.
 
 ## What is checked
 
@@ -553,8 +551,8 @@ structure Bounds where
 `2 ^ -128` for each query (`Composition.Limits.positionsLimit_prob_le`,
 `Composition.Recovery.levelsError_le`). A scale is zero with the chance `2 ^ -128`, if the
 stream is uniform. The stream is no oracle here, so no chance is stated for 4 reads that find
-no scale: what compares two bounds is about the proofs whose seed has no such scale
-(`Key.FindsScalesOf`). -/
+no scale. The soundness theorems hold for every bound on the reads of a scale, and a verifier
+within larger limits is compared with the model at its own bound (`SamplingLimits.reading`). -/
 def bounds : Bounds := { samples := 2048, scales := 4 }
 
 /-- What an accepted opening leaves: the binding points with their transcript, what was read

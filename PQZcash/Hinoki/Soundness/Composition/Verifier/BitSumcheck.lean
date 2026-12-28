@@ -366,7 +366,8 @@ theorem message_or_pair_of_touchesCircuitWork {O : blake3.Tables} {policy : Beep
     {before : blake3.Log} (hlog : logOf scales key A O = after ++ x :: before)
     (htouch : TouchesCircuitWork before t nonce x.1) {s : Transcript}
     (hs : HoldsProof proof s) :
-    messageAt scales key before s = messageOfRun scales key A O ∨ ∃ B ∈ pairEvents, B (logOf scales key A O) := by
+    messageAt scales key before s = messageOfRun scales key A O ∨ ∃ B ∈ pairEvents, B (logOf
+        scales key A O) := by
   have hanswers : ∀ e ∈ logOf scales key A O, O e.1.1 e.1.2 = e.2 :=
     ((pointsFirst scales key A).logFrom_spec O (log := []) fun _ he => by cases he).2.2
   have hself : HoldsProof proof t := by

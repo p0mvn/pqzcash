@@ -146,7 +146,8 @@ def relationOf (key : Key) (P : KeyParts key) (publicInputs : List (List Fp))
 
 /-- The packed claim that the ring switch leaves holds of the message, for the stages of an
 accepted run against `O`. -/
-def packedHolds (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables) (message : List F128) : Prop :=
+def packedHolds (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables) (message : List F128)
+    : Prop :=
   ∀ s : Stages, s.Run O key scales (A.runTables O).1 (A.runTables O).2 →
     RingSwitch.Packing.PackedHolds s.switched.packed.weights s.switched.packed.target message
 
@@ -181,7 +182,8 @@ noncomputable def logOf (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.T
 
 /-- The committed message of a run against fixed oracles: the message of the bytes that the
 adversary output, by the log of the game that asks for the binding points first. -/
-noncomputable def messageOfRun (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables) : List F128 :=
+noncomputable def messageOfRun (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables) : List
+    F128 :=
   Beep.Join.messageOfBytes scales key (logOf scales key A O) (A.runTables O).2
 
 /-- **The reading before a sample is that of the committed message of the run, or an event
@@ -263,8 +265,8 @@ committed message. For the opening this is the stage's whole lemma, since which 
 in its set depends on where the log is cut. The lemma takes the round-by-round soundness of
 the policy, which is proved for the policy of a key
 (`Beep.Analysis.roundByRound_of_policy?`). -/
-noncomputable def openingWrongOf (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables) (s : Stages) :
-    Prop :=
+noncomputable def openingWrongOf (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables)
+    (s : Stages) : Prop :=
   ¬RingSwitch.Packing.PackedHolds s.switched.packed.weights s.switched.packed.target
     (messageOfRun scales key A O)
 
@@ -289,23 +291,22 @@ To fill it for a stage, supply:
   `Class.terms classes` (`terms_eq`). For the five stages the classes are `Counts.pallas`,
   `Counts.bitSumcheck`, `Counts.bitz`, `sixthClasses` and `Counts.opening` of
   `KeyParts.counts`.
-* `le`: the chance of each way in the game that asks for the binding points first. A lemma
-  for any computation with a budget gives it at `pointsFirst scales key A`: `Way.ofStates_le` and its
-  two forms, `Way.ofWorkBlocks_le`.
+* `le`: the chance of each way in the game that asks for the binding points first. A lemma for any
+  computation with a budget gives it at `pointsFirst scales key A`: `Way.ofStates_le` and its two
+  forms, `Way.ofWorkBlocks_le`.
 * `extra` and `extra_le`: the events of two queries that the ties need beyond the eight of
   `pairEvents`, each with chance at most `pairError` of the budget. `digestGuess_prob_le` gives
   it for a Merkle hash that is a digest read from an earlier query.
-* `bad`: for the stages of an accepted run, `Wrong O s` makes the log of the game that asks
-  for the binding points first bad in a way of the stage, or one of the events happened. A tie
-  that is stated for any computation `G` and a reading as a parameter gives it at
-  `G := pointsFirst scales key A`, whose queries hold the verifier's (`mem_queries_game`, then
-  `mem_queries_pointsFirst`), and at a reading that is a function of `messageAt scales key before s`.
-  The tie's hypothesis about the reading is `messageAt_eq_or_unstable_entry`, for a state that
-  holds the proof's commitment (`holdsProof_circuit`, `holdsProof_bitz`) and a cut of the log
-  at a sample from it or at the query for its digest: the reading is that of the committed
-  message, or the extraction is unstable, which is one of the events of `pairEvents`
-  (`events_of_unstable_entry`). The binding points are before such an entry
-  (`bindingPoints_before_entry`). -/
+* `bad`: for the stages of an accepted run, `Wrong O s` makes the log of the game that asks for the
+  binding points first bad in a way of the stage, or one of the events happened. A tie that is
+  stated for any computation `G` and a reading as a parameter gives it at `G := pointsFirst scales
+  key A`, whose queries hold the verifier's (`mem_queries_game`, then `mem_queries_pointsFirst`),
+  and at a reading that is a function of `messageAt scales key before s`. The tie's hypothesis about
+  the reading is `messageAt_eq_or_unstable_entry`, for a state that holds the proof's commitment
+  (`holdsProof_circuit`, `holdsProof_bitz`) and a cut of the log at a sample from it or at the query
+  for its digest: the reading is that of the committed message, or the extraction is unstable, which
+  is one of the events of `pairEvents` (`events_of_unstable_entry`). The binding points are before
+  such an entry (`bindingPoints_before_entry`). -/
 structure StageTies (scales : ℕ) (key : Key) (A : Adversary) (classes : List Class)
     (Wrong : blake3.Tables → Stages → Prop) where
   /-- The ways of going wrong, one for each term of the stage's classes. -/
@@ -634,7 +635,8 @@ theorem soundness_of_tied_extract_prob_le (P : KeyParts key) (T : Tied scales ke
     rw [List.length_append, length_pairEvents]
     rfl
   rw [hpairs, verifierError_zero_add] at h
-  refine (event_prob_le_of_tables_log (pointsFirst scales key A) (game scales key A) fun O hO => ?_).trans h
+  refine (event_prob_le_of_tables_log (pointsFirst scales key A) (game scales key A) fun O hO =>
+      ?_).trans h
   have hrun : (pointsFirst scales key A).runTables O = (game scales key A).runTables O :=
     runTables_intercept _ _ _
   rw [game, runTables_soundnessGame] at hO
@@ -642,7 +644,8 @@ theorem soundness_of_tied_extract_prob_le (P : KeyParts key) (T : Tied scales ke
   rw [hrun, game, runTables_soundnessGame]
   refine ⟨hO.1, ?_⟩
   change ¬relationOf key P (A.runTables O).1
-    (Beep.Join.messageOfBytes scales key ((pointsFirst scales key A).logFrom O []) (A.runTables O).2)
+    (Beep.Join.messageOfBytes scales key ((pointsFirst scales key A).logFrom O []) (A.runTables
+        O).2)
   rw [← messageOfBytes_pointsFirst haccepts]
   exact hO.2
 

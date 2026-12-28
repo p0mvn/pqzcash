@@ -26,10 +26,9 @@ A block behind a proof of work is first touched in one of two ways.
 ## What is proved
 
 `reads_message`: for a proof that the key's decoder returned, and a transcript that extends the
-start of the sixth stage for that proof, the reading `messageAt scales key` gives the committed message
-of the run wherever a block of a valid later transcript is first touched, *or* one of the eight
-events of two queries happened. It has no hypothesis about the run.
--/
+start of the sixth stage for that proof, the reading `messageAt scales key` gives the committed
+message of the run wherever a block of a valid later transcript is first touched, *or* one of the
+eight events of two queries happened. It has no hypothesis about the run. -/
 
 namespace PQZcash.Hinoki.Composition.RingSwitchTie
 
@@ -188,14 +187,16 @@ theorem message_or_pair_of_inBlock {policy : Beep.Policy} (hpolicy : key.policy?
     (hholds : ∀ blocks : List Block, HoldsProof proof (afterSamples s blocks)) {count : ℕ}
     {after : blake3.Log} {x : Σ x : blake3.Query, blake3.range x.1} {before : blake3.Log}
     (hlog : logOf scales key A O = after ++ x :: before) (hx : InBlock count s x.1) :
-    messageAt scales key before s = messageOfRun scales key A O ∨ ∃ B ∈ pairEvents, B (logOf scales key A O) := by
+    messageAt scales key before s = messageOfRun scales key A O ∨ ∃ B ∈ pairEvents, B (logOf
+        scales key A O) := by
   obtain ⟨blocks, -, hquery⟩ := hx
   obtain ⟨z, r⟩ := x
   dsimp only at hquery
   subst hquery
   have hvalid := valid_afterSamples hs blocks
   have hself : HoldsProof proof s := hholds []
-  have hsame : messageAt scales key before s = messageAt scales key before (afterSamples s blocks) := by
+  have hsame : messageAt scales key before s = messageAt scales key before (afterSamples s blocks)
+      := by
     rw [messageAt_eq hpolicy hself, messageAt_eq hpolicy (hholds blocks)]
   have hinput : (∃ len, len < 2 ^ 64
       ∧ (afterSamples s blocks).sampleQuery 16 = (afterSamples s blocks).sampleQuery len)
@@ -256,12 +257,11 @@ theorem message_or_pair_of_touchesWork {policy : Beep.Policy}
       exact Or.inr (events_of_unstable_of_held hdigest (rootOf_digestQuery ht hholds) hanswers
         hunstable)
 
-/-- **The reading of the message is right where a block of the stage is first touched**, or one
-of the eight events of two queries happened. Take a proof that the key's decoder returned for
-the bytes of the run, and a transcript `from` of the ring switch that extends the start of the
-sixth stage for that proof. Then the reading `messageAt scales key` gives the committed message of the
-run for the log before the first touch of a block of any valid transcript that extends
-`from`. -/
+/-- **The reading of the message is right where a block of the stage is first touched**, or one of
+the eight events of two queries happened. Take a proof that the key's decoder returned for the bytes
+of the run, and a transcript `from` of the ring switch that extends the start of the sixth stage for
+that proof. Then the reading `messageAt scales key` gives the committed message of the run for the
+log before the first touch of a block of any valid transcript that extends `from`. -/
 theorem reads_message {policy : Beep.Policy} (hpolicy : key.policy? = some policy)
     {proof : Proof} (hdecode : key.decodeProof? (A.runTables O).2 = some proof)
     (context : Vector UInt8 32) (grid : Grid) (frame : Vector UInt8 6) (compactWork : Bool)

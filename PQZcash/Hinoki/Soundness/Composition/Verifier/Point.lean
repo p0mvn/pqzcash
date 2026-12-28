@@ -333,7 +333,8 @@ values that `table` gives from the log of `G` before the coordinate's query. The
 theorem pointWay_bad {α : Type} {key : Key} (G : Blake3Comp α) {O : blake3.Tables}
     {publicInputs : List (List Fp)} {bytes : List UInt8} {s : Stages}
     (hdomain : key.header.domain.length < 2 ^ 64) (hrun : s.Run O key scales publicInputs bytes)
-    (hqueries : ∀ x ∈ (key.verifyWithin (SamplingLimits.reading scales) publicInputs bytes).queries O, x ∈ G.queries O)
+    (hqueries : ∀ x ∈ (key.verifyWithin (SamplingLimits.reading scales) publicInputs
+        bytes).queries O, x ∈ G.queries O)
     (table : blake3.Log → Transcript → List (List Fp) → ℕ → Fp) {i : ℕ}
     (hi : i < arity key.relation.equations.size)
     (hmem : ∀ after before : blake3.Log,
@@ -431,7 +432,8 @@ theorem zero_or_mem_of_sampled_batch (O : blake3.Tables) (r : Relation)
 
 /-- The verifier's queries are queries of the game. -/
 theorem mem_queries_game (key : Key) (A : Adversary) (O : blake3.Tables) {x : blake3.Query}
-    (hx : x ∈ (key.verifyWithin (SamplingLimits.reading scales) (A.runTables O).1 (A.runTables O).2).queries O) :
+    (hx : x ∈ (key.verifyWithin (SamplingLimits.reading scales) (A.runTables O).1 (A.runTables
+        O).2).queries O) :
     x ∈ (game scales key A).queries O := by
   rw [game, queries_soundnessGame]
   exact List.mem_append_right _ hx

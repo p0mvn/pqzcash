@@ -85,7 +85,8 @@ theorem point_breaks (P : KeyParts key) {O : blake3.Tables} {s : Stages}
 of the point that batches the equations, which are proved, come first, and then those of the
 stage's other classes, which are taken. -/
 noncomputable def pallasTies (P : KeyParts key) (hdomain : key.header.domain.length < 2 ^ 64)
-    (rest : StageTies scales key A (pallasRestClasses P.counts) (pallasRestWrongOf scales key A P)) :
+    (rest : StageTies scales key A (pallasRestClasses P.counts) (pallasRestWrongOf scales key A
+        P)) :
     StageTies scales key A P.counts.pallas (pallasWrongOf scales key A P) where
   ways := (List.range (arity key.relation.equations.size)).map
       (pointWay key (equationsAt scales key P))

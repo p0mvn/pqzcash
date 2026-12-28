@@ -73,7 +73,8 @@ theorem message_of_sample_before {O : blake3.Tables} {policy : Beep.Policy}
       = (later ++ x :: mid)
         ++ ⟨⟨.transcript, c.sampleQuery len⟩, O .transcript (c.sampleQuery len)⟩ :: older := by
     rw [hlog, hbefore, List.append_assoc, List.cons_append]
-  have hanswers := ((pointsFirst scales key A).logFrom_spec O (log := []) fun _ he => by cases he).2.2
+  have hanswers := ((pointsFirst scales key A).logFrom_spec O (log := []) fun _ he => by cases
+      he).2.2
   rw [hlog'] at hanswers
   have hevents : Beep.Join.Unstable O older ((later ++ x :: mid)
       ++ [(⟨⟨.transcript, c.sampleQuery len⟩, O .transcript (c.sampleQuery len)⟩

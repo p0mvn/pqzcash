@@ -64,8 +64,10 @@ theorem untied_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByRound
     (hreads : ∀ tier, Reads policy (.queries tier) (parse (.queries tier))) {offset : ℕ}
     (hoffset : SecondRootAt policy offset) (G : Blake3Comp α) (O : blake3.Tables)
     {claim : PackedClaim} {stream : List UInt8} {output : Beep.Output}
-    (hrun : (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim stream).runTables O = some (.ok output))
-    (hqueries : ∀ x ∈ (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim stream).queries O, x ∈ G.queries O)
+    (hrun : (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim stream).runTables
+        O = some (.ok output))
+    (hqueries : ∀ x ∈ (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim
+        stream).queries O, x ∈ G.queries O)
     (hfirst : PointsFirst scales O policy claim (G.logFrom O []))
     (huntied : Untied
       (setsOf hyp (committedWord (G.logFrom O []) claim.root (Beep.Johnson.firstCode policy))
@@ -79,10 +81,12 @@ theorem untied_bad {α : Type} {key : Key} {policy : Policy} (hyp : RoundByRound
       ∨ PairBad offset (G.logFrom O []) := by
   have hL : ∀ e ∈ G.logFrom O [], O e.1.1 e.1.2 = e.2 :=
     (G.logFrom_spec O (log := []) fun _ he => by cases he).2.2
-  have hkeys : ∀ x ∈ (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim stream).queries O, x ∈ (G.logFrom O []).keys :=
+  have hkeys : ∀ x ∈ (key.beepOpeningWithin (SamplingLimits.reading scales).opening claim
+      stream).queries O, x ∈ (G.logFrom O []).keys :=
     fun x hx => List.mem_keys_of_mem (G.mem_logFrom O (hqueries x hx))
   obtain ⟨extended, hextend, hbinding, hexchange⟩ :=
-    Beep.Join.exchange_of_beepOpeningWithin (bounds := (SamplingLimits.reading scales).opening) hpolicy hrun
+    Beep.Join.exchange_of_beepOpeningWithin (bounds := (SamplingLimits.reading scales).opening)
+        hpolicy hrun
   rw [SamplingLimits.reading_scales] at hextend
   have hbp : output.binding.points = ((bindingPoints policy claim).runTables O).points := by
     rw [hbinding]
