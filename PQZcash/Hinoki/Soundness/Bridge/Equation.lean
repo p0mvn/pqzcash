@@ -128,7 +128,8 @@ theorem appendStep_root (bit complemented : ℕ) (s : AppendState) (offset : ℕ
     (appendStep bit complemented s offset).root
       = if (signedAt complemented s.current offset).root.val ≠ 0 then
           s.root.push
-            { bit := bit + offset, coefficient := (signedAt complemented s.current offset).root.val }
+            { bit := bit + offset
+              coefficient := (signedAt complemented s.current offset).root.val }
         else s.root := by
   unfold appendStep
   split_ifs <;> rfl

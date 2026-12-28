@@ -170,10 +170,11 @@ theorem project_eq (r : Relation) (point : List Fp) (eta : Fp) (batch : Batch)
     ← Array.forIn_toList, Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one,
     List.forIn_pure_yield_eq_foldl, bind_pure_comp, map_pure, pure_bind]
   rw [Lookup.forIn_eq_foldl _ _ _
-    (fun (words, claim, next, power, first) group =>
+    (fun t group =>
       (fun s : GroupsState => (s.words, s.claim, s.next, s.power, s.first))
         (addGateGroup r point eta batch factors
-          { words := words, claim := claim, next := next, power := power, first := first }
+          { words := t.1, claim := t.2.1, next := t.2.2.1, power := t.2.2.2.1,
+            first := t.2.2.2.2 }
           group))]
   · rw [List.foldl_hom (fun s : GroupsState => (s.words, s.claim, s.next, s.power, s.first))
       (g₁ := addGateGroup r point eta batch factors) (init := ⟨_, _, _, _, _⟩)]

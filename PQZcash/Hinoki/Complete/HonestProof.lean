@@ -577,7 +577,8 @@ theorem honestProof_hasShape (O : blake3.Tables) {key : Key} (P : Composition.Ke
       hstartH]
   -- The fourth stage on the honest proof.
   obtain ⟨sent, t', hb⟩ := hbitsRun out hpP
-  have hbitsH : H.bits = honestBits key.relation out.batch.words P.layout (Composition.bitsOfMessage P message) sent.rounds := by
+  have hbitsH : H.bits = honestBits key.relation out.batch.words P.layout
+      (Composition.bitsOfMessage P message) sent.rounds := by
     rw [hbitsField, hbitsR]
     simp only [bitsProof, withBits, hpP, hb]
   obtain ⟨bitsOut, hbitsRun', hclaim4⟩ : ∃ bitsOut,
