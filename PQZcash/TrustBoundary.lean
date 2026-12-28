@@ -32,6 +32,7 @@ import PQZcash.Hinoki.Capture.Replay
 import PQZcash.Hinoki.Capture.RingSwitch
 import PQZcash.Hinoki.Capture.Verifier
 import PQZcash.Hinoki.Capture.WriteKey
+import PQZcash.Hinoki.Complete.Opening
 import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.Pallas
 import PQZcash.Hinoki.Complete.RingSwitchBinary
@@ -4643,3 +4644,11 @@ assert_axioms PQZcash.Hinoki.Encoding.rest_eq_of_runExchange
 -- a stream absorbed the same, are the same bytes.
 assert_axioms PQZcash.Hinoki.Encoding.of_verify
 assert_axioms PQZcash.Hinoki.Encoding.eq_of_verify
+-- The first level of the opening: with the claim's root the root of the honest commitment to
+-- the rows of the code of the message, and the honest opening at the sampled positions, the
+-- Merkle check of the first level and the final test both pass on an honest prover's messages,
+-- under what `Beep.Folded.opens_honest` takes.
+assert_computable PQZcash.Hinoki.Complete.Opening.firstRow
+assert_computable PQZcash.Hinoki.Complete.Opening.firstRoot +choice
+assert_axioms PQZcash.Hinoki.Complete.Opening.opening_honest
+assert_axioms PQZcash.Hinoki.Complete.Opening.firstLevel_honest
