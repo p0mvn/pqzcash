@@ -114,8 +114,8 @@ exchange read from the parse of the history; if the state is the opening's heade
 followed by more entries. -/
 def fixedOf? (p : Policy) (parse : List Transcript.Entry → Messages) (s : Transcript) :
     Option Fixed :=
-  match digestOf? (absorbedAt s.history 0), digestOf? (absorbedAt s.history 3),
-      digestOf? (absorbedAt s.history 4), digestOf? (absorbedAt s.history 5) with
+  match digest? (absorbedAt s.history 0), digest? (absorbedAt s.history 3),
+      digest? (absorbedAt s.history 4), digest? (absorbedAt s.history 5) with
   | some root, some seed, some values, some context =>
     if s = openingState p (fixedOfParts p parse s root seed values) context
         (s.history.drop (7 + 2 ^ p.packedLog)) then
@@ -178,7 +178,7 @@ theorem fixedOf?_eq_some_iff (p : Policy) (parse : List Transcript.Entry → Mes
       simp [openingState]
     unfold fixedOf?
     rw [h0, h3, h4, h5]
-    simp only [digestOf?_toList, hd, htrail, ite_true]
+    simp only [digest?_toList, hd, htrail, ite_true]
 
 /-! ## The twins -/
 

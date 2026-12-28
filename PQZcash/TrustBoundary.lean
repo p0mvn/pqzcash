@@ -6006,8 +6006,6 @@ assert_computable PQZcash.Hinoki.Beep.batchSetTest
 assert_axioms PQZcash.Hinoki.Beep.batchSetTest_iff
 assert_computable PQZcash.Hinoki.Beep.listBatchSetTest
 assert_axioms PQZcash.Hinoki.Beep.listBatchSetTest_iff
-assert_computable PQZcash.Hinoki.Composition.Opening.digestOf?
-assert_axioms PQZcash.Hinoki.Composition.Opening.digestOf?_toList
 assert_computable PQZcash.Hinoki.Composition.Opening.bindingRootSeed?
 assert_axioms PQZcash.Hinoki.Composition.Opening.bindingRootSeed?_bindingState
 assert_computable PQZcash.Hinoki.Composition.Opening.bindingAcceptTest
