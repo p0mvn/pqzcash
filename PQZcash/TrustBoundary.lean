@@ -45,6 +45,7 @@ import PQZcash.Hinoki.Encoding.Pallas
 import PQZcash.Hinoki.Encoding.Proof
 import PQZcash.Hinoki.Encoding.Reads
 import PQZcash.Hinoki.Encoding.RingSwitch
+import PQZcash.Hinoki.Complete.RingSwitchStage
 import PQZcash.Hinoki.Key
 import PQZcash.Hinoki.Merkle
 import PQZcash.Hinoki.Pallas
@@ -4539,6 +4540,16 @@ assert_axioms PQZcash.Hinoki.Complete.RingSwitch.checkValues_honestBinary
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.claimHolds_of_eq
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.claimHolds_honestBinary
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.claimHolds_batch
+
+-- The stage, joined: if the claim of the BitZ reduction holds of the message and the gates and
+-- the bindings of the key's binary circuit hold of its bits (`RingSwitch.Join.BinaryHolds`), then
+-- for an honest prover's messages and every challenge but a sacrifice challenge of zero, the
+-- batched claim has its masks and the packed claim holds (`Packing.PackedHolds`): the mirror of
+-- `RingSwitch.Join.claims_of_ran`, for what the stage reads and samples.
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.stageBinary +choice
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.honestBatched +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.size_maskWeights_binarySumcheck
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.packed_of_holds
 
 /-! ## The completeness of the opening's Merkle check (`PQZcash/Hinoki/Complete/Opening*.lean`) -/
 
