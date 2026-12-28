@@ -28,7 +28,7 @@ blocks of challenges, with one term. For a grid of `2 ^ r` rows and `2 ^ c` colu
 | 3 | the sacrifice of the batch | 1 if batched | `pallas 1` |
 | 3 | the batch of the forms | 1 | `pallas forms` |
 | 4 | the mix of a column | 25 | `bytes16 1` |
-| 4 | a round | `r + c` | `bytes16 2` |
+| 4 | a round | `r + c` | `bytes16 (3 * 2) 10` |
 | 5 | the three primes | 1 | `primes` |
 | 5 | the root point | 1 | `block (c + 2) (2 (c + 2))` |
 | 5 | a round, a sacrifice or a join of a layer | `scalars` | `block 1 2` |
@@ -71,11 +71,14 @@ are `Beep.rounds`, with `Beep.Round.setSize`, `Beep.Round.space` and `Beep.Round
 * The three primes are taken together (`Term.primes`): the stage's equation fails only if all
   three are among the at most four primes of the set.
 * A round of the opening has the two numbers of its error, and its work.
+* A round of the fourth stage comes behind a proof of work of the circuit transcript
+  (`Transcript.checkCircuitWork`), of 10 bits, and its term has that work. Its challenge is the
+  first of at most `BitSumcheck.sampleAttempts` samples that is an element, and the term
+  counts the set once for each sample
+  (`PQZcash/Hinoki/Soundness/Composition/CircuitWork.lean`).
 
-The challenges of the third and of the fourth stage that come behind a proof of work
-(`Transcript.checkCircuitWork`) have their terms with no work: the product of a proof of work
-with the challenge behind it is proved for `Transcript.checkWork` only
-(`PQZcash/Hinoki/Soundness/Composition/Work.lean`).
+The challenges of the third stage that come behind a proof of work of the circuit transcript
+(`Pallas.grind`) have their terms with no work.
 
 ## The pair events
 
@@ -249,8 +252,9 @@ def bitSumcheck (c : Counts) : List Class :=
     -- (`Bitz.Bridge.ncard_mixSet_le`).
     ⟨25, Term.bytes16 1⟩,
     -- A round, one for each bit of an address in the grid: `BitSumcheck.roundSet`, of two
-    -- elements at most (`BitSumcheck.card_roundSet_le`).
-    ⟨c.grid.logBits, Term.bytes16 2⟩ ]
+    -- elements at most (`BitSumcheck.card_roundSet_le`), for each of the samples that the
+    -- challenge may take, behind the round's proof of work of 10 bits.
+    ⟨c.grid.logBits, Term.bytes16 (BitSumcheck.sampleAttempts * 2) 10⟩ ]
 
 /-- The number of challenges of the layers of the product tree that are sampled one by one:
 the rounds of each layer, its sacrifice and its join. -/
@@ -369,7 +373,8 @@ chance `pairError budget` at most:
 
 1. two answers of the transcript oracle agree in their first 32 bytes, as two contexts or the
    digests of two proofs of work do (`halfCollision_prob_le`);
-2. a proof of work is hashed before the digest that it is for (`workGuess_prob_le`);
+2. a proof of work is hashed before the digest or the seed that it is for
+   (`workGuess_prob_le`);
 3. two leaves of a Merkle tree have the same hash;
 4. two nodes of a Merkle tree have the same hash;
 5. a Merkle hash is the root that a transcript absorbed in an earlier query;

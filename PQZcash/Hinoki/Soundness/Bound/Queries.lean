@@ -33,10 +33,10 @@ model's verifier.
 
 ## The numbers
 
-For each unit of the budget the formula charges at most `264 / 2 ^ 128`, for a budget up to
-`2 ^ 120` (`epsilon_le_of_pairs_of_le`), and the limits at most `1 / 2 ^ 130`
+For each unit of the budget the formula charges at most `220 / 2 ^ 128`, for a budget up to
+`2 ^ 120` (`epsilon_le_of_pairs`), and the limits at most `1 / 2 ^ 130`
 (`limitError_le_of_check`). The budget is at most three times the queries, and three times the
-sum is less than `793 / 2 ^ 128`, of the `1024 / 2 ^ 128` that the level 118 allows
+sum is less than `661 / 2 ^ 128`, of the `1024 / 2 ^ 128` that the level 118 allows
 (`queries_error_bound_with_limits`).
 
 ## What it rests on
@@ -66,27 +66,6 @@ open scoped ENNReal NNRat
 
 /-! ## The formula -/
 
-/-- **The formula for a unit of the budget, for a budget up to `2 ^ 120`**: with any pair events
-up to `2 ^ 10`, it is at most `264 / 2 ^ 128` for each unit. The terms are less than 262 of those
-parts (`sum_error_between`), and the pair events at most two (`pairError_le`).
-`epsilon_le_of_pairs` has one part less, for a budget up to `2 ^ 119`. -/
-theorem epsilon_le_of_pairs_of_le {budget n : ℕ} (hbudget : budget ≤ 2 ^ 120) (hn : n ≤ 2 ^ 10) :
-    epsilon budget counts.terms n ≤ budget * (264 / 2 ^ 128) := by
-  have hterms : (budget : ℚ≥0) * (counts.terms.map Term.error).sum ≤ budget * (262 / 2 ^ 128) :=
-    mul_le_mul_of_nonneg_left sum_error_between.2.le zero_le
-  have hpairs : (n : ℚ≥0) * pairError budget ≤ budget * (2 / 2 ^ 128) := by
-    calc (n : ℚ≥0) * pairError budget
-        ≤ 2 ^ 10 * ((budget : ℚ≥0) * (2 ^ 120 : ℕ) / (2 * 2 ^ 256)) :=
-          mul_le_mul (by exact_mod_cast hn) (pairError_le hbudget) zero_le zero_le
-      _ = budget * (2 ^ 10 * 2 ^ 120 / (2 * 2 ^ 256)) := by push_cast; ring
-      _ ≤ budget * (2 / 2 ^ 128) := by
-          refine mul_le_mul_of_nonneg_left ?_ zero_le
-          rw [div_le_div_iff₀ (by positivity) (by positivity)]
-          norm_num
-  calc epsilon budget counts.terms n
-      ≤ budget * (262 / 2 ^ 128) + budget * (2 / 2 ^ 128) := add_le_add hterms hpairs
-    _ = budget * (264 / 2 ^ 128) := by rw [← mul_add, ← add_div]; norm_num
-
 /-- **The level in queries, with the limits**: for a key that passes the check and a budget of
 at most three times `2 ^ bits`, for `bits` up to 118, the formula with eleven pair events and
 the budget times the term of the limits are together at most `1 / 2 ^ (118 - bits)`. The
@@ -102,20 +81,20 @@ theorem queries_error_bound_with_limits {key : Key} (hcheck : hasCounts key = tr
   have hcast : (budget : ℚ≥0) ≤ 3 * 2 ^ bits := by exact_mod_cast hbudget
   have hsplit : (2 : ℚ≥0) ^ 118 = 2 ^ bits * 2 ^ (118 - bits) := by
     rw [← pow_add, Nat.add_sub_cancel' hbits]
-  -- Three units for a query: less than 793 of the 1024 parts of `1 / 2 ^ 118`.
-  have hparts : (3 : ℚ≥0) * (264 / 2 ^ 128 + 1 / 2 ^ 130) ≤ 1 / 2 ^ 118 := by
+  -- Three units for a query: less than 661 of the 1024 parts of `1 / 2 ^ 118`.
+  have hparts : (3 : ℚ≥0) * (220 / 2 ^ 128 + 1 / 2 ^ 130) ≤ 1 / 2 ^ 118 := by
     rw [div_add_div _ _ (by positivity) (by positivity), ← mul_div_assoc,
       div_le_div_iff₀ (by positivity) (by positivity)]
     norm_num
   rw [terms_eq (ofKey?_eq_of_hasCounts hcheck)]
   calc epsilon budget counts.terms (pairs + 3) + (budget : ℚ≥0) * limitError key
-      ≤ budget * (264 / 2 ^ 128) + budget * (1 / 2 ^ 130) :=
-        add_le_add (epsilon_le_of_pairs_of_le hmax (by decide))
+      ≤ budget * (220 / 2 ^ 128) + budget * (1 / 2 ^ 130) :=
+        add_le_add (epsilon_le_of_pairs hmax (by decide))
           (mul_le_mul_of_nonneg_left (limitError_le_of_check hcheck) zero_le)
-    _ = budget * (264 / 2 ^ 128 + 1 / 2 ^ 130) := by rw [mul_add]
-    _ ≤ 3 * 2 ^ bits * (264 / 2 ^ 128 + 1 / 2 ^ 130) :=
+    _ = budget * (220 / 2 ^ 128 + 1 / 2 ^ 130) := by rw [mul_add]
+    _ ≤ 3 * 2 ^ bits * (220 / 2 ^ 128 + 1 / 2 ^ 130) :=
         mul_le_mul_of_nonneg_right hcast zero_le
-    _ = 2 ^ bits * (3 * (264 / 2 ^ 128 + 1 / 2 ^ 130)) := by ring
+    _ = 2 ^ bits * (3 * (220 / 2 ^ 128 + 1 / 2 ^ 130)) := by ring
     _ ≤ 2 ^ bits * (1 / 2 ^ 118) := mul_le_mul_of_nonneg_left hparts zero_le
     _ = 1 / 2 ^ (118 - bits) := by
         rw [mul_one_div, hsplit, ← div_div, div_self (by positivity)]

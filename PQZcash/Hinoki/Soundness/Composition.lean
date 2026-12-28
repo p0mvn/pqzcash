@@ -47,8 +47,10 @@ function of the query and of the log before it, so it is fixed before the challe
 ## What is proved
 
 `Way.ofTargets_le` proves the chance of a class of single challenges with no work. The chance of
-the test of a block is proved in `PQZcash/Hinoki/Soundness/Composition/Blocks.lean`, and of a
-class of blocks behind a proof of work in `PQZcash/Hinoki/Soundness/Composition/Work.lean`.
+the test of a block is proved in `PQZcash/Hinoki/Soundness/Composition/Blocks.lean`, of a
+class of blocks behind a proof of work in `PQZcash/Hinoki/Soundness/Composition/Work.lean`, and
+of a class of challenges behind a proof of work of the circuit transcript in
+`PQZcash/Hinoki/Soundness/Composition/CircuitWork.lean`.
 
 No lemma of a reduction is proved here, and no bound on the chance that the verifier accepts a false
 statement: `PQZcash/Hinoki/Soundness/Composition/Verifier.lean` has both for Hinoki's verifier

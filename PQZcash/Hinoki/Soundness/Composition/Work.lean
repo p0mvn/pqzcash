@@ -24,7 +24,10 @@ the same messages has to find another nonce that passes, and each try is a query
 * `halfCollision_prob_le`: two digests agree in their first 32 bytes with probability at most
   `C(q, 2) / 2 ^ 256`.
 * `WorkGuess log`: a digest came out with the 32 bytes that a work query, asked before it, has.
-  `workGuess_prob_le` bounds its probability by `C(q, 2) / 2 ^ 256`.
+  The event has the other proof of work too, the one of the circuit transcript, which hashes
+  the first 32 bytes of a sample: that sample came out with the 32 bytes that such a work
+  query, asked before it, has. `workGuess_prob_le` bounds its probability by
+  `C(q, 2) / 2 ^ 256`.
 * `workHit_logFrom`: a run that asks the digest, a work that passes and the block, with the
   block in its set, has `WorkHit` in its log, *or* `WorkGuess`.
 * `Way.ofWorkBlocks_le`: the class of the formula, with the term `m / (2 ^ 128 * 2 ^ bits)`.
@@ -463,13 +466,17 @@ theorem halfCollision_prob_le {α : Type} {A : Blake3Comp α} {q : Blake3Oracle 
 /-! ## A work that is asked before its digest -/
 
 /-- An answer of the transcript oracle came out with the first 32 bytes that a work query, asked
-before it, has. -/
+before it, has: a query of a proof of work for the answer as its digest, or a query of a proof
+of work of the circuit transcript for the first 32 bytes of the answer as its seed. -/
 def WorkGuess (log : blake3.Log) : Prop :=
   ∃ (after : blake3.Log) (input : Context × List UInt8) (digest : Block) (before : blake3.Log),
     log = after
         ++ (⟨⟨.transcript, input⟩, digest⟩ : Σ x : blake3.Query, blake3.range x.1) :: before
-      ∧ ∃ bits nonce,
-        (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ before.keys
+      ∧ ((∃ bits nonce,
+          (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ before.keys)
+        ∨ ∃ nonce,
+          (⟨.transcript, Transcript.circuitWorkQuery (Transcript.half digest) nonce⟩ :
+            blake3.Query) ∈ before.keys)
 
 /-- The first 32 bytes of the input of a query to the transcript oracle, with zeros where the
 input ends. -/
@@ -484,10 +491,22 @@ theorem prefixOf_workQuery (digest : Block) (bits : ℕ) (nonce : UInt64) :
   simp [prefixOf, Transcript.workQuery, Transcript.half, List.getD_eq_getElem?_getD,
     List.getElem?_append]
 
-/-- The answers that come out with 32 bytes that a work query in the log has. -/
+/-- The query of a proof of work of the circuit transcript starts with its seed. -/
+theorem prefixOf_circuitWorkQuery (seed : Vector UInt8 32) (nonce : UInt64) :
+    prefixOf ⟨.transcript, Transcript.circuitWorkQuery seed nonce⟩ = seed := by
+  refine Vector.ext fun i hi => ?_
+  simp [prefixOf, Transcript.circuitWorkQuery, List.getD_eq_getElem?_getD,
+    List.getElem?_append]
+
+/-- The answers that come out with 32 bytes that a work query in the log has, of either proof
+of work. -/
 def workGuessBad : (log : blake3.Log) → (x : blake3.Query) → Set (blake3.range x.1) :=
-  onTranscript fun log _ => {digest : Block | ∃ bits nonce,
-    (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ log.keys}
+  onTranscript fun log _ => {digest : Block |
+    (∃ bits nonce,
+      (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ log.keys)
+    ∨ ∃ nonce,
+      (⟨.transcript, Transcript.circuitWorkQuery (Transcript.half digest) nonce⟩ :
+        blake3.Query) ∈ log.keys}
 
 /-- The chance that an answer of oracle `j` comes out with 32 bytes that one of `n` earlier
 queries has: `n / 2 ^ 256` for the transcript oracle, and 0 for the others. -/
@@ -496,7 +515,8 @@ noncomputable def guessError (j : Blake3Oracle) (n : ℕ) : ℝ≥0∞ :=
 
 /-- **A work asked before its digest.** A digest comes out with the 32 bytes that an earlier
 work query has with probability at most `C(q, 2) / 2 ^ 256`, for `q` queries to the transcript
-oracle. -/
+oracle. The work queries of the circuit transcript, for the seed that they hash, are counted
+with the others. -/
 theorem workGuess_prob_le {α : Type} {A : Blake3Comp α} {q : Blake3Oracle → ℕ}
     (hq : A.QueryBound q) :
     (A.runRandom []).toOuterMeasure {y | WorkGuess y.2}
@@ -507,16 +527,26 @@ theorem workGuess_prob_le {α : Type} {A : Blake3Comp α} {q : Blake3Oracle → 
     obtain ⟨i, input⟩ := x
     cases i
     case transcript =>
-      have hsub : {digest : Block | ∃ bits nonce,
-            (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ log.keys}
+      have hsub : {digest : Block |
+            (∃ bits nonce,
+              (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ log.keys)
+            ∨ ∃ nonce,
+              (⟨.transcript, Transcript.circuitWorkQuery (Transcript.half digest) nonce⟩ :
+                blake3.Query) ∈ log.keys}
           ⊆ {b : Block | Transcript.half b ∈ (((log.filter fun e => e.1.1 = .transcript).map
             fun e => prefixOf e.1).toFinset : Set (Vector UInt8 32))} := by
-        rintro digest ⟨bits, nonce, hmem⟩
-        obtain ⟨answer, hanswer⟩ := List.exists_of_mem_keys hmem
-        refine Finset.mem_coe.mpr (List.mem_toFinset.mpr (List.mem_map.mpr
-          ⟨⟨⟨.transcript, Transcript.workQuery digest bits nonce⟩, answer⟩, ?_, ?_⟩))
-        · exact List.mem_filter.mpr ⟨hanswer, by simp⟩
-        · exact prefixOf_workQuery digest bits nonce
+        rintro digest (⟨bits, nonce, hmem⟩ | ⟨nonce, hmem⟩)
+        · obtain ⟨answer, hanswer⟩ := List.exists_of_mem_keys hmem
+          refine Finset.mem_coe.mpr (List.mem_toFinset.mpr (List.mem_map.mpr
+            ⟨⟨⟨.transcript, Transcript.workQuery digest bits nonce⟩, answer⟩, ?_, ?_⟩))
+          · exact List.mem_filter.mpr ⟨hanswer, by simp⟩
+          · exact prefixOf_workQuery digest bits nonce
+        · obtain ⟨answer, hanswer⟩ := List.exists_of_mem_keys hmem
+          refine Finset.mem_coe.mpr (List.mem_toFinset.mpr (List.mem_map.mpr
+            ⟨⟨⟨.transcript, Transcript.circuitWorkQuery (Transcript.half digest) nonce⟩,
+              answer⟩, ?_, ?_⟩))
+          · exact List.mem_filter.mpr ⟨hanswer, by simp⟩
+          · exact prefixOf_circuitWorkQuery (Transcript.half digest) nonce
       have hcard : ((((log.filter fun e => e.1.1 = .transcript).map
           fun e => prefixOf e.1).toFinset : Set (Vector UInt8 32))).ncard
           ≤ log.count .transcript := by
@@ -599,7 +629,7 @@ theorem work_notMem_keys {bits count : ℕ} {log after before : blake3.Log}
     · obtain ⟨l1, l2, hfront⟩ := List.append_of_mem hfront
       refine hguess ⟨l1, t.digestQuery, digest, l2
         ++ (⟨⟨.transcript, Transcript.workQuery digest bits nonce⟩, answer⟩ :
-          Σ x : blake3.Query, blake3.range x.1) :: b2, ?_, bits, nonce, ?_⟩
+          Σ x : blake3.Query, blake3.range x.1) :: b2, ?_, Or.inl ⟨bits, nonce, ?_⟩⟩
       · rw [hsplit, hfront, List.append_assoc, List.cons_append]
       · exact List.mem_keys_of_mem (List.mem_append_right _ List.mem_cons_self)
     · rcases List.mem_cons.mp hback with heq | hback
