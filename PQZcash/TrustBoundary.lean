@@ -152,6 +152,7 @@ import PQZcash.Hinoki.Soundness.Composition.CircuitWork
 import PQZcash.Hinoki.Soundness.Composition.Consumes
 import PQZcash.Hinoki.Soundness.Composition.Counted
 import PQZcash.Hinoki.Soundness.Composition.Find.Asked
+import PQZcash.Hinoki.Soundness.Composition.Find.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Find.Bitz
 import PQZcash.Hinoki.Soundness.Composition.Find.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Find.CircuitWork
@@ -7286,3 +7287,27 @@ assert_computable PQZcash.Hinoki.Composition.pallasStageWaysFinder +choice
 assert_axioms PQZcash.Hinoki.Composition.parts_pallasStageWaysFinder
 assert_axioms PQZcash.Hinoki.Composition.place_pallasStageWaysFinder
 assert_computable PQZcash.Hinoki.Composition.pallasStageExtraFinder +choice
+
+-- The finders of the fourth stage's classes
+-- (`PQZcash/Hinoki/Soundness/Composition/Find/BitSumcheck.lean`): the finders of a mix of the
+-- columns and of a round of the bit sumcheck are those of `Find/StageData.lean` with the datum
+-- found by the replay (`mixAt?`, `roundAt?`, whose lemmas take no hypothesis). The classes by
+-- name (`BitSumcheckClass`), listed in the order of the stage's ties (`bitSumcheckClasses`,
+-- `map_way_bitSumcheckClasses`); the stage adds no event (`bitSumcheckTies_extra`). The stage's
+-- two finders, joined over the names (`bitSumcheckWaysFinder`, with its parts and the place of a
+-- witness) and of no event (`bitSumcheckExtraFinder`). The `+choice` of the finders of the
+-- classes is that of the arithmetic of the extension of the fp64 field in the tests and of the
+-- Pallas base field in the replay (the instances' proof fields); that of
+-- `bitSumcheckExtraFinder`, which scans nothing, is that of the ties in the property that it is
+-- for and of the proof that they have no event.
+assert_computable PQZcash.Hinoki.Composition.mixWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.roundWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.bitSumcheckClasses
+assert_axioms PQZcash.Hinoki.Composition.map_way_bitSumcheckClasses
+assert_axioms PQZcash.Hinoki.Composition.bitSumcheckTies_ways
+assert_axioms PQZcash.Hinoki.Composition.bitSumcheckTies_extra
+assert_computable PQZcash.Hinoki.Composition.BitSumcheckClass.finder +choice
+assert_computable PQZcash.Hinoki.Composition.bitSumcheckWaysFinder +choice
+assert_axioms PQZcash.Hinoki.Composition.parts_bitSumcheckWaysFinder
+assert_axioms PQZcash.Hinoki.Composition.place_bitSumcheckWaysFinder
+assert_computable PQZcash.Hinoki.Composition.bitSumcheckExtraFinder +choice
