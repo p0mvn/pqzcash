@@ -35,6 +35,7 @@ import PQZcash.Hinoki.Capture.WriteKey
 import PQZcash.Hinoki.Capture.WriteKeyWitness
 import PQZcash.Hinoki.Complete.BeepStream
 import PQZcash.Hinoki.Complete.BitSumcheck
+import PQZcash.Hinoki.Complete.LastStages
 import PQZcash.Hinoki.Complete.Opening
 import PQZcash.Hinoki.Complete.OpeningConditions
 import PQZcash.Hinoki.Complete.OpeningExchange
@@ -5067,6 +5068,16 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.smallKey_levelsCheck
 assert_axioms PQZcash.Hinoki.Complete.Opening.falseKey_levelsCheck
 assert_axioms PQZcash.Hinoki.Complete.Opening.levelsCheck_of_hasCounts
 assert_axioms PQZcash.Hinoki.Complete.Opening.extend_of_findsScalesOf
+-- The last two stages as `Key.verify` runs them: the ring switch leaves the packed claim of the
+-- honest prover's run (`packedOf`), and the opening's honest prover writes after the ring switch's
+-- for that claim. If the claims that the ring switch takes hold of the message, both stages accept
+-- the honest stream, under the conditions of the two runs.
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.packedOf +choice
+assert_computable PQZcash.Hinoki.Complete.ringSwitchSent +choice
+assert_computable PQZcash.Hinoki.Complete.honestPacked +choice
+assert_axioms PQZcash.Hinoki.Complete.honestPacked_fields
+assert_computable PQZcash.Hinoki.Complete.openingSent +choice
+assert_axioms PQZcash.Hinoki.Complete.Key.lastStages_accept
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 

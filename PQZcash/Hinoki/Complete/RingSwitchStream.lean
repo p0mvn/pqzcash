@@ -513,6 +513,17 @@ theorem value_switch (O : blake3.Tables) (cw : Bool) (nonce : Transcript → ℕ
 
 /-! ## The stage on the stream -/
 
+/-- **The packed claim that the stage leaves for BEEP**, from the proof and what the second part
+of the stage computed (`RingSwitch.run`): the proof's root, seed and binding values, the context
+that the transcript sampled last, and the packed weights and target. -/
+def packedOf (proof : Proof) (switched : Switched) : PackedClaim where
+  root := proof.root
+  mixerSeed := proof.mixerSeed
+  bindingValues := proof.bindingValues
+  context := switched.context
+  weights := switched.packed.weights
+  target := switched.packed.target
+
 /-- **An honest prover for the stage**: the first part, and the second part for the claim that
 the first part leaves. -/
 def Prover.ringSwitch (O : blake3.Tables) (cw : Bool) (nonce : Transcript → ℕ → UInt64)
@@ -530,8 +541,8 @@ with what `packed_of_holds` takes of the setup and of the committed masks. Let t
 of the proof start with what the honest prover writes from the transcript at the start of the
 stage, and let the conditions of its run hold (`Sent.ok`): each nonce passes the proof of work
 at the transcript that the run reaches, and the sacrifice challenge sampled there is not zero.
-Then the stage accepts, leaves the rest of the stream to BEEP, and the packed claim that it
-leaves holds of the message (`Packing.PackedHolds`). -/
+Then the stage accepts, leaves the rest of the stream to BEEP, leaves the packed claim of the
+honest prover's run (`packedOf`), and that claim holds of the message (`Packing.PackedHolds`). -/
 theorem run_accepts {O : blake3.Tables} {nonce : Transcript → ℕ → UInt64} {setup : Setup}
     (hfits : Fits setup) (hwell : ∀ c, setup.circuit = some c → WellFormed c)
     (hstop : ∀ c, setup.circuit = some c → c.stop ≤ 2 ^ setup.grid.logBits)
@@ -556,18 +567,20 @@ theorem run_accepts {O : blake3.Tables} {nonce : Transcript → ℕ → UInt64} 
     ∃ output, (run (· * ·) setup (setup.answers Circuit.answer) frame cw proof context
         arithmetic).runTables O = .ok output
       ∧ output.rest = rest
+      ∧ output.packed = packedOf proof (Prover.ringSwitch O cw nonce setup arithmetic message
+          (start context proof setup.grid frame cw).transcript).value.2
       ∧ PackedHolds output.packed.weights output.packed.target message := by
-  generalize ht : (start context proof setup.grid frame cw).transcript = t at hopening hok
+  generalize ht : (start context proof setup.grid frame cw).transcript = t at hopening hok ⊢
   have hstart : start context proof setup.grid frame cw
       = { transcript := t, bytes := (Prover.ringSwitch O cw nonce setup arithmetic message t).bytes
             ++ rest, compactWork := cw } := by
     rw [← hopening, ← ht]
     rfl
-  simp only [Prover.ringSwitch, Prover.bind, Prover.pure] at hstart hok
+  simp only [Prover.ringSwitch, Prover.bind, Prover.pure] at hstart hok ⊢
   obtain ⟨hreduceOk, hswitchOk, -⟩ := hok
   generalize hR : Prover.reduce O cw nonce setup arithmetic
     (bitsOf setup.masks.witnessWords (wordOf message))
-    (masksOf setup.masks.witnessWords (wordOf message)) t = R at hstart hreduceOk hswitchOk
+    (masksOf setup.masks.witnessWords (wordOf message)) t = R at hstart hreduceOk hswitchOk ⊢
   obtain ⟨x, hx, hbatched⟩ := value_reduce O cw nonce setup arithmetic message t
     (by rw [hR]; exact hreduceOk)
   rw [hR] at hbatched
@@ -606,7 +619,7 @@ theorem run_accepts {O : blake3.Tables} {nonce : Transcript → ℕ → UInt64} 
   dsimp only
   rw [hsw]
   dsimp only
-  refine ⟨_, rfl, rfl, ?_⟩
+  refine ⟨_, rfl, rfl, rfl, ?_⟩
   obtain ⟨rounds, delta, eta, ctx, hrounds, hlen, hdelta, hvalue⟩ :=
     value_switch O cw nonce setup (dualBasis (· * ·)) R.value.batched message R.transcript
   rw [hvalue]
@@ -646,11 +659,14 @@ theorem Key.ringSwitch_accepts {O : blake3.Tables} {nonce : Transcript → ℕ �
         key.relation.compactWork).transcript).ok) :
     ∃ output, (key.ringSwitch reduction proof).runTables O = some (.ok output)
       ∧ output.rest = rest
+      ∧ output.packed = packedOf proof (Prover.ringSwitch O key.relation.compactWork nonce setup
+          reduction.claim message (start reduction.exchange.context proof setup.grid key.frame
+            key.relation.compactWork).transcript).value.2
       ∧ PackedHolds output.packed.weights output.packed.target message := by
-  obtain ⟨output, hrun, hrest, hpacked⟩ := run_accepts (fits_of_ringSwitchSetup? hsetup)
+  obtain ⟨output, hrun, hrest, hclaim', hpacked⟩ := run_accepts (fits_of_ringSwitchSetup? hsetup)
     (fun c hc => wellFormed_of_ringSwitchSetup? hsetup hc) hstop hlayout harithmetic hclaim
     hbinary htriples hsquare hopening hok
-  refine ⟨output, ?_, hrest, hpacked⟩
+  refine ⟨output, ?_, hrest, hclaim', hpacked⟩
   unfold PQZcash.Hinoki.Key.ringSwitch PQZcash.Hinoki.Key.ringSwitchUsing
   rw [hsetup]
   simp only [runTables_bind, runTables_pure]
