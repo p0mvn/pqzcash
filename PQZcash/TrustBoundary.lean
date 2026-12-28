@@ -269,6 +269,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Expansion
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Fixed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Message
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Plays
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.ReplayLeads
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Start
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Switch
@@ -6293,6 +6294,33 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_tauLead
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_joinLead
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_fourLead
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_seedLead
+-- Which states a lead leads to, decided by a replay against canon from the exchange rebuilt
+-- from the state (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/ReplayLeads.lean`).
+-- `+choice` where the test runs against `canon`, which is pinned so for `==` on `List UInt8`.
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.startOf
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.leaves +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.lastEntries_of_append
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.take_of_append
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.exists_of_leaves
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.leaves_of_result
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.result_startOf
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.leaves_bytes
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.plainTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plainTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.plainReach? +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plainReach?_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.nonceOf
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.nonceOf_afterWork
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.nonceBytes
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.result_challenge
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.of_bitzNonce_work
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.result_bitzNonce
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.nonce_eq_of_afterBlock
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.workLeaves +choice
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.workTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.workTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.workReach? +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.workReach?_iff
 -- The generic finders (`Hinoki/Transcript/Decode.lean`, `Composition/Find/`). The state of a
 -- query is read from its bytes by functions that are computed: the inverse of
 -- `Transcript.encode`, and from it the valid state whose digest a query asks for, the valid
