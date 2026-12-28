@@ -60,6 +60,7 @@ import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
 import PQZcash.Hinoki.Complete.RingSwitchStage
 import PQZcash.Hinoki.Complete.RingSwitchStream
+import PQZcash.Hinoki.Complete.Siblings
 import PQZcash.Hinoki.Complete.SmallKey
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Complete.Stream
@@ -5293,6 +5294,16 @@ assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_trace
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_switch
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_ringSwitch
 assert_axioms PQZcash.Hinoki.Complete.length_ringSwitchSent
+-- How many siblings a Merkle multiproof carries: for increasing queried leaves below `2 ^ H`, the
+-- siblings that the verifier's walk reads are within the key's bounds (`Beep.siblingBounds`).
+assert_axioms PQZcash.Hinoki.Complete.Opening.unpaired_add_length
+assert_axioms PQZcash.Hinoki.Complete.Opening.unpaired_le_length
+assert_axioms PQZcash.Hinoki.Complete.Opening.siblingCount_add_length
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_le_of_pairwise_lt
+assert_axioms PQZcash.Hinoki.Complete.Opening.iterate_parentPositions
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_iterate_bounds
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_iterate_top
+assert_axioms PQZcash.Hinoki.Complete.Opening.siblingCount_mem_bounds
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
