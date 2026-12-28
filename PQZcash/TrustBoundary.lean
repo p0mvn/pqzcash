@@ -31,6 +31,7 @@ import PQZcash.Hinoki.Capture.Proof
 import PQZcash.Hinoki.Capture.Replay
 import PQZcash.Hinoki.Capture.RingSwitch
 import PQZcash.Hinoki.Capture.Verifier
+import PQZcash.Hinoki.Complete.BeepStream
 import PQZcash.Hinoki.Capture.WriteKey
 import PQZcash.Hinoki.Capture.WriteKeyWitness
 import PQZcash.Hinoki.Complete.BitSumcheck
@@ -4981,6 +4982,36 @@ assert_axioms PQZcash.Hinoki.Complete.RingSwitch.run_accepts
 -- with the claim and context of the BitZ reduction: the setup of a key fits and its circuit is
 -- well formed.
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.Key.ringSwitch_accepts
+
+-- The readers of the opening's stream read back what an honest prover writes, for every oracle,
+-- with the opening's records in the state: messages of a fixed width, field elements, digests, a
+-- proof of work on an 8-byte nonce that passes at the transcript that the run reaches, and
+-- sampled points.
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.pure
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.bind
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.modify
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.lift
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.pieces
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.fields
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.hashes
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.work
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.points
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_pure
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honestAt_bind
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_bind
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_modify
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_lift
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.cut_flatten
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.length_flatten
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_pieces
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_fields
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.digestOf_toList
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_hashes
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_work
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.bytes_points
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.ok_points
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.length_points
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_points
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's
