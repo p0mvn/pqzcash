@@ -38,6 +38,8 @@ import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
 import PQZcash.Hinoki.Complete.Start
+import PQZcash.Hinoki.Encoding
+import PQZcash.Hinoki.Encoding.Pallas
 import PQZcash.Hinoki.Key
 import PQZcash.Hinoki.Merkle
 import PQZcash.Hinoki.Pallas
@@ -4585,3 +4587,14 @@ assert_axioms PQZcash.Hinoki.Complete.message_complete
 assert_computable PQZcash.Hinoki.Complete.afterProduct +choice
 assert_axioms PQZcash.Hinoki.Complete.result_then_pure
 assert_axioms PQZcash.Hinoki.Complete.mul_complete
+
+/-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
+
+-- The Pallas stream: every byte that the third stage's exchange consumes is absorbed by the
+-- circuit transcript as it was read, a read consumes the canonical bytes of the element that it
+-- returns, and the stage uses the stream up. So the stream of an accepted proof is the
+-- concatenation of what the transcript absorbed in the stage, and fixed by it.
+assert_axioms PQZcash.Hinoki.Encoding.bytes_of_pallasRead
+assert_axioms PQZcash.Hinoki.Encoding.keeps_pallasReduce
+assert_axioms PQZcash.Hinoki.Encoding.pallas_of_pallasReduction
+assert_axioms PQZcash.Hinoki.Encoding.pallas_eq_of_pallasReduction
