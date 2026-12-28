@@ -4491,7 +4491,7 @@ assert_axioms PQZcash.Hinoki.Pallas.Lookup.reads_table
 -- of the key file, of a length, and of the key digest's input. The whole file reads back to
 -- the key for a key that halo2 can export and whose compiled circuit has what `Relation.parse`
 -- checks (`PQZcash/Hinoki/Relation/WriteBytes.lean`) and numbers that fit in their bytes, with
--- the reader's round trip of the parts after the equations as the hypothesis `hrest`.
+-- `Relation.Reader.BinaryFrames` as the hypothesis `hframes`.
 assert_axioms PQZcash.Hinoki.Capture.readU64_putU64
 assert_axioms PQZcash.Hinoki.Capture.KeyFile.parse_write
 assert_axioms PQZcash.Hinoki.Capture.KeyInput.parse_keyInputBytes
@@ -4511,7 +4511,8 @@ assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_form
 -- The reader's round trip of a compiled circuit, part by part
 -- (`PQZcash/Hinoki/Relation/WriteBytes.lean`): the bytes of a circuit as the bytes of its
 -- parts, and every part but the binary circuit reads back, with no tag read where it is not
--- written; the binary circuit's reading from where it is is `Relation.ReadsRest`.
+-- written; the binary circuit's reading in place follows from `Relation.Reader.BinaryFrames`,
+-- a hypothesis about the reader alone.
 assert_axioms PQZcash.Hinoki.Relation.encode_eq
 assert_axioms PQZcash.Hinoki.Relation.readsAt_front
 assert_axioms PQZcash.Hinoki.Relation.reads_relation
@@ -4524,6 +4525,7 @@ assert_axioms PQZcash.Hinoki.Relation.reads_afterPublic
 assert_axioms PQZcash.Hinoki.Relation.readsAt_selection
 assert_axioms PQZcash.Hinoki.Relation.readsEnd_afterBinary
 assert_axioms PQZcash.Hinoki.Relation.reads_afterRule
+assert_axioms PQZcash.Hinoki.Relation.readsRest_of_frames
 
 /-! ## The completeness of the ring switch (`PQZcash/Hinoki/Complete/RingSwitch*.lean`) -/
 
