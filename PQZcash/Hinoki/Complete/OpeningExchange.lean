@@ -1,4 +1,5 @@
 import PQZcash.Hinoki.Complete.OpeningStream
+import PQZcash.Hinoki.Complete.OpeningMask
 
 /-!
 # The opening's exchange on the stream, for an honest prover
@@ -22,6 +23,17 @@ under the conditions of the run (each nonce passes at the transcript that the ru
 very first fold challenge is not zero, and the positions of each level are found within the
 limit on samples), if the packed claim holds of the message, the claim's binding values are the
 message's evaluations at the binding points, and the claim's root is the honest commitment.
+
+`runExchange_accepts` is the same for `Beep.runExchange`, after the header and for the binding
+points that the witness binding samples, if the claim's weights extend. `Key.beepOpening_accepts`
+is the verifier's opening for a key (`F128.mulFast`, BLAKE3's mixer, the verifier's bounds), for
+the message that hides the data words under the prover's pads, if the ring switch's claim holds
+of the data words (`Packing.PackedHolds`).
+
+That the claim's weights extend (`Mask.extend`) is a hypothesis: it is the verifier's own test, and
+it holds of the weights that the ring switch leaves if BLAKE3's mixer finds each scale within the
+four reads of the verifier's bound. That the two levels of a key's policy have a power of two of
+positions and ask for one position at least is a hypothesis about the policy.
 -/
 
 namespace PQZcash.Hinoki.Complete.Opening
@@ -391,5 +403,101 @@ theorem honest_exchange (O : blake3.Tables) (nonce : Transcript → ℕ → UInt
   exact honest_secondPart O nonce attempts hfolds hpow2 hq2 hextended hmessage
     hholds hbinding (value_folds O nonce _ _ _ _ _ _ _ _ _ _)
     (by rw [length_folds, length_foldSamples]) rfl rfl hps _ _
+
+/-! ## The opening on its stream -/
+
+/-- The state of the opening's exchange after its header, as `Beep.runExchange` starts it, without
+its stream. -/
+def startOf (p : Policy) (claim : PackedClaim) (extended : List F128) : Exchange :=
+  { start [] with transcript := (Transcript.new .opening).absorbAll (header p claim extended) }
+
+/-- **The opening accepts an honest prover's stream.** Let the claim's weights extend to the
+committed message (`Mask.extend`, with the mixer's stream and the bound on a scale), and let the
+stream be what the honest prover writes from the state after the header, for the binding points
+that the transcript of the witness binding samples. Under the conditions of `honest_exchange`, and
+of its run, `Beep.runExchange` accepts. -/
+theorem runExchange_accepts (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64)
+    {mixer : Digest → ℕ → Block} {bounds : Bounds} {p : Policy} {first second : Security}
+    {claim : PackedClaim} {extended : Array F128}
+    (hextend : Mask.extend (· * ·) p.maskLayout (mixer claim.mixerSeed) bounds.scales
+      claim.weights = .ok extended)
+    (hfolds : p.first.lanesLog + p.second.lanesLog ≤ p.packedLog)
+    (hpow1 : first.positions = 2 ^ first.positions.log2) (hq1 : 0 < first.queries)
+    (hpow2 : second.positions = 2 ^ second.positions.log2) (hq2 : 0 < second.queries)
+    {message : List F128} (hmessage : message.length = 2 ^ p.packedLog)
+    (hholds : HoldsOf extended.toList claim.target message)
+    (hbinding : evaluationsAt p ((bindingPoints p claim).runTables O).points message
+      = bindingClaims claim.bindingValues)
+    {firstSalt secondSalt : ℕ → Digest}
+    (hroot : claim.root = tree O (rowLeaf O firstSalt (firstRow p message)) first.positions.log2 0)
+    {bytes : List UInt8}
+    (hbytes : bytes = (Prover.exchange O nonce bounds.samples p first second claim extended.toList
+      ((bindingPoints p claim).runTables O).points message firstSalt secondSalt
+      (startOf p claim extended.toList)).bytes)
+    (hok : (Prover.exchange O nonce bounds.samples p first second claim extended.toList
+      ((bindingPoints p claim).runTables O).points message firstSalt secondSalt
+      (startOf p claim extended.toList)).ok) :
+    ∃ output, (runExchange (· * ·) mixer bounds p first second claim bytes).runTables O
+      = .ok output := by
+  have hextended : extended.toList.length = 2 ^ p.packedLog := by
+    rw [Array.length_toList, Mask.size_extend hextend]
+    rfl
+  have h := honest_exchange O nonce bounds.samples hfolds hpow1 hq1 hpow2 hq2 hextended hmessage
+    hholds hbinding hroot (startOf p claim extended.toList) hok
+  rw [List.append_nil, ← hbytes] at h
+  unfold runExchange
+  rw [hextend]
+  simp only [runTables_bind]
+  have hres : ((exchange (· * ·) bounds.samples p first second claim extended.toList
+      ((bindingPoints p claim).runTables O).points).run
+      { start bytes with
+        transcript := (Transcript.new .opening).absorbAll (header p claim extended.toList) }
+      ).run.runTables O = .ok (_, _) := h
+  rw [hres]
+  exact ⟨_, rfl⟩
+
+/-- **The opening of a key accepts an honest prover's stream.** For a key with a policy, let the
+ring switch's claim hold of the data words that the prover holds (`Packing.PackedHolds`), as many
+as the policy has, and let the claim's weights extend with BLAKE3's mixer within the verifier's
+four reads of a scale. The prover commits to the data hidden under its pads
+(`honestMessage`); the claim's root is the honest commitment to the rows of the code of that
+message, and its binding values are that message's evaluations at the binding points. For a policy
+whose two levels have a power of two of positions and ask for one position at least, if the stream
+is what the honest prover writes and the conditions of its run hold, the verifier's opening
+(`Key.beepOpening`, with `F128.mulFast`) accepts. -/
+theorem Key.beepOpening_accepts (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) {key : Key}
+    {p : Policy} (hpolicy : key.policy? = some p)
+    (hpow1 : p.firstSecurity.positions = 2 ^ p.firstSecurity.positions.log2)
+    (hq1 : 0 < p.firstSecurity.queries)
+    (hpow2 : p.secondSecurity.positions = 2 ^ p.secondSecurity.positions.log2)
+    (hq2 : 0 < p.secondSecurity.queries) {claim : PackedClaim} {extended : Array F128}
+    (hextend : Mask.extend (· * ·) p.maskLayout (blake3Mixer claim.mixerSeed) bounds.scales
+      claim.weights = .ok extended)
+    (pad : ℕ → F128) {data : List F128} (hdata : data.length = p.dataWords)
+    (hpacked : RingSwitch.Packing.PackedHolds claim.weights claim.target data)
+    (hbinding : evaluationsAt p ((bindingPoints p claim).runTables O).points
+      (honestMessage p claim.mixerSeed pad data) = bindingClaims claim.bindingValues)
+    {firstSalt secondSalt : ℕ → Digest}
+    (hroot : claim.root = tree O (rowLeaf O firstSalt
+      (firstRow p (honestMessage p claim.mixerSeed pad data))) p.firstSecurity.positions.log2 0)
+    {stream : List UInt8}
+    (hstream : stream = (Prover.exchange O nonce bounds.samples p p.firstSecurity p.secondSecurity
+      claim extended.toList ((bindingPoints p claim).runTables O).points
+      (honestMessage p claim.mixerSeed pad data) firstSalt secondSalt
+      (startOf p claim extended.toList)).bytes)
+    (hok : (Prover.exchange O nonce bounds.samples p p.firstSecurity p.secondSecurity claim
+      extended.toList ((bindingPoints p claim).runTables O).points
+      (honestMessage p claim.mixerSeed pad data) firstSalt secondSalt
+      (startOf p claim extended.toList)).ok) :
+    ∃ output, (key.beepOpening claim stream).runTables O = some (.ok output) := by
+  obtain ⟨hlength, hholds⟩ := holdsOf_honestMessage hextend pad hdata hpacked
+  obtain ⟨output, hrun⟩ := runExchange_accepts O nonce hextend
+    (Key.lanesLog_add_le_of_policy? hpolicy) hpow1 hq1 hpow2 hq2 hlength hholds hbinding hroot
+    hstream hok
+  refine ⟨output, ?_⟩
+  unfold PQZcash.Hinoki.Key.beepOpening PQZcash.Hinoki.Key.beepOpeningWithin
+  rw [hpolicy]
+  simp only [runTables_bind, runTables_pure]
+  rw [show (F128.mulFast : F128 → F128 → F128) = (· * ·) from F128.mulFast_eq_mul, hrun]
 
 end PQZcash.Hinoki.Complete.Opening

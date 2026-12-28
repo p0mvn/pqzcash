@@ -31,13 +31,13 @@ import PQZcash.Hinoki.Capture.Proof
 import PQZcash.Hinoki.Capture.Replay
 import PQZcash.Hinoki.Capture.RingSwitch
 import PQZcash.Hinoki.Capture.Verifier
-import PQZcash.Hinoki.Complete.BeepStream
 import PQZcash.Hinoki.Capture.WriteKey
 import PQZcash.Hinoki.Capture.WriteKeyWitness
+import PQZcash.Hinoki.Complete.BeepStream
 import PQZcash.Hinoki.Complete.BitSumcheck
 import PQZcash.Hinoki.Complete.Opening
-import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningExchange
+import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.OpeningStage
 import PQZcash.Hinoki.Complete.OpeningStream
@@ -51,8 +51,8 @@ import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
 import PQZcash.Hinoki.Complete.RingSwitchStage
 import PQZcash.Hinoki.Complete.RingSwitchStream
-import PQZcash.Hinoki.Complete.Stream
 import PQZcash.Hinoki.Complete.Start
+import PQZcash.Hinoki.Complete.Stream
 import PQZcash.Hinoki.Encoding
 import PQZcash.Hinoki.Encoding.Bitz
 import PQZcash.Hinoki.Encoding.Opening
@@ -4657,6 +4657,43 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.pairwise_parentsOf
 assert_axioms PQZcash.Hinoki.Complete.Opening.climb_honest
 assert_axioms PQZcash.Hinoki.Complete.Opening.verify_honest
 assert_axioms PQZcash.Hinoki.Complete.Opening.verify_honestOpening
+-- The first level of the opening: with the claim's root the root of the honest commitment to
+-- the rows of the code of the message, and the honest opening at the sampled positions, the
+-- Merkle check of the first level and the final test both pass on an honest prover's messages,
+-- under what `Beep.Folded.opens_honest` takes.
+assert_computable PQZcash.Hinoki.Complete.Opening.firstRow
+assert_computable PQZcash.Hinoki.Complete.Opening.firstRoot +choice
+assert_axioms PQZcash.Hinoki.Complete.Opening.opening_honest
+assert_axioms PQZcash.Hinoki.Complete.Opening.firstLevel_honest
+-- The second level of the opening: the fold weights have a lane to leave out, the rows that the
+-- verifier rebuilds from the final message (as `Beep.finalRows` does) from an honest prover's
+-- rows without that lane are the honest rows, and with the exchange's second root the root of
+-- the honest commitment, their Merkle check accepts.
+assert_axioms PQZcash.Hinoki.Complete.Opening.lane_eq_of_dot_eq
+assert_axioms PQZcash.Hinoki.Complete.Opening.reconstruct_eraseIdx
+assert_computable PQZcash.Hinoki.Complete.Opening.secondRow
+assert_computable PQZcash.Hinoki.Complete.Opening.secondRoot +choice
+assert_axioms PQZcash.Hinoki.Complete.Opening.rebuild_secondRows
+assert_axioms PQZcash.Hinoki.Complete.Opening.secondLevel_honest
+-- The compact mask: an honest prover commits to the data words hidden under its pads, for the
+-- verifier's mixes. The verifier takes the mask off and finds the data again, so the ring
+-- switch's claim of the data (`Packing.PackedHolds`) gives the opening's claim of the committed
+-- message (`Beep.HoldsOf`), whatever the pads, if the claim's weights extend.
+assert_axioms PQZcash.Hinoki.Complete.Opening.allBelow_swapIfInBounds
+assert_axioms PQZcash.Hinoki.Complete.Opening.pad_lt_of_laneMixes
+assert_axioms PQZcash.Hinoki.Complete.Opening.pad_lt_of_lanesMixes
+assert_axioms PQZcash.Hinoki.Complete.Opening.of_visit
+assert_computable PQZcash.Hinoki.Complete.Opening.maskedOf
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_maskedOf
+assert_axioms PQZcash.Hinoki.Complete.Opening.unmask_maskedOf
+assert_computable PQZcash.Hinoki.Complete.Opening.honestMessage
+assert_axioms PQZcash.Hinoki.Complete.Opening.dataOf_honestMessage
+assert_axioms PQZcash.Hinoki.Complete.Opening.holdsOf_honestMessage
+-- The opening, joined: if the ring switch's claim holds of the data words (`Packing.PackedHolds`)
+-- and the claim's weights extend, then for an honest prover's messages, any functions of the
+-- hashes and any challenges, the four checks of the opening pass: the Merkle check of each level,
+-- the final test, and the rebuilding of the rows of the second level.
+assert_axioms PQZcash.Hinoki.Complete.Opening.checks_of_packedHolds
 
 /-! ## Completeness of the stages before the ring switch (`PQZcash/Hinoki/Complete/`) -/
 
@@ -4819,83 +4856,6 @@ assert_axioms PQZcash.Hinoki.Complete.honestBitExchange_complete
 assert_axioms PQZcash.Hinoki.Complete.terminal_holds_honest
 assert_computable PQZcash.Hinoki.Complete.honestBits +choice
 assert_axioms PQZcash.Hinoki.Complete.bitSumcheck_complete
-
-/-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
-
--- The Pallas stream: every byte that the third stage's exchange consumes is absorbed by the
--- circuit transcript as it was read, a read consumes the canonical bytes of the element that it
--- returns, and the stage uses the stream up. So the stream of an accepted proof is the
--- concatenation of what the transcript absorbed in the stage, and fixed by it.
-assert_axioms PQZcash.Hinoki.Encoding.bytes_of_pallasRead
-assert_axioms PQZcash.Hinoki.Encoding.keeps_pallasReduce
-assert_axioms PQZcash.Hinoki.Encoding.pallas_of_pallasReduction
-assert_axioms PQZcash.Hinoki.Encoding.pallas_eq_of_pallasReduction
-
--- The reduction stream: the fifth stage absorbs a 2-byte nonce in 8 bytes and absorbs primes
--- that it sampled, so its stream is not what it absorbed; it is fixed by it. Two accepted runs
--- from states that agree, with comparable histories at the end, consumed the same bytes
--- (`Reads`), and the stage uses its stream up.
-assert_axioms PQZcash.Hinoki.Encoding.Reads.bytes_eq
-assert_axioms PQZcash.Hinoki.Encoding.bytes_of_bitzField
-assert_axioms PQZcash.Hinoki.Encoding.reads_bitzExchange
-assert_axioms PQZcash.Hinoki.Encoding.reduction_eq_of_runExchange
-
--- The ring switch's part of the opening stream: it reads with the readers of the fifth stage,
--- absorbs values that it computed, and expands a sampled seed with the keyed hash, which is the
--- same against the same oracles. Two accepted runs that leave the same transcript consumed the
--- same start of their opening streams.
-assert_axioms PQZcash.Hinoki.Encoding.opening_of_ringSwitchRun
-
--- The opening's part of the opening stream: it absorbs what it reads as it reads it, but for the
--- rows of the final level, which it absorbs with the left-out lane put back; those consumed the
--- absorbed lanes but that one. Two accepted runs that use their streams up and leave the same
--- transcript were on the same stream.
-assert_axioms PQZcash.Hinoki.Encoding.reads_beepFinalRows
-assert_axioms PQZcash.Hinoki.Encoding.reads_beepExchange
-assert_axioms PQZcash.Hinoki.Encoding.rest_eq_of_runExchange
-
--- The whole proof: two byte strings that the verifier accepts for the same key and public inputs,
--- against the same oracles, from which it decoded the same frame and whose four stages that read
--- a stream absorbed the same, are the same bytes.
-assert_axioms PQZcash.Hinoki.Encoding.of_verify
-assert_axioms PQZcash.Hinoki.Encoding.eq_of_verify
--- The first level of the opening: with the claim's root the root of the honest commitment to
--- the rows of the code of the message, and the honest opening at the sampled positions, the
--- Merkle check of the first level and the final test both pass on an honest prover's messages,
--- under what `Beep.Folded.opens_honest` takes.
-assert_computable PQZcash.Hinoki.Complete.Opening.firstRow
-assert_computable PQZcash.Hinoki.Complete.Opening.firstRoot +choice
-assert_axioms PQZcash.Hinoki.Complete.Opening.opening_honest
-assert_axioms PQZcash.Hinoki.Complete.Opening.firstLevel_honest
--- The second level of the opening: the fold weights have a lane to leave out, the rows that the
--- verifier rebuilds from the final message (as `Beep.finalRows` does) from an honest prover's
--- rows without that lane are the honest rows, and with the exchange's second root the root of
--- the honest commitment, their Merkle check accepts.
-assert_axioms PQZcash.Hinoki.Complete.Opening.lane_eq_of_dot_eq
-assert_axioms PQZcash.Hinoki.Complete.Opening.reconstruct_eraseIdx
-assert_computable PQZcash.Hinoki.Complete.Opening.secondRow
-assert_computable PQZcash.Hinoki.Complete.Opening.secondRoot +choice
-assert_axioms PQZcash.Hinoki.Complete.Opening.rebuild_secondRows
-assert_axioms PQZcash.Hinoki.Complete.Opening.secondLevel_honest
--- The compact mask: an honest prover commits to the data words hidden under its pads, for the
--- verifier's mixes. The verifier takes the mask off and finds the data again, so the ring
--- switch's claim of the data (`Packing.PackedHolds`) gives the opening's claim of the committed
--- message (`Beep.HoldsOf`), whatever the pads, if the claim's weights extend.
-assert_axioms PQZcash.Hinoki.Complete.Opening.allBelow_swapIfInBounds
-assert_axioms PQZcash.Hinoki.Complete.Opening.pad_lt_of_laneMixes
-assert_axioms PQZcash.Hinoki.Complete.Opening.pad_lt_of_lanesMixes
-assert_axioms PQZcash.Hinoki.Complete.Opening.of_visit
-assert_computable PQZcash.Hinoki.Complete.Opening.maskedOf
-assert_axioms PQZcash.Hinoki.Complete.Opening.length_maskedOf
-assert_axioms PQZcash.Hinoki.Complete.Opening.unmask_maskedOf
-assert_computable PQZcash.Hinoki.Complete.Opening.honestMessage
-assert_axioms PQZcash.Hinoki.Complete.Opening.dataOf_honestMessage
-assert_axioms PQZcash.Hinoki.Complete.Opening.holdsOf_honestMessage
--- The opening, joined: if the ring switch's claim holds of the data words (`Packing.PackedHolds`)
--- and the claim's weights extend, then for an honest prover's messages, any functions of the
--- hashes and any challenges, the four checks of the opening pass: the Merkle check of each level,
--- the final test, and the rebuilding of the rows of the second level.
-assert_axioms PQZcash.Hinoki.Complete.Opening.checks_of_packedHolds
 
 /-! ## An honest prover on the stream (`PQZcash/Hinoki/Complete/*Stream.lean`) -/
 
@@ -5079,6 +5039,54 @@ assert_computable PQZcash.Hinoki.Complete.Opening.secondStep +choice
 assert_axioms PQZcash.Hinoki.Complete.Opening.honest_secondPart
 assert_axioms PQZcash.Hinoki.Complete.Opening.length_codeRow
 assert_axioms PQZcash.Hinoki.Complete.Opening.honest_exchange
+-- The opening on its stream: `Beep.runExchange` accepts an honest prover's stream after the
+-- header, for the binding points that the witness binding samples, if the claim's weights extend;
+-- and the verifier's opening for a key accepts it, for the message that hides the data words under
+-- the prover's pads, if the ring switch's claim holds of the data words.
+assert_computable PQZcash.Hinoki.Complete.Opening.startOf
+assert_axioms PQZcash.Hinoki.Complete.Opening.runExchange_accepts
+assert_axioms PQZcash.Hinoki.Complete.Opening.Key.beepOpening_accepts
+
+/-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
+
+-- The Pallas stream: every byte that the third stage's exchange consumes is absorbed by the
+-- circuit transcript as it was read, a read consumes the canonical bytes of the element that it
+-- returns, and the stage uses the stream up. So the stream of an accepted proof is the
+-- concatenation of what the transcript absorbed in the stage, and fixed by it.
+assert_axioms PQZcash.Hinoki.Encoding.bytes_of_pallasRead
+assert_axioms PQZcash.Hinoki.Encoding.keeps_pallasReduce
+assert_axioms PQZcash.Hinoki.Encoding.pallas_of_pallasReduction
+assert_axioms PQZcash.Hinoki.Encoding.pallas_eq_of_pallasReduction
+
+-- The reduction stream: the fifth stage absorbs a 2-byte nonce in 8 bytes and absorbs primes
+-- that it sampled, so its stream is not what it absorbed; it is fixed by it. Two accepted runs
+-- from states that agree, with comparable histories at the end, consumed the same bytes
+-- (`Reads`), and the stage uses its stream up.
+assert_axioms PQZcash.Hinoki.Encoding.Reads.bytes_eq
+assert_axioms PQZcash.Hinoki.Encoding.bytes_of_bitzField
+assert_axioms PQZcash.Hinoki.Encoding.reads_bitzExchange
+assert_axioms PQZcash.Hinoki.Encoding.reduction_eq_of_runExchange
+
+-- The ring switch's part of the opening stream: it reads with the readers of the fifth stage,
+-- absorbs values that it computed, and expands a sampled seed with the keyed hash, which is the
+-- same against the same oracles. Two accepted runs that leave the same transcript consumed the
+-- same start of their opening streams.
+assert_axioms PQZcash.Hinoki.Encoding.opening_of_ringSwitchRun
+
+-- The opening's part of the opening stream: it absorbs what it reads as it reads it, but for the
+-- rows of the final level, which it absorbs with the left-out lane put back; those consumed the
+-- absorbed lanes but that one. Two accepted runs that use their streams up and leave the same
+-- transcript were on the same stream.
+assert_axioms PQZcash.Hinoki.Encoding.reads_beepFinalRows
+assert_axioms PQZcash.Hinoki.Encoding.reads_beepExchange
+assert_axioms PQZcash.Hinoki.Encoding.rest_eq_of_runExchange
+
+-- The whole proof: two byte strings that the verifier accepts for the same key and public inputs,
+-- against the same oracles, from which it decoded the same frame and whose four stages that read
+-- a stream absorbed the same, are the same bytes.
+assert_axioms PQZcash.Hinoki.Encoding.of_verify
+assert_axioms PQZcash.Hinoki.Encoding.eq_of_verify
+
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's
