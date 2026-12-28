@@ -184,6 +184,7 @@ import PQZcash.Hinoki.Soundness.Composition.Replay
 import PQZcash.Hinoki.Soundness.Composition.Touched
 import PQZcash.Hinoki.Soundness.Composition.Unusable
 import PQZcash.Hinoki.Soundness.Composition.Verifier
+import PQZcash.Hinoki.Soundness.Composition.Verifier.BitAbsorbs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitStates
@@ -6579,6 +6580,34 @@ assert_axioms PQZcash.Hinoki.Composition.bitReplays_rounds
 assert_axioms PQZcash.Hinoki.Composition.bitReplays_mixPrefix
 assert_axioms PQZcash.Hinoki.Composition.bitReplays_roundPrefix
 assert_axioms PQZcash.Hinoki.Composition.bitReplays_exchange
+
+-- What the bit sumcheck absorbs, and its part of a proof read back from the history
+-- (`Composition/Verifier/BitAbsorbs.lean`). `+choice`: the type `Fp64.Fq2`.
+assert_computable PQZcash.Hinoki.Composition.roundMessages +choice
+assert_computable PQZcash.Hinoki.Composition.u64Of?
+assert_computable PQZcash.Hinoki.Composition.fq2Of? +choice
+assert_computable PQZcash.Hinoki.Composition.roundsOf +choice
+assert_computable PQZcash.Hinoki.Composition.columnsOf?
+assert_computable PQZcash.Hinoki.Composition.bitsOf? +choice
+assert_axioms PQZcash.Hinoki.Composition.absorbsMsgs_sampleOr
+assert_axioms PQZcash.Hinoki.Composition.absorbsMsgs_challenge
+assert_axioms PQZcash.Hinoki.Composition.absorbsMsgs_challenges
+assert_axioms PQZcash.Hinoki.Composition.absorbsMsgs_absorbAll
+assert_axioms PQZcash.Hinoki.Composition.absorbsMsgs_checkWork
+assert_axioms PQZcash.Hinoki.Composition.absorbsMsgs_rounds
+assert_axioms PQZcash.Hinoki.Composition.absorbsMsgs_mixPrefix
+assert_axioms PQZcash.Hinoki.Composition.absorbsMsgs_roundPrefix
+assert_axioms PQZcash.Hinoki.Composition.absorbsMsgs_exchange
+assert_axioms PQZcash.Hinoki.Composition.u64Of?_encode
+assert_axioms PQZcash.Hinoki.Composition.fq2Of?_encode
+assert_axioms PQZcash.Hinoki.Composition.roundsOf_messages
+assert_axioms PQZcash.Hinoki.Composition.mapM_u64Of?
+assert_axioms PQZcash.Hinoki.Composition.bitsOf?_messages
+assert_axioms PQZcash.Hinoki.Composition.bitsOf?_roundMessages
+assert_axioms PQZcash.Hinoki.Composition.AbsorbsMsgs.pure
+assert_axioms PQZcash.Hinoki.Composition.AbsorbsMsgs.refuse
+assert_axioms PQZcash.Hinoki.Composition.AbsorbsMsgs.bind
+assert_axioms PQZcash.Hinoki.Composition.AbsorbsMsgs.of_eq
 assert_axioms PQZcash.Hinoki.Composition.BitReplays.pure
 assert_axioms PQZcash.Hinoki.Composition.BitReplays.refuse
 assert_axioms PQZcash.Hinoki.Composition.BitReplays.bind
