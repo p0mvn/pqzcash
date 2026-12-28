@@ -32,6 +32,8 @@ import PQZcash.Hinoki.Capture.Replay
 import PQZcash.Hinoki.Capture.RingSwitch
 import PQZcash.Hinoki.Capture.Verifier
 import PQZcash.Hinoki.Capture.WriteKey
+import PQZcash.Hinoki.Complete.RingSwitchPacking
+import PQZcash.Hinoki.Complete.RingSwitchRounds
 import PQZcash.Hinoki.Key
 import PQZcash.Hinoki.Merkle
 import PQZcash.Hinoki.Pallas
@@ -4480,3 +4482,34 @@ assert_axioms PQZcash.Hinoki.Capture.KeyInput.parse_keyInputBytes
 assert_axioms PQZcash.Hinoki.Capture.KeyInput.key?_ofKey
 assert_axioms PQZcash.Hinoki.Capture.key_of_exportKey
 assert_axioms PQZcash.Hinoki.Relation.parse_encode
+
+/-! ## The completeness of the ring switch (`PQZcash/Hinoki/Complete/RingSwitch*.lean`) -/
+
+-- An honest prover's rounds of a sumcheck over the products of two tables, for any challenges.
+-- They are computed. If the claim before the rounds is the sum of the products, the claim after
+-- them is the product of the tables folded at the challenges, by both of the verifier's rules
+-- for the claim.
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.honestRounds +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.total_fold
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.map_challenge_honestRounds
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_honestRounds
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.claimAfter_honestRounds
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.eval_binaryRounds_honestRounds
+-- The second part of the stage (`switch`), for what it reads and samples: an honest prover's
+-- rounds of the opening's sumcheck and its trace packing. If the claim that goes into the
+-- sumcheck holds of the bits and the masks of the message (`Gates.ClaimHolds`) and the second
+-- blind is the square of the first, the 128 values have the trace zero and the packed claim
+-- holds of the message (`Packing.PackedHolds`), for every challenge: the mirror of
+-- `Packing.claim_of_packed`. Nothing of the transcript, the proofs of work or the bytes.
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.switchRounds +choice
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.honestValue +choice
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.honestBlinded +choice
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.honestTrace +choice
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.switchTrace +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.terminalHolds_switchRounds
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.laneGap_eq
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.getD_values_honestTrace
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.trace_honestValue
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.packedGap_honestTrace
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.packed_of_terminal
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.packed_of_claim
