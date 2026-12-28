@@ -201,6 +201,7 @@ import PQZcash.Hinoki.Soundness.KeyConditions.Circuit
 import PQZcash.Hinoki.Soundness.KeyConditions.Parse
 import PQZcash.Hinoki.Soundness.KeyConditions.Read
 import PQZcash.Hinoki.Soundness.Lookup
+import PQZcash.Hinoki.Soundness.Lookup.Checks
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Evaluate
 import PQZcash.Hinoki.Soundness.Lookup.Projection
@@ -4448,3 +4449,8 @@ assert_axioms PQZcash.Hinoki.Bitz.prod_small_primes_le
 -- (`PQZcash/Hinoki/Soundness/Lookup/Evaluate.lean`), adds to each equation in the array what the
 -- model's reading of the selection (`Lookup.added`) adds to it.
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.getD_evaluate
+
+-- The check that no two queries of a point selection share an equation
+-- (`Relation.ownEquations`, `PQZcash/Hinoki/Soundness/KeyConditions/Checks.lean`) is true exactly
+-- when every selection has `Lookup.OwnEquations`. It is not part of `Key.soundnessConditions`.
+assert_axioms PQZcash.Hinoki.Pallas.Lookup.ownEquations_iff
