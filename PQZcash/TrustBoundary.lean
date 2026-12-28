@@ -205,6 +205,7 @@ import PQZcash.Hinoki.Soundness.Lookup.Checks
 import PQZcash.Hinoki.Soundness.Lookup.Equations
 import PQZcash.Hinoki.Soundness.Lookup.Evaluate
 import PQZcash.Hinoki.Soundness.Lookup.Projection
+import PQZcash.Hinoki.Soundness.Lookup.Reads
 import PQZcash.Hinoki.Soundness.Pallas
 import PQZcash.Hinoki.Soundness.Pallas.Batch
 import PQZcash.Hinoki.Soundness.Pallas.Equations
@@ -4454,3 +4455,11 @@ assert_axioms PQZcash.Hinoki.Pallas.Lookup.getD_evaluate
 -- (`Relation.ownEquations`, `PQZcash/Hinoki/Soundness/KeyConditions/Checks.lean`) is true exactly
 -- when every selection has `Lookup.OwnEquations`. It is not part of `Key.soundnessConditions`.
 assert_axioms PQZcash.Hinoki.Pallas.Lookup.ownEquations_iff
+
+-- What the top theorems' conclusion means for a query of a point selection
+-- (`PQZcash/Hinoki/Soundness/Lookup/Reads.lean`): where the message satisfies the relation and
+-- the key passes the checks of its range and of the queries' equations, minus the rest of the
+-- query's two equations is the table's point at the index, times the unit slot or the query's
+-- flag. That the bits of the index meet `Lowered` is a hypothesis: it is about the slots' values.
+assert_axioms PQZcash.Hinoki.Pallas.Lookup.reads_of_equationsHold
+assert_axioms PQZcash.Hinoki.Pallas.Lookup.reads_table
