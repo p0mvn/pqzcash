@@ -269,6 +269,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Expansion
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Fixed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Message
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Plays
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.ReplayFamilies
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.ReplayLeads
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Start
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
@@ -6321,6 +6322,12 @@ assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.workTest +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.workTest_iff
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.workReach? +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.workReach?_iff
+-- The computed twins of the families whose lead replays, with no hypothesis
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/ReplayFamilies.lean`).
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.tauReach? +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.tauReach?_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.tauAcceptOf +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.tauAcceptOf_eq
 -- The generic finders (`Hinoki/Transcript/Decode.lean`, `Composition/Find/`). The state of a
 -- query is read from its bytes by functions that are computed: the inverse of
 -- `Transcript.encode`, and from it the valid state whose digest a query asks for, the valid
