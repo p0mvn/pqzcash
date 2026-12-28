@@ -3738,27 +3738,13 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.Grown.prefix
 -- for a digest that the log has.
 assert_axioms PQZcash.Hinoki.Composition.Opening.pointsFirst_logOf
 
--- The opening's transcript records the queries of a level
--- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Level.lean`): two accepted runs of
--- them from states that agree, with histories that start one list, opened the same rows and
--- left states that agree, whatever bound each run has on the samples of the positions. The
--- reading of the rows is a step that is given and has to be recorded. That of the first level
--- is. That of the second level is not there.
-assert_axioms PQZcash.Hinoki.Composition.Opening.grows_of_grown
-assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_of_move
+-- The positions of a level's queries
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/Level.lean`): the sampling stops when
+-- it has enough positions, and the queries run the proof of work and then the positions.
 assert_axioms PQZcash.Hinoki.Composition.Opening.positions_of_le
 assert_axioms PQZcash.Hinoki.Composition.Opening.result_positions_zero
 assert_axioms PQZcash.Hinoki.Composition.Opening.result_positions_succ
-assert_axioms PQZcash.Hinoki.Composition.Opening.sample_snd
-assert_axioms PQZcash.Hinoki.Composition.Opening.sample_entry_eq_of_comparable
-assert_axioms PQZcash.Hinoki.Composition.Opening.sample_eq_of_toList_eq
-assert_axioms PQZcash.Hinoki.Composition.Opening.sample_eq_of_comparable
-assert_axioms PQZcash.Hinoki.Composition.Opening.same_positions
 assert_axioms PQZcash.Hinoki.Composition.Opening.queries_eq
-assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_afterPositions
-assert_axioms PQZcash.Hinoki.Composition.Opening.grows_queries
-assert_axioms PQZcash.Hinoki.Composition.Opening.same_queries
-assert_axioms PQZcash.Hinoki.Composition.Opening.recorded_rows
 
 -- The points of a fold, as the tail of the block of the batch before them
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Opening/FoldPoints.lean`). Nothing is
