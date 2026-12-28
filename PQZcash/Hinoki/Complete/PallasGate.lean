@@ -560,7 +560,7 @@ theorem gateRounds_complete (O : blake3.Tables) (r : Relation) (pads : ℕ → F
   rcases (Outcome.gateRounds O r pads S values claim e hrounds hsum hclaim hclaimPads hvalues
       hdegrees hmessages hwords hproducts htriples hbound hgood).mirror
       (Mirror.gateRounds O r pads S.poly values claim) with
-    ⟨⟨point, factors⟩, e', sent, hbytes, hrun, hpost⟩ | hstuck
+    ⟨⟨point, factors⟩, e', sent, -, hbytes, hrun, hpost⟩ | hstuck
   · exact .inl ⟨point, factors, e', sent, hbytes, hrun, hpost⟩
   · exact .inr hstuck
 

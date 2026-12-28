@@ -41,6 +41,7 @@ import PQZcash.Hinoki.Complete.Pallas
 import PQZcash.Hinoki.Complete.PallasBatch
 import PQZcash.Hinoki.Complete.PallasGate
 import PQZcash.Hinoki.Complete.PallasProver
+import PQZcash.Hinoki.Complete.PallasStage
 import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
@@ -4756,6 +4757,35 @@ assert_axioms PQZcash.Hinoki.Complete.isSum_batchSumcheck
 assert_axioms PQZcash.Hinoki.Complete.Mirror.checkBatchedProducts
 assert_axioms PQZcash.Hinoki.Complete.eval_quadratic_honest
 assert_axioms PQZcash.Hinoki.Complete.Outcome.checkBatchedProducts
+
+-- The third stage accepts the honest prover's stream and leaves a claim that holds of the
+-- message, for slots that satisfy the equations and right triples, unless the prover is stopped
+-- at a proof of work with no nonce or a zero sacrifice challenge (`Complete/PallasStage.lean`).
+assert_axioms PQZcash.Hinoki.Complete.Mirror.batchChecks
+assert_axioms PQZcash.Hinoki.Complete.Mirror.finish
+assert_axioms PQZcash.Hinoki.Complete.PadsBelow.batchFrom
+assert_axioms PQZcash.Hinoki.Complete.exists_claim?_of_padsBelow
+assert_axioms PQZcash.Hinoki.Complete.Outcome.batchChecks
+assert_axioms PQZcash.Hinoki.Complete.Outcome.finish
+assert_axioms PQZcash.Hinoki.Complete.padsBelow_getD
+assert_axioms PQZcash.Hinoki.Complete.padsBelow_weigh
+assert_axioms PQZcash.Hinoki.Complete.padsBelow_project
+assert_axioms PQZcash.Hinoki.Complete.Mirror.reduce
+assert_axioms PQZcash.Hinoki.Complete.one_le_of_mem_gateDegrees
+assert_axioms PQZcash.Hinoki.Complete.sum_map_sub_one_add_length
+assert_axioms PQZcash.Hinoki.Complete.messages_pallasLayout
+assert_axioms PQZcash.Hinoki.Complete.products_pallasLayout
+assert_axioms PQZcash.Hinoki.Complete.messages_le_words
+assert_axioms PQZcash.Hinoki.Complete.productStart_add_le_words
+assert_axioms PQZcash.Hinoki.Complete.prod_range_getD
+assert_axioms PQZcash.Hinoki.Complete.groupProducts_flatten
+assert_axioms PQZcash.Hinoki.Complete.groupProducts_tableValues
+assert_axioms PQZcash.Hinoki.Complete.sentValues_eq_tableValues
+assert_axioms PQZcash.Hinoki.Complete.Outcome.reduce
+assert_axioms PQZcash.Hinoki.Complete.equationValue_of_le
+assert_axioms PQZcash.Hinoki.Complete.pallasReduction_of_reduce
+assert_axioms PQZcash.Hinoki.Complete.pallasReduction_complete
+assert_computable PQZcash.Hinoki.Complete.honestPallasStart
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
 -- The Pallas stream: every byte that the third stage's exchange consumes is absorbed by the

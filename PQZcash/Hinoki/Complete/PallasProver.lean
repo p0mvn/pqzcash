@@ -721,18 +721,18 @@ theorem Outcome.forIn_rangeFrom (m n : ℕ) (P : List ℕ → β → Exchange �
   exact Outcome.forIn P f _ hstep h0
 
 /-- **An outcome that the verifier follows.** If a prover's step has an outcome from `e` and the
-verifier follows it, then either the verifier, on a stream that starts with what the prover sent,
-accepts with the prover's result and leaves its state, and the property holds; or the prover
-stopped where an honest prover can be stopped. -/
+verifier follows it, then either the prover accepts, and the verifier, on a stream that starts
+with what the prover sent, accepts with the prover's result and leaves its state, and the
+property holds; or the prover stopped where an honest prover can be stopped. -/
 theorem Outcome.mirror {p v : Pallas.Step α} {e : Exchange} {post : α → Exchange → Prop}
     (h : Outcome O p e post) (hv : Mirror O p v) :
-    (∃ a e' sent, e'.bytes = e.bytes ++ sent
+    (∃ a e' sent, p.result O e = .ok (a, e') ∧ e'.bytes = e.bytes ++ sent
       ∧ (∀ rest, v.result O { e with bytes := sent ++ rest } = .ok (a, { e' with bytes := rest }))
       ∧ post a e')
       ∨ ∃ s, p.result O e = .error s ∧ Stuck O s := by
   rcases h with ⟨a, e', hp, hpost⟩ | hstuck
   · obtain ⟨sent, hbytes, hrun⟩ := hv e a e' hp
-    exact .inl ⟨a, e', sent, hbytes, hrun, hpost⟩
+    exact .inl ⟨a, e', sent, hp, hbytes, hrun, hpost⟩
   · exact .inr hstuck
 
 /-- **A step that reads the state is followed** by one that reads it, if what comes after
