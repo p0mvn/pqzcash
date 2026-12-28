@@ -156,6 +156,7 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Find.CircuitWork
 import PQZcash.Hinoki.Soundness.Composition.Find.Events
 import PQZcash.Hinoki.Soundness.Composition.Find.Join
+import PQZcash.Hinoki.Soundness.Composition.Find.JoinList
 import PQZcash.Hinoki.Soundness.Composition.Find.Limits
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
 import PQZcash.Hinoki.Soundness.Composition.Find.Primes
@@ -6926,3 +6927,13 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.map_way_bitzClasses
 assert_computable PQZcash.Hinoki.Composition.BitzTie.BitzClass.finder +choice
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies_ways
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies_extra
+
+-- find-b2: finders joined over a computed list of names
+-- (`PQZcash/Hinoki/Soundness/Composition/Find/JoinList.lean`): `Placed.ofNames` folds the
+-- finders of the names in the order of the list, with a part for each name and the place of a
+-- witness at a name whose property the log has; `exists_mem_map_bad` moves it to the classes of
+-- the names, as a proof.
+assert_computable PQZcash.Hinoki.Composition.Placed.ofNames
+assert_axioms PQZcash.Hinoki.Composition.Placed.parts_ofNames
+assert_axioms PQZcash.Hinoki.Composition.Placed.place_ofNames
+assert_axioms PQZcash.Hinoki.Composition.exists_mem_map_bad
