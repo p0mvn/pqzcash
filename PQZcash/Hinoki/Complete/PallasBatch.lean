@@ -102,13 +102,14 @@ theorem Mirror.checkBatchedProducts (O : blake3.Tables) (pads : ℕ → Fp) :
   · exact Mirror.bind (Mirror.maskedProduct O pads _ _ _) fun _ =>
       Mirror.bind (Mirror.sacrifice O pads _) fun _ => Mirror.constrain O _
 
-/-- The claim after a round of the batch, from the claim that the values at 0 and 1 of a
-polynomial of degree at most 2 add up to and its constant and quadratic coefficients, is the
-polynomial's value at the challenge. -/
-theorem eval_quadratic_honest (p : Polynomial Fp) (hp : p.natDegree ≤ 2) (x : Fp) :
+/-- The claim after a round of a sumcheck of degree 2, from the claim that the values at 0 and 1
+of a polynomial of degree at most 2 add up to and its constant and quadratic coefficients, is the
+polynomial's value at the challenge. The batch of the products and the bit sumcheck use it. -/
+theorem eval_quadratic_honest {F : Type*} [CommRing F] (p : Polynomial F) (hp : p.natDegree ≤ 2)
+    (x : F) :
     (p.eval 0 + p.eval 1) * x + p.coeff 0 * (1 - 2 * x) + p.coeff 2 * (x * (x - 1))
       = p.eval x := by
-  have hsum : ∀ y : Fp, p.eval y = ∑ i ∈ Finset.range 3, p.coeff i * y ^ i := fun y =>
+  have hsum : ∀ y : F, p.eval y = ∑ i ∈ Finset.range 3, p.coeff i * y ^ i := fun y =>
     Polynomial.eval_eq_sum_range' (by omega) y
   rw [hsum 0, hsum 1, hsum x]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one, one_pow,

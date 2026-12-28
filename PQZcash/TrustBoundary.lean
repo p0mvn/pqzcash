@@ -33,6 +33,7 @@ import PQZcash.Hinoki.Capture.RingSwitch
 import PQZcash.Hinoki.Capture.Verifier
 import PQZcash.Hinoki.Capture.WriteKey
 import PQZcash.Hinoki.Capture.WriteKeyWitness
+import PQZcash.Hinoki.Complete.BitSumcheck
 import PQZcash.Hinoki.Complete.Opening
 import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningMerkle
@@ -4571,6 +4572,7 @@ assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_compiled
 assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_fits
 assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_parse_encode
 assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_exportKey
+
 /-! ## The completeness of the ring switch (`PQZcash/Hinoki/Complete/RingSwitch*.lean`) -/
 
 -- An honest prover's rounds of a sumcheck over the products of two tables, for any challenges.
@@ -4786,6 +4788,33 @@ assert_axioms PQZcash.Hinoki.Complete.equationValue_of_le
 assert_axioms PQZcash.Hinoki.Complete.pallasReduction_of_reduce
 assert_axioms PQZcash.Hinoki.Complete.pallasReduction_complete
 assert_computable PQZcash.Hinoki.Complete.honestPallasStart
+
+-- The bit sumcheck accepts the honest columns and rounds and leaves a claim that holds of the
+-- message, from the claim of the masked Pallas reduction, unless the prover is stopped at a proof
+-- of work with no nonce or a challenge at its limit of samples (`Complete/BitSumcheck.lean`).
+assert_axioms PQZcash.Hinoki.Complete.testBit_ofBits
+assert_axioms PQZcash.Hinoki.Complete.ofBits_testBit
+assert_axioms PQZcash.Hinoki.Complete.ofBits_congr
+assert_axioms PQZcash.Hinoki.Complete.unmasked_unmasked
+assert_axioms PQZcash.Hinoki.Complete.sum_vertices_eq_columnSum
+assert_computable PQZcash.Hinoki.Complete.honestColumn +choice
+assert_computable PQZcash.Hinoki.Complete.honestColumns +choice
+assert_axioms PQZcash.Hinoki.Complete.honestColumn_lt
+assert_axioms PQZcash.Hinoki.Complete.toNat_honestColumns
+assert_axioms PQZcash.Hinoki.Complete.hiddenColumn_honest
+assert_axioms PQZcash.Hinoki.Complete.recomposes_honest
+assert_axioms PQZcash.Hinoki.Complete.batched_honest
+assert_axioms PQZcash.Hinoki.Complete.result_honestBitWork
+assert_axioms PQZcash.Hinoki.Complete.result_honestBitWork_of_not
+assert_axioms PQZcash.Hinoki.Complete.result_checkWork
+assert_axioms PQZcash.Hinoki.Complete.result_absorbAll
+assert_axioms PQZcash.Hinoki.Complete.honestBitRounds_complete
+assert_axioms PQZcash.Hinoki.Complete.challenges_outcome
+assert_axioms PQZcash.Hinoki.Complete.honestBitExchange_complete
+assert_axioms PQZcash.Hinoki.Complete.terminal_holds_honest
+assert_computable PQZcash.Hinoki.Complete.honestBits +choice
+assert_axioms PQZcash.Hinoki.Complete.bitSumcheck_complete
+
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
 -- The Pallas stream: every byte that the third stage's exchange consumes is absorbed by the
