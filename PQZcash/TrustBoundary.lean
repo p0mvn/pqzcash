@@ -95,6 +95,7 @@ import PQZcash.Hinoki.RingSwitch.WriteCircuit
 import PQZcash.Hinoki.Soundness.Beep
 import PQZcash.Hinoki.Soundness.Beep.Analysis
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Computed
+import PQZcash.Hinoki.Soundness.Beep.Analysis.Tests
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Deep
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Encoder
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Evader
@@ -6237,3 +6238,20 @@ assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.encOf
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.encOf_eq
 assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.nearTest
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.nearTest_iff
+
+-- Tests that are computed for the sets of the analysis that read a level's list
+-- (`Soundness/Beep/Analysis/Tests.lean`): a batch over the list (a fold's batch, the end of the
+-- set between the levels), the pin's set, a fold's sumcheck set, and the set of a level's queries
+-- for candidates given by a test, which meets the candidate that `Setting.farSet` meets (its
+-- choice is the first far candidate of a search). Each is a search through every message.
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.length_of_mem_list
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.listBatchTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.listBatchTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.pinSetTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.pinSetTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.sumcheckSetTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.sumcheckSetTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.agreeingTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.agreeingTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.farSetTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.farSetTest_iff
