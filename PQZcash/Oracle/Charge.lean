@@ -17,7 +17,8 @@ queries with the property `P` on every path, and any number of queries without i
   for every event. `Charged.exists_mem`: the charges of a list of events add up, for the event
   that one of them holds. `Charged.prob_le`: the chance of the event is at most `n` times the
   largest charge of a query with `P`, if a query without `P` has charge 0.
-* `tests_charged`: a family of tests has the charge of the tests that the query starts.
+* `hits_charged` and `tests_charged`: a bad answer, and a family of tests, have the charge of
+  the answer's set and of the tests that the query starts.
 * `QueryBound.chargeBound`: a computation with `q i` queries to each oracle `i` asks at most
   `∑ i, q i` queries with any property.
 * `ChargeBound.intercept`: if `pre` asks no query with `P`, the computation that asks `pre`
@@ -264,6 +265,36 @@ theorem Charged.queries_prob_le [Fintype ι] {Bad : spec.Log → Prop}
     (A.runRandom []).toOuterMeasure {y | Bad y.2} ≤ (∑ i, q i : ℕ) * δ :=
   h.prob_le (P := fun _ => True) (fun log x _ _ _ => hc log x)
     (fun _ _ _ _ hx => absurd trivial hx) (hq.chargeBound _)
+
+/-- **A bad answer has the charge of its set.** The event that some answer of the log was in
+the set of its query, for the log before it, is charged at a query the chance that a uniform
+answer is in that set. -/
+theorem hits_charged (bad : (log : spec.Log) → (x : spec.Query) → Set (spec.range x.1)) :
+    Charged (fun log => log.Hits bad)
+      fun log x => (uniform (spec.range x.1)).toOuterMeasure (bad log x) := by
+  classical
+  refine ⟨fun log => if log.Hits bad then 1 else 0, ite_eq_right fun h => h,
+    fun log x _ _ => ?_, fun log h => (ite_eq_left h).ge⟩
+  have hsum : ∑ r, uniform (spec.range x.1) r = 1 :=
+    (tsum_fintype fun r => uniform (spec.range x.1) r).symm.trans (PMF.tsum_coe _)
+  by_cases hlog : log.Hits bad
+  · have hone (r : spec.range x.1) :
+        (if OracleSpec.Log.Hits bad (⟨x, r⟩ :: log) then (1 : ℝ≥0∞) else 0) = 1 :=
+      ite_eq_left (Or.inr hlog)
+    simp_rw [hone, mul_one, hsum]
+    exact (ite_eq_left hlog).ge.trans le_self_add
+  · have hin (r : spec.range x.1) :
+        uniform (spec.range x.1) r
+            * (if OracleSpec.Log.Hits bad (⟨x, r⟩ :: log) then (1 : ℝ≥0∞) else 0)
+          = (bad log x).indicator (uniform (spec.range x.1)) r := by
+      by_cases hr : r ∈ bad log x
+      · have hhit : OracleSpec.Log.Hits bad (⟨x, r⟩ :: log) := Or.inl hr
+        rw [Set.indicator_of_mem hr, ite_eq_left hhit, mul_one]
+      · have hnone : ¬OracleSpec.Log.Hits bad (⟨x, r⟩ :: log) := not_or.mpr ⟨hr, hlog⟩
+        rw [Set.indicator_of_notMem hr, ite_eq_right hnone, mul_zero]
+    simp_rw [hin]
+    rw [PMF.toOuterMeasure_apply, tsum_fintype]
+    exact le_add_self
 
 /-- **A family of tests has the charge of the tests that a query starts.** Each query starts
 the tests of `newStarts`. If the chances of the tests that the query `x` starts after the log

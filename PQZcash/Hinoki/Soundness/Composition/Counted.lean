@@ -87,6 +87,11 @@ theorem stageOf_sampleQuery {s : Transcript} (hwork : s.context ≠ .openingWork
     stageOf log ⟨.transcript, s.sampleQuery n⟩ = some s.context :=
   (ite_eq_right hwork).trans (ite_eq_right hcircuit)
 
+/-- The hash of a proof of work of the circuit transcript is of the circuit proof. -/
+theorem stageOf_circuitWorkQuery (log : blake3.Log) (seed : Vector UInt8 32) (nonce : UInt64) :
+    stageOf log ⟨.transcript, Transcript.circuitWorkQuery seed nonce⟩ = some .circuitProof :=
+  rfl
+
 /-- A query that is not counted is of the context of the witness binding. -/
 theorem stageOf_of_not_counted {x : blake3.Query} (h : ¬Counted x) (log : blake3.Log) :
     stageOf log x = some .witnessBinding := by
