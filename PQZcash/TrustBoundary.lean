@@ -86,6 +86,7 @@ import PQZcash.Hinoki.Soundness.Bound
 import PQZcash.Hinoki.Soundness.Bound.KeyNumbers
 import PQZcash.Hinoki.Soundness.Bound.Limits
 import PQZcash.Hinoki.Soundness.Bound.Opening
+import PQZcash.Hinoki.Soundness.Bound.OwnQueries
 import PQZcash.Hinoki.Soundness.Bound.Queries
 import PQZcash.Hinoki.Soundness.Bound.Quotient
 import PQZcash.Hinoki.Soundness.Bound.ReadKey
@@ -4774,3 +4775,12 @@ assert_computable PQZcash.Hinoki.Key.ownQueries
 assert_axioms PQZcash.Hinoki.Key.queryBound_verifyWithin
 assert_axioms PQZcash.Hinoki.Key.queryBound_verify
 assert_axioms PQZcash.Hinoki.Composition.queryBound_game
+
+-- At a key with the Recovery key's numbers and bound bits the verifier's own count is 37,238 in
+-- all, and the last top theorem holds for an adversary with `(∑ i, qA i) + 37238 ≤ 2 ^ bits`
+-- (`Bound/OwnQueries.lean`). `hasBoundBits` is a program to run on the key, as `hasCounts` is.
+assert_computable PQZcash.Hinoki.Composition.Recovery.hasBoundBits
+assert_axioms PQZcash.Hinoki.Composition.Recovery.bitz?_of_ringSwitchSetup?
+assert_axioms PQZcash.Hinoki.Composition.Recovery.logBits_of_bitz?
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_ownQueries_eq
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_prob_le_of_adversary
