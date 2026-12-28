@@ -33,10 +33,10 @@ import PQZcash.Hinoki.Capture.RingSwitch
 import PQZcash.Hinoki.Capture.Verifier
 import PQZcash.Hinoki.Capture.WriteKey
 import PQZcash.Hinoki.Complete.OpeningMerkle
+import PQZcash.Hinoki.Complete.Pallas
 import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
-import PQZcash.Hinoki.Complete.Pallas
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Key
 import PQZcash.Hinoki.Merkle
@@ -4581,3 +4581,7 @@ assert_axioms PQZcash.Hinoki.Complete.eval_operandCheck
 assert_axioms PQZcash.Hinoki.Complete.maskedProduct_complete
 assert_axioms PQZcash.Hinoki.Complete.eval_sacrificeChecks
 assert_axioms PQZcash.Hinoki.Complete.sacrifice_complete
+assert_axioms PQZcash.Hinoki.Complete.message_complete
+assert_computable PQZcash.Hinoki.Complete.afterProduct +choice
+assert_axioms PQZcash.Hinoki.Complete.result_then_pure
+assert_axioms PQZcash.Hinoki.Complete.mul_complete

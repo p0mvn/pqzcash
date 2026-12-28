@@ -26,6 +26,10 @@ it sends the two differences that the sacrifice's forms ask for (`sacrificeValue
   right (`Pallas.eval_productForm`).
 * `sacrifice_complete`: a sacrifice accepts the two honest differences for a challenge that is
   not zero, and its three forms are zero at the pads if both triples are right.
+* `message_complete`: a message of the gate sumcheck is read and counted while messages are left.
+* `mul_complete`: a product accepts the honest operands at the next triple while products are
+  left, and then, if the products are not checked in a batch, runs the triple's sacrifice from
+  the state that the product leaves (`afterProduct`).
 
 ## What is not proved
 
@@ -228,5 +232,80 @@ theorem sacrifice_complete (O : blake3.Tables) (e : Exchange) (start : ℕ) (pad
   dsimp only
   rw [Step.result_bind, result_constrainAll]
   rfl
+
+/-- **A message of the gate sumcheck is read back from its encoding.** If the sumcheck has
+messages left and the stream starts with the honest masked message of `value` at the pad of the
+next message, `message` accepts it, counts it, and the transcript absorbs it. -/
+theorem message_complete (O : blake3.Tables) (e : Exchange) (value : Fp) (pads : ℕ → Fp)
+    (rest : List UInt8) (hleft : e.messages ≠ e.layout.messages)
+    (h : e.bytes = Verifier.cellBytes (maskedValue value pads e.messages) ++ rest) :
+    message.result O e
+      = .ok (Affine.masked (maskedValue value pads e.messages) e.messages,
+        { e with
+          messages := e.messages + 1
+          bytes := rest
+          transcript := e.transcript.absorb (Verifier.cellBytes (maskedValue value pads e.messages)) })
+    := by
+  unfold message
+  rw [Step.result_bind, Step.result_get]
+  simp only [hleft, ↓reduceIte]
+  rw [Step.result_bind, result_set]
+  dsimp only
+  exact maskAt_complete O { e with messages := e.messages + 1 } value pads e.messages rest h
+
+/-- The state after the honest operands of the product at the next triple: the product is
+counted, the stream has the two masked operands taken off, the transcript absorbs them, and the
+two forms of `maskedProduct_complete` are added. -/
+def afterProduct (e : Exchange) (left right : Affine) (pads : ℕ → Fp)
+    (rest : List UInt8) : Exchange :=
+  let start := e.layout.productStart e.products
+  { e with
+    products := e.products + 1
+    bytes := rest
+    transcript := (e.transcript.absorb
+        (Verifier.cellBytes (maskedValue (left.eval pads) pads start))).absorb
+      (Verifier.cellBytes (maskedValue (right.eval pads) pads (start + 1)))
+    checks := (e.checks.push
+        (operandCheck (maskedValue (left.eval pads) pads start) start left)).push
+      (operandCheck (maskedValue (right.eval pads) pads (start + 1)) (start + 1) right) }
+
+/-- A step that returns nothing, followed by a value, leaves what the step leaves with that value
+for result. -/
+theorem result_then_pure {α : Type} (O : blake3.Tables) (step : Pallas.Step Unit) (a : α)
+    (s : Exchange) :
+    (step >>= fun _ => Pure.pure a).result O s = (step.result O s).map fun r => (a, r.2) := by
+  rw [Step.result_bind]
+  rcases step.result O s with stopped | ⟨⟨⟩, last⟩ <;> rfl
+
+/-- **A product accepts honest operands.** If products are left and the stream starts with the
+two forms masked by the first two pads of the next triple, `mul` accepts them
+(`maskedProduct_complete`). If the products are checked in a batch, that is all; if not, the
+triple's own sacrifice follows from the state that the product leaves (`sacrifice_complete`), and
+the result is the product's form. -/
+theorem mul_complete (O : blake3.Tables) (e : Exchange) (left right : Affine) (pads : ℕ → Fp)
+    (rest : List UInt8) (hleft : e.products ≠ e.layout.products)
+    (h : e.bytes = Verifier.cellBytes
+        (maskedValue (left.eval pads) pads (e.layout.productStart e.products))
+      ++ (Verifier.cellBytes
+        (maskedValue (right.eval pads) pads (e.layout.productStart e.products + 1)) ++ rest)) :
+    (mul left right).result O e
+      = ((if !e.layout.batched then sacrifice (e.layout.productStart e.products)
+          else Pure.pure PUnit.unit).result O (afterProduct e left right pads rest)).map
+        fun r => (productForm
+          (maskedValue (left.eval pads) pads (e.layout.productStart e.products))
+          (maskedValue (right.eval pads) pads (e.layout.productStart e.products + 1))
+          (e.layout.productStart e.products), r.2) := by
+  unfold mul
+  rw [Step.result_bind, Step.result_get]
+  simp only [hleft, ↓reduceIte]
+  rw [Step.result_bind, result_set]
+  dsimp only
+  rw [Step.result_bind,
+    maskedProduct_complete O { e with products := e.products + 1 } left right _ pads rest h]
+  dsimp only
+  cases e.layout.batched
+  · simp only [Bool.not_false, ↓reduceIte]
+    exact result_then_pure O _ _ _
+  · rfl
 
 end PQZcash.Hinoki.Complete
