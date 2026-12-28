@@ -35,6 +35,7 @@ import PQZcash.Hinoki.Capture.WriteKey
 import PQZcash.Hinoki.Capture.WriteKeyWitness
 import PQZcash.Hinoki.Complete.BeepStream
 import PQZcash.Hinoki.Complete.BitSumcheck
+import PQZcash.Hinoki.Complete.BitzIntegers
 import PQZcash.Hinoki.Complete.HonestProof
 import PQZcash.Hinoki.Complete.LastStages
 import PQZcash.Hinoki.Complete.Opening
@@ -4878,6 +4879,37 @@ assert_axioms PQZcash.Hinoki.Complete.honestBitExchange_complete
 assert_axioms PQZcash.Hinoki.Complete.terminal_holds_honest
 assert_computable PQZcash.Hinoki.Complete.honestBits +choice
 assert_axioms PQZcash.Hinoki.Complete.bitSumcheck_complete
+
+-- The honest folds and quotients of the BitZ reduction make the products of the leaves what
+-- the verifier takes them to be, and fit the product tree; the bounds come from the key's layout
+-- (`Complete/BitzIntegers.lean`).
+assert_axioms PQZcash.Hinoki.Complete.prod_congruence_honest
+assert_axioms PQZcash.Hinoki.Complete.setSum_pallasBridge_honest
+assert_axioms PQZcash.Hinoki.Complete.cast_setSum_fingerprint
+assert_axioms PQZcash.Hinoki.Complete.coefficient_lt_fingerprintTerms
+assert_axioms PQZcash.Hinoki.Complete.size_fingerprintTerms
+assert_computable PQZcash.Hinoki.Complete.honestFold +choice
+assert_computable PQZcash.Hinoki.Complete.honestFolds +choice
+assert_axioms PQZcash.Hinoki.Complete.getD_honestFolds
+assert_axioms PQZcash.Hinoki.Complete.foldSum_lt_foldBits
+assert_axioms PQZcash.Hinoki.Complete.unmasked_honestFold
+assert_axioms PQZcash.Hinoki.Complete.termsValue_honest
+assert_axioms PQZcash.Hinoki.Complete.coordinates_of_ofCoordinates_eq
+assert_computable PQZcash.Hinoki.Complete.honestBridgeQuotient
+assert_computable PQZcash.Hinoki.Complete.fingerprintQuotient
+assert_computable PQZcash.Hinoki.Complete.honestQuotients +choice
+assert_axioms PQZcash.Hinoki.Complete.div_lt_of_terms
+assert_axioms PQZcash.Hinoki.Complete.getD_honestQuotients_of_lt
+assert_axioms PQZcash.Hinoki.Complete.products_honest
+assert_axioms PQZcash.Hinoki.Complete.terminalHolds_of_holds
+assert_axioms PQZcash.Hinoki.Complete.size_append_le
+assert_axioms PQZcash.Hinoki.Complete.size_fp64Equation_le
+assert_axioms PQZcash.Hinoki.Complete.size_pallasBridge_le
+assert_computable PQZcash.Hinoki.Complete.maxLeaves
+assert_axioms PQZcash.Hinoki.Complete.maxLeaves_of_bitz?
+assert_axioms PQZcash.Hinoki.Complete.sizes_honest
+assert_axioms PQZcash.Hinoki.Complete.fits_honest
+assert_axioms PQZcash.Hinoki.Complete.products_of_key
 
 /-! ## An honest prover on the stream (`PQZcash/Hinoki/Complete/*Stream.lean`) -/
 
