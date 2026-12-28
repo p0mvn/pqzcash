@@ -4244,10 +4244,8 @@ assert_computable PQZcash.Hinoki.Composition.Limits.shortTest
 
 -- The bound on the reads of a scale of the compact mask (`PQZcash/Hinoki/Beep/Scales.lean`).
 -- A larger bound changes nothing, unless the smaller one was met: the weights extend to the
--- same, or they are refused alike. `Beep.FindsScales` is a hypothesis about BLAKE3, whose key
--- derivation gives the mixer its stream: for every seed, every scale of the layout is found
--- within the bound. The stream is not one of the oracles, so it is not proved, and no chance
--- is stated for it.
+-- same, or they are refused alike. That BLAKE3's stream meets the bound for no seed is not
+-- proved, and the stream is not one of the oracles, so no chance is stated for it.
 assert_axioms PQZcash.Hinoki.Beep.Mask.extend_eq_of_visit_ne_bound
 assert_axioms PQZcash.Hinoki.Beep.Mask.visit_eq_of_ne_bound
 assert_axioms PQZcash.Hinoki.Beep.Mask.lanesMixes_eq_of_ne_bound
@@ -4257,9 +4255,8 @@ assert_axioms PQZcash.Hinoki.Beep.Mask.scale_eq_of_ne_none
 -- The verifier with its limits as a parameter (`PQZcash/Hinoki/Beep/Limits.lean`).
 -- `Key.verifyWithin limits` runs the seven stages as `Key.verify` does, where each stage that
 -- samples takes its limit from `limits`, and `Key.verify` is the verifier within the model's
--- limits, by unfolding. `Key.FindsScales` is the hypothesis about BLAKE3 of
--- `Beep.FindsScales`, for the layout of a key's mask, and it is not proved.
--- `Key.FindsScalesOf` is the same at one seed, that of the proof that some bytes decode to.
+-- limits, by unfolding. `Key.FindsScalesOf` says of the bytes of a proof that the stream of
+-- BLAKE3's mixer has no scale of the key's mask past the model's limit, for the proof's seed.
 assert_axioms PQZcash.Hinoki.Key.verify_eq_verifyWithin
 assert_computable PQZcash.Hinoki.SamplingLimits.verifier
 assert_computable PQZcash.Hinoki.Key.bitSumcheckOfBytesWithin +choice
@@ -4354,9 +4351,10 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_agrees
 -- `limitError key` for each query. In the game of
 -- `verify_soundness_tied_prob_le`, the verifier accepts a false statement or a limit is met with
 -- probability at most that theorem's bound plus the budget times `limitError key`. The same
--- bounds the chance that the verifier within any larger limits accepts a false statement, in
--- the game in which that verifier decides, if the mixer finds every scale (`Key.FindsScales`),
--- which is an assumption about BLAKE3 and is not proved. The two games are compared against
+-- bounds the chance that the verifier within any larger limits accepts a false statement on a
+-- proof whose seed finds every scale (`Key.FindsScalesOf`), in the game in which that verifier
+-- decides. It says nothing of a proof whose seed has a scale that the model's 4 reads do not
+-- find, and no chance is stated for such a proof. The two games are compared against
 -- the same functions (`PQZcash/Oracle/Compare.lean`): an event of one computation's result
 -- has at most the chance of an event of another's result and log that it implies against any
 -- fixed functions.
@@ -4371,7 +4369,8 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_iff_accepts_of_not_
 -- key that passes the check, the term of the limits is at most `1 / 2 ^ 130` for each unit of
 -- the budget, and the formula at most `263 / 2 ^ 128`, so the level stays: with a budget of
 -- `2 ^ bits`, the event with a limit met and the verifier within larger limits accepting a
--- false statement each have probability at most `1 / 2 ^ (119 - bits)`.
+-- false statement, on a proof whose seed finds every scale, each have probability at most
+-- `1 / 2 ^ (119 - bits)`.
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_prob_le_of_check
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_prob_le_of_check
 assert_axioms PQZcash.Hinoki.Composition.Recovery.epsilon_le_of_pairs
@@ -4396,9 +4395,9 @@ assert_axioms PQZcash.Hinoki.Composition.verify_soundness_instance_prob_le
 -- The three together, with the rule of the public inputs
 -- (`PQZcash/Hinoki/Soundness/Bound/Queries.lean`): for a key that is read from its bytes and
 -- passes the check, with at most `2 ^ bits` queries in all, the event with a limit met and the
--- verifier within larger limits accepting a false statement each have probability at most
--- `1 / 2 ^ (118 - bits)`. A unit of the budget costs at most `264 / 2 ^ 128` and
--- `1 / 2 ^ 130` for the limits, and a query at most three units.
+-- verifier within larger limits accepting a false statement, on a proof whose seed finds every
+-- scale, each have probability at most `1 / 2 ^ (118 - bits)`. A unit of the budget costs at
+-- most `264 / 2 ^ 128` and `1 / 2 ^ 130` for the limits, and a query at most three units.
 assert_axioms PQZcash.Hinoki.Composition.Recovery.epsilon_le_of_pairs_of_le
 assert_axioms PQZcash.Hinoki.Composition.Recovery.queries_error_bound_with_limits
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_read_prob_le_of_queries
@@ -4481,9 +4480,3 @@ assert_axioms PQZcash.Hinoki.Capture.KeyInput.parse_keyInputBytes
 assert_axioms PQZcash.Hinoki.Capture.KeyInput.key?_ofKey
 assert_axioms PQZcash.Hinoki.Capture.key_of_exportKey
 assert_axioms PQZcash.Hinoki.Relation.parse_encode
-
-/-! ## The scales of the mask, at the seed of one proof -/
-
--- The comparison of the verifier with the verifier within larger limits reads the mixer's
--- stream at one seed, that of the proof. The hypothesis for every seed gives it there.
-assert_axioms PQZcash.Hinoki.Key.FindsScales.findsScalesOf
