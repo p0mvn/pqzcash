@@ -22,10 +22,11 @@ three. It is not hiding and not a statement about the Rust.
 `Geometry.keySwitch` of the full-message layout of that revision (`KeyOpeningFull.lean`: 64
 final words, 58 and 33 queries) with its bits `keySwitchBits` (`policyBits_keySwitch`), unlike
 the four Recovery keys, which are at the trailing-zero layout of `9e958c4c`. The Rust at
-`9e958c4c` lays the key switch out with trailing zeros: 45 final words, 52 and 31 queries, and
-other bits (`Geometry.keySwitchTz`, `keySwitchTzBitsList`); the constants of the degree count
-move there (`notes/key-profiles-tz.md`, section 3). Whether the key switch moves to the
-placement S′ is not decided, and nothing here is stated at `9e958c4c`.
+`9193b6fe` lays the key switch out with trailing zeros: 53 final words, 54 and 32 queries, and
+the bits `keySwitchBitsList` (`Geometry.keySwitchTz`, `policyBits_keySwitchTz`); the constants of
+the degree count move there (`notes/key-profiles-3072.md`, section 3.1). Whether the key switch
+moves to the placement S′ is not decided, and nothing here is stated at `9e958c4c` or
+`9193b6fe`.
 
 **No hypothesis on the positions, and a weak constant.** One attempt is bounded by
 `2801 / 10 ^ 4`, of which `7 / 25` is the proved bound on the positions

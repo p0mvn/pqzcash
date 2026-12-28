@@ -4210,8 +4210,8 @@ assert_axioms PQZcash.Hinoki.ZK.Prune.joinSplit5_extraWide_prob_le
 -- at `8fd5d966`: its geometry is the full-message one of that revision (`KeyOpeningFull.lean`),
 -- and its grinding bits `keySwitchBitsList` are the policy formulas at that layout, the ladder
 -- `4-7~12-11` with every word occupied (`policyBits_keySwitch`). The policy formulas are read at
--- `9e958c4c`; the bits of the key switch at `9e958c4c`, `keySwitchTzBitsList`, are used by no
--- game. The opening sites, the step list and the decoder readings are read at `aebabca8`; the
+-- `9e958c4c`; the seeded key switch of `9193b6fe` (`Geometry.keySwitchTz`,
+-- `policyBits_keySwitchTz`) has the same bits and is used by no game. The opening sites, the step list and the decoder readings are read at `aebabca8`; the
 -- placement S', the zero-coin rule and the public check come from the design
 -- (`notes/s-trailing-zero.md`). No Rust revision implements S'; a local branch is in progress.
 -- `finalRealGame_eq_keyRealGame` and `finalSimGame_eq_keySimGame` say the games of the `2^15`
@@ -4394,7 +4394,6 @@ assert_computable PQZcash.Hinoki.ZK.Recovery.keySwitchBitsList
 assert_axioms PQZcash.Hinoki.ZK.Recovery.policyBits_keySwitch
 assert_computable PQZcash.Hinoki.ZK.Recovery.keySwitchBits
 assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchBits_le
-assert_computable PQZcash.Hinoki.ZK.Recovery.keySwitchTzBitsList
 assert_axioms PQZcash.Hinoki.ZK.Recovery.policyBits_keySwitchTz
 -- RecoverySites.lean
 assert_axioms PQZcash.Hinoki.ZK.Recovery.StepSites

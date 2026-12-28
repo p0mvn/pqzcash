@@ -12,7 +12,8 @@ and its integer facts `KeyNumbers` as a hypothesis. This file defines the profil
 addresses of each of the five production keys and checks `KeyNumbers` for them. The profiles
 of the four Recovery keys are measured at `9e958c4c`. That of the key switch was measured at
 `8fd5d966`, the revision its statements are at, and the probe at `9e958c4c` gave the same
-numbers (`notes/key-profiles-tz.md`).
+numbers (`notes/key-profiles-tz.md`). The probe at `9193b6fe`, with two local commits that move no
+count, gives the same profiles at all five keys (`notes/key-profiles-3072.md`, section 2).
 
 ## Result
 

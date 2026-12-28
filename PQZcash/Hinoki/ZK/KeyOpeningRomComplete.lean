@@ -1617,9 +1617,9 @@ This is statement 2 of three, completeness of the retry policy of the designed p
 of the model. It is not hiding, and not a statement about the Rust. The bound is a proved upper
 bound; the rate of the check at this key was not measured.
 
-**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves 2048
-words at every size; at this key the placement S′ needs 17 blocks (`KeyOpening.lean`,
-`notes/s-trailing-zero.md`, decision D1). -/
+**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves
+`PAD_WORDS` at every size (2048 words at `9e958c4c`, 3072 at `9193b6fe`); at this key the
+placement S′ needs 17 blocks (`KeyOpening.lean`, `notes/s-trailing-zero.md`, decision D1). -/
 theorem joinSplit5_rom_exhaustion_tier2_prob_le
     (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)

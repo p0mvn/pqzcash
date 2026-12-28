@@ -14,16 +14,17 @@ of each key, and names the results.
 
 ## What was read from the Rust
 
-Paths are under `zakura-core/common/crates`, at `9e958c4c`.
+Paths are under `zakura-core/common/crates`, at `9e958c4c` unless another revision is named.
 
 * The four Recovery keys use the ladder `6-8~14-10` with 18 bits of query grinding
   (`orchard/src/circuit/halo2/recovery/ironwood_join_split/proof/mod.rs:45-51`): rates `2 ^ -6`
   and `2 ^ -8`, slacks `2 ^ -14` and `2 ^ -10`, 16 and 8 lanes. The key switch uses `4-7~12-10`
-  with 13 bits (`orchard/src/circuit/halo2/recovery/key_switch/authorization.rs:54-60`); this
-  gives `keySwitchTzBitsList`, which no statement uses.
-* The message has `2 ^ packedLog` words, but only a prefix of it is occupied: the 2048 pad words,
-  then the data rounded up to whole blocks of 128 words (`message_end`,
-  `hinoki/src/pcs/beep/compact_mask.rs:46-48`). The words after the prefix are zero. The code
+  with 13 bits (`orchard/src/circuit/halo2/recovery/key_switch/authorization.rs:54-60`, the same
+  at `9193b6fe`).
+* The message has `2 ^ packedLog` words, but only a prefix of it is occupied: the `PAD_WORDS` pad
+  words, then the data rounded up to whole blocks of 128 words (`message_end`,
+  `hinoki/src/pcs/beep/compact_mask.rs:46-48`). `PAD_WORDS` is 2048 at `9e958c4c` and 3072 at
+  `9193b6fe` (`compact_mask.rs:18`). The words after the prefix are zero. The code
   dimension of a level is the occupied prefix divided by the lanes folded so far
   (`code_dimension`, `hinoki/src/pcs/beep/mod.rs:211-216`).
 * `Policy::security` (`pcs/beep/mod.rs:327-365`) sets
@@ -48,14 +49,15 @@ Paths are under `zakura-core/common/crates`, at `9e958c4c`.
 * `policyBits_joinSplit2`, `policyBits_orchardRecovery`, `policyBits_saplingRecovery`,
   `policyBits_joinSplit5`: at the occupied words of each Recovery key the formulas give
   `recovery16BitsList` and `recovery17BitsList`. These are the widths of one honest proof of the
-  Rust at `9e958c4c` at each key (`notes/key-profiles-tz.md`, section 2).
+  Rust at `9e958c4c` at each key (`notes/key-profiles-tz.md`, section 2), and at `9193b6fe`
+  (`notes/key-profiles-3072.md`, section 2).
 * `policyBits_keySwitch`: the key switch stays at `8fd5d966`. Its games use the full-message
   layout of that revision (`KeyOpeningFull.lean`), and the formulas at that layout, the ladder
   `4-7~12-11` with every word occupied, give `keySwitchBitsList`, the widths of one honest proof
   of the Rust at `8fd5d966` (`notes/rust-drift.md`, section 2).
-* `policyBits_keySwitchTz`: at the trailing-zero layout of `9e958c4c`, the ladder `4-7~12-10` and
-  the 3692 data words of the key switch, the formulas give `keySwitchTzBitsList`. It belongs to
-  `Geometry.keySwitchTz`, which no game uses.
+* `policyBits_keySwitchTz`: at the trailing-zero layout of `9193b6fe`, with 3072 pad words, the
+  ladder `4-7~12-10` and the 3692 data words of the key switch, the formulas give
+  `keySwitchBitsList` too. It belongs to `Geometry.keySwitchTz`, which no game uses.
 
 ## What is not shown
 
@@ -99,7 +101,8 @@ def batchWork (posLog dimension slackLog : ℕ) : ℕ :=
 
 /-- `message_end` of the Rust (`compact_mask.rs:46-48`), for 128 final lanes and a pad region of
 `region` words: the region, then `dataWords` rounded up to whole blocks of 128 words. The Rust's
-region is 2048 words; the placement S′ of a key may take more (`KeyOpening.lean`). -/
+region is `PAD_WORDS`, 2048 words at `9e958c4c` and 3072 at `9193b6fe`; the region of the
+placement S′ is 16 or 17 blocks of 128 words at every revision (`KeyOpening.lean`). -/
 def occupiedWords (region dataWords : ℕ) : ℕ := region + 128 * ((dataWords + 127) / 128)
 
 /-- The bits of the searches of an opening, in the order of `prove_or_verify`, for a policy
@@ -179,7 +182,8 @@ theorem getD_le_of_forall {l : List ℕ} {B : ℕ} (h : ∀ b ∈ l, b ≤ B) (i
 /-- The bits of the 18 searches of the opening of the three keys of `2 ^ 16` words, as a list:
 the values of the formulas of the policy at each of them (`policyBits_joinSplit2`,
 `policyBits_orchardRecovery`, `policyBits_saplingRecovery`), and the widths of one honest proof
-of the Rust at `9e958c4c` at each (`notes/key-profiles-tz.md`, section 2). -/
+of the Rust at `9e958c4c` at each (`notes/key-profiles-tz.md`, section 2) and at `9193b6fe`
+(`notes/key-profiles-3072.md`, section 2). -/
 def recovery16BitsList : List ℕ :=
   [13, 18, 13, 18, 13, 18, 13, 18, 13, 18, 9, 17, 9, 17, 9, 17, 9, 18]
 
@@ -212,7 +216,8 @@ theorem recovery16Bits_le (i : ℕ) : recovery16Bits i ≤ 18 :=
 
 /-- The bits of the 18 searches of the opening of IronwoodJoinSplit with five inputs, `2 ^ 17`
 words, as a list: the values of the formulas of the policy (`policyBits_joinSplit5`), and the
-widths of one honest proof of the Rust at `9e958c4c` (`notes/key-profiles-tz.md`, section 2). -/
+widths of one honest proof of the Rust at `9e958c4c` (`notes/key-profiles-tz.md`, section 2) and
+at `9193b6fe` (`notes/key-profiles-3072.md`, section 2). -/
 def recovery17BitsList : List ℕ :=
   [13, 19, 13, 19, 13, 19, 13, 19, 13, 18, 9, 18, 9, 18, 9, 18, 9, 18]
 
@@ -236,7 +241,9 @@ theorem recovery17Bits_le (i : ℕ) : recovery17Bits i ≤ 19 :=
 
 /-- The bits of the 18 searches of the opening of the key switch, as a list: the values of
 the formulas of the policy (`policyBits_keySwitch`), and the widths of one honest proof of
-the Rust at `8fd5d966` (`notes/rust-drift.md`, section 2). -/
+the Rust at `8fd5d966` (`notes/rust-drift.md`, section 2). They are also the values of the
+formulas at the seeded key switch of `9193b6fe` (`policyBits_keySwitchTz`) and the widths of one
+honest proof there (`notes/key-profiles-3072.md`, section 2). -/
 def keySwitchBitsList : List ℕ :=
   [10, 13, 10, 13, 10, 13, 10, 13, 10, 13, 9, 13, 9, 13, 9, 13, 9, 13]
 
@@ -248,23 +255,17 @@ full-message layout of `8fd5d966`: code dimensions 512 and 64. -/
 theorem policyBits_keySwitch : policyBits 13 8192 4 4 12 3 7 11 13 = keySwitchBitsList := by
   decide +kernel
 
-/-- The bits of the 18 searches of the opening of the key switch at `9e958c4c`, as a list: the
-values of the formulas of the policy at the trailing-zero geometry `Geometry.keySwitchTz`
-(`policyBits_keySwitchTz`), and the widths of one honest proof of the Rust at `9e958c4c`
-(`notes/key-profiles-tz.md`, section 2). No statement about the key switch uses them: its games
-are at `8fd5d966`, with `keySwitchBitsList`. -/
-def keySwitchTzBitsList : List ℕ :=
-  [10, 13, 10, 13, 10, 13, 10, 13, 10, 13, 8, 13, 8, 13, 8, 13, 8, 13]
-
-/-- **The key switch at `9e958c4c` gives the bits `keySwitchTzBitsList`.** The formulas of
+/-- **The key switch at `9193b6fe` gives the bits `keySwitchBitsList`.** The formulas of
 `Policy::security` at the packed length `2 ^ 13` and the ladder `4-7~12-10` with 13 bits before
-the positions: its 3692 data words occupy 5760 words, two trees of `2 ^ 13` rows with code
-dimensions 360 and 45, 10 bits for the batch work and 13 for the fold work of level 0, 8 and 13
-at level 1. The Rust's test `authorization_degree_bound_uses_complete_final_fold_blocks`, at 3700
-data words that occupy the same 5760 words, pins the dimensions and the fold work 13
-(`pcs/beep/mod.rs:1305-1318`). -/
+the positions (`key_switch/authorization.rs:54-60` at `9193b6fe`): its 3692 data words and the
+3072 pad words occupy 6784 words, two trees of `2 ^ 13` rows with code dimensions 424 and 53, 10
+bits for the batch work and 13 for the fold work of level 0, 9 and 13 at level 1. The Rust's
+test `authorization_degree_bound_uses_complete_final_fold_blocks`, at 3700 data words that
+occupy the same 6784 words, pins the dimensions and the fold work 13 (`pcs/beep/mod.rs:1874-1887`
+at `9193b6fe`). The list is that of the full-message layout of `8fd5d966`
+(`policyBits_keySwitch`), at another occupancy and slack. -/
 theorem policyBits_keySwitchTz :
-    policyBits 13 (occupiedWords 2048 3692) 4 4 12 3 7 10 13 = keySwitchTzBitsList := by
+    policyBits 13 (occupiedWords 3072 3692) 4 4 12 3 7 10 13 = keySwitchBitsList := by
   decide +kernel
 
 /-- The number of bits of search `i` of the opening of the key switch, and `0` from index 18

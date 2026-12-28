@@ -22,10 +22,11 @@ the order of upstream `main`), and returns `challenger.fields(BINDING_SAMPLES)`:
 `transcript/mod.rs:75-79`).
 `BINDING_SAMPLES` is `2` (`pcs/beep/mod.rs:26`), which is `Geometry.recovery.pins`.
 `prove_or_verify` uses them as the pins (`pcs/beep/mod.rs:769`). In the precomputed order
-(proposed, on a local branch of the Rust) the transcript starts from a state computed at keygen
-after the items that the key fixes (the frame, a mask layout version, the pad count, the number
-of data words and, for placement S′, the occupied words), and absorbs the root and then the
-seed.
+(proposed, on the local branch of the Rust at `316c2238`) the transcript starts from a state
+computed at keygen after the items that the key fixes (the frame, a mask layout version, the pad
+count and the number of data words), and absorbs the root and then the seed. For placement S′
+(a port in progress) the pad count is the region, `128 R` words, the occupied words follow the
+data words, and a proof absorbs the root alone, since an S′ key has no mixer seed.
 
 ## The model
 

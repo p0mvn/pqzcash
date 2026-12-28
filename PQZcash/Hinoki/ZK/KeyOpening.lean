@@ -18,8 +18,9 @@ places `n` committed words on the last `n` words of the model, under one inequal
 
 ## The trailing-zero layout and the prefix model
 
-The Rust at `9e958c4c` lays the message of `2 ^ n` words out in three parts
-(`notes/s-trailing-zero.md`, section 1): a region of pads, then the data rounded up to whole
+The Rust at `9e958c4c` and at `9193b6fe` lays the message of `2 ^ n` words out in three parts
+(`notes/s-trailing-zero.md`, section 1): a region of `PAD_WORDS` pads (2048 at `9e958c4c`, 3072
+at `9193b6fe`), then the data rounded up to whole
 blocks of 128 words, then zeros. The first two parts are the *occupied prefix*, of `E` words;
 `E / 128` is the number of occupied blocks. The prover refuses a message that is not zero after
 `E`, sends the first `E / 128` words of the final message, and the verifier pads them with
@@ -58,30 +59,42 @@ theorems say exactly which data lengths an opening serves.
 | `orchardRecovery` | 36608 | 286 | 33, 26 | `6,6,6,5`; `5,5,5` | 8, 8, 80 | 2048 | 1806 | 1088 |
 | `saplingRecovery` | 54016 | 422 | 36, 27 | `6,6,6,5`; `5,5,5` | 8, 8, 80 | 2048 | 1942 | 1279 |
 | `joinSplit5` | 71552 | 559 | 33, 26 | `6,6,6,6`; `6,5,5` | 8, 9, 80 | 2176 | 2079 | 1365 |
-| key switch | 5760 | 45 | 52, 31 | `5,5,5,5`; `5,5,5` | none | | | 1180 |
+| key switch | 6784 | 53 | 54, 32 | `5,5,5,5`; `5,5,5` | none | | | 1227 |
 
 `KeyOpening.recovery15` is the designed `recoveryS` with `recoveryData`, unchanged; every word
 of its message is occupied. The other four are members of the family of `LayoutSFamily.lean`,
 the placement S′ of the note.
 
 **Where the numbers come from.** The data words of the keys, 30916, 34525, 51931, 69332 and
-3692, were measured by the key probe of `notes/key-profiles-tz.md` at `9e958c4c`. At the three
-keys of `2 ^ 16` words the region of S′ is the Rust's 2048 words, so `E` is the Rust's
-`message_end`, and the key switch keeps its seeded opening. At these four keys the queries, the
-DEEP counts, the final words sent and the disclosures (`view_count - 2`) were measured by the
-probe. At IronwoodJoinSplit with five inputs
-the region of S′ is 17 blocks (see below), so `E` is 128 words more than the Rust's 71424; its
-queries and DEEP counts were computed with an integer transcription of `Policy::security`, and
-equal the probe's at 71424. No Lean statement ties the geometries to the Rust.
+3692, were measured by the key probe of `notes/key-profiles-tz.md` at `9e958c4c`, and are the
+same at `9193b6fe` (`notes/key-profiles-3072.md`). The region of S′ is 16 blocks, 2048 words, at
+the three keys of `2 ^ 16` words and 17 blocks at IronwoodJoinSplit with five inputs; it does
+not follow the Rust's `PAD_WORDS` (`notes/s-3072.md`, section 0).
+
+* At `9e958c4c`, where `PAD_WORDS` is 2048, `E` at the three keys of `2 ^ 16` words is the
+  seeded `message_end`, and their queries, DEEP counts, final words sent and disclosures
+  (`view_count - 2`) were measured by the probe of `notes/key-profiles-tz.md`. At
+  IronwoodJoinSplit with five inputs `E` is 128 words more than the seeded 71424; its queries
+  and DEEP counts were computed with an integer transcription of `Policy::security`, and equal
+  the probe's at 71424.
+* At `9193b6fe`, where `PAD_WORDS` is 3072, the seeded `message_end` is 1024 words more than
+  `E` at the three keys of `2 ^ 16` words, and S′ is the smaller opening: 8 final words fewer at
+  each, 7 at IronwoodJoinSplit with five inputs, and one level-1 query fewer at SaplingRecovery
+  (27, not 28) (`notes/s-3072.md`, section 0).
+* The key switch keeps its seeded opening. Its row of the table is the seeded key switch at
+  `9193b6fe`, measured by the probe of `notes/key-profiles-3072.md`.
+
+No Lean statement ties the geometries to the Rust.
 
 **The region at `2 ^ 17` is not decided.** With a region of 16 blocks, IronwoodJoinSplit with
 five inputs has 990 copied pads for 960 home slots. `joinSplit5` takes the least region that
 fits, 17 blocks (rule (A) of `notes/s-trailing-zero.md`, section 2.1, decision D1).
 
-**The key switch has a geometry and no placement.** With 45 occupied blocks the first round of
-level 1 has more disclosures than dimensions (note section 2.3), and whether the key switch
-moves to S′ is not decided. `Geometry.keySwitchTz` describes what its seeded opening at
-`9e958c4c` discloses; no game uses it.
+**The key switch has a geometry and no placement.** Whether the key switch moves to S′ is not
+decided. `Geometry.keySwitchTz` describes what its seeded opening at `9193b6fe` discloses; no
+game uses it. With its 53 occupied blocks the first round of level 1 has 196 disclosures in 212
+dimensions (`notes/s-3072.md`, section 0); with the 45 blocks of `9e958c4c` it has more
+disclosures than dimensions (`notes/s-trailing-zero.md`, section 2.3).
 
 Every statement about the key switch is at its opening in the full-message layout of `8fd5d966`
 (`KeyOpeningFull.lean`: 64 final words, 58 and 33 queries), with the bits `keySwitchBitsList`
@@ -157,18 +170,20 @@ def joinSplit5 : Geometry where
   pins := 2
   switchPins := 2
 
-/-- The geometry of the key switch at `9e958c4c`, with its seeded opening and the trailing-zero
-layout, `2 ^ 13` words: 45 final words (the occupied blocks), DEEP counts `5, 5, 5, 5` and
-`5, 5, 5`, 52 and 31 queries. No game uses it: the statements about the key switch are at
+/-- The geometry of the key switch at `9193b6fe`, with its seeded opening and the trailing-zero
+layout, `2 ^ 13` words: 53 final words (the occupied blocks), DEEP counts `5, 5, 5, 5` and
+`5, 5, 5`, 54 and 32 queries, as the probe of `notes/key-profiles-3072.md` measured and the
+Rust's test `authorization_degree_bound_uses_complete_final_fold_blocks` pins
+(`pcs/beep/mod.rs:1874-1887`). No game uses it: the statements about the key switch are at
 `Geometry.keySwitch` of `KeyOpeningFull.lean`, the full-message geometry of `8fd5d966`. -/
 def keySwitchTz : Geometry where
   lanes₀ := 4
   lanes₁ := 3
-  finalWords := 45
+  finalWords := 53
   deep₀ := ![5, 5, 5, 5]
   deep₁ := ![5, 5, 5]
-  queries₀ := 52
-  queries₁ := 31
+  queries₀ := 54
+  queries₁ := 32
   pins := 2
   switchPins := 2
 
@@ -188,9 +203,9 @@ theorem saplingRecovery_laterCount : saplingRecovery.laterCount = 1279 := by dec
 two pins: one final word more than the Rust's seeded key, whose `view_count` is 1366. -/
 theorem joinSplit5_laterCount : joinSplit5.laterCount = 1365 := by decide
 
-/-- An opening of the key switch at `9e958c4c` discloses `1180` values after the two pins
-(`view_count` 1182). -/
-theorem keySwitchTz_laterCount : keySwitchTz.laterCount = 1180 := by decide
+/-- An opening of the key switch at `9193b6fe` discloses `1227` values after the two pins
+(`view_count` 1229). -/
+theorem keySwitchTz_laterCount : keySwitchTz.laterCount = 1227 := by decide
 
 end Disclosures.Geometry
 
@@ -379,12 +394,13 @@ theorem joinSplit5_occupied (n : ℕ) :
   omega
 
 /-- **The trailing-zero geometry of the key switch, `Geometry.keySwitchTz`, serves exactly the data
-of 3585 to 3712 words**: the Rust's region of 2048 words and the data rounded up to blocks of 128
-make its `128 * 45 = 5760` words. Its 3692 data words are in this range. -/
+of 3585 to 3712 words**: the Rust's `PAD_WORDS` of 3072 at `9193b6fe` and the data rounded up to
+blocks of 128 make its `128 * 53 = 6784` words, the Rust's `message_end`
+(`pcs/beep/compact_mask.rs:52-54`). Its 3692 data words are in this range. -/
 theorem keySwitchTz_occupied (n : ℕ) :
-    2048 + 128 * ((n + 127) / 128) = 128 * Geometry.keySwitchTz.finalWords ↔
+    3072 + 128 * ((n + 127) / 128) = 128 * Geometry.keySwitchTz.finalWords ↔
       3584 < n ∧ n ≤ 3712 := by
-  change 2048 + 128 * ((n + 127) / 128) = 128 * 45 ↔ _
+  change 3072 + 128 * ((n + 127) / 128) = 128 * 53 ↔ _
   omega
 
 /-- The placement S′ at IronwoodJoinSplit with two inputs has `1778` pads. -/

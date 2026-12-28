@@ -1244,9 +1244,9 @@ here for no circuit; `hT`, the sizes of the sites of the step list, which are no
 reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhead`, `hhdr`,
 `hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
 
-**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves 2048
-words at every size; at this key the placement S′ needs 17 blocks (`KeyOpening.lean`,
-`notes/s-trailing-zero.md`, decision D1).
+**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves
+`PAD_WORDS` at every size (2048 words at `9e958c4c`, 3072 at `9193b6fe`); at this key the
+placement S′ needs 17 blocks (`KeyOpening.lean`, `notes/s-trailing-zero.md`, decision D1).
 
 Where each number is read from.
 
@@ -1383,9 +1383,9 @@ and `hT` (the sizes of the sites of the step list) are hypotheses, and no theore
 relation of this key has a profile and sites that satisfy them. The readings behind the numbers of
 the opening, the scope and what is not shown are at `joinSplit5_rom_successOnly_finite_security`.
 
-**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves 2048
-words at every size; at this key the placement S′ needs 17 blocks (`KeyOpening.lean`,
-`notes/s-trailing-zero.md`, decision D1). -/
+**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves
+`PAD_WORDS` at every size (2048 words at `9e958c4c`, 3072 at `9193b6fe`); at this key the
+placement S′ needs 17 blocks (`KeyOpening.lean`, `notes/s-trailing-zero.md`, decision D1). -/
 theorem joinSplit5_rom_numeric_successOnly_finite_security
     (hdata : dataWords p P.witnessWords = 69332)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)

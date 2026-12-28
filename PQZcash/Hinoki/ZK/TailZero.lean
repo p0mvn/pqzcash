@@ -201,8 +201,8 @@ end Novel
 
 /-- **The occupied blocks of each production key fit in its final domain**: 258, 286 and 422 of
 `2 ^ 9` at the three keys of `2 ^ 16` words, 559 of `2 ^ 10` at IronwoodJoinSplit with five
-inputs, and 45 of `2 ^ 6` at the key switch. So `extendWords G (2 ^ (n - 7))` maps the model of
-each key into its message of `2 ^ n` words. -/
+inputs, and 53 of `2 ^ 6` at the seeded key switch of `9193b6fe`. So
+`extendWords G (2 ^ (n - 7))` maps the model of each key into its message of `2 ^ n` words. -/
 theorem finalWords_le_domain :
     Geometry.joinSplit2.finalWords ≤ 2 ^ (16 - 7) ∧
       Geometry.orchardRecovery.finalWords ≤ 2 ^ (16 - 7) ∧
