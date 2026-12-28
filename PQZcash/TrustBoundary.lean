@@ -4200,13 +4200,12 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.bound_pow
 -- The limit on the candidates of a prime of the BitZ reduction (`…/Limits/Prime.lean`, with
 -- `PQZcash/Hinoki/Bitz/Candidates.lean`). A candidate will not do if the test of primality
 -- does not take it, or if it is one of the last two integers that the transcript absorbed,
--- which hold the primes before it. `Bitz.TakesManyCandidates` is a hypothesis: the test takes
--- one candidate in 23 at least. It follows from a count of the primes between `2 ^ 63` and
--- `2 ^ 64`, which is not reproduced. With it a candidate will not do with probability at most
--- `primeMiss`, and a computation ends with `n` such candidates in a row in its log with
--- probability at most `primeMiss ^ n` for each of its queries: less than `1 / 2 ^ 131` for the
--- verifier's 4,500 candidates.
-assert_axioms PQZcash.Hinoki.Bitz.takesManyCandidates_of_primes
+-- which hold the primes before it. The test takes one candidate in 49 at least
+-- (`Bitz.takesManyCandidates`), since that many are prime (`Bitz.card_primes_ge`). So a
+-- candidate will not do with probability at most `primeMiss`, and a computation ends with `n`
+-- such candidates in a row in its log with probability at most `primeMiss ^ n` for each of its
+-- queries: less than `1 / 2 ^ 131` for the verifier's 4,500 candidates.
+assert_axioms PQZcash.Hinoki.Bitz.takesManyCandidates
 assert_axioms PQZcash.Hinoki.Composition.Limits.primeLimit_prob_le
 assert_axioms PQZcash.Hinoki.Composition.Limits.primeError_le
 assert_axioms PQZcash.Hinoki.Composition.Limits.uniform_notNewPrime_le
@@ -4346,8 +4345,7 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_agrees
 -- Soundness with the chance that a run meets a limit (`…/Limits/Soundness.lean`). `LimitMet key
 -- log` says that the log has the samples of a limit that is met, and a run of the verifier that
 -- meets a limit leaves such a log. A computation ends with it with probability at most
--- `limitError key` for each query, if the test of primality takes one candidate in 23
--- (`Bitz.TakesManyCandidates`), which is not proved. In the game of
+-- `limitError key` for each query. In the game of
 -- `verify_soundness_tied_prob_le`, the verifier accepts a false statement or a limit is met with
 -- probability at most that theorem's bound plus the budget times `limitError key`. The same
 -- bounds the chance that the verifier within any larger limits accepts a false statement, in

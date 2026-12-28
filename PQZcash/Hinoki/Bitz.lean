@@ -64,7 +64,7 @@ computation here is finite, so `Bitz.prime` takes a bound on the candidates, and
 refused if none of them will do. The verifier's bound is `primeAttempts`. The bound only refuses:
 with a larger one the exchange accepts whatever it accepted, and leaves the same
 (`exchange_mono`, `runExchange_mono`). A run meets the bound with a chance of at most
-`1 / 2 ^ 131` for each query, if the test takes one candidate in 23
+`1 / 2 ^ 131` for each query, since the test takes one candidate in 49
 (`Composition.Limits.primeLimit_prob_le` in
 `PQZcash/Hinoki/Soundness/Composition/Limits/Prime.lean`).
 
