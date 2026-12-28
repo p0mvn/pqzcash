@@ -325,6 +325,7 @@ import PQZcash.Oracle.Preamble
 import PQZcash.Oracle.Preimage
 import PQZcash.Oracle.Scan
 import PQZcash.Oracle.Soundness
+import PQZcash.Polynomial.AgreeTest
 import PQZcash.Polynomial.Agreement
 import PQZcash.Polynomial.MultilinearFold
 import PQZcash.Polynomial.SchwartzZippel
@@ -6063,3 +6064,11 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.primeSetTest_iff
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.mem_primeList
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_primeSet_fin
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primeAcceptTest_eq
+
+/-! ## find-b1: computed tests of the sets of the third and the fourth stage -/
+
+-- The test of `agreeSet`, through the values of the two polynomials
+-- (`PQZcash/Polynomial/AgreeTest.lean`).
+assert_computable PQZcash.Polynomial.agreeTest
+assert_axioms PQZcash.Polynomial.eq_iff_eval_points
+assert_axioms PQZcash.Polynomial.agreeTest_iff
