@@ -159,6 +159,7 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Events
 import PQZcash.Hinoki.Soundness.Composition.Find.Join
 import PQZcash.Hinoki.Soundness.Composition.Find.JoinList
 import PQZcash.Hinoki.Soundness.Composition.Find.Opening
+import PQZcash.Hinoki.Soundness.Composition.Find.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Find.Limits
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
 import PQZcash.Hinoki.Soundness.Composition.Find.Primes
@@ -7140,3 +7141,14 @@ assert_computable PQZcash.Hinoki.Composition.Opening.queriesFinder +choice
 assert_computable PQZcash.Hinoki.Composition.Opening.roundFinder +choice
 assert_computable PQZcash.Hinoki.Composition.Opening.waysFinder +choice
 assert_computable PQZcash.Hinoki.Composition.Opening.extraFinder +choice
+
+-- The eight events of two answers (`Soundness/Composition/Find/Pairs.lean`): each event's finder
+-- by name, matched to its place in `pairEvents`, and the eight joined in the list's order. The
+-- `+choice` is in the type, which names `pairEvents`, and in the event finders that are pinned
+-- with it.
+assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_one
+assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_four
+assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_five
+assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_six
+assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_seven
+assert_computable PQZcash.Hinoki.Composition.pairsFinder +choice
