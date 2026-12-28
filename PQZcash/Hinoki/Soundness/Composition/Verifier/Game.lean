@@ -225,13 +225,6 @@ theorem sum_pointsFirst_budget (q : Blake3Oracle → ℕ) :
     Finset.sum_ite_eq' Finset.univ]
   simp
 
-/-- A sample from a state in the context of the witness binding asks no counted query. -/
-theorem chargeBound_sample {t : Transcript} (ht : t.context = .witnessBinding) (n : ℕ)
-    (hn : n ≤ 64) : (t.sample n hn).ChargeBound Counted 0 := by
-  have hask : (hashInContext (t.sampleQuery n)).ChargeBound Counted 0 :=
-    ChargeBound.free (not_counted_sampleQuery ht n) fun r => ChargeBound.pure r 0
-  exact ChargeBound.bind hask fun block => ChargeBound.pure _ 0
-
 /-- Sampling points from a state in the context of the witness binding asks no counted
 query. -/
 theorem chargeBound_samplePoints (count : ℕ) {t : Transcript}

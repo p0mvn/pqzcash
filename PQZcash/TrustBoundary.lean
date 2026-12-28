@@ -5230,7 +5230,6 @@ assert_axioms PQZcash.Hinoki.Composition.Way.ofWorkBlocks_charge_le
 -- At the Recovery key's numbers the other terms sum to between `63 / 2 ^ 128` and
 -- `64 / 2 ^ 128`, a query costs at most `359 / 2 ^ 128`, and more than `1 / 2 ^ 120` when
 -- every query is to the transcript oracle: the level for a query is 119.
-assert_axioms PQZcash.Hinoki.Composition.chargeBound_sample
 assert_axioms PQZcash.Hinoki.Composition.chargeBound_samplePoints
 assert_axioms PQZcash.Hinoki.Composition.chargeBound_bindingPre
 assert_axioms PQZcash.Hinoki.Composition.chargeBound_pointsFirst

@@ -27,19 +27,20 @@ open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
 /-- **A query that is not for a binding point**: any query but one to the transcript oracle in
 the context of the witness binding. -/
 def Counted (x : blake3.Query) : Prop :=
-  ¬∃ input : Context × List UInt8, x = ⟨.transcript, input⟩ ∧ input.1 = .witnessBinding
+  ¬∃ bytes : List UInt8, x = ⟨.transcript, (Context.witnessBinding, bytes)⟩
 
 /-- A sample that is not counted is from a state in the context of the witness binding. -/
 theorem context_of_not_counted {s : Transcript} {n : ℕ}
     (h : ¬Counted ⟨.transcript, s.sampleQuery n⟩) : s.context = .witnessBinding := by
-  obtain ⟨input, hinput, hcontext⟩ := not_not.mp h
-  have hquery : s.sampleQuery n = input := eq_of_heq (Sigma.mk.inj hinput).2
-  rw [← hquery] at hcontext
-  exact hcontext
+  obtain ⟨bytes, hx⟩ := not_not.mp h
+  have hquery : s.sampleQuery n = (Context.witnessBinding, bytes) :=
+    eq_of_heq (Sigma.mk.inj hx).2
+  exact congrArg Prod.fst hquery
 
 /-- A sample from a state in the context of the witness binding is not counted. -/
 theorem not_counted_sampleQuery {s : Transcript} (hs : s.context = .witnessBinding) (n : ℕ) :
     ¬Counted ⟨.transcript, s.sampleQuery n⟩ :=
-  not_not.mpr ⟨s.sampleQuery n, rfl, hs⟩
+  not_not.mpr ⟨(s.sampleQuery n).snd,
+    congrArg (fun input => (⟨.transcript, input⟩ : blake3.Query)) (Prod.ext hs rfl)⟩
 
 end PQZcash.Hinoki.Composition

@@ -328,12 +328,11 @@ theorem context_of_touchesWork {bits count : ℕ} {before : blake3.Log} {t : Tra
   rcases hx with ⟨blocks, -, rfl⟩ | ⟨digest, -, rfl⟩
   · have h := context_of_not_counted hfree
     rwa [context_afterSamples] at h
-  · obtain ⟨input, hinput, hcontext⟩ := not_not.mp hfree
-    have hquery : Transcript.workQuery digest bits nonce = input :=
-      eq_of_heq (Sigma.mk.inj hinput).2
-    rw [← hquery] at hcontext
+  · obtain ⟨bytes, hx⟩ := not_not.mp hfree
+    have hquery : Transcript.workQuery digest bits nonce = (Context.witnessBinding, bytes) :=
+      eq_of_heq (Sigma.mk.inj hx).2
     have hne : Context.openingWork ≠ Context.witnessBinding := by decide
-    exact absurd hcontext hne
+    exact absurd (congrArg Prod.fst hquery) hne
 
 /-- **A query touches the block of one proof of work.** Two transcripts with nonces whose blocks
 one query touches are the same, with the same nonce, or two digests in the log agree in their
