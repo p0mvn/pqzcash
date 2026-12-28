@@ -32,6 +32,7 @@ import PQZcash.Hinoki.Capture.Replay
 import PQZcash.Hinoki.Capture.RingSwitch
 import PQZcash.Hinoki.Capture.Verifier
 import PQZcash.Hinoki.Capture.WriteKey
+import PQZcash.Hinoki.Capture.WriteKeyWitness
 import PQZcash.Hinoki.Complete.Opening
 import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningMerkle
@@ -4550,6 +4551,15 @@ assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_additionStep
 assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_placementStep
 assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_binaryCircuit
 assert_axioms PQZcash.Hinoki.Relation.Reader.binaryFrames
+
+-- A key that the round trip of a key file is about (`PQZcash/Hinoki/Capture/WriteKeyWitness.lean`):
+-- the small key of the verifier's witness meets `Exportable`, `Compiled` and `Fits`, and the
+-- two theorems hold at it.
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_exportable
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_compiled
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_fits
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_parse_encode
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_exportKey
 /-! ## The completeness of the ring switch (`PQZcash/Hinoki/Complete/RingSwitch*.lean`) -/
 
 -- An honest prover's rounds of a sumcheck over the products of two tables, for any challenges.
