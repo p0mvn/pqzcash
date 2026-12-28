@@ -122,4 +122,27 @@ theorem joinAcceptOf_eq (setup : Setup) (c : Circuit) (r : List F128) (s : Trans
     (block : List F128) : joinAcceptOf setup c r s block = (joinBlocks setup c).accept r s block :=
   Blocks.acceptOfWork_eq _ (joinReach?_iff c) _ (joinMemTest_iff setup c) r s block
 
+/-! ## The block of four -/
+
+/-- The replay of the lead of the block of four: its data at a state, if a run leads there. -/
+def fourReach? (c : Circuit) (s : Transcript) : Option (List F128 × F128 × Bitz.Layer) :=
+  workReach? 4 (fourLead c ()) (fourEntries c) (fourConsume c) (fourSpell c) s
+
+/-- **The replay of the block of four finds the data of exactly the runs that lead to the
+state.** -/
+theorem fourReach?_iff (c : Circuit) (s : Transcript) (d : List F128 × F128 × Bitz.Layer) :
+    fourReach? c s = some d
+      ↔ ∃ i : Reach 4 (fourLead c), afterWork i.exchange.transcript i.nonce = s ∧ i.data = d :=
+  workReach?_iff (spells_fourLead c) (plays_fourLead c) s d
+
+/-- The computed blocks of the block of four at a state. -/
+def fourAcceptOf (setup : Setup) (c : Circuit) (r : List F128) (s : Transcript)
+    (block : List F128) : Bool :=
+  Blocks.acceptOfWork (fourReach? c) (fourMemTest setup c) r s block
+
+/-- **The computed blocks of the block of four are `Blocks.accept` of its family.** -/
+theorem fourAcceptOf_eq (setup : Setup) (c : Circuit) (r : List F128) (s : Transcript)
+    (block : List F128) : fourAcceptOf setup c r s block = (fourBlocks setup c).accept r s block :=
+  Blocks.acceptOfWork_eq _ (fourReach?_iff c) _ (fourMemTest_iff setup c) r s block
+
 end PQZcash.Hinoki.Composition.RingSwitchTie
