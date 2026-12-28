@@ -46,8 +46,8 @@ def batchRoundSetsTest (key : Key) (layout : BitzLayout) (bits : ℕ → Bool)
     && Pallas.agreeCoefficientsTest
       (Pallas.quadraticCoefficients
         (d.result.snd.fst.fst.eval (Bitz.Bridge.pallasPad layout bits))
-        (d.result.snd.snd.fst.eval (Bitz.Bridge.pallasPad layout bits),
-          d.result.snd.snd.snd.eval (Bitz.Bridge.pallasPad layout bits)))
+        { constant := d.result.snd.snd.fst.eval (Bitz.Bridge.pallasPad layout bits),
+          quadratic := d.result.snd.snd.snd.eval (Bitz.Bridge.pallasPad layout bits) })
       (Pallas.productRound d.result.fst.toList.length
         (Pallas.triplePad key.relation.pallasLayout (Bitz.Bridge.pallasPad layout bits) 0)
         (fun j => (Pallas.eqTable d.result.fst.toList).getD j 0

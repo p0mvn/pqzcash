@@ -269,7 +269,8 @@ theorem batchRoundsBefore_sound (S : Sumcheck Fp 2) (hS : S.IsSum) (pads : ℕ �
             (asked (batchRoundsBefore layout claim n) O e) data x
           ∧ data.1.2.size = i
           ∧ x ∈ agreeSet
-            (quadraticRound (data.1.1.eval pads) (data.2.1.eval pads, data.2.2.eval pads))
+            (quadraticRound (data.1.1.eval pads)
+              { constant := data.2.1.eval pads, quadratic := data.2.2.eval pads })
             (S.poly data.1.2.toList) := by
   have hloop := result_forIn_cut (O := O)
     (P := fun k (b : Affine × Array Fp) (s : Exchange) => b.2.size = k
@@ -279,7 +280,8 @@ theorem batchRoundsBefore_sound (S : Sumcheck Fp 2) (hS : S.IsSum) (pads : ℕ �
               (asked (batchRoundsBefore layout claim n) O e) data x
             ∧ data.1.2.size = i
             ∧ x ∈ agreeSet
-              (quadraticRound (data.1.1.eval pads) (data.2.1.eval pads, data.2.2.eval pads))
+              (quadraticRound (data.1.1.eval pads)
+                { constant := data.2.1.eval pads, quadratic := data.2.2.eval pads })
               (S.poly data.1.2.toList)))
     (fun round state => batchRound layout round state) (List.range' 0 n) ?_ ?_ h
   · rw [List.length_range'] at hloop
@@ -301,7 +303,8 @@ theorem batchRoundsBefore_sound (S : Sumcheck Fp 2) (hS : S.IsSum) (pads : ℕ �
     dsimp only at hnext
     rw [Pallas.batchRoundClaim, Pallas.Affine.eval_addScaled, Pallas.Affine.eval_addScaled,
       Pallas.Affine.eval_scale, Array.toList_push] at hnext
-    have hpoly : (quadraticRound (b.1.eval pads) (constant.eval pads, quadratic.eval pads)).eval x
+    have hpoly : (quadraticRound (b.1.eval pads)
+          { constant := constant.eval pads, quadratic := quadratic.eval pads }).eval x
         = S.claim (b.2.toList ++ [x]) := by
       rw [eval_quadraticRound]
       linear_combination hnext
@@ -370,7 +373,8 @@ points where the polynomial that the round sent agrees with the round's polynomi
 triples' pads without being it. -/
 noncomputable def batchRoundSetAt (layout : PallasLayout) (pads : ℕ → Fp) (mix : List Fp)
     (claim : Affine) (earlier : List Fp) (masked : Affine × Affine) : Finset Fp :=
-  agreeSet (quadraticRound (claim.eval pads) (masked.1.eval pads, masked.2.eval pads))
+  agreeSet (quadraticRound (claim.eval pads)
+      { constant := masked.1.eval pads, quadratic := masked.2.eval pads })
     ((productSumcheck mix.length (triplePad layout pads 0)
       (fun j => (eqTable mix).getD j 0 * triplePad layout pads 1 j)).poly earlier)
 
