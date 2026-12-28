@@ -3065,6 +3065,7 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.flatMap_entries_layers
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.rounds_eq_of_entries
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.layer_eq_of_entries
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.layers_eq_of_entries
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.length_flatMap_layers_eq
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.length_flatMap_layers
 
 -- What an accepted exchange went through (`Exchange.lean`): before the product tree, steps
@@ -3091,13 +3092,22 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.position_of_hit
 -- What a state of the stage's transcript holds (`Data.lean`): the messages before the product
 -- tree are read from the history at its start, and two data of the same shape with the same
 -- history are the same, so a state fixes what was read and sampled before it and a set that
--- is written by the data is one set.
+-- is written by the data is one set. The place of a state in the product tree is the number
+-- of entries of its history from the nonce of the root point on, the message after the
+-- `layout.folds + 9` messages that follow the header. Data that start the tree there give a
+-- state at the place that their shape fixes, so a set that is written by such data of one
+-- shape is empty for a state at another place.
 assert_computable PQZcash.Hinoki.Composition.BitzTie.firstOf
 assert_computable PQZcash.Hinoki.Composition.BitzTie.TreeData.history
+assert_computable PQZcash.Hinoki.Composition.BitzTie.afterAbsorbed
+assert_computable PQZcash.Hinoki.Composition.BitzTie.treePlace
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.length_header
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.firstOf_append
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.TreeData.eq_of_history
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_dataSet_le
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.afterAbsorbed_append
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.treePlace_of_shaped
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.treePlace_of_mem_dataSet
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.leavesOf_first
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.rootTable_first
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.treeStart_first
@@ -3109,6 +3119,8 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.batchValues_first
 -- of work with the term `Term.block` that `Verifier/Terms.lean` has for it. Each charges a
 -- query of the fifth stage its term, and any other query nothing, for a grid that key
 -- generation takes: a state outside the context of the fp64 reduction has no block in a class.
+-- The sets of a round, of a join and of the last block are empty unless the state is at the
+-- place of that challenge.
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockWay_stage
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockWay_bad
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_rootTargets_le

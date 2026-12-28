@@ -137,11 +137,13 @@ def rootTargets (before : blake3.Log) (s : Transcript) (earlier : List F128) : S
 
 /-- **The set of the challenge of round `round` of layer `layer`**, for the log before the
 challenge is touched and the state that it is sampled from: the set of `roundSetAt`, for the
-layers and the rounds before that the state holds and the two masked fields of the round. -/
+layers and the rounds before that the state holds and the two masked fields of the round. It
+is empty unless the state is at the place of that round, after the messages before the tree
+that the layout counts. -/
 noncomputable def roundTargets (layer round : ℕ) (before : blake3.Log) (s : Transcript)
     (_ : List F128) : Set F128 :=
   dataSet (fun d => d.Shaped (layout.grid.logColumns + 2)
-      ((Bitz.layerRounds layout.grid).take layer) round 2)
+      ((Bitz.layerRounds layout.grid).take layer) round 2 ∧ d.Placed compact layout)
     (fun d => roundSetAt (clip (maskWords layout.grid) (reading before s).masks)
       ((d.rounds.map RawRound.round).foldl roundStep
         (roundStart (d.leaves compact layout (reading before s)) (d.state compact layout)
@@ -157,12 +159,13 @@ noncomputable def tauTargets (layer : ℕ) (before : blake3.Log) (s : Transcript
 
 /-- **The set of the challenge that joins the children of layer `layer`**, for the log before
 the challenge is touched and the state that it is sampled from: the set of `joinSetAt`, for the
-layers before and the rounds of the layer that the state holds, and its two masked children. -/
+layers before and the rounds of the layer that the state holds, and its two masked children.
+It is empty unless the state is at the place of that join. -/
 def joinTargets (layer : ℕ) (before : blake3.Log) (s : Transcript) (_ : List F128) :
     Set F128 :=
   dataSet (fun d => d.Shaped (layout.grid.logColumns + 2)
       ((Bitz.layerRounds layout.grid).take layer)
-      ((Bitz.layerRounds layout.grid).getD layer 0) 6)
+      ((Bitz.layerRounds layout.grid).getD layer 0) 6 ∧ d.Placed compact layout)
     (fun d => joinSetAt (clip (maskWords layout.grid) (reading before s).masks)
       (d.leaves compact layout (reading before s)) (d.state compact layout)
       (layout.grid.logRows - layer) ((d.rounds.map RawRound.round).map (·.challenge))
@@ -170,9 +173,11 @@ def joinTargets (layer : ℕ) (before : blake3.Log) (s : Transcript) (_ : List F
 
 /-- **The set of a coordinate of the last block**, for the log before the block is touched, the
 state that the block is sampled from, and the coordinates before: the set of the batch of the
-forms, for the root point and the layers that the state holds. -/
+forms, for the root point and the layers that the state holds. It is empty unless the state is
+at the place of the last block. -/
 def batchTargets (before : blake3.Log) (s : Transcript) (earlier : List F128) : Set F128 :=
-  dataSet (fun d => d.Shaped (layout.grid.logColumns + 2) (Bitz.layerRounds layout.grid) 0 0)
+  dataSet (fun d => d.Shaped (layout.grid.logColumns + 2) (Bitz.layerRounds layout.grid) 0 0
+      ∧ d.Placed compact layout)
     (fun d => batchBad
       (batchGap layout (d.first compact layout) (reading before s).masks
         (d.leaves compact layout (reading before s)) d.fields d.done)
@@ -188,7 +193,7 @@ theorem ncard_rootTargets_le (before : blake3.Log) (s : Transcript) (earlier : L
 theorem ncard_roundTargets_le (layer round : ℕ) (before : blake3.Log) (s : Transcript)
     (earlier : List F128) :
     (roundTargets compact layout reading layer round before s earlier).ncard ≤ 2 :=
-  ncard_dataSet_le (fun _ hd => hd) (fun _ => ncard_roundSetAt_le _ _ _ _) s
+  ncard_dataSet_le (fun _ hd => hd.1) (fun _ => ncard_roundSetAt_le _ _ _ _) s
 
 /-- The set of a sacrifice challenge has at most two elements. -/
 theorem ncard_tauTargets_le (layer : ℕ) (before : blake3.Log) (s : Transcript)
@@ -200,12 +205,12 @@ theorem ncard_tauTargets_le (layer : ℕ) (before : blake3.Log) (s : Transcript)
 theorem ncard_joinTargets_le (layer : ℕ) (before : blake3.Log) (s : Transcript)
     (earlier : List F128) :
     (joinTargets compact layout reading layer before s earlier).ncard ≤ 2 :=
-  ncard_dataSet_le (fun _ hd => hd) (fun _ => ncard_joinSetAt_le _ _ _ _ _ _ _) s
+  ncard_dataSet_le (fun _ hd => hd.1) (fun _ => ncard_joinSetAt_le _ _ _ _ _ _ _) s
 
 /-- The set of a coordinate of the last block has at most two elements. -/
 theorem ncard_batchTargets_le (before : blake3.Log) (s : Transcript) (earlier : List F128) :
     (batchTargets compact layout reading before s earlier).ncard ≤ 2 :=
-  ncard_dataSet_le (fun _ hd => hd)
+  ncard_dataSet_le (fun _ hd => hd.1)
     (fun _ => (ncard_batchBad_le _ _ _).trans (by norm_num)) s
 
 /-! ## The classes -/
