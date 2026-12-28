@@ -109,8 +109,8 @@ theorem leaves?_sound {key : Key} {c : Transcript} {claim : Pallas.Claim}
               obtain ⟨rfl, rfl, rfl⟩ := hrun
               exact ⟨canon c.history, d0.publicInputs, proofWithBits (proofWithPallas d0.proof
                 (streamAfter (c.history.take p) ((key.relation.batch d0.publicInputs
-                  start).runTables (canon c.history)).2)) bits', start, pallas', out, hstart, hpallas, hout, hc,
-                rfl, rfl, rfl⟩
+                  start).runTables (canon c.history)).2)) bits', start, pallas', out, hstart,
+                hpallas, hout, hc, rfl, rfl, rfl⟩
             · exact absurd hrun (by simp)
           · exact absurd hrun (by simp)
       · exact absurd hd0 (by simp)
