@@ -151,6 +151,7 @@ import PQZcash.Hinoki.Soundness.Composition.CircuitWork
 import PQZcash.Hinoki.Soundness.Composition.Consumes
 import PQZcash.Hinoki.Soundness.Composition.Counted
 import PQZcash.Hinoki.Soundness.Composition.Find.Asked
+import PQZcash.Hinoki.Soundness.Composition.Find.Bitz
 import PQZcash.Hinoki.Soundness.Composition.Find.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Find.CircuitWork
 import PQZcash.Hinoki.Soundness.Composition.Find.Events
@@ -6797,3 +6798,18 @@ assert_axioms PQZcash.Hinoki.Composition.not_exists_mem_nil_bad
 assert_axioms PQZcash.Hinoki.Composition.exists_mem_cons_event
 assert_axioms PQZcash.Hinoki.Composition.exists_mem_append_event
 assert_axioms PQZcash.Hinoki.Composition.not_exists_mem_nil_event
+-- find-b2: the finders of the fifth stage's classes
+-- (`PQZcash/Hinoki/Soundness/Composition/Find/Bitz.lean`), for a reading that is a parameter: the
+-- search on the computed twin of each class's argument, moved to the class by `Finder.ofIff`, so
+-- the specifications stand only in the property. The classes by name (`BitzClass`), listed in
+-- the order of the stage's ties (`bitzStageTies_ways`), and the stage's one event
+-- (`bitzStageTies_extra`, `contextGuessFinder`). `bitzClassFinder`, at `bitzReading`, is not
+-- computed until `bitzReading` is. The `+choice` is that of `find-a`'s searches (`workFinder`,
+-- `primesFinder`) and of the twins (Mathlib's `Nat.minFac`, CompPoly's ring of `F128`).
+assert_computable PQZcash.Hinoki.Composition.BitzTie.primesClassFinder +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.blockWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzClasses
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.map_way_bitzClasses
+assert_computable PQZcash.Hinoki.Composition.BitzTie.BitzClass.finder +choice
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies_ways
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies_extra
