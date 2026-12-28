@@ -295,4 +295,58 @@ theorem deltaAcceptOf_eq (setup : Setup) (r : Reading) (s : Transcript) (block :
     deltaAcceptOf setup r s block = (deltaBlocks setup).accept r s block :=
   Blocks.acceptOfWork_eq _ (deltaReach?_iff setup) _ (deltaMemTest_iff setup) r s block
 
+/-! ## The last scalar of the trace packing -/
+
+/-- The number of entries after the first part, for the last scalar. -/
+abbrev etaRest (setup : Setup) : ℕ :=
+  4 * setup.grid.logBits + (128 + (challengeEntries 128 + (1 + 0)))
+
+/-- The bytes read after the first part, for the last scalar. -/
+def etaRestConsume (setup : Setup) : Bool → List Transcript.Entry → List UInt8 :=
+  Consume.bind (4 * setup.grid.logBits) (roundsConsume setup.grid.logBits)
+    (Consume.bind 128 (traceValuesConsume 128) (Consume.bind (challengeEntries 128)
+      (challengeConsume 128) (Consume.bind 1 fieldConsume Consume.none)))
+
+/-- **The lead of the last scalar replays.** -/
+theorem etaReplay (setup : Setup) :
+    LeadReplay (etaLead setup) (switchEntries setup (etaRest setup))
+      (switchConsume setup (etaRestConsume setup)) (etaSpell setup)
+      (switchTables setup (etaRest setup)) (switchParam setup (etaRest setup)) :=
+  switchReplay setup (next := fun b => Bitz.rounds setup.grid.logBits >>= fun rounds =>
+      traceValues 128 >>= fun values => Bitz.challenge 128 >>= fun delta =>
+        Bitz.field >>= fun blinded => Pure.pure (b, rounds, values, delta, blinded))
+    (fun _ => rfl)
+    (fun _ => Plays.bind (plays_rounds _) fun _ =>
+      Plays.bind (plays_traceValues 128) fun _ => Plays.bind (plays_challenge 128) fun _ =>
+        Plays.bind plays_field fun _ => Plays.pure _)
+    ((spells_etaLead setup).of_eq (by
+      unfold etaEntries firstEntries switchEntries bindingLeadEntries
+      cases setup.circuit
+      · simp [etaRest, challengeEntries]
+      · simp [binaryOf, etaRest, challengeEntries]; omega))
+
+/-- The replay of the lead of the last scalar: its data at a state, if a run leads there. -/
+def etaReach? (setup : Setup) (s : Transcript) :
+    Option (Option (BinaryMessages × F128) × List Bitz.Round × List F128 × List F128 × F128) :=
+  workReach? 1 (etaLead setup) (switchEntries setup (etaRest setup))
+    (switchConsume setup (etaRestConsume setup)) (etaSpell setup)
+    (switchTables setup (etaRest setup)) (switchParam setup (etaRest setup)) s
+
+/-- **The replay of the last scalar finds the data of exactly the runs that lead to the
+state.** -/
+theorem etaReach?_iff (setup : Setup) (s : Transcript)
+    (d : Option (BinaryMessages × F128) × List Bitz.Round × List F128 × List F128 × F128) :
+    etaReach? setup s = some d
+      ↔ ∃ i : Reach 1 (etaLead setup), afterWork i.exchange.transcript i.nonce = s ∧ i.data = d :=
+  workReach?_iff (etaReplay setup) s d
+
+/-- The computed blocks of the last scalar at a state. -/
+def etaAcceptOf (setup : Setup) (r : Reading) (s : Transcript) (block : List F128) : Bool :=
+  Blocks.acceptOfWork (etaReach? setup) (etaMemTest setup) r s block
+
+/-- **The computed blocks of the last scalar are `Blocks.accept` of their family.** -/
+theorem etaAcceptOf_eq (setup : Setup) (r : Reading) (s : Transcript) (block : List F128) :
+    etaAcceptOf setup r s block = (etaBlocks setup).accept r s block :=
+  Blocks.acceptOfWork_eq _ (etaReach?_iff setup) _ (etaMemTest_iff setup) r s block
+
 end PQZcash.Hinoki.Composition.RingSwitchTie
