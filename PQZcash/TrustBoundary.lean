@@ -56,6 +56,7 @@ import PQZcash.Hinoki.Proof
 import PQZcash.Hinoki.Relation.Bytes
 import PQZcash.Hinoki.Relation.WriteBytes
 import PQZcash.Hinoki.Relation.WriteReader
+import PQZcash.Hinoki.Relation.WriteShift
 import PQZcash.Hinoki.RingSwitch
 import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
@@ -4527,6 +4528,14 @@ assert_axioms PQZcash.Hinoki.Relation.readsEnd_afterBinary
 assert_axioms PQZcash.Hinoki.Relation.reads_afterRule
 assert_axioms PQZcash.Hinoki.Relation.readsRest_of_frames
 
+-- The steps of the reader of a binary circuit, on bytes among other bytes
+-- (`PQZcash/Hinoki/Relation/WriteShift.lean`): each reads there what it reads of the bytes alone.
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_bind
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_number
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_skip
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_tag_bind
+assert_axioms PQZcash.Hinoki.Relation.Reader.wireNeeds_shift
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_affine
 /-! ## The completeness of the ring switch (`PQZcash/Hinoki/Complete/RingSwitch*.lean`) -/
 
 -- An honest prover's rounds of a sumcheck over the products of two tables, for any challenges.
