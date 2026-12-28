@@ -10,20 +10,22 @@ import PQZcash.Hinoki.Relation.WriteReader
 
 `Relation.encode_eq` writes the bytes of a compiled circuit as the bytes of its parts, one after
 another. `Relation.readsAt_front` reads back the first parts: the eight numbers, the slots and
-the equations, for numbers that fit in their bytes (`Relation.FrontFits`). `Relation.parse_encode`
-gives the round trip from that, from what the checks of `Relation.parse` ask of the circuit
-(`Relation.Compiled`), which halo2's compiler guarantees, and from the reading of the parts that
-are left (`Relation.ReadsRest`).
+the equations. `Relation.reads_afterEquations` reads back the next: the tag of factored gates,
+the products and the public cells. Where the tag of factored gates is not written, the reader
+looks at the next bytes, and `Relation.factoredTag_absent` shows that they are not the tag.
+Both are for numbers that fit in their bytes (`Relation.Fits`), which halo2's types give.
+`Relation.parse_encode` gives the round trip from them, from what the checks of
+`Relation.parse` ask of the circuit (`Relation.Compiled`), which halo2's compiler guarantees,
+and from the reading of the parts that are left (`Relation.ReadsRest`).
 
 ## What is proved, and what is not
 
-Proved: `Relation.encode_eq`, `Relation.readsAt_front`, `Relation.reads_relation` and
-`Relation.parse_encode`.
+Proved: `Relation.encode_eq`, `Relation.readsAt_front`, `Relation.factoredTag_absent`,
+`Relation.reads_afterEquations`, `Relation.reads_relation` and `Relation.parse_encode`.
 
-Not proved: that the reader reads back the parts after the equations: the tag of factored gates,
-the products, the public cells, the rule of the public inputs, the binary circuit, the bit
-products and the point selections. `Relation.ReadsRest` holds it, and `Relation.parse_encode`
-takes it as a hypothesis.
+Not proved: that the reader reads back the parts after the public cells: the rule of the public
+inputs, the binary circuit, the bit products and the point selections. `Relation.ReadsRest`
+holds it, and `Relation.parse_encode` takes it as a hypothesis.
 -/
 
 namespace PQZcash.Hinoki
@@ -403,6 +405,367 @@ theorem readsAt_front (r : Relation) (h : r.FrontFits) :
   refine readsAt_bind hequations ?_
   exact readsAt_pure _
 
+section
+
+open Reader
+
+/-- The byte `i` of a number written in `width` bytes is its digit `i` in base 256. -/
+theorem getElem!_leBytes (width n i : ℕ) (h : i < width) :
+    (leBytes width n)[i]! = UInt8.ofNat (n / 256 ^ i % 256) := by
+  induction width generalizing n i with
+  | zero => omega
+  | succ width ih =>
+    rw [leBytes, putLE, putLE_eq]
+    cases i with
+    | zero =>
+      rw [getElem!_append_left (by rw [ByteArray.size_push]; omega)]
+      have := ByteArray.getElem!_push_eq ByteArray.empty (UInt8.ofNat (n % 256))
+      rw [ByteArray.size_empty] at this
+      rw [this, pow_zero, Nat.div_one]
+    | succ i =>
+      have hsize : (ByteArray.empty.push (UInt8.ofNat (n % 256))).size = 1 := by
+        rw [ByteArray.size_push, ByteArray.size_empty]
+      have hbyte := getElem!_append_right (ByteArray.empty.push (UInt8.ofNat (n % 256)))
+        (putLE .empty width (n / 256)) i
+      rw [hsize, Nat.add_comm 1 i] at hbyte
+      rw [hbyte, ← leBytes, ih _ _ (by omega), pow_succ', Nat.div_div_eq_div_mul]
+
+/-- A number written in `width` bytes is `width` bytes. -/
+theorem size_leBytes (width n : ℕ) : (leBytes width n).size = width := by
+  rw [leBytes, size_putLE, ByteArray.size_empty, Nat.zero_add]
+
+/-- Bytes that start with a byte that is not the byte of a tag at the same place do not
+start with the tag. -/
+theorem extract_ne_of_getElem!_ne {x y tag : ByteArray} {i : ℕ} (hx : i < x.size)
+    (htag : i < tag.size) (h : x[i]! ≠ tag[i]!) : (x ++ y).extract 0 tag.size ≠ tag := by
+  intro heq
+  apply h
+  have hi : i < ((x ++ y).extract 0 tag.size).size := by rw [heq]; exact htag
+  have hxy : i < (x ++ y).size := by rw [ByteArray.size_append]; omega
+  rw [← getElem!_append_left (b := y) hx]
+  conv_rhs => rw [← heq]
+  rw [getElem!_pos ((x ++ y).extract 0 tag.size) i hi, ByteArray.getElem_extract,
+    getElem!_pos (x ++ y) i hxy]
+  simp
+
+/-- The last of the 8 bytes of a number below `2 ^ 62` is below 64. -/
+theorem byte_lt_of_lt (n : ℕ) (hn : n < 2 ^ 62) : (leBytes 8 n)[7]!.toNat < 64 := by
+  rw [getElem!_leBytes _ _ _ (by decide), UInt8.toNat_ofNat']
+  have h7 : (256 : ℕ) ^ 7 = 72057594037927936 := by decide
+  have h62 : (2 : ℕ) ^ 62 = 4611686018427387904 := by decide
+  rw [h7]
+  rw [h62] at hn
+  omega
+
+/-- The bytes of a shape of the public inputs start with its tag. -/
+theorem instanceRuleBytes_shape (columns : List (List InstanceValue)) :
+    ∃ rest, instanceRuleBytes (.shape columns) = "BitZ instance shape v1".toUTF8 ++ rest := by
+  unfold instanceRuleBytes
+  simp only [putInstanceRule]
+  rw [foldl_appending _ ?hcolumn, putU64, putLE_eq, ByteArray.empty_append,
+    ByteArray.append_assoc]
+  · exact ⟨_, rfl⟩
+  · intro out column
+    rw [foldl_appending _ ?hcell, foldl_appending _ ?hcell _ (putU64 .empty _), putU64, putU64,
+      putLE_eq out, ByteArray.append_assoc]
+    intro out cell
+    cases cell <;>
+    · show (out.push _).push _ = out ++ (ByteArray.empty.push _).push _
+      rw [push_eq (out.push _), push_eq out, push_eq (ByteArray.empty.push _),
+        ByteArray.append_assoc]
+
+/-- The bytes of a row limit are its tag and the limit. -/
+theorem instanceRuleBytes_rowLimit (rows : ℕ) :
+    instanceRuleBytes (.rowLimit rows) = "BitZ instance row limit v1".toUTF8 ++ leBytes 8 rows := by
+  simp only [instanceRuleBytes, putInstanceRule, putU64, putLE_eq_leBytes, ByteArray.empty_append]
+
+/-- A circuit that declares nothing of its public inputs writes nothing of them. -/
+theorem instanceRuleBytes_none : instanceRuleBytes .none = .empty := rfl
+
+/-- The tag of factored gates. -/
+abbrev factoredTag : ByteArray := "factored Pallas gates v1".toUTF8
+
+/-- Bytes that start with a tag whose first byte is not that of the tag of factored gates do
+not start with the tag of factored gates. -/
+theorem tag_ne (tag : String) (rest : ByteArray) (htag : 0 < tag.toUTF8.size)
+    (h : tag.toUTF8[0]! ≠ factoredTag[0]!) :
+    (tag.toUTF8 ++ rest).extract 0 factoredTag.size ≠ factoredTag :=
+  extract_ne_of_getElem!_ne htag (by decide) h
+
+/-- The products and the public cells of a compiled circuit fit in the bytes that they are
+written in, and those of a circuit without factored gates have two forms. The paths are under
+`halo2_proofs/src/plonk/hinoki/`. -/
+structure ProductsFit (r : Relation) : Prop where
+  /-- The equation of each product is below `2 ^ 62`: it is an index of `equations`
+  (`proof/keygen.rs:179`), a `Vec<Equation>`, and an `Equation` is a `Coefficient` and a
+  `Range<usize>` (`circuit/relation/mod.rs:318-321`), at least 16 bytes, so the vector has
+  fewer than `2 ^ 63 / 16` entries. -/
+  equation : ∀ product ∈ r.products.toList, product.equation < 2 ^ 62
+  /-- The number of forms, the number of terms of each form, and each term's slot fit: two
+  `usize`s written `as u64` (`proof/keygen.rs:181`, `:184`) and a `Var`, which is `u32`
+  (`circuit/relation/mod.rs:29`, written at `proof/keygen.rs:186`). -/
+  forms : ∀ product ∈ r.products.toList, product.forms.length < 2 ^ 64
+    ∧ ∀ form ∈ product.forms, form.length < 2 ^ 64 ∧ ∀ term ∈ form, term.slot < 2 ^ 32
+  /-- Without factored gates a product has two forms: `Compiler::mul` materializes both
+  operands unless the gates are factored (`circuit/relation/mod.rs:1009-1016`), so the one
+  product that it pushes is the one with `extra: Vec::new()` (`:1026-1032`). The reader reads
+  two forms without their number then (`proof/keygen.rs:180-182`). -/
+  twoForms : r.factored = false → ∀ product ∈ r.products.toList, product.forms.length = 2
+  /-- The equation of each public cell is below `2 ^ 62`, an index of `equations`
+  (`proof/keygen.rs:198`), as for a product. -/
+  publicEquation : ∀ cell ∈ r.publicCells.toList, cell.equation < 2 ^ 62
+  /-- Each cell is below `2 ^ 32`: it is a `Cell`, which is `u32` (`circuit/layout.rs:12`),
+  written in its 4 bytes (`proof/keygen.rs:199`). -/
+  publicCell : ∀ cell ∈ r.publicCells.toList, cell.cell < 2 ^ 32
+
+/-- **The tag of factored gates is not read where it is not written.** In a circuit without
+factored gates the bytes after the equations do not start with the tag, if the equation of
+the first product, or of the first public cell if there is no product, is below `2 ^ 62`. The
+tag's eighth byte is `d`, 100, and the last byte of such an index is below 64. Without products
+or public cells, the bytes start with another tag, or there are none. -/
+theorem factoredTag_absent (r : Relation) (h : r.ProductsFit) :
+    (catMap (productBytes false) r.products.toList ++ (catMap publicCellBytes r.publicCells.toList
+      ++ (instanceRuleBytes r.instanceRule ++ (binaryBytes r.binary ++ (bitProductsBytes r
+      ++ selectionsBytes r))))).extract 0 factoredTag.size ≠ factoredTag := by
+  have hbyte7 : factoredTag[7]!.toNat = 100 := by decide
+  cases hp : r.products.toList with
+  | cons product products =>
+    have hlt := byte_lt_of_lt _ (h.equation product (by rw [hp]; exact List.mem_cons_self ..))
+    rw [catMap_cons, ByteArray.append_assoc]
+    refine extract_ne_of_getElem!_ne (i := 7) ?_ (by decide) ?_
+    · show 7 < (leBytes 8 product.equation ++ _).size
+      rw [ByteArray.size_append, size_leBytes]; omega
+    · show (leBytes 8 product.equation ++ _)[7]! ≠ _
+      rw [getElem!_append_left (by rw [size_leBytes]; omega)]
+      intro heq
+      rw [heq] at hlt
+      omega
+  | nil =>
+    rw [catMap_nil, ByteArray.empty_append]
+    cases hc : r.publicCells.toList with
+    | cons cell cells =>
+      have hlt := byte_lt_of_lt _ (h.publicEquation cell (by rw [hc]; exact List.mem_cons_self ..))
+      rw [catMap_cons, ByteArray.append_assoc]
+      refine extract_ne_of_getElem!_ne (i := 7) ?_ (by decide) ?_
+      · show 7 < (leBytes 8 cell.equation ++ _).size
+        rw [ByteArray.size_append, size_leBytes]; omega
+      · show (leBytes 8 cell.equation ++ _)[7]! ≠ _
+        rw [getElem!_append_left (by rw [size_leBytes]; omega)]
+        intro heq
+        rw [heq] at hlt
+        omega
+    | nil =>
+      rw [catMap_nil, ByteArray.empty_append]
+      cases hrule : r.instanceRule with
+      | shape columns =>
+        obtain ⟨rest, hrest⟩ := instanceRuleBytes_shape columns
+        rw [hrest, ByteArray.append_assoc]
+        exact tag_ne _ _ (by decide) (by decide)
+      | rowLimit rows =>
+        rw [instanceRuleBytes_rowLimit, ByteArray.append_assoc]
+        exact tag_ne _ _ (by decide) (by decide)
+      | none =>
+        rw [instanceRuleBytes_none, ByteArray.empty_append]
+        cases hb : r.binary with
+        | some binary =>
+          simp only [binaryBytes, ByteArray.append_assoc]
+          exact tag_ne _ _ (by decide) (by decide)
+        | none =>
+          simp only [binaryBytes, ByteArray.empty_append]
+          by_cases hbp : r.bitProducts.isEmpty
+          · simp only [bitProductsBytes, hbp, ite_true, ByteArray.empty_append]
+            by_cases hs : r.selections.isEmpty
+            · simp only [selectionsBytes, hs, ite_true]
+              intro heq
+              have := congrArg ByteArray.size heq
+              simp at this
+              exact absurd this (by decide)
+            · simp only [selectionsBytes, hs, Bool.false_eq_true, ite_false,
+                ByteArray.append_assoc]
+              exact tag_ne _ _ (by decide) (by decide)
+          · simp only [bitProductsBytes, hbp, Bool.false_eq_true, ite_false,
+              ByteArray.append_assoc]
+            exact tag_ne _ _ (by decide) (by decide)
+
+namespace Reader
+
+/-- Read the rest of a compiled circuit after its public cells: the last lines of
+`Relation.Reader.relation`. -/
+def afterPublic (front : Front) (factored : Bool) (products : Array Product)
+    (publicCells : Array PublicCell) : Reader Relation := do
+  let instanceRule ← instanceRule front.instanceColumns
+  let mut binary := none
+  if ← tag? "binary circuit placement v1" then
+    binary := some (← binarySection)
+  let mut bitProducts := #[]
+  if ← tag? "batched Pallas bit products v1" then
+    let count ← u64
+    if count = 0 then throw "bit products are announced, and there are none"
+    bitProducts ← many count do
+      let equation ← u64
+      let output ← u32
+      let left ← u32
+      let right ← u32
+      return ({ equation := equation, output := output, left := left, right := right } : BitProduct)
+  let mut selections := #[]
+  if ← tag? "shared Pallas point selection v2" then
+    let count ← u64
+    if count = 0 then throw "point selections are announced, and there are none"
+    selections ← many count do
+      let rowCount ← u64
+      let coefficients ← many 2048 field
+      let rows ← many rowCount do
+        let equation ← u64
+        let low ← options 8
+        let middle ← options 8
+        let high ← options 16
+        return ({ equation := equation, low := low, middle := middle, high := high } : SelectionRow)
+      return ({ coefficients := coefficients.toList, rows := rows.toList } : Selection)
+  return {
+    bits := front.bits
+    rows := front.rows
+    adviceLength := front.adviceLength
+    slots := front.slots
+    equations := front.equations
+    factored := factored
+    products := products
+    publicCells := publicCells
+    instanceColumns := front.instanceColumns
+    instanceRule := instanceRule
+    binary := binary
+    bitProducts := bitProducts
+    selections := selections }
+/-- Read a product: the reader's loop body in `Relation.Reader.relation`. -/
+def productReader (factored : Bool) : Reader Product := do
+  let equation ← u64
+  let forms ← many (← if factored then u64 else pure 2) form
+  let coefficient ← field
+  return ({ equation := equation, forms := forms.toList, coefficient := coefficient } : Product)
+
+/-- Read a public cell: the reader's loop body in `Relation.Reader.relation`. -/
+def publicCellReader : Reader PublicCell := do
+  let equation ← u64
+  let cell ← u32
+  return ({ equation := equation, cell := cell } : PublicCell)
+
+/-- The reader of the parts after the equations reads the tag of factored gates, the products
+and the public cells, and then the rest. -/
+theorem afterEquations_eq (front : Front) : afterEquations front = (do
+    let factored ← tag? "factored Pallas gates v1"
+    let products ← many front.productCount (productReader factored)
+    let publicCells ← many front.publicCount publicCellReader
+    afterPublic front factored products publicCells) := rfl
+
+end Reader
+
+/-- **A product reads back**, for an equation below `2 ^ 62`, forms that fit in their bytes,
+and two forms in a circuit without factored gates. -/
+theorem readsAt_product (factored : Bool) (product : Product)
+    (hequation : product.equation < 2 ^ 62)
+    (hforms : product.forms.length < 2 ^ 64
+      ∧ ∀ form ∈ product.forms, form.length < 2 ^ 64 ∧ ∀ term ∈ form, term.slot < 2 ^ 32)
+    (htwo : factored = false → product.forms.length = 2) :
+    ReadsAt (productReader factored) (productBytes factored product) product := by
+  have h64 : ∀ n, n < 2 ^ 64 → n < 256 ^ 8 := fun n hn => lt_of_lt_of_eq hn (by decide)
+  have hequation' : product.equation < 256 ^ 8 := h64 _ (lt_trans hequation (by decide))
+  have hmany := readsAt_many Reader.form formBytes product.forms (fun form hform =>
+    readsAt_form form (hforms.2 form hform).1 (hforms.2 form hform).2)
+  have hvalue : (⟨product.equation, product.forms.toArray.toList, product.coefficient⟩ : Product)
+      = product := rfl
+  unfold productReader
+  cases factored with
+  | true =>
+    refine readsAt_of_value_eq ?_ hvalue
+    refine readsAt_bind (readsAt_number hequation') ?_
+    refine readsAt_bind (readsAt_number (h64 _ hforms.1)) ?_
+    refine readsAt_bind hmany ?_
+    exact readsAt_map _ (readsAt_field product.coefficient)
+  | false =>
+    rw [htwo rfl] at hmany
+    refine readsAt_of_value_eq (readsAt_of_eq ?_ (x := leBytes 8 product.equation
+      ++ (ByteArray.empty ++ (catMap formBytes product.forms
+        ++ leBytes 32 product.coefficient.val))) ?_) hvalue
+    · refine readsAt_bind (readsAt_number hequation') ?_
+      refine readsAt_bind (readsAt_pure 2) ?_
+      refine readsAt_bind hmany ?_
+      exact readsAt_map _ (readsAt_field product.coefficient)
+    · simp only [productBytes, Bool.false_eq_true, ite_false, ByteArray.empty_append]
+
+/-- **A public cell reads back**, for an equation below `2 ^ 62` and a cell below `2 ^ 32`. -/
+theorem readsAt_publicCell (cell : PublicCell) (hequation : cell.equation < 2 ^ 62)
+    (hcell : cell.cell < 2 ^ 32) : ReadsAt publicCellReader (publicCellBytes cell) cell :=
+  readsAt_bind (readsAt_number (lt_trans hequation (by decide)))
+    (readsAt_map (fun c => ({ equation := cell.equation, cell := c } : PublicCell))
+      (readsAt_number (lt_of_lt_of_eq hcell (by decide))))
+
+/-- The bytes of a compiled circuit up to the rule of its public inputs. -/
+def productsEnd (r : Relation) : ByteArray :=
+  frontBytes r ++ factoredBytes r ++ catMap (productBytes r.factored) r.products.toList
+    ++ catMap publicCellBytes r.publicCells.toList
+
+/-- **The tag of factored gates, the products and the public cells read back**, for a circuit
+whose products and public cells fit (`Relation.ProductsFit`), if the parts after them read
+back. -/
+theorem reads_afterEquations (r : Relation) (h : r.ProductsFit)
+    (hrest : Reads (Reader.afterPublic (Front.ofRelation r) r.factored r.products r.publicCells)
+      r.encode (productsEnd r).size r r.encode.size) :
+    Reads (Reader.afterEquations (Front.ofRelation r)) r.encode (frontBytes r).size r
+      r.encode.size := by
+  have henc : r.encode = frontBytes r ++ (factoredBytes r
+      ++ (catMap (productBytes r.factored) r.products.toList
+      ++ (catMap publicCellBytes r.publicCells.toList ++ (instanceRuleBytes r.instanceRule
+      ++ (binaryBytes r.binary ++ (bitProductsBytes r ++ selectionsBytes r)))))) := by
+    rw [encode_eq, frontBytes]; simp only [ByteArray.append_assoc]
+  have htag : Reads (tag? "factored Pallas gates v1") r.encode (frontBytes r).size r.factored
+      (frontBytes r ++ factoredBytes r).size := by
+    cases hf : r.factored with
+    | false =>
+      have hfb : factoredBytes r = .empty := by
+        simp only [factoredBytes, hf, Bool.false_eq_true, ite_false]
+      have habsent := factoredTag_absent r h
+      rw [henc, hfb, ByteArray.empty_append, ByteArray.append_empty, hf]
+      exact reads_tag_absent _ (frontBytes r) _ habsent
+    | true =>
+      have hfb : factoredBytes r = "factored Pallas gates v1".toUTF8 := by
+        simp only [factoredBytes, hf, ite_true]
+      have := readsAt_tag "factored Pallas gates v1" (frontBytes r)
+        (catMap (productBytes r.factored) r.products.toList
+          ++ (catMap publicCellBytes r.publicCells.toList ++ (instanceRuleBytes r.instanceRule
+          ++ (binaryBytes r.binary ++ (bitProductsBytes r ++ selectionsBytes r)))))
+      rw [henc, hfb, ByteArray.size_append, ← ByteArray.append_assoc]
+      exact this
+  have hproducts : Reads (many r.products.size (productReader r.factored)) r.encode
+      (frontBytes r ++ factoredBytes r).size r.products
+      (frontBytes r ++ factoredBytes r
+        ++ catMap (productBytes r.factored) r.products.toList).size := by
+    have := readsAt_many (productReader r.factored) (productBytes r.factored) r.products.toList
+      (fun product hproduct => readsAt_product _ product (h.equation product hproduct)
+        (h.forms product hproduct) (fun hf => h.twoForms hf product hproduct))
+      (frontBytes r ++ factoredBytes r)
+      (catMap publicCellBytes r.publicCells.toList ++ (instanceRuleBytes r.instanceRule
+          ++ (binaryBytes r.binary ++ (bitProductsBytes r ++ selectionsBytes r))))
+    rw [henc, ByteArray.size_append (a := frontBytes r ++ factoredBytes r)]
+    simp only [ByteArray.append_assoc] at this ⊢
+    exact this
+  have hpublic : Reads (many r.publicCells.size publicCellReader) r.encode
+      (frontBytes r ++ factoredBytes r ++ catMap (productBytes r.factored) r.products.toList).size
+      r.publicCells (productsEnd r).size := by
+    have := readsAt_many publicCellReader publicCellBytes r.publicCells.toList
+      (fun cell hcell => readsAt_publicCell cell (h.publicEquation cell hcell)
+        (h.publicCell cell hcell))
+      (frontBytes r ++ factoredBytes r ++ catMap (productBytes r.factored) r.products.toList)
+      (instanceRuleBytes r.instanceRule
+          ++ (binaryBytes r.binary ++ (bitProductsBytes r ++ selectionsBytes r)))
+    rw [henc, productsEnd, ByteArray.size_append (a := frontBytes r ++ factoredBytes r
+      ++ catMap (productBytes r.factored) r.products.toList)]
+    simp only [ByteArray.append_assoc] at this ⊢
+    exact this
+  rw [Reader.afterEquations_eq]
+  exact reads_bind htag (reads_bind hproducts (reads_bind hpublic hrest))
+
+
+end
+
 end Relation
 
 /-- What `Relation.parse` checks of a compiled circuit that it has read, beside the bytes: the
@@ -430,18 +793,28 @@ structure Relation.Compiled (r : Relation) : Prop where
   (`BinaryCircuitBuilder::derive`, `circuit/binary_circuit/mod.rs:635-647`). -/
   derivedInOrder : (r.binary.all (·.derivedInOrder)) = true
 
-/-- What is left open of the reader's round trip: the reader of the parts after the equations,
-started where they start in the bytes of the compiled circuit, reads the circuit and stops at
-the last byte. -/
-structure Relation.ReadsRest (r : Relation) : Prop where
-  /-- The parts after the equations read back. -/
-  afterEquations : Relation.Reader.Reads
-    (Relation.Reader.afterEquations (Relation.Front.ofRelation r))
-    r.encode (Relation.frontBytes r).size r r.encode.size
+/-- The numbers of a compiled circuit fit in the bytes that they are written in, as far as the
+round trip is proved: its front (`Relation.FrontFits`), and its products and public cells
+(`Relation.ProductsFit`). -/
+structure Relation.Fits (r : Relation) : Prop where
+  /-- The front fits. -/
+  front : r.FrontFits
+  /-- The products and the public cells fit. -/
+  products : r.ProductsFit
 
-/-- **The reader reads a compiled circuit from its bytes**, to the last byte, if its front fits
-in its bytes and the parts after the equations read back. -/
-theorem Relation.reads_relation {r : Relation} (hfits : r.FrontFits) (hrest : r.ReadsRest) :
+/-- What is left open of the reader's round trip: the reader of the parts after the public
+cells, started where they start in the bytes of the compiled circuit, reads the circuit and
+stops at the last byte. Those parts are the rule of the public inputs, the binary circuit, the
+bit products and the point selections. -/
+structure Relation.ReadsRest (r : Relation) : Prop where
+  /-- The parts after the public cells read back. -/
+  afterPublic : Relation.Reader.Reads
+    (Relation.Reader.afterPublic (Relation.Front.ofRelation r) r.factored r.products
+      r.publicCells) r.encode (Relation.productsEnd r).size r r.encode.size
+
+/-- **The reader reads a compiled circuit from its bytes**, to the last byte, if its numbers
+fit in their bytes and the parts after the public cells read back. -/
+theorem Relation.reads_relation {r : Relation} (hfits : r.Fits) (hrest : r.ReadsRest) :
     Relation.Reader.Reads Relation.Reader.relation r.encode 0 r r.encode.size := by
   obtain ⟨suffix, hsuffix⟩ : ∃ suffix, r.encode = Relation.frontBytes r ++ suffix :=
     ⟨Relation.factoredBytes r
@@ -450,15 +823,16 @@ theorem Relation.reads_relation {r : Relation} (hfits : r.FrontFits) (hrest : r.
       ++ Relation.instanceRuleBytes r.instanceRule ++ Relation.binaryBytes r.binary
       ++ Relation.bitProductsBytes r ++ Relation.selectionsBytes r,
       by rw [Relation.encode_eq, Relation.frontBytes]; simp only [ByteArray.append_assoc]⟩
-  have hfront := Relation.readsAt_front r hfits ByteArray.empty suffix
+  have hfront := Relation.readsAt_front r hfits.front ByteArray.empty suffix
   rw [ByteArray.empty_append, ByteArray.size_empty, Nat.zero_add, ← hsuffix] at hfront
   rw [Relation.Reader.relation_eq]
-  exact Relation.Reader.reads_bind hfront hrest.afterEquations
+  exact Relation.Reader.reads_bind hfront
+    (Relation.reads_afterEquations r hfits.products hrest.afterPublic)
 
 /-- **A compiled circuit reads back from its bytes**, if it has what `Relation.parse` checks
-(`Relation.Compiled`), its front fits in its bytes (`Relation.FrontFits`), and the parts after
-the equations read back (`Relation.ReadsRest`, which is not proved). -/
-theorem Relation.parse_encode {r : Relation} (hr : r.Compiled) (hfits : r.FrontFits)
+(`Relation.Compiled`), its numbers fit in their bytes (`Relation.Fits`), and the parts after
+the public cells read back (`Relation.ReadsRest`, which is not proved). -/
+theorem Relation.parse_encode {r : Relation} (hr : r.Compiled) (hfits : r.Fits)
     (hrest : r.ReadsRest) : Relation.parse r.encode = .ok r := by
   have hread : (Relation.Reader.relation.run r.encode).run 0 = .ok (r, r.encode.size) :=
     Relation.reads_relation hfits hrest

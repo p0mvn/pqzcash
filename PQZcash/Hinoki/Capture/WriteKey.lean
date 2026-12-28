@@ -22,7 +22,7 @@ Reading what they write gives it back:
 * `key_of_exportKey`: **the whole key file**. `KeyFile.key` of what `KeyFile.parse` reads of
   `exportKey key` is `key`, for a key that halo2 can export (`Exportable`) and whose compiled
   circuit has what `Relation.parse` checks (`Relation.Compiled`) and has numbers that fit in
-  their bytes (`Relation.FrontFits`), if the reader reads back the parts after the equations.
+  their bytes (`Relation.Fits`), if the reader reads back the parts after the public cells.
 
 ## What is proved, and what is not
 
@@ -32,9 +32,9 @@ Rust or by its key generation, at the lines that its docstring gives, and so is 
 (`PQZcash/Hinoki/Relation/WriteBytes.lean`).
 
 Not proved: that `Relation.Reader.relation` reads back the parts of a compiled circuit after
-its equations from the bytes that `Relation.encode` writes. `key_of_exportKey` takes it as the
-hypothesis `hrest` (`Relation.ReadsRest`), for the key's compiled circuit; the parts before are
-read back for numbers that fit in their bytes (`Relation.FrontFits`). That the Rust's writer
+its public cells from the bytes that `Relation.encode` writes. `key_of_exportKey` takes it as
+the hypothesis `hrest` (`Relation.ReadsRest`), for the key's compiled circuit; the parts before
+are read back for numbers that fit in their bytes (`Relation.Fits`). That the Rust's writer
 is the function of this file is read by eye; `export_key` also asserts that each input hashes
 to the key's digest, which only says which keys have a file, and is not transcribed.
 -/
@@ -73,27 +73,6 @@ theorem toList_toByteArray (bytes : List UInt8) : bytes.toByteArray.toList = byt
     List.toList_data_toByteArray]
 
 /-! ## A number of 8 bytes -/
-
-/-- The byte `i` of a number written in `width` bytes is its digit `i` in base 256. -/
-theorem getElem!_putLE (width n i : ℕ) (h : i < width) :
-    (putLE .empty width n)[i]! = UInt8.ofNat (n / 256 ^ i % 256) := by
-  induction width generalizing n i with
-  | zero => omega
-  | succ width ih =>
-    rw [putLE, putLE_eq]
-    cases i with
-    | zero =>
-      rw [getElem!_append_left (by rw [ByteArray.size_push]; omega)]
-      have := ByteArray.getElem!_push_eq ByteArray.empty (UInt8.ofNat (n % 256))
-      rw [ByteArray.size_empty] at this
-      rw [this, pow_zero, Nat.div_one]
-    | succ i =>
-      have hsize : (ByteArray.empty.push (UInt8.ofNat (n % 256))).size = 1 := by
-        rw [ByteArray.size_push, ByteArray.size_empty]
-      have hbyte := getElem!_append_right (ByteArray.empty.push (UInt8.ofNat (n % 256)))
-        (putLE .empty width (n / 256)) i
-      rw [hsize, Nat.add_comm 1 i] at hbyte
-      rw [hbyte, ih _ _ (by omega), pow_succ', Nat.div_div_eq_div_mul]
 
 /-- Two folds of digits agree if the digits agree on the indices that they fold. -/
 theorem foldr_digits_congr (digit digit' : ℕ → ℕ) (indices : List ℕ)
@@ -134,7 +113,8 @@ theorem readU64_putU64 (before after : ByteArray) {n : ℕ} (hn : n < 2 ^ 64) :
     rw [List.mem_range] at hi
     rw [getElem!_append_right,
       getElem!_append_left (by simp only [putU64, size_putLE, ByteArray.size_empty]; omega),
-      putU64, getElem!_putLE _ _ _ hi, UInt8.toNat_ofNat', Nat.mod_mod_of_dvd _ (by decide)]
+      putU64, ← Relation.leBytes, Relation.getElem!_leBytes _ _ _ hi, UInt8.toNat_ofNat',
+      Nat.mod_mod_of_dvd _ (by decide)]
   rw [foldr_digits_congr _ _ _ hdigit, foldr_range_digits,
     Nat.mod_eq_of_lt (lt_of_lt_of_eq hn (by decide))]
 
@@ -351,10 +331,10 @@ def exportKey (key : Key) : ByteArray := (KeyFile.ofKey key).write
 
 /-- **Reading a key's file gives the key back.** `KeyFile.parse` reads the file that
 `exportKey` writes of a key that halo2 can export, and `KeyFile.key` gives the key, if its
-compiled circuit has what `Relation.parse` checks, the numbers of its front fit in their bytes,
-and the parts after its equations read back (`hrest`, which is not proved). -/
+compiled circuit has what `Relation.parse` checks, its numbers fit in their bytes, and the
+parts after its public cells read back (`hrest`, which is not proved). -/
 theorem key_of_exportKey {key : Key} (hkey : Exportable key) (hcompiled : key.relation.Compiled)
-    (hfits : key.relation.FrontFits) (hrest : key.relation.ReadsRest) :
+    (hfits : key.relation.Fits) (hrest : key.relation.ReadsRest) :
     ∃ file, KeyFile.parse (exportKey key) = some file ∧ file.key = .ok key := by
   refine ⟨KeyFile.ofKey key, KeyFile.parse_write _ ?_ ?_, ?_⟩
   · have h8 : (putU64 .empty key.domain.length).size = 8 := by

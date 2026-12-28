@@ -4510,10 +4510,14 @@ assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_many
 assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_form
 -- The reader's round trip of a compiled circuit, part by part
 -- (`PQZcash/Hinoki/Relation/WriteBytes.lean`): the bytes of a circuit as the bytes of its
--- parts, and the parts up to the equations read back; the rest is `Relation.ReadsRest`.
+-- parts, and the parts up to the public cells read back, with the tag of factored gates not
+-- read where it is not written; the rest is `Relation.ReadsRest`.
 assert_axioms PQZcash.Hinoki.Relation.encode_eq
 assert_axioms PQZcash.Hinoki.Relation.readsAt_front
 assert_axioms PQZcash.Hinoki.Relation.reads_relation
+assert_axioms PQZcash.Hinoki.Relation.factoredTag_absent
+assert_axioms PQZcash.Hinoki.Relation.readsAt_product
+assert_axioms PQZcash.Hinoki.Relation.reads_afterEquations
 
 /-! ## The completeness of the ring switch (`PQZcash/Hinoki/Complete/RingSwitch*.lean`) -/
 
