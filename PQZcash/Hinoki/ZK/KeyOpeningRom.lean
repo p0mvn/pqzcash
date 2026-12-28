@@ -137,7 +137,7 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
   (ser serO : RoundMsg (Fin G.pins → F128) (Chunk (sorts Fp Fq2)) F128 → List UInt8)
   {Aux γ : Type}
   (Src : Source p Fp Fq2 Stmt (Hd × (Fin G.pins → F128)) (Fin G.pins → F128))
-  (T : StepSites) (cap : ℕ) (bb : ℕ → ℕ) (stmt : List (List UInt8))
+  (T : StepSites) (cap : ℕ) (bb : ℕ → ℕ) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -148,7 +148,7 @@ local notation "ℰ" =>
 local notation "𝒦" => rustCode (Hd := (Hd × (Fin G.pins → F128))) (G := G) Novel.beta128 k h₁
   h₂ K₀ K₁ hq₀ hq₁
 
-local notation "𝔏" => keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame
+local notation "𝔏" => keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
 
 set_option quotPrecheck false in
 local notation "𝔚₁" => stage₁ G K₀ K₁ (R₀.withPoints.nh + (ℰ).np)
@@ -234,7 +234,7 @@ theorem key_blocks_le {a₁ a₂ a₃ nc : ℕ} {cbits : List ℕ}
       keyBlocks cbits.length nc (2 * G.lanes₀ + 2 * G.lanes₁ + 4) cap bb
         (R₀.nh + G.pins + nRounds (kind p) rustCnt (schedule p) + a₁ + a₂ + a₃) := by
   obtain ⟨s₁, s₂, s₃⟩ := key_stage_sums (Fp := Fp) R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ (p := p) hO
-  have hsb := keyWorkChains_searchBlocks_le cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame hO hT
+  have hsb := keyWorkChains_searchBlocks_le cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame hO hT
   rw [s₁, s₂, s₃]
   unfold keyBlocks
   omega
@@ -269,7 +269,7 @@ production keys (`KeyProfiles.lean`).
   each geometry of `KeyOpeningFull.lean` (`KeyOpeningSites.lean`).
 
 The other hypotheses: `hall₀`, every header of `R₀` is the header of some blocks; `hq`, level
-1 opens a position; `hser`, `hserO`, `hstmt`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`, the
+1 opens a position; `hser`, `hserO`, `hstmt`, `hhead`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`, the
 encodings are shorter than `2 ^ 64` bytes; `hbb`, a search of the opening has fewer than
 `2 ^ 32` bits; `hsize`, an attempt has at most `2 ^ 64` blocks; `hh₁`, `hh₂`, the heights are
 at most `H`; `hX`, the entries of an oracle are few enough for the bound to be below `1`; the
@@ -294,6 +294,7 @@ theorem key_rom_successOnly_finite_security
     (hO : OpenSized G K₀ K₁ k a₁ a₂ a₃)
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hbb : ∀ i, bb i < 2 ^ 32) (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -309,11 +310,11 @@ theorem key_rom_successOnly_finite_security
     (hX : 2 ^ H * (2 * (Q₁ + Q₃ + c * (Tt + M))) ≤ 2 ^ 256) :
     EventClose
       (keyRealGame R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why D piv paths₁ paths₂ ser serO Src T cap bb
-        stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post)
+        stmt head hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post)
       (keySimGame R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why D piv paths₁ paths₂ ser serO T cap bb stmt
-        hdr hdrO₁ hdrO₂ frame x c pre post)
+        head hdr hdrO₁ hdrO₂ frame x c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + M)) * (A + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
-  have hN := (key_blocks_le (Fp := Fp) R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ T cap bb stmt hdr hdrO₁
+  have hN := (key_blocks_le (Fp := Fp) R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ T cap bb stmt head hdr hdrO₁
     hdrO₂ frame (p := p) hO hT).trans hTt
   have hu : UInt64.size = 2 ^ 64 := rfl
   have hmono : c * (Q₁ + Q₃ + c * ((𝔚₁).sum + 𝔍₁ + ((𝔚₂).sum + 𝔍₂) + ((𝔚₃).sum + 𝔍₃) + M)) *
@@ -329,8 +330,8 @@ theorem key_rom_successOnly_finite_security
       (Nat.add_le_add_left (Nat.mul_le_mul_left _ (Nat.add_le_add_right hN _)) _))).trans hX
   refine (recovery_model_rom_full_work_plain_rust_run_successOnly_finite_security (P := P)
     R₀.withPoints fq2 Novel.beta128 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why D piv paths₁ paths₂ ser serO 𝔏
-    (keyWorkChains_valid cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame hT.good hO hbb hstmt hhdr
-      hhdrO₁ hhdrO₂ hframe) Cm M₀ Sat TF (withPoints_hall R₀ hall₀) hq hser hserO hO.width
+    (keyWorkChains_valid cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame hT.good hO hbb hstmt hhead
+      hhdr hhdrO₁ hhdrO₂ hframe) Cm M₀ Sat TF (withPoints_hall R₀ hall₀) hq hser hserO hO.width
     𝔍₁ 𝔍₂ 𝔍₃ (by omega) (by omega) (by omega) hw c hpre hpost).mono ?_
   refine (work_error_bound_le h₁ h₂ H M A hh₁ hh₂ hM hA _ _ _ c Q₁ Q₃ q₁ q₃ hQ₁ hQ₃ hX').trans
     ?_
@@ -353,7 +354,7 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
   (ser serO : RoundMsg (Fin O.G.pins → F128) (Chunk (sorts Fp Fq2)) F128 → List UInt8)
   {Aux γ : Type}
   (Src : Source p Fp Fq2 Stmt (Hd × (Fin O.G.pins → F128)) (Fin O.G.pins → F128))
-  (T : StepSites) (cap : ℕ) (bb : ℕ → ℕ) (stmt : List (List UInt8))
+  (T : StepSites) (cap : ℕ) (bb : ℕ → ℕ) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -379,6 +380,7 @@ theorem opening_rom_successOnly_finite_security
     (hO : OpenSized O.G K₀ K₁ k a₁ a₂ a₃)
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hbb : ∀ i, bb i < 2 ^ 32) (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -394,13 +396,13 @@ theorem opening_rom_successOnly_finite_security
     (hX : 2 ^ H * (2 * (Q₁ + Q₃ + c * (Tt + M))) ≤ 2 ^ 256) :
     EventClose
       (keyRealGame R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why (O.layout p P.witnessWords hfit) piv paths₁
-        paths₂ ser serO Src T cap bb stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post)
+        paths₂ ser serO Src T cap bb stmt head hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post)
       (keySimGame R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why (O.layout p P.witnessWords hfit) piv paths₁
-        paths₂ ser serO T cap bb stmt hdr hdrO₁ hdrO₂ frame x c pre post)
+        paths₂ ser serO T cap bb stmt head hdr hdrO₁ hdrO₂ frame x c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + M)) * (A + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) :=
   key_rom_successOnly_finite_security R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why _ piv paths₁ paths₂ ser
-    serO Src T cap bb stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ hq hser hserO hO hT hbb
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hTt hsize hh₁ hh₂ hM hA hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃ hX
+    serO Src T cap bb stmt head hdr hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ hq hser hserO hO hT hbb
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hTt hsize hh₁ hh₂ hM hA hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃ hX
 
 end Opening
 
@@ -491,7 +493,7 @@ section Sizes
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt Wit HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
-  (fq2 : Block → Fq2) (Why : Type) {Aux γ : Type} (T : StepSites) (stmt : List (List UInt8))
+  (fq2 : Block → Fq2) (Why : Type) {Aux γ : Type} (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -525,7 +527,7 @@ noncomputable def joinSplit2RealGame
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
   keyRealGame R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le joinSplit2_queries₁_le Why
     (joinSplit2Layout p P.witnessWords hblocks) joinSplit2Piv paths₁ paths₂ ser serO Src T
-    128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
+    128 recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
 
 /-- **The simulated game at IronwoodJoinSplit with two inputs.** `keySimGame` at the parameters of
 `joinSplit2RealGame`. Neither a witness nor a relation is an argument. -/
@@ -535,7 +537,7 @@ noncomputable def joinSplit2SimGame
     PMF (Option γ) :=
   keySimGame R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le joinSplit2_queries₁_le Why
     (joinSplit2Layout p P.witnessWords hblocks) joinSplit2Piv paths₁ paths₂ ser serO T 128
-    recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x c pre post
+    recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame x c pre post
 
 /-- **Zero knowledge of the designed prover in the random-oracle model at IronwoodJoinSplit with two
 inputs, for a step list with given sizes.** For every profile `p` and compiled relation whose
@@ -551,8 +553,8 @@ This is statement 3 of three, `key_rom_successOnly_finite_security` at this open
 of the opening proved (`joinSplit2_openSized`). **The profile is a parameter, and what the theorem
 needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with tables, proved
 here for no circuit; `hT`, the sizes of the sites of the step list, which are not a site-by-site
-reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhdr`, `hhdrO₁`,
-`hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
+reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhead`, `hhdr`,
+`hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
 
 Where each number is read from.
 
@@ -585,7 +587,7 @@ theorem joinSplit2_rom_successOnly_finite_security
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -599,9 +601,9 @@ theorem joinSplit2_rom_successOnly_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
     (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 20) ≤ 2 ^ 237) :
     EventClose
-      (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+      (joinSplit2RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre post)
-      (joinSplit2SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (joinSplit2SimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         hblocks x c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 20)) * (2 ^ 22 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
   have e : R₀.nh + Geometry.joinSplit2.pins + nRounds (kind p) rustCnt (schedule p) + 57 + 66 +
@@ -609,9 +611,9 @@ theorem joinSplit2_rom_successOnly_finite_security
     have h2 : Geometry.joinSplit2.pins = 2 := rfl
     omega
   exact key_rom_successOnly_finite_security R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le
-    joinSplit2_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
+    joinSplit2_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt head hdr
     hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO joinSplit2_openSized hT
-    (fun i => (recovery16Bits_le i).trans_lt (by norm_num)) hstmt hhdr hhdrO₁ hhdrO₂ hframe
+    (fun i => (recovery16Bits_le i).trans_lt (by norm_num)) hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe
     (by rw [e]; exact hTt) hsize (H := 18) (M := 2 ^ 20) (A := 2 ^ 22) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
     ((Nat.mul_le_mul_left _ (Nat.mul_le_mul_left 2 hX)).trans (by norm_num))
@@ -646,7 +648,7 @@ theorem joinSplit2_rom_numeric_successOnly_finite_security_of_le
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -657,9 +659,9 @@ theorem joinSplit2_rom_numeric_successOnly_finite_security_of_le
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+      (joinSplit2RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre post)
-      (joinSplit2SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (joinSplit2SimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         hblocks x c pre post)
       (1 / 2 ^ 149) := by
   have h16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
@@ -668,9 +670,9 @@ theorem joinSplit2_rom_numeric_successOnly_finite_security_of_le
     refine ((keyBlocks_mono 18 128 recovery16Bits hcb hnc le_rfl).trans_eq
       (joinSplit2_keyBlocks _)).trans ?_
     omega
-  exact (joinSplit2_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
-    paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
-    hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
+  exact (joinSplit2_rom_successOnly_finite_security fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhead hhdr hhdrO₁
+    hhdrO₂ hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
     ((Nat.add_le_add_left (Nat.mul_le_mul_right _ hc) _).trans (by norm_num))).mono
     (key_numeric_error_bound_le hc (e := 107) (by norm_num) (by norm_num))
 
@@ -701,7 +703,7 @@ theorem joinSplit2_rom_numeric_successOnly_finite_security
     {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 40)
     (hcb : cbits.length = 357)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -712,15 +714,15 @@ theorem joinSplit2_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+      (joinSplit2RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat x w c pre post)
-      (joinSplit2SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (joinSplit2SimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
       (1 / 2 ^ 149) :=
-  joinSplit2_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
-    paths₁ paths₂ ser serO Src
+  joinSplit2_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame
+    R₀ paths₁ paths₂ ser serO Src
     (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat TF hall₀ hser hserO hT hcb.le le_rfl hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 end JoinSplit2
 
@@ -753,7 +755,7 @@ noncomputable def orchardRecoveryRealGame
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
   keyRealGame R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le orchardRecovery_queries₁_le Why
     (orchardRecoveryLayout p P.witnessWords hblocks) orchardRecoveryPiv paths₁ paths₂ ser serO Src T
-    128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
+    128 recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
 
 /-- **The simulated game at OrchardRecovery.** `keySimGame` at the parameters of
 `orchardRecoveryRealGame`. Neither a witness nor a relation is an argument. -/
@@ -763,7 +765,7 @@ noncomputable def orchardRecoverySimGame
     PMF (Option γ) :=
   keySimGame R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le orchardRecovery_queries₁_le Why
     (orchardRecoveryLayout p P.witnessWords hblocks) orchardRecoveryPiv paths₁ paths₂ ser serO T 128
-    recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x c pre post
+    recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame x c pre post
 
 /-- **Zero knowledge of the designed prover in the random-oracle model at OrchardRecovery, for a
 step list with given sizes.** For every profile `p` and compiled relation whose committed words fill
@@ -779,8 +781,8 @@ This is statement 3 of three, `key_rom_successOnly_finite_security` at this open
 of the opening proved (`orchardRecovery_openSized`). **The profile is a parameter, and what the
 theorem needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with tables,
 proved here for no circuit; `hT`, the sizes of the sites of the step list, which are not a
-site-by-site reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhdr`,
-`hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
+site-by-site reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`,
+`hhead`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
 
 Where each number is read from.
 
@@ -813,7 +815,7 @@ theorem orchardRecovery_rom_successOnly_finite_security
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -827,9 +829,9 @@ theorem orchardRecovery_rom_successOnly_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
     (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 20) ≤ 2 ^ 237) :
     EventClose
-      (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hblocks Cm M₀ Sat x w c pre post)
-      (orchardRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (orchardRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        Src hblocks Cm M₀ Sat x w c pre post)
+      (orchardRecoverySimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         hblocks x c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 20)) * (2 ^ 22 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
   have e : R₀.nh + Geometry.orchardRecovery.pins + nRounds (kind p) rustCnt (schedule p) + 57 + 66 +
@@ -837,9 +839,9 @@ theorem orchardRecovery_rom_successOnly_finite_security
     have h2 : Geometry.orchardRecovery.pins = 2 := rfl
     omega
   exact key_rom_successOnly_finite_security R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le
-    orchardRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
-    hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO orchardRecovery_openSized hT
-    (fun i => (recovery16Bits_le i).trans_lt (by norm_num)) hstmt hhdr hhdrO₁ hhdrO₂ hframe
+    orchardRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt head
+    hdr hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO orchardRecovery_openSized hT
+    (fun i => (recovery16Bits_le i).trans_lt (by norm_num)) hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe
     (by rw [e]; exact hTt) hsize (H := 18) (M := 2 ^ 20) (A := 2 ^ 22) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
     ((Nat.mul_le_mul_left _ (Nat.mul_le_mul_left 2 hX)).trans (by norm_num))
@@ -874,7 +876,7 @@ theorem orchardRecovery_rom_numeric_successOnly_finite_security_of_le
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -885,9 +887,9 @@ theorem orchardRecovery_rom_numeric_successOnly_finite_security_of_le
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hblocks Cm M₀ Sat x w c pre post)
-      (orchardRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (orchardRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        Src hblocks Cm M₀ Sat x w c pre post)
+      (orchardRecoverySimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         hblocks x c pre post)
       (1 / 2 ^ 149) := by
   have h16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
@@ -896,9 +898,9 @@ theorem orchardRecovery_rom_numeric_successOnly_finite_security_of_le
     refine ((keyBlocks_mono 18 128 recovery16Bits hcb hnc le_rfl).trans_eq
       (orchardRecovery_keyBlocks _)).trans ?_
     omega
-  exact (orchardRecovery_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
-    paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
-    hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
+  exact (orchardRecovery_rom_successOnly_finite_security fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame
+    R₀ paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhead hhdr hhdrO₁
+    hhdrO₂ hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
     ((Nat.add_le_add_left (Nat.mul_le_mul_right _ hc) _).trans (by norm_num))).mono
     (key_numeric_error_bound_le hc (e := 107) (by norm_num) (by norm_num))
 
@@ -930,7 +932,7 @@ theorem orchardRecovery_rom_numeric_successOnly_finite_security
     {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 41)
     (hcb : cbits.length = 369)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -941,16 +943,16 @@ theorem orchardRecovery_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat x w c pre post)
-      (orchardRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (orchardRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        Src (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat x w c pre post)
+      (orchardRecoverySimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
       (1 / 2 ^ 149) :=
-  orchardRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame
-    R₀
+  orchardRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt head hdr hdrO₁ hdrO₂
+    frame R₀
     paths₁ paths₂ ser serO Src
     (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat TF hall₀ hser hserO hT hcb.le le_rfl hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 end OrchardRecovery
 
@@ -983,7 +985,7 @@ noncomputable def saplingRecoveryRealGame
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
   keyRealGame R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le saplingRecovery_queries₁_le Why
     (saplingRecoveryLayout p P.witnessWords hblocks) saplingRecoveryPiv paths₁ paths₂ ser serO Src T
-    128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
+    128 recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
 
 /-- **The simulated game at SaplingRecovery.** `keySimGame` at the parameters of
 `saplingRecoveryRealGame`. Neither a witness nor a relation is an argument. -/
@@ -993,7 +995,7 @@ noncomputable def saplingRecoverySimGame
     PMF (Option γ) :=
   keySimGame R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le saplingRecovery_queries₁_le Why
     (saplingRecoveryLayout p P.witnessWords hblocks) saplingRecoveryPiv paths₁ paths₂ ser serO T 128
-    recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x c pre post
+    recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame x c pre post
 
 /-- **Zero knowledge of the designed prover in the random-oracle model at SaplingRecovery, for a
 step list with given sizes.** For every profile `p` and compiled relation whose committed words fill
@@ -1009,8 +1011,8 @@ This is statement 3 of three, `key_rom_successOnly_finite_security` at this open
 of the opening proved (`saplingRecovery_openSized`). **The profile is a parameter, and what the
 theorem needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with tables,
 proved here for no circuit; `hT`, the sizes of the sites of the step list, which are not a
-site-by-site reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhdr`,
-`hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
+site-by-site reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`,
+`hhead`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
 
 Where each number is read from.
 
@@ -1043,7 +1045,7 @@ theorem saplingRecovery_rom_successOnly_finite_security
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1057,9 +1059,9 @@ theorem saplingRecovery_rom_successOnly_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
     (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 20) ≤ 2 ^ 237) :
     EventClose
-      (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hblocks Cm M₀ Sat x w c pre post)
-      (saplingRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (saplingRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        Src hblocks Cm M₀ Sat x w c pre post)
+      (saplingRecoverySimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         hblocks x c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 20)) * (2 ^ 22 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
   have e : R₀.nh + Geometry.saplingRecovery.pins + nRounds (kind p) rustCnt (schedule p) + 57 + 66 +
@@ -1067,9 +1069,9 @@ theorem saplingRecovery_rom_successOnly_finite_security
     have h2 : Geometry.saplingRecovery.pins = 2 := rfl
     omega
   exact key_rom_successOnly_finite_security R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le
-    saplingRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
-    hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO saplingRecovery_openSized hT
-    (fun i => (recovery16Bits_le i).trans_lt (by norm_num)) hstmt hhdr hhdrO₁ hhdrO₂ hframe
+    saplingRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt head
+    hdr hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO saplingRecovery_openSized hT
+    (fun i => (recovery16Bits_le i).trans_lt (by norm_num)) hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe
     (by rw [e]; exact hTt) hsize (H := 18) (M := 2 ^ 20) (A := 2 ^ 22) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
     ((Nat.mul_le_mul_left _ (Nat.mul_le_mul_left 2 hX)).trans (by norm_num))
@@ -1104,7 +1106,7 @@ theorem saplingRecovery_rom_numeric_successOnly_finite_security_of_le
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hcb : cbits.length ≤ 370) (hnc : nc ≤ 43)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1115,9 +1117,9 @@ theorem saplingRecovery_rom_numeric_successOnly_finite_security_of_le
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        hblocks Cm M₀ Sat x w c pre post)
-      (saplingRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (saplingRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        Src hblocks Cm M₀ Sat x w c pre post)
+      (saplingRecoverySimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         hblocks x c pre post)
       (1 / 2 ^ 149) := by
   have h16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
@@ -1126,9 +1128,9 @@ theorem saplingRecovery_rom_numeric_successOnly_finite_security_of_le
     refine ((keyBlocks_mono 18 128 recovery16Bits hcb hnc le_rfl).trans_eq
       (saplingRecovery_keyBlocks _)).trans ?_
     omega
-  exact (saplingRecovery_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
-    paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
-    hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
+  exact (saplingRecovery_rom_successOnly_finite_security fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame
+    R₀ paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhead hhdr hhdrO₁
+    hhdrO₂ hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
     ((Nat.add_le_add_left (Nat.mul_le_mul_right _ hc) _).trans (by norm_num))).mono
     (key_numeric_error_bound_le hc (e := 107) (by norm_num) (by norm_num))
 
@@ -1160,7 +1162,7 @@ theorem saplingRecovery_rom_numeric_successOnly_finite_security
     {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 43)
     (hcb : cbits.length = 370)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1171,16 +1173,16 @@ theorem saplingRecovery_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
-        (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat x w c pre post)
-      (saplingRecoverySimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (saplingRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+        Src (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat x w c pre post)
+      (saplingRecoverySimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
       (1 / 2 ^ 149) :=
-  saplingRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame
-    R₀
+  saplingRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt head hdr hdrO₁ hdrO₂
+    frame R₀
     paths₁ paths₂ ser serO Src
     (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat TF hall₀ hser hserO hT hcb.le le_rfl hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 end SaplingRecovery
 
@@ -1213,7 +1215,7 @@ noncomputable def joinSplit5RealGame
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
   keyRealGame R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le joinSplit5_queries₁_le Why
     (joinSplit5Layout p P.witnessWords hblocks) joinSplit5Piv paths₁ paths₂ ser serO Src T
-    128 recovery17Bits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
+    128 recovery17Bits stmt head hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
 
 /-- **The simulated game at IronwoodJoinSplit with five inputs.** `keySimGame` at the parameters of
 `joinSplit5RealGame`. Neither a witness nor a relation is an argument. -/
@@ -1223,7 +1225,7 @@ noncomputable def joinSplit5SimGame
     PMF (Option γ) :=
   keySimGame R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le joinSplit5_queries₁_le Why
     (joinSplit5Layout p P.witnessWords hblocks) joinSplit5Piv paths₁ paths₂ ser serO T 128
-    recovery17Bits stmt hdr hdrO₁ hdrO₂ frame x c pre post
+    recovery17Bits stmt head hdr hdrO₁ hdrO₂ frame x c pre post
 
 /-- **Zero knowledge of the designed prover in the random-oracle model at IronwoodJoinSplit with
 five inputs, for a step list with given sizes.** For every profile `p` and compiled relation whose
@@ -1239,8 +1241,8 @@ This is statement 3 of three, `key_rom_successOnly_finite_security` at this open
 of the opening proved (`joinSplit5_openSized`). **The profile is a parameter, and what the theorem
 needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with tables, proved
 here for no circuit; `hT`, the sizes of the sites of the step list, which are not a site-by-site
-reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhdr`, `hhdrO₁`,
-`hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
+reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhead`, `hhdr`,
+`hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
 
 **The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves 2048
 words at every size; at this key the placement S′ needs 17 blocks (`KeyOpening.lean`,
@@ -1278,7 +1280,7 @@ theorem joinSplit5_rom_successOnly_finite_security
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1292,9 +1294,9 @@ theorem joinSplit5_rom_successOnly_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
     (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 21) ≤ 2 ^ 236) :
     EventClose
-      (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+      (joinSplit5RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre post)
-      (joinSplit5SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (joinSplit5SimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         hblocks x c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 21)) * (2 ^ 23 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
   have e : R₀.nh + Geometry.joinSplit5.pins + nRounds (kind p) rustCnt (schedule p) + 59 + 66 +
@@ -1302,9 +1304,9 @@ theorem joinSplit5_rom_successOnly_finite_security
     have h2 : Geometry.joinSplit5.pins = 2 := rfl
     omega
   exact key_rom_successOnly_finite_security R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le
-    joinSplit5_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery17Bits stmt hdr
+    joinSplit5_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery17Bits stmt head hdr
     hdrO₁ hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO joinSplit5_openSized hT
-    (fun i => (recovery17Bits_le i).trans_lt (by norm_num)) hstmt hhdr hhdrO₁ hhdrO₂ hframe
+    (fun i => (recovery17Bits_le i).trans_lt (by norm_num)) hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe
     (by rw [e]; exact hTt) hsize (H := 19) (M := 2 ^ 21) (A := 2 ^ 23) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
     ((Nat.mul_le_mul_left _ (Nat.mul_le_mul_left 2 hX)).trans (by norm_num))
@@ -1339,7 +1341,7 @@ theorem joinSplit5_rom_numeric_successOnly_finite_security_of_le
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hcb : cbits.length ≤ 394) (hnc : nc ≤ 44)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1350,9 +1352,9 @@ theorem joinSplit5_rom_numeric_successOnly_finite_security_of_le
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+      (joinSplit5RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre post)
-      (joinSplit5SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (joinSplit5SimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         hblocks x c pre post)
       (1 / 2 ^ 149) := by
   have h16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
@@ -1361,9 +1363,9 @@ theorem joinSplit5_rom_numeric_successOnly_finite_security_of_le
     refine ((keyBlocks_mono 18 128 recovery17Bits hcb hnc le_rfl).trans_eq
       (joinSplit5_keyBlocks _)).trans ?_
     omega
-  exact (joinSplit5_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
-    paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
-    hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
+  exact (joinSplit5_rom_successOnly_finite_security fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhead hhdr hhdrO₁
+    hhdrO₂ hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
     ((Nat.add_le_add_left (Nat.mul_le_mul_right _ hc) _).trans (by norm_num))).mono
     (key_numeric_error_bound_le hc (e := 107) (by norm_num) (by norm_num))
 
@@ -1399,7 +1401,7 @@ theorem joinSplit5_rom_numeric_successOnly_finite_security
     {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 44)
     (hcb : cbits.length = 394)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1410,15 +1412,15 @@ theorem joinSplit5_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+      (joinSplit5RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat x w c pre post)
-      (joinSplit5SimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (joinSplit5SimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         (congrArg (fun n => (n + 127) / 128) hdata) x c pre post)
       (1 / 2 ^ 149) :=
-  joinSplit5_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
-    paths₁ paths₂ ser serO Src
+  joinSplit5_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame
+    R₀ paths₁ paths₂ ser serO Src
     (congrArg (fun n => (n + 127) / 128) hdata) Cm M₀ Sat TF hall₀ hser hserO hT hcb.le le_rfl hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 end JoinSplit5
 
@@ -1449,7 +1451,7 @@ noncomputable def keySwitchRealGame (hwords : dataWords p P.witnessWords ≤ 614
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
   keyRealGame R₀ fq2 128 13 13 128 128 keySwitch_queries₀_le keySwitch_queries₁_le Why
     (keySwitchLayout p P.witnessWords hwords) keySwitchPiv paths₁ paths₂ ser serO Src T 128
-    keySwitchBits stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
+    keySwitchBits stmt head hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre post
 
 /-- **The simulated game at the key switch.** `keySimGame` at the parameters of
 `keySwitchRealGame`. Neither a witness nor a relation is an argument. -/
@@ -1458,7 +1460,7 @@ noncomputable def keySwitchSimGame (hwords : dataWords p P.witnessWords ≤ 6144
     PMF (Option γ) :=
   keySimGame R₀ fq2 128 13 13 128 128 keySwitch_queries₀_le keySwitch_queries₁_le Why
     (keySwitchLayout p P.witnessWords hwords) keySwitchPiv paths₁ paths₂ ser serO T 128
-    keySwitchBits stmt hdr hdrO₁ hdrO₂ frame x c pre post
+    keySwitchBits stmt head hdr hdrO₁ hdrO₂ frame x c pre post
 
 /-- **Zero knowledge of the designed prover in the random-oracle model at the key switch, for a
 step list with given sizes.** For every profile `p` and compiled relation with at most
@@ -1476,7 +1478,7 @@ sizes of the opening proved (`keySwitch_openSized`). **The profile is a paramete
 theorem needs of it are hypotheses**: `TF`, the facts on the steps of the clear prover with
 tables, proved here for no circuit; `hT`, the sizes of the sites of the step list, which are
 not a site-by-site reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`,
-`hstmt`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
+`hstmt`, `hhead`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
 
 **This theorem says nothing on completeness.** The condition
 `GoodProb.CheckRoom` under which the check is shown to pass at the other sizes fails at this
@@ -1520,7 +1522,7 @@ theorem keySwitch_rom_successOnly_finite_security
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     {nc : ℕ} {cbits : List ℕ}
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1534,9 +1536,9 @@ theorem keySwitch_rom_successOnly_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ Q₁) (hQ₃ : ∀ j, q₃ j ≤ Q₃)
     (hX : Q₁ + Q₃ + c * (Tt + 2 ^ 15) ≤ 2 ^ 242) :
     EventClose
-      (keySwitchRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+      (keySwitchRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hwords Cm M₀ Sat x w c pre post)
-      (keySwitchSimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hwords x
+      (keySwitchSimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hwords x
         c pre post)
       (((c * (Q₁ + Q₃ + c * (Tt + 2 ^ 15)) * (2 ^ 18 + 8 * Tt) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
   have e : R₀.nh + Geometry.keySwitch.pins + nRounds (kind p) rustCnt (schedule p) + 51 + 130 +
@@ -1544,9 +1546,9 @@ theorem keySwitch_rom_successOnly_finite_security
     have h2 : Geometry.keySwitch.pins = 2 := rfl
     omega
   exact key_rom_successOnly_finite_security R₀ fq2 128 13 13 128 128 keySwitch_queries₀_le
-    keySwitch_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 keySwitchBits stmt hdr hdrO₁
+    keySwitch_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 keySwitchBits stmt head hdr hdrO₁
     hdrO₂ frame Cm M₀ Sat TF hall₀ (by decide) hser hserO keySwitch_openSized hT
-    (fun i => (keySwitchBits_le i).trans_lt (by norm_num)) hstmt hhdr hhdrO₁ hhdrO₂ hframe
+    (fun i => (keySwitchBits_le i).trans_lt (by norm_num)) hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe
     (by rw [e]; exact hTt) hsize (H := 13) (M := 2 ^ 15) (A := 2 ^ 18) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) hw c Q₁ Q₃ hpre hpost hQ₁ hQ₃
     ((Nat.mul_le_mul_left _ (Nat.mul_le_mul_left 2 hX)).trans (by norm_num))
@@ -1580,7 +1582,7 @@ theorem keySwitch_rom_numeric_successOnly_finite_security
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hcb : cbits.length ≤ 300) (hnc : nc ≤ 34)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1591,9 +1593,9 @@ theorem keySwitch_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (keySwitchRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+      (keySwitchRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hwords Cm M₀ Sat x w c pre post)
-      (keySwitchSimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hwords x
+      (keySwitchSimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hwords x
         c pre post)
       (1 / 2 ^ 152) := by
   have h16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
@@ -1602,9 +1604,9 @@ theorem keySwitch_rom_numeric_successOnly_finite_security
     refine ((keyBlocks_mono 18 128 keySwitchBits hcb hnc le_rfl).trans_eq
       (keySwitch_keyBlocks _)).trans ?_
     omega
-  exact (keySwitch_rom_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO Src hwords Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhdr hhdrO₁ hhdrO₂
-    hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
+  exact (keySwitch_rom_successOnly_finite_security fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO Src hwords Cm M₀ Sat TF hall₀ hser hserO hT hstmt hhead hhdr hhdrO₁
+    hhdrO₂ hframe hTt (by norm_num) hw c (2 ^ 64) (2 ^ 64) hpre hpost hQ₁ hQ₃
     ((Nat.add_le_add_left (Nat.mul_le_mul_right _ hc) _).trans (by norm_num))).mono
     (key_numeric_error_bound_le hc (e := 104) (by norm_num) (by norm_num))
 
@@ -1640,7 +1642,7 @@ theorem keySwitchKey_rom_numeric_successOnly_finite_security
     {cbits : List ℕ} (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits 34)
     (hcb : cbits.length = 300)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1651,14 +1653,14 @@ theorem keySwitchKey_rom_numeric_successOnly_finite_security
     (hpre : pre.QueryBound q₁) (hpost : ∀ o aux, (post o aux).QueryBound q₃)
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
-      (keySwitchRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+      (keySwitchRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         (hdata.trans_le (by norm_num)) Cm M₀ Sat x w c pre post)
-      (keySwitchSimGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+      (keySwitchSimGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
         (hdata.trans_le (by norm_num)) x c pre post)
       (1 / 2 ^ 152) :=
-  keySwitch_rom_numeric_successOnly_finite_security fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO Src (hdata.trans_le (by norm_num)) Cm M₀ Sat TF hall₀ hser hserO hT
-    (hcb.trans_le (by norm_num)) (by norm_num) hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre
+  keySwitch_rom_numeric_successOnly_finite_security fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO Src (hdata.trans_le (by norm_num)) Cm M₀ Sat TF hall₀ hser hserO hT
+    (hcb.trans_le (by norm_num)) (by norm_num) hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre
     hpost hQ₁ hQ₃
 
 end KeySwitch
@@ -1705,7 +1707,7 @@ variable (W words packingLog : ℕ)
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 17 + 2 ^ 16)) → List Digest)
   (ser serO : RoundMsg (Fin Geometry.recovery.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
     List UInt8)
-  {Aux γ : Type} (stmt : List (List UInt8))
+  {Aux γ : Type} (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -1741,11 +1743,11 @@ theorem finalRealGame_eq_keyRealGame (Satisfies : Stmt → Wit → Prop) (hwords
     (x : Stmt) (w : Wit) (c : ℕ) (pre : Blake2sComp Aux)
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     finalRealGame R₀ fq2 Why W words packingLog coord basis dual rho g data C slots limbs gate
-        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies hwords x w c pre post =
       keyRealGame R₀ fq2 64 17 16 64 64 recovery_queries₀_le recovery_queries₁_le Why (P := 𝒫)
         (recoveryLayout _ words (recovery_at_dataWords_le hwords slackBits)) recoveryPiv paths₁
-        paths₂ ser serO 𝒮 recoverySteps 128 recoveryBits stmt hdr hdrO₁ hdrO₂ frame
+        paths₂ ser serO 𝒮 recoverySteps 128 recoveryBits stmt head hdr hdrO₁ hdrO₂ frame
         (Bridge.rows 𝒫 𝔅).committed ((Bridge.rows 𝒫 𝔅).model 𝒫) Satisfies x w c pre post :=
   rfl
 
@@ -1754,11 +1756,11 @@ key opening**, by definition, at the parameters of `finalRealGame_eq_keyRealGame
 theorem finalSimGame_eq_keySimGame (hwords : words ≤ 29853) (x : Stmt) (c : ℕ)
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     finalSimGame R₀ fq2 Why W words packingLog coord basis dual rho g data C slots limbs gate
-        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame hwords
+        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame hwords
         x c pre post =
       keySimGame R₀ fq2 64 17 16 64 64 recovery_queries₀_le recovery_queries₁_le Why (P := 𝒫)
         (recoveryLayout _ words (recovery_at_dataWords_le hwords slackBits)) recoveryPiv paths₁
-        paths₂ ser serO recoverySteps 128 recoveryBits stmt hdr hdrO₁ hdrO₂ frame x c pre
+        paths₂ ser serO recoverySteps 128 recoveryBits stmt head hdr hdrO₁ hdrO₂ frame x c pre
         post :=
   rfl
 

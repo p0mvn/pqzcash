@@ -291,7 +291,7 @@ variable
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
   (ser serO : RoundMsg (Fin Geometry.joinSplit2.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
     List UInt8)
-  {Aux γ : Type} (T : StepSites) (stmt : List (List UInt8))
+  {Aux γ : Type} (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -304,7 +304,7 @@ noncomputable def joinSplit2PallasOrderRealGame (Satisfies : Stmt → Wit → Pr
     (hblocks : (dataWords p words + 127) / 128 = 242) (x : Stmt) (w : Wit) (c : ℕ)
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  joinSplit2RealGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
+  joinSplit2RealGame (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
     hblocks
     (Bridge.rows 𝒫 𝔅).committed ((Bridge.rows 𝒫 𝔅).model 𝒫) Satisfies x w c pre post
 
@@ -318,8 +318,8 @@ noncomputable def joinSplit2PallasOrderSimGame (hblocks : (dataWords p words + 1
     : Stmt)
     (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  joinSplit2SimGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hblocks
-    x
+  joinSplit2SimGame (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+    hblocks x
     c pre post
 
 /-- **Zero knowledge at IronwoodJoinSplit with two inputs for every order of the pad words: the real
@@ -363,7 +363,7 @@ theorem joinSplit2_order_rom_numeric_successOnly_finite_security
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -377,19 +377,19 @@ theorem joinSplit2_order_rom_numeric_successOnly_finite_security
       (joinSplit2PallasOrderRealGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g active
         data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+        head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
       (joinSplit2PallasOrderSimGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g active
         data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
+        head hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
       (1 / 2 ^ 149) :=
-  joinSplit2_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂
-    frame
+  joinSplit2_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt head hdr hdrO₁
+    hdrO₂ frame
     R₀ paths₁ paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallasAt_tableFacts_of_data Ad O words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
-    hall₀ hser hserO hT hcb hnc hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    hall₀ hser hserO hT hcb hnc hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 /-- **Completeness of the retry policy at IronwoodJoinSplit with two inputs for every order of the
 pad words**: in the real game `joinSplit2PallasOrderRealGame` the hashed prover with `c ≤ 2 ^ 10`
@@ -431,7 +431,7 @@ theorem joinSplit2_order_rom_exhaustion_tier2_prob_le
     (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -444,16 +444,16 @@ theorem joinSplit2_order_rom_exhaustion_tier2_prob_le
     (joinSplit2PallasOrderRealGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g active
       data C
       limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
+      head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (101 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  joinSplit2_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
+  joinSplit2_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallasAt_tableFacts_of_data Ad O words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
-    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi hc
-      hpre hQ₁
+    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo
+      hhi hc hpre hQ₁
 
 /-- At the order of the draws the real game is `joinSplit2PallasRealGame`. -/
 theorem joinSplit2PallasOrderRealGame_draws (Satisfies : Stmt → Wit → Prop)
@@ -461,10 +461,10 @@ theorem joinSplit2PallasOrderRealGame_draws (Satisfies : Stmt → Wit → Prop)
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     joinSplit2PallasOrderRealGame R₀ fq2 Why Ad (PadOrder.draws _) words packingLog coord basis dual
         rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-        paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post =
+        paths₁ paths₂ ser serO T stmt head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post =
       joinSplit2PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
         data C limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-        serO T stmt hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post :=
+        serO T stmt head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post :=
   rfl
 
 /-- At the order of the draws the simulated game is `joinSplit2PallasSimGame`. -/
@@ -473,10 +473,10 @@ theorem joinSplit2PallasOrderSimGame_draws (hblocks : (dataWords p words + 127) 
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     joinSplit2PallasOrderSimGame R₀ fq2 Why Ad (PadOrder.draws _) words packingLog coord basis dual
         rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-        paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame hblocks x c pre post =
+        paths₁ paths₂ ser serO T stmt head hdr hdrO₁ hdrO₂ frame hblocks x c pre post =
       joinSplit2PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
         data C limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-        serO T stmt hdr hdrO₁ hdrO₂ frame hblocks x c pre post :=
+        serO T stmt head hdr hdrO₁ hdrO₂ frame hblocks x c pre post :=
   rfl
 
 end JoinSplit2
@@ -535,7 +535,7 @@ variable
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
   (ser serO : RoundMsg (Fin Geometry.orchardRecovery.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
     List UInt8)
-  {Aux γ : Type} (T : StepSites) (stmt : List (List UInt8))
+  {Aux γ : Type} (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -548,8 +548,8 @@ noncomputable def orchardRecoveryPallasOrderRealGame (Satisfies : Stmt → Wit �
     (hblocks : (dataWords p words + 127) / 128 = 270) (x : Stmt) (w : Wit) (c : ℕ)
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  orchardRecoveryRealGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
-    hblocks
+  orchardRecoveryRealGame (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
+    serO 𝒮 hblocks
     (Bridge.rows 𝒫 𝔅).committed ((Bridge.rows 𝒫 𝔅).model 𝒫) Satisfies x w c pre post
 
 /-- **The simulated game at OrchardRecovery for the order `O` of the pad words.**
@@ -562,8 +562,8 @@ noncomputable def orchardRecoveryPallasOrderSimGame (hblocks : (dataWords p word
     270) (x : Stmt)
     (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  orchardRecoverySimGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
-    hblocks x
+  orchardRecoverySimGame (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
+    serO hblocks x
     c pre post
 
 /-- **Zero knowledge at OrchardRecovery for every order of the pad words: the real and the simulated
@@ -607,7 +607,7 @@ theorem orchardRecovery_order_rom_numeric_successOnly_finite_security
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -621,19 +621,19 @@ theorem orchardRecovery_order_rom_numeric_successOnly_finite_security
       (orchardRecoveryPallasOrderRealGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g
         active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+        head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
       (orchardRecoveryPallasOrderSimGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g
         active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
+        head hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
       (1 / 2 ^ 149) :=
-  orchardRecovery_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁
-    hdrO₂ frame
+  orchardRecovery_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt head hdr
+    hdrO₁ hdrO₂ frame
     R₀ paths₁ paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallasAt_tableFacts_of_data Ad O words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
-    hall₀ hser hserO hT hcb hnc hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    hall₀ hser hserO hT hcb hnc hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 /-- **Completeness of the retry policy at OrchardRecovery for every order of the pad words**: in the
 real game `orchardRecoveryPallasOrderRealGame` the hashed prover with `c ≤ 2 ^ 10` attempts gives
@@ -675,7 +675,7 @@ theorem orchardRecovery_order_rom_exhaustion_tier2_prob_le
     (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -688,17 +688,17 @@ theorem orchardRecovery_order_rom_exhaustion_tier2_prob_le
     (orchardRecoveryPallasOrderRealGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g
       active data C
       limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
+      head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (115 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  orchardRecovery_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+  orchardRecovery_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
     paths₁
     paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallasAt_tableFacts_of_data Ad O words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
-    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi hc
-      hpre hQ₁
+    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo
+      hhi hc hpre hQ₁
 
 /-- At the order of the draws the real game is `orchardRecoveryPallasRealGame`. -/
 theorem orchardRecoveryPallasOrderRealGame_draws (Satisfies : Stmt → Wit → Prop)
@@ -707,10 +707,10 @@ theorem orchardRecoveryPallasOrderRealGame_draws (Satisfies : Stmt → Wit → P
     orchardRecoveryPallasOrderRealGame R₀ fq2 Why Ad (PadOrder.draws _) words packingLog coord basis
       dual
         rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-        paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post =
+        paths₁ paths₂ ser serO T stmt head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post =
       orchardRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
         data C limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-        serO T stmt hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post :=
+        serO T stmt head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post :=
   rfl
 
 /-- At the order of the draws the simulated game is `orchardRecoveryPallasSimGame`. -/
@@ -720,10 +720,10 @@ theorem orchardRecoveryPallasOrderSimGame_draws (hblocks : (dataWords p words + 
     orchardRecoveryPallasOrderSimGame R₀ fq2 Why Ad (PadOrder.draws _) words packingLog coord basis
       dual
         rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-        paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame hblocks x c pre post =
+        paths₁ paths₂ ser serO T stmt head hdr hdrO₁ hdrO₂ frame hblocks x c pre post =
       orchardRecoveryPallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
         data C limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-        serO T stmt hdr hdrO₁ hdrO₂ frame hblocks x c pre post :=
+        serO T stmt head hdr hdrO₁ hdrO₂ frame hblocks x c pre post :=
   rfl
 
 end OrchardRecovery
@@ -782,7 +782,7 @@ variable
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
   (ser serO : RoundMsg (Fin Geometry.saplingRecovery.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
     List UInt8)
-  {Aux γ : Type} (T : StepSites) (stmt : List (List UInt8))
+  {Aux γ : Type} (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -795,8 +795,8 @@ noncomputable def saplingRecoveryPallasOrderRealGame (Satisfies : Stmt → Wit �
     (hblocks : (dataWords p words + 127) / 128 = 406) (x : Stmt) (w : Wit) (c : ℕ)
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  saplingRecoveryRealGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
-    hblocks
+  saplingRecoveryRealGame (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
+    serO 𝒮 hblocks
     (Bridge.rows 𝒫 𝔅).committed ((Bridge.rows 𝒫 𝔅).model 𝒫) Satisfies x w c pre post
 
 /-- **The simulated game at SaplingRecovery for the order `O` of the pad words.**
@@ -809,8 +809,8 @@ noncomputable def saplingRecoveryPallasOrderSimGame (hblocks : (dataWords p word
     406) (x : Stmt)
     (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  saplingRecoverySimGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
-    hblocks x
+  saplingRecoverySimGame (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
+    serO hblocks x
     c pre post
 
 /-- **Zero knowledge at SaplingRecovery for every order of the pad words: the real and the simulated
@@ -854,7 +854,7 @@ theorem saplingRecovery_order_rom_numeric_successOnly_finite_security
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hcb : cbits.length ≤ 370) (hnc : nc ≤ 43)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -868,19 +868,19 @@ theorem saplingRecovery_order_rom_numeric_successOnly_finite_security
       (saplingRecoveryPallasOrderRealGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g
         active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+        head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
       (saplingRecoveryPallasOrderSimGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g
         active data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
+        head hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
       (1 / 2 ^ 149) :=
-  saplingRecovery_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁
-    hdrO₂ frame
+  saplingRecovery_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt head hdr
+    hdrO₁ hdrO₂ frame
     R₀ paths₁ paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallasAt_tableFacts_of_data Ad O words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
-    hall₀ hser hserO hT hcb hnc hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    hall₀ hser hserO hT hcb hnc hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 /-- **Completeness of the retry policy at SaplingRecovery for every order of the pad words**: in the
 real game `saplingRecoveryPallasOrderRealGame` the hashed prover with `c ≤ 2 ^ 10` attempts gives
@@ -922,7 +922,7 @@ theorem saplingRecovery_order_rom_exhaustion_tier2_prob_le
     (hcb : cbits.length ≤ 370) (hnc : nc ≤ 43) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -935,17 +935,17 @@ theorem saplingRecovery_order_rom_exhaustion_tier2_prob_le
     (saplingRecoveryPallasOrderRealGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g
       active data C
       limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
+      head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (154 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  saplingRecovery_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀
+  saplingRecovery_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
     paths₁
     paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallasAt_tableFacts_of_data Ad O words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
-    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi hc
-      hpre hQ₁
+    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo
+      hhi hc hpre hQ₁
 
 /-- At the order of the draws the real game is `saplingRecoveryPallasRealGame`. -/
 theorem saplingRecoveryPallasOrderRealGame_draws (Satisfies : Stmt → Wit → Prop)
@@ -954,10 +954,10 @@ theorem saplingRecoveryPallasOrderRealGame_draws (Satisfies : Stmt → Wit → P
     saplingRecoveryPallasOrderRealGame R₀ fq2 Why Ad (PadOrder.draws _) words packingLog coord basis
       dual
         rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-        paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post =
+        paths₁ paths₂ ser serO T stmt head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post =
       saplingRecoveryPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
         data C limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-        serO T stmt hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post :=
+        serO T stmt head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post :=
   rfl
 
 /-- At the order of the draws the simulated game is `saplingRecoveryPallasSimGame`. -/
@@ -967,10 +967,10 @@ theorem saplingRecoveryPallasOrderSimGame_draws (hblocks : (dataWords p words + 
     saplingRecoveryPallasOrderSimGame R₀ fq2 Why Ad (PadOrder.draws _) words packingLog coord basis
       dual
         rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-        paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame hblocks x c pre post =
+        paths₁ paths₂ ser serO T stmt head hdr hdrO₁ hdrO₂ frame hblocks x c pre post =
       saplingRecoveryPallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
         data C limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-        serO T stmt hdr hdrO₁ hdrO₂ frame hblocks x c pre post :=
+        serO T stmt head hdr hdrO₁ hdrO₂ frame hblocks x c pre post :=
   rfl
 
 end SaplingRecovery
@@ -1028,7 +1028,7 @@ variable
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 19 + 2 ^ 18)) → List Digest)
   (ser serO : RoundMsg (Fin Geometry.joinSplit5.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
     List UInt8)
-  {Aux γ : Type} (T : StepSites) (stmt : List (List UInt8))
+  {Aux γ : Type} (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -1041,7 +1041,7 @@ noncomputable def joinSplit5PallasOrderRealGame (Satisfies : Stmt → Wit → Pr
     (hblocks : (dataWords p words + 127) / 128 = 542) (x : Stmt) (w : Wit) (c : ℕ)
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  joinSplit5RealGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
+  joinSplit5RealGame (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO 𝒮
     hblocks
     (Bridge.rows 𝒫 𝔅).committed ((Bridge.rows 𝒫 𝔅).model 𝒫) Satisfies x w c pre post
 
@@ -1055,8 +1055,8 @@ noncomputable def joinSplit5PallasOrderSimGame (hblocks : (dataWords p words + 1
     : Stmt)
     (c : ℕ) (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     PMF (Option γ) :=
-  joinSplit5SimGame (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO hblocks
-    x
+  joinSplit5SimGame (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO
+    hblocks x
     c pre post
 
 /-- **Zero knowledge at IronwoodJoinSplit with five inputs for every order of the pad words: the
@@ -1101,7 +1101,7 @@ theorem joinSplit5_order_rom_numeric_successOnly_finite_security
     (hT : T.Sized (nRounds (kind p) rustCnt (schedule p)) cbits nc)
     (hcb : cbits.length ≤ 394) (hnc : nc ≤ 44)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1115,19 +1115,19 @@ theorem joinSplit5_order_rom_numeric_successOnly_finite_security
       (joinSplit5PallasOrderRealGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g active
         data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
+        head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post)
       (joinSplit5PallasOrderSimGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g active
         data C
         limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-        hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
+        head hdr hdrO₁ hdrO₂ frame hblocks x c pre post)
       (1 / 2 ^ 149) :=
-  joinSplit5_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂
-    frame
+  joinSplit5_rom_numeric_successOnly_finite_security_of_le (P := 𝒫) fq2 Why T stmt head hdr hdrO₁
+    hdrO₂ frame
     R₀ paths₁ paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallasAt_tableFacts_of_data Ad O words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
-    hall₀ hser hserO hT hcb hnc hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    hall₀ hser hserO hT hcb hnc hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 /-- **Completeness of the retry policy at IronwoodJoinSplit with five inputs for every order of the
 pad words**: in the real game `joinSplit5PallasOrderRealGame` the hashed prover with `c ≤ 2 ^ 10`
@@ -1169,7 +1169,7 @@ theorem joinSplit5_order_rom_exhaustion_tier2_prob_le
     (hcb : cbits.length ≤ 394) (hnc : nc ≤ 44) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1182,16 +1182,16 @@ theorem joinSplit5_order_rom_exhaustion_tier2_prob_le
     (joinSplit5PallasOrderRealGame R₀ fq2 Why Ad O words packingLog coord basis dual rho g active
       data C
       limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-      hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
+      head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (30 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  joinSplit5_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO 𝒮 hblocks _ _ Satisfies
+  joinSplit5_rom_exhaustion_tier2_prob_le (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO 𝒮 hblocks _ _ Satisfies
     (pallasAt_tableFacts_of_data Ad O words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
-    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi hc
-      hpre hQ₁
+    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo
+      hhi hc hpre hQ₁
 
 /-- At the order of the draws the real game is `joinSplit5PallasRealGame`. -/
 theorem joinSplit5PallasOrderRealGame_draws (Satisfies : Stmt → Wit → Prop)
@@ -1199,10 +1199,10 @@ theorem joinSplit5PallasOrderRealGame_draws (Satisfies : Stmt → Wit → Prop)
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     joinSplit5PallasOrderRealGame R₀ fq2 Why Ad (PadOrder.draws _) words packingLog coord basis dual
         rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-        paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post =
+        paths₁ paths₂ ser serO T stmt head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post =
       joinSplit5PallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
         data C limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-        serO T stmt hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post :=
+        serO T stmt head hdr hdrO₁ hdrO₂ frame Satisfies hblocks x w c pre post :=
   rfl
 
 /-- At the order of the draws the simulated game is `joinSplit5PallasSimGame`. -/
@@ -1211,10 +1211,10 @@ theorem joinSplit5PallasOrderSimGame_draws (hblocks : (dataWords p words + 127) 
     (pre : Blake2sComp Aux) (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     joinSplit5PallasOrderSimGame R₀ fq2 Why Ad (PadOrder.draws _) words packingLog coord basis dual
         rho g active data C limbBits digits slots limbs gate circuit gateWeight bindWeight
-        paths₁ paths₂ ser serO T stmt hdr hdrO₁ hdrO₂ frame hblocks x c pre post =
+        paths₁ paths₂ ser serO T stmt head hdr hdrO₁ hdrO₂ frame hblocks x c pre post =
       joinSplit5PallasSimGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active
         data C limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-        serO T stmt hdr hdrO₁ hdrO₂ frame hblocks x c pre post :=
+        serO T stmt head hdr hdrO₁ hdrO₂ frame hblocks x c pre post :=
   rfl
 
 end JoinSplit5

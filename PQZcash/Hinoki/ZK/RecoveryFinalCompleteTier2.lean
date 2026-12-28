@@ -103,12 +103,12 @@ variable
     List UInt8)
   {Aux γ : Type}
 
-variable (stmt : List (List UInt8))
+variable (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
 
-local notation "𝔏" => recoveryWorkChains 128 recoveryBits R₀.nh stmt hdr hdrO₁ hdrO₂ frame
+local notation "𝔏" => recoveryWorkChains 128 recoveryBits R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
 
 set_option quotPrecheck false in
 local notation "𝔚₁" => stage₁ Geometry.recovery 64 64 (R₀.withPoints.nh + (ℰ).np)
@@ -172,7 +172,7 @@ theorem recovery_final_rom_exhaustion_tier2_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hnh : R₀.nh ≤ 2 ^ 32)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -183,24 +183,24 @@ theorem recovery_final_rom_exhaustion_tier2_prob_le
     (c Q₁ : ℕ) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux} (hpre : pre.QueryBound q₁)
     (hq₁ : ∀ j, q₁ j ≤ Q₁) (hX : Q₁ + 0 + c * (3 * R₀.nh + 193465618 + 2 ^ 19) ≤ 2 ^ 238) :
     (finalRealGame R₀ fq2 Why W words packingLog coord basis dual rho g data C slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies hwords x w c pre fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure
         {some false} ≤
       (69 / 10 ^ 5 + (2 * ((2 : ℝ≥0∞) ^ 184)⁻¹ + 58 * ((2 : ℝ≥0∞) ^ 128)⁻¹)) ^ c +
         ((c * (Q₁ + 0 + c * (3 * R₀.nh + 193465618 + 2 ^ 19)) *
           (2 ^ 21 + 8 * (3 * R₀.nh + 193465618)) : ℕ) : ℝ≥0∞) / 2 ^ 256 := by
-  have hb := recovery_sites_error_bound_of_eq stmt hdr hdrO₁ hdrO₂ frame
+  have hb := recovery_sites_error_bound_of_eq stmt head hdr hdrO₁ hdrO₂ frame
     (recoveryBlocks_final R₀.nh) q₁ (fun _ => 0) hq₁ (fun _ => le_rfl) hX
   exact (recovery_sites_pallas_rom_exhaustion_tier2_prob_le R₀ fq2 Why W words packingLog coord
     basis dual rho g data C slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO
-    128 recoveryBits stmt hdr hdrO₁ hdrO₂ frame hwords D hpk hpacking hend Ft hm hslot hpos
+    128 recoveryBits stmt head hdr hdrO₁ hdrO₂ frame hwords D hpk hpacking hend Ft hm hslot hpos
     hwidth hlen hlimb hshape
     (recovery_key_gateRel_of_data (G := Geometry.recovery) W words packingLog coord basis dual
       rho g data C slots limbs gate circuit gateWeight bindWeight D hpk hend hread hcirc)
     ((recovery_key_relation_iff_data W words packingLog coord basis dual rho g data C slots
       limbs gate circuit gateWeight bindWeight D hpk hend Ft hlimb).mpr hrel)
     hall₀ hser hserO (fun i => (recoveryBits_le i).trans (by norm_num)) (by norm_num) hnh
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi c hpre).trans
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi c hpre).trans
     (add_le_add (pow_le_pow_left' (add_le_add recoveryAttemptBoundTier2_le le_rfl) c) hb)
 
 set_option exponentiation.threshold 512 in
@@ -248,7 +248,7 @@ theorem recovery_final_rom_exhaustion_tier2_numeral_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hnh : R₀.nh ≤ 2 ^ 32)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -259,16 +259,16 @@ theorem recovery_final_rom_exhaustion_tier2_numeral_prob_le
     (c Q₁ : ℕ) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux} (hpre : pre.QueryBound q₁)
     (hq₁ : ∀ j, q₁ j ≤ Q₁) (hX : Q₁ + 0 + c * (3 * R₀.nh + 193465618 + 2 ^ 19) ≤ 2 ^ 238) :
     (finalRealGame R₀ fq2 Why W words packingLog coord basis dual rho g data C slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies hwords x w c pre fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure
         {some false} ≤
       (7 / 10 ^ 4) ^ c +
         ((c * (Q₁ + 0 + c * (3 * R₀.nh + 193465618 + 2 ^ 19)) *
           (2 ^ 21 + 8 * (3 * R₀.nh + 193465618)) : ℕ) : ℝ≥0∞) / 2 ^ 256 :=
   (recovery_final_rom_exhaustion_tier2_prob_le R₀ fq2 Why W words packingLog coord basis dual rho
-    g data C slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr
+    g data C slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr
     hdrO₁ hdrO₂ frame hwords D hpk hpacking hend Ft hm hslot hpos hwidth hlen hlimb hshape hread
-    hcirc hrel hall₀ hser hserO hnh hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi c Q₁ hpre
+    hcirc hrel hall₀ hser hserO hnh hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi c Q₁ hpre
     hq₁ hX).trans (add_le_add (pow_le_pow_left' recoveryFinalAttemptTier2_le c) le_rfl)
 
 end KeySampled

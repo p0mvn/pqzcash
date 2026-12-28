@@ -50,8 +50,11 @@ seeds and the answers of its searches. The docstring of the first endpoint names
   (`recovery_work_sim_fail_prob_le`), not a term here. The test `ok` of a search is
   not tied to the bits that its hash input holds.
 * The headers `L.pre` and `L.post` of the chains are parameters. In `rustWorkChains` the
-  context that links two chains is the block of the last round before the later chain; in
-  the Rust it is a sample of 32 bytes of its own.
+  witness-binding chain and the opening chain absorb the parameter `head` before the first
+  root: `[]` for the order of upstream `main`, which absorbs the root first, or the items of
+  the policy that the key fixes for the precomputed order (proposed, on a local branch of the
+  Rust). In `rustWorkChains` the context that links two chains is the block of the last round
+  before the later chain; in the Rust it is a sample of 32 bytes of its own.
 * The Rust runs the witness-binding chain a second time inside the opening
   (`pcs/beep/mod.rs:769`); its queries are in the layout once.
 * An attempt draws both seeds and asks both streams at its start. The Rust draws the second

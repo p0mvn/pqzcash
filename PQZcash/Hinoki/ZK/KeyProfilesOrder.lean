@@ -165,7 +165,7 @@ variable {Stmt Wit HC Hd : Type} {header : Stmt → HC → Hd} (slackBits : ℕ)
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
   (ser serO : RoundMsg (Fin Geometry.joinSplit2.pins → F128)
     (Chunk (sorts PallasBaseField Fp64.Fq2)) F128 → List UInt8)
-  {Aux γ : Type} (stmt : List (List UInt8))
+  {Aux γ : Type} (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -178,7 +178,7 @@ noncomputable def joinSplit2OrderRealGame (Satisfies : Stmt → Wit → Prop) (x
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
   joinSplit2PallasOrderRealGame (Fp := PallasBaseField) (p := Profile.joinSplit2 slackBits) R₀ fq2
     Why joinSplit2Addresses O 30047 7 coord basis dual rho g 37 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit2Sites stmt hdr
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit2Sites stmt head hdr
     hdrO₁ hdrO₂ frame Satisfies (joinSplit2_dataBlocks slackBits) x w c pre post
 
 /-- **The simulated game of IronwoodJoinSplit with two inputs for the order `O` of the pad words.**
@@ -188,7 +188,7 @@ noncomputable def joinSplit2OrderSimGame (x : Stmt) (c : ℕ) (pre : Blake2sComp
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
   joinSplit2PallasOrderSimGame (Fp := PallasBaseField) (p := Profile.joinSplit2 slackBits) R₀ fq2
     Why joinSplit2Addresses O 30047 7 coord basis dual rho g 37 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit2Sites stmt hdr
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit2Sites stmt head hdr
     hdrO₁ hdrO₂ frame (joinSplit2_dataBlocks slackBits) x c pre post
 
 /-- **Zero knowledge of the designed prover at the profile of IronwoodJoinSplit with two inputs, for
@@ -224,7 +224,7 @@ theorem joinSplit2_order_rom_finite_security
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 716 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -236,11 +236,11 @@ theorem joinSplit2_order_rom_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
       (joinSplit2OrderRealGame slackBits O R₀ fq2 Why coord basis dual rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies x w c pre post)
       (joinSplit2OrderSimGame slackBits O R₀ fq2 Why coord basis dual rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c
-        pre post)
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame x
+        c pre post)
       (1 / 2 ^ 149) := by
   have hread' : ∀ cx, (circuit cx).Below joinSplit2Addresses.firstBit := by
     rw [joinSplit2Addresses_starts.1]
@@ -252,12 +252,12 @@ theorem joinSplit2_order_rom_finite_security
   exact joinSplit2_order_rom_numeric_successOnly_finite_security
     (Fp := PallasBaseField) (p := Profile.joinSplit2 slackBits) R₀ fq2 Why
     joinSplit2Addresses O 30047 7 coord basis dual rho g 37 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit2Sites stmt hdr
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit2Sites stmt head hdr
     hdrO₁ hdrO₂ frame (joinSplit2_dataBlocks slackBits) (joinSplit2_keyNumbers slackBits) D
     (show 2 ^ 7 ≤ 128 by norm_num) (show 7 ≤ 22 by norm_num) joinSplit2_end_le
     (by decide +kernel) hslot hpos hwidth hlen hlimb hshape hread' hcirc hrel hall₀ hser hserO
     (joinSplit2Sites_sized slackBits)
-    ((le_of_eq joinSplit2CompactBits_length).trans (by norm_num)) (by norm_num) hn' hstmt hhdr
+    ((le_of_eq joinSplit2CompactBits_length).trans (by norm_num)) (by norm_num) hn' hstmt hhead hhdr
       hhdrO₁
     hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
@@ -293,7 +293,7 @@ theorem joinSplit2_order_exhaustion_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 716 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -302,7 +302,7 @@ theorem joinSplit2_order_exhaustion_prob_le
     {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
     (joinSplit2OrderRealGame slackBits O R₀ fq2 Why coord basis dual rho g data slots limbs
-      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
       Satisfies x w c pre fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure
         {some false} ≤
       (101 / 10 ^ 6) ^ c + 1 / 2 ^ 149 := by
@@ -323,14 +323,14 @@ theorem joinSplit2_order_exhaustion_prob_le
   exact joinSplit2_order_rom_exhaustion_tier2_prob_le
     (Fp := PallasBaseField) (p := Profile.joinSplit2 slackBits) R₀ fq2 Why
     joinSplit2Addresses O 30047 7 coord basis dual rho g 37 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit2Sites stmt hdr
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit2Sites stmt head hdr
     hdrO₁ hdrO₂ frame (joinSplit2_dataBlocks slackBits) (joinSplit2_keyNumbers slackBits) D
     (show 2 ^ 7 ≤ 128 by norm_num) (show 7 ≤ 22 by norm_num) joinSplit2_end_le
     (by decide +kernel) hslot hpos hwidth hlen hlimb hshape hread' hcirc hrel hall₀ hser hserO
     (joinSplit2Sites_sized slackBits)
     ((le_of_eq joinSplit2CompactBits_length).trans (by norm_num)) (by norm_num)
     joinSplit2CompactBits_le
-    hn' hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw PALLAS_BASE_CARD (ZMod.card _)
+    hn' hsp hsf hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw PALLAS_BASE_CARD (ZMod.card _)
     (by decide +kernel) (by decide +kernel) hc hpre hQ₁
 
 /-- The simulator at the profile of IronwoodJoinSplit with two inputs returns a view for some
@@ -341,7 +341,7 @@ theorem joinSplit2_order_sim_view_exists (x : Stmt) :
       (P := PadAddresses.pallasCompiledAt joinSplit2Addresses O 30047 7 coord basis dual rho g
         fq2Quadratic 37 data pallasCanon 20 13 slots limbs gate circuit gateWeight
         bindWeight)
-      fq2 Why joinSplit2Sites stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO
+      fq2 Why joinSplit2Sites stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO
       (joinSplit2_dataBlocks slackBits) x ρ ≠ none := by
   have hsp : pallasStopCount (Profile.joinSplit2 slackBits) ≤ 2 ^ 16 := by
     rw [(joinSplit2_stopCounts slackBits).1]
@@ -350,7 +350,7 @@ theorem joinSplit2_order_sim_view_exists (x : Stmt) :
     rw [(joinSplit2_stopCounts slackBits).2]
     norm_num
   have : NeZero PALLAS_BASE_CARD := ⟨by decide⟩
-  exact joinSplit2_sim_view_exists fq2 Why joinSplit2Sites stmt hdr hdrO₁ hdrO₂ frame R₀
+  exact joinSplit2_sim_view_exists fq2 Why joinSplit2Sites stmt head hdr hdrO₁ hdrO₂ frame R₀
     ser serO (joinSplit2_dataBlocks slackBits) (joinSplit2Sites_sized slackBits)
     ((le_of_eq joinSplit2CompactBits_length).trans (by norm_num)) (by norm_num)
     joinSplit2CompactBits_le hsp hsf x PALLAS_BASE_CARD (ZMod.card _)
@@ -394,7 +394,7 @@ theorem joinSplit2_rust_rom_finite_security
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 716 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -407,17 +407,17 @@ theorem joinSplit2_rust_rom_finite_security
     EventClose
       (joinSplit2OrderRealGame slackBits (joinSplit2RustOrder slackBits) R₀ fq2 Why coord basis dual
         rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies x w c pre post)
       (joinSplit2OrderSimGame slackBits (joinSplit2RustOrder slackBits) R₀ fq2 Why coord basis dual
         rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c
-        pre post)
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame x
+        c pre post)
       (1 / 2 ^ 149) :=
   joinSplit2_order_rom_finite_security slackBits (joinSplit2RustOrder slackBits) R₀ fq2 Why coord
     basis dual rho g data slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt
-    hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    head hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser
+    hserO hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 /-- **Completeness of the retry policy at the profile of IronwoodJoinSplit with two inputs, with the
 Pallas pad words at the Rust's word indices and the terms of the Pallas congruence in the Rust's
@@ -450,7 +450,7 @@ theorem joinSplit2_rust_exhaustion_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 716 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -460,36 +460,36 @@ theorem joinSplit2_rust_exhaustion_prob_le
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
     (joinSplit2OrderRealGame slackBits (joinSplit2RustOrder slackBits) R₀ fq2 Why coord basis dual
       rho g data slots limbs
-      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
       Satisfies x w c pre fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure
         {some false} ≤
       (101 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
   joinSplit2_order_exhaustion_prob_le slackBits (joinSplit2RustOrder slackBits) R₀ fq2 Why coord
     basis dual rho g data slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt
-    hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hQ₁
+    head hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser
+    hserO hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hQ₁
 
 /-- At the order of the draws the real game is `joinSplit2ProfileRealGame`. -/
 theorem joinSplit2OrderRealGame_draws (Satisfies : Stmt → Wit → Prop) (x : Stmt)
     (w : Wit) (c : ℕ) (pre : Blake2sComp Aux)
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     joinSplit2OrderRealGame slackBits (PadOrder.draws _) R₀ fq2 Why coord basis dual rho g data
-      slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂
-      frame Satisfies x w c pre post =
+      slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁
+      hdrO₂ frame Satisfies x w c pre post =
       joinSplit2ProfileRealGame slackBits R₀ fq2 Why coord basis dual rho g data slots limbs gate
-        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame Satisfies x
-        w c pre post :=
+        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
+        Satisfies x w c pre post :=
   rfl
 
 /-- At the order of the draws the simulated game is `joinSplit2ProfileSimGame`. -/
 theorem joinSplit2OrderSimGame_draws (x : Stmt) (c : ℕ) (pre : Blake2sComp Aux)
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     joinSplit2OrderSimGame slackBits (PadOrder.draws _) R₀ fq2 Why coord basis dual rho g data slots
-      limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c
-      pre post =
+      limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂
+      frame x c pre post =
       joinSplit2ProfileSimGame slackBits R₀ fq2 Why coord basis dual rho g data slots limbs gate
-        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c pre post
-        :=
+        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame x c pre
+        post :=
   rfl
 
 end JoinSplit2
@@ -562,7 +562,7 @@ variable {Stmt Wit HC Hd : Type} {header : Stmt → HC → Hd} (slackBits : ℕ)
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 18 + 2 ^ 17)) → List Digest)
   (ser serO : RoundMsg (Fin Geometry.orchardRecovery.pins → F128)
     (Chunk (sorts PallasBaseField Fp64.Fq2)) F128 → List UInt8)
-  {Aux γ : Type} (stmt : List (List UInt8))
+  {Aux γ : Type} (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -577,7 +577,7 @@ noncomputable def orchardRecoveryOrderRealGame (Satisfies : Stmt → Wit → Pro
   orchardRecoveryPallasOrderRealGame (Fp := PallasBaseField)
     (p := Profile.orchardRecovery slackBits) R₀ fq2 Why orchardRecoveryAddresses O 33632 7 coord
     basis dual rho g 64 data pallasCanon 20 13 slots limbs gate circuit gateWeight bindWeight
-    paths₁ paths₂ ser serO orchardRecoverySites stmt hdr
+    paths₁ paths₂ ser serO orchardRecoverySites stmt head hdr
     hdrO₁ hdrO₂ frame Satisfies (orchardRecovery_dataBlocks slackBits) x w c pre post
 
 /-- **The simulated game of OrchardRecovery for the order `O` of the pad words.**
@@ -588,7 +588,7 @@ noncomputable def orchardRecoveryOrderSimGame (x : Stmt) (c : ℕ) (pre : Blake2
   orchardRecoveryPallasOrderSimGame (Fp := PallasBaseField)
     (p := Profile.orchardRecovery slackBits) R₀ fq2 Why orchardRecoveryAddresses O 33632 7 coord
     basis dual rho g 64 data pallasCanon 20 13 slots limbs gate circuit gateWeight bindWeight
-    paths₁ paths₂ ser serO orchardRecoverySites stmt hdr
+    paths₁ paths₂ ser serO orchardRecoverySites stmt head hdr
     hdrO₁ hdrO₂ frame (orchardRecovery_dataBlocks slackBits) x c pre post
 
 /-- **Zero knowledge of the designed prover at the profile of OrchardRecovery, for every order of
@@ -624,7 +624,7 @@ theorem orchardRecovery_order_rom_finite_security
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 732 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -636,11 +636,11 @@ theorem orchardRecovery_order_rom_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
       (orchardRecoveryOrderRealGame slackBits O R₀ fq2 Why coord basis dual rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies x w c pre post)
       (orchardRecoveryOrderSimGame slackBits O R₀ fq2 Why coord basis dual rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c
-        pre post)
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame x
+        c pre post)
       (1 / 2 ^ 149) := by
   have hread' : ∀ cx, (circuit cx).Below orchardRecoveryAddresses.firstBit := by
     rw [orchardRecoveryAddresses_starts.1]
@@ -652,14 +652,14 @@ theorem orchardRecovery_order_rom_finite_security
   exact orchardRecovery_order_rom_numeric_successOnly_finite_security
     (Fp := PallasBaseField) (p := Profile.orchardRecovery slackBits) R₀ fq2 Why
     orchardRecoveryAddresses O 33632 7 coord basis dual rho g 64 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO orchardRecoverySites stmt hdr
-    hdrO₁ hdrO₂ frame (orchardRecovery_dataBlocks slackBits) (orchardRecovery_keyNumbers slackBits)
-    D
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO orchardRecoverySites stmt head
+    hdr hdrO₁ hdrO₂ frame (orchardRecovery_dataBlocks slackBits) (orchardRecovery_keyNumbers
+    slackBits) D
     (show 2 ^ 7 ≤ 128 by norm_num) (show 7 ≤ 23 by norm_num) orchardRecovery_end_le
     (by decide +kernel) hslot hpos hwidth hlen hlimb hshape hread' hcirc hrel hall₀ hser hserO
     (orchardRecoverySites_sized slackBits)
-    ((le_of_eq orchardRecoveryCompactBits_length).trans (by norm_num)) (by norm_num) hn' hstmt hhdr
-      hhdrO₁
+    ((le_of_eq orchardRecoveryCompactBits_length).trans (by norm_num)) (by norm_num) hn' hstmt hhead
+      hhdr hhdrO₁
     hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 /-- **Completeness of the retry policy at the profile of OrchardRecovery, for every order of the
@@ -693,7 +693,7 @@ theorem orchardRecovery_order_exhaustion_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 732 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -702,7 +702,7 @@ theorem orchardRecovery_order_exhaustion_prob_le
     {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
     (orchardRecoveryOrderRealGame slackBits O R₀ fq2 Why coord basis dual rho g data slots limbs
-      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
       Satisfies x w c pre fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure
         {some false} ≤
       (115 / 10 ^ 6) ^ c + 1 / 2 ^ 149 := by
@@ -723,15 +723,15 @@ theorem orchardRecovery_order_exhaustion_prob_le
   exact orchardRecovery_order_rom_exhaustion_tier2_prob_le
     (Fp := PallasBaseField) (p := Profile.orchardRecovery slackBits) R₀ fq2 Why
     orchardRecoveryAddresses O 33632 7 coord basis dual rho g 64 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO orchardRecoverySites stmt hdr
-    hdrO₁ hdrO₂ frame (orchardRecovery_dataBlocks slackBits) (orchardRecovery_keyNumbers slackBits)
-    D
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO orchardRecoverySites stmt head
+    hdr hdrO₁ hdrO₂ frame (orchardRecovery_dataBlocks slackBits) (orchardRecovery_keyNumbers
+    slackBits) D
     (show 2 ^ 7 ≤ 128 by norm_num) (show 7 ≤ 23 by norm_num) orchardRecovery_end_le
     (by decide +kernel) hslot hpos hwidth hlen hlimb hshape hread' hcirc hrel hall₀ hser hserO
     (orchardRecoverySites_sized slackBits)
     ((le_of_eq orchardRecoveryCompactBits_length).trans (by norm_num)) (by norm_num)
     orchardRecoveryCompactBits_le
-    hn' hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw PALLAS_BASE_CARD (ZMod.card _)
+    hn' hsp hsf hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw PALLAS_BASE_CARD (ZMod.card _)
     (by decide +kernel) (by decide +kernel) hc hpre hQ₁
 
 /-- The simulator at the profile of OrchardRecovery returns a view for some randomness, for every
@@ -742,7 +742,7 @@ theorem orchardRecovery_order_sim_view_exists (x : Stmt) :
       (P := PadAddresses.pallasCompiledAt orchardRecoveryAddresses O 33632 7 coord basis dual rho g
         fq2Quadratic 64 data pallasCanon 20 13 slots limbs gate circuit gateWeight
         bindWeight)
-      fq2 Why orchardRecoverySites stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO
+      fq2 Why orchardRecoverySites stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO
       (orchardRecovery_dataBlocks slackBits) x ρ ≠ none := by
   have hsp : pallasStopCount (Profile.orchardRecovery slackBits) ≤ 2 ^ 16 := by
     rw [(orchardRecovery_stopCounts slackBits).1]
@@ -751,8 +751,8 @@ theorem orchardRecovery_order_sim_view_exists (x : Stmt) :
     rw [(orchardRecovery_stopCounts slackBits).2]
     norm_num
   have : NeZero PALLAS_BASE_CARD := ⟨by decide⟩
-  exact orchardRecovery_sim_view_exists fq2 Why orchardRecoverySites stmt hdr hdrO₁ hdrO₂ frame R₀
-    ser serO (orchardRecovery_dataBlocks slackBits) (orchardRecoverySites_sized slackBits)
+  exact orchardRecovery_sim_view_exists fq2 Why orchardRecoverySites stmt head hdr hdrO₁ hdrO₂ frame
+    R₀ ser serO (orchardRecovery_dataBlocks slackBits) (orchardRecoverySites_sized slackBits)
     ((le_of_eq orchardRecoveryCompactBits_length).trans (by norm_num)) (by norm_num)
     orchardRecoveryCompactBits_le hsp hsf x PALLAS_BASE_CARD (ZMod.card _)
     (by decide +kernel) (by decide +kernel)
@@ -794,7 +794,7 @@ theorem orchardRecovery_rust_rom_finite_security
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 732 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -807,17 +807,17 @@ theorem orchardRecovery_rust_rom_finite_security
     EventClose
       (orchardRecoveryOrderRealGame slackBits (orchardRecoveryRustOrder slackBits) R₀ fq2 Why coord
         basis dual rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies x w c pre post)
       (orchardRecoveryOrderSimGame slackBits (orchardRecoveryRustOrder slackBits) R₀ fq2 Why coord
         basis dual rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c
-        pre post)
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame x
+        c pre post)
       (1 / 2 ^ 149) :=
   orchardRecovery_order_rom_finite_security slackBits (orchardRecoveryRustOrder slackBits) R₀ fq2
     Why coord basis dual rho g data slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-    serO stmt hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀
-    hser hserO hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    serO stmt head hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel
+    hall₀ hser hserO hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 /-- **Completeness of the retry policy at the profile of OrchardRecovery, with the Pallas pad words
 at the Rust's word indices and the terms of the Pallas congruence in the Rust's order**: no proof
@@ -850,7 +850,7 @@ theorem orchardRecovery_rust_exhaustion_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 732 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -860,24 +860,24 @@ theorem orchardRecovery_rust_exhaustion_prob_le
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
     (orchardRecoveryOrderRealGame slackBits (orchardRecoveryRustOrder slackBits) R₀ fq2 Why coord
       basis dual rho g data slots limbs
-      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
       Satisfies x w c pre fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure
         {some false} ≤
       (115 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
   orchardRecovery_order_exhaustion_prob_le slackBits (orchardRecoveryRustOrder slackBits) R₀ fq2 Why
     coord basis dual rho g data slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-    serO stmt hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀
-    hser hserO hn hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hQ₁
+    serO stmt head hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel
+    hall₀ hser hserO hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hQ₁
 
 /-- At the order of the draws the real game is `orchardRecoveryProfileRealGame`. -/
 theorem orchardRecoveryOrderRealGame_draws (Satisfies : Stmt → Wit → Prop) (x : Stmt)
     (w : Wit) (c : ℕ) (pre : Blake2sComp Aux)
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     orchardRecoveryOrderRealGame slackBits (PadOrder.draws _) R₀ fq2 Why coord basis dual rho g data
-      slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂
-      frame Satisfies x w c pre post =
+      slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁
+      hdrO₂ frame Satisfies x w c pre post =
       orchardRecoveryProfileRealGame slackBits R₀ fq2 Why coord basis dual rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies x w c pre post :=
   rfl
 
@@ -885,11 +885,11 @@ theorem orchardRecoveryOrderRealGame_draws (Satisfies : Stmt → Wit → Prop) (
 theorem orchardRecoveryOrderSimGame_draws (x : Stmt) (c : ℕ) (pre : Blake2sComp Aux)
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     orchardRecoveryOrderSimGame slackBits (PadOrder.draws _) R₀ fq2 Why coord basis dual rho g data
-      slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂
-      frame x c pre post =
+      slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁
+      hdrO₂ frame x c pre post =
       orchardRecoveryProfileSimGame slackBits R₀ fq2 Why coord basis dual rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c pre
-        post :=
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame x
+        c pre post :=
   rfl
 
 end OrchardRecovery
@@ -962,7 +962,7 @@ variable {Stmt Wit HC Hd : Type} {header : Stmt → HC → Hd} (slackBits : ℕ)
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 19 + 2 ^ 18)) → List Digest)
   (ser serO : RoundMsg (Fin Geometry.joinSplit5.pins → F128)
     (Chunk (sorts PallasBaseField Fp64.Fq2)) F128 → List UInt8)
-  {Aux γ : Type} (stmt : List (List UInt8))
+  {Aux γ : Type} (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -975,7 +975,7 @@ noncomputable def joinSplit5OrderRealGame (Satisfies : Stmt → Wit → Prop) (x
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
   joinSplit5PallasOrderRealGame (Fp := PallasBaseField) (p := Profile.joinSplit5 slackBits) R₀ fq2
     Why joinSplit5Addresses O 68389 7 coord basis dual rho g 79 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit5Sites stmt hdr
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit5Sites stmt head hdr
     hdrO₁ hdrO₂ frame Satisfies (joinSplit5_dataBlocks slackBits) x w c pre post
 
 /-- **The simulated game of IronwoodJoinSplit with five inputs for the order `O` of the pad words.**
@@ -985,7 +985,7 @@ noncomputable def joinSplit5OrderSimGame (x : Stmt) (c : ℕ) (pre : Blake2sComp
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) : PMF (Option γ) :=
   joinSplit5PallasOrderSimGame (Fp := PallasBaseField) (p := Profile.joinSplit5 slackBits) R₀ fq2
     Why joinSplit5Addresses O 68389 7 coord basis dual rho g 79 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit5Sites stmt hdr
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit5Sites stmt head hdr
     hdrO₁ hdrO₂ frame (joinSplit5_dataBlocks slackBits) x c pre post
 
 /-- **Zero knowledge of the designed prover at the profile of IronwoodJoinSplit with five inputs,
@@ -1022,7 +1022,7 @@ theorem joinSplit5_order_rom_finite_security
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 764 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1034,11 +1034,11 @@ theorem joinSplit5_order_rom_finite_security
     (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hQ₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
       (joinSplit5OrderRealGame slackBits O R₀ fq2 Why coord basis dual rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies x w c pre post)
       (joinSplit5OrderSimGame slackBits O R₀ fq2 Why coord basis dual rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c
-        pre post)
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame x
+        c pre post)
       (1 / 2 ^ 149) := by
   have hread' : ∀ cx, (circuit cx).Below joinSplit5Addresses.firstBit := by
     rw [joinSplit5Addresses_starts.1]
@@ -1050,12 +1050,12 @@ theorem joinSplit5_order_rom_finite_security
   exact joinSplit5_order_rom_numeric_successOnly_finite_security
     (Fp := PallasBaseField) (p := Profile.joinSplit5 slackBits) R₀ fq2 Why
     joinSplit5Addresses O 68389 7 coord basis dual rho g 79 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit5Sites stmt hdr
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit5Sites stmt head hdr
     hdrO₁ hdrO₂ frame (joinSplit5_dataBlocks slackBits) (joinSplit5_keyNumbers slackBits) D
     (show 2 ^ 7 ≤ 128 by norm_num) (show 7 ≤ 24 by norm_num) joinSplit5_end_le
     (by decide +kernel) hslot hpos hwidth hlen hlimb hshape hread' hcirc hrel hall₀ hser hserO
     (joinSplit5Sites_sized slackBits)
-    ((le_of_eq joinSplit5CompactBits_length).trans (by norm_num)) (by norm_num) hn' hstmt hhdr
+    ((le_of_eq joinSplit5CompactBits_length).trans (by norm_num)) (by norm_num) hn' hstmt hhead hhdr
       hhdrO₁
     hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
@@ -1092,7 +1092,7 @@ theorem joinSplit5_order_exhaustion_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 764 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1101,7 +1101,7 @@ theorem joinSplit5_order_exhaustion_prob_le
     {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
     (joinSplit5OrderRealGame slackBits O R₀ fq2 Why coord basis dual rho g data slots limbs
-      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
       Satisfies x w c pre fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure
         {some false} ≤
       (30 / 10 ^ 6) ^ c + 1 / 2 ^ 149 := by
@@ -1122,14 +1122,14 @@ theorem joinSplit5_order_exhaustion_prob_le
   exact joinSplit5_order_rom_exhaustion_tier2_prob_le
     (Fp := PallasBaseField) (p := Profile.joinSplit5 slackBits) R₀ fq2 Why
     joinSplit5Addresses O 68389 7 coord basis dual rho g 79 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit5Sites stmt hdr
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO joinSplit5Sites stmt head hdr
     hdrO₁ hdrO₂ frame (joinSplit5_dataBlocks slackBits) (joinSplit5_keyNumbers slackBits) D
     (show 2 ^ 7 ≤ 128 by norm_num) (show 7 ≤ 24 by norm_num) joinSplit5_end_le
     (by decide +kernel) hslot hpos hwidth hlen hlimb hshape hread' hcirc hrel hall₀ hser hserO
     (joinSplit5Sites_sized slackBits)
     ((le_of_eq joinSplit5CompactBits_length).trans (by norm_num)) (by norm_num)
     joinSplit5CompactBits_le
-    hn' hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw PALLAS_BASE_CARD (ZMod.card _)
+    hn' hsp hsf hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw PALLAS_BASE_CARD (ZMod.card _)
     (by decide +kernel) (by decide +kernel) hc hpre hQ₁
 
 /-- The simulator at the profile of IronwoodJoinSplit with five inputs returns a view for some
@@ -1140,7 +1140,7 @@ theorem joinSplit5_order_sim_view_exists (x : Stmt) :
       (P := PadAddresses.pallasCompiledAt joinSplit5Addresses O 68389 7 coord basis dual rho g
         fq2Quadratic 79 data pallasCanon 20 13 slots limbs gate circuit gateWeight
         bindWeight)
-      fq2 Why joinSplit5Sites stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO
+      fq2 Why joinSplit5Sites stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO
       (joinSplit5_dataBlocks slackBits) x ρ ≠ none := by
   have hsp : pallasStopCount (Profile.joinSplit5 slackBits) ≤ 2 ^ 16 := by
     rw [(joinSplit5_stopCounts slackBits).1]
@@ -1149,7 +1149,7 @@ theorem joinSplit5_order_sim_view_exists (x : Stmt) :
     rw [(joinSplit5_stopCounts slackBits).2]
     norm_num
   have : NeZero PALLAS_BASE_CARD := ⟨by decide⟩
-  exact joinSplit5_sim_view_exists fq2 Why joinSplit5Sites stmt hdr hdrO₁ hdrO₂ frame R₀
+  exact joinSplit5_sim_view_exists fq2 Why joinSplit5Sites stmt head hdr hdrO₁ hdrO₂ frame R₀
     ser serO (joinSplit5_dataBlocks slackBits) (joinSplit5Sites_sized slackBits)
     ((le_of_eq joinSplit5CompactBits_length).trans (by norm_num)) (by norm_num)
     joinSplit5CompactBits_le hsp hsf x PALLAS_BASE_CARD (ZMod.card _)
@@ -1194,7 +1194,7 @@ theorem joinSplit5_rust_rom_finite_security
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 764 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1207,17 +1207,17 @@ theorem joinSplit5_rust_rom_finite_security
     EventClose
       (joinSplit5OrderRealGame slackBits (joinSplit5RustOrder slackBits) R₀ fq2 Why coord basis dual
         rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies x w c pre post)
       (joinSplit5OrderSimGame slackBits (joinSplit5RustOrder slackBits) R₀ fq2 Why coord basis dual
         rho g data slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c
-        pre post)
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame x
+        c pre post)
       (1 / 2 ^ 149) :=
   joinSplit5_order_rom_finite_security slackBits (joinSplit5RustOrder slackBits) R₀ fq2 Why coord
     basis dual rho g data slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt
-    hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
+    head hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser
+    hserO hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hpost hQ₁ hQ₃
 
 /-- **Completeness of the retry policy at the profile of IronwoodJoinSplit with five inputs, with
 the Pallas pad words at the Rust's word indices and the terms of the Pallas congruence in the Rust's
@@ -1251,7 +1251,7 @@ theorem joinSplit5_rust_exhaustion_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 764 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1261,36 +1261,36 @@ theorem joinSplit5_rust_exhaustion_prob_le
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
     (joinSplit5OrderRealGame slackBits (joinSplit5RustOrder slackBits) R₀ fq2 Why coord basis dual
       rho g data slots limbs
-      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
       Satisfies x w c pre fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure
         {some false} ≤
       (30 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
   joinSplit5_order_exhaustion_prob_le slackBits (joinSplit5RustOrder slackBits) R₀ fq2 Why coord
     basis dual rho g data slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt
-    hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hQ₁
+    head hdr hdrO₁ hdrO₂ frame D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser
+    hserO hn hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc hpre hQ₁
 
 /-- At the order of the draws the real game is `joinSplit5ProfileRealGame`. -/
 theorem joinSplit5OrderRealGame_draws (Satisfies : Stmt → Wit → Prop) (x : Stmt)
     (w : Wit) (c : ℕ) (pre : Blake2sComp Aux)
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     joinSplit5OrderRealGame slackBits (PadOrder.draws _) R₀ fq2 Why coord basis dual rho g data
-      slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂
-      frame Satisfies x w c pre post =
+      slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁
+      hdrO₂ frame Satisfies x w c pre post =
       joinSplit5ProfileRealGame slackBits R₀ fq2 Why coord basis dual rho g data slots limbs gate
-        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame Satisfies x
-        w c pre post :=
+        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
+        Satisfies x w c pre post :=
   rfl
 
 /-- At the order of the draws the simulated game is `joinSplit5ProfileSimGame`. -/
 theorem joinSplit5OrderSimGame_draws (x : Stmt) (c : ℕ) (pre : Blake2sComp Aux)
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
     joinSplit5OrderSimGame slackBits (PadOrder.draws _) R₀ fq2 Why coord basis dual rho g data slots
-      limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c
-      pre post =
+      limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂
+      frame x c pre post =
       joinSplit5ProfileSimGame slackBits R₀ fq2 Why coord basis dual rho g data slots limbs gate
-        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame x c pre post
-        :=
+        circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame x c pre
+        post :=
   rfl
 
 end JoinSplit5

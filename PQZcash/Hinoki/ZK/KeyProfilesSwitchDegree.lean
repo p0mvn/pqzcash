@@ -113,7 +113,7 @@ variable
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 13 + 2 ^ 13)) → List Digest)
   (ser serO : RoundMsg (Fin Geometry.keySwitch.pins → F128) (Chunk (sorts Fp Fp64.Fq2)) F128 →
     List UInt8)
-  {Aux γ : Type} (T : StepSites) (stmt : List (List UInt8))
+  {Aux γ : Type} (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -166,7 +166,7 @@ theorem keySwitch_pallas_rom_exhaustion_degree_prob_le
     (hcb : cbits.length ≤ 300) (hnc : nc ≤ 34) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -178,16 +178,16 @@ theorem keySwitch_pallas_rom_exhaustion_degree_prob_le
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
     (keySwitchPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
       limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-      hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre
+      head hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (2801 / 10 ^ 4) ^ c + 1 / 2 ^ 152 :=
-  keySwitch_rom_exhaustion_degree_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO 𝒮 hwords _ _ Satisfies
+  keySwitch_rom_exhaustion_degree_prob_le (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO 𝒮 hwords _ _ Satisfies
     (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
-    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi hc
-      hpre hQ₁
+    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo
+      hhi hc hpre hQ₁
 
 /-- **CONDITIONAL. Completeness of the retry policy of the hashed prover at the key switch,
 from facts on the compiled circuit, under `CoinFreeIndepPruned`.**
@@ -228,7 +228,7 @@ theorem keySwitch_pallas_rom_exhaustion_indep_prob_le
     (hcb : cbits.length ≤ 300) (hnc : nc ≤ 34) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -241,16 +241,16 @@ theorem keySwitch_pallas_rom_exhaustion_indep_prob_le
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
     (keySwitchPallasRealGame R₀ fq2 Why Ad words packingLog coord basis dual rho g active data C
       limbBits digits slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO T stmt
-      hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre
+      head hdr hdrO₁ hdrO₂ frame Satisfies hwords x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (68 / 10 ^ 6) ^ c + 1 / 2 ^ 152 :=
-  keySwitch_rom_exhaustion_indep_prob_le (P := 𝒫) fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁
-    paths₂ ser serO 𝒮 hwords _ _ Satisfies
+  keySwitch_rom_exhaustion_indep_prob_le (P := 𝒫) fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
+    paths₁ paths₂ ser serO 𝒮 hwords _ _ Satisfies
     (pallas_tableFacts_of_data Ad words packingLog coord basis dual rho g active data C limbBits
       digits slots limbs gate circuit gateWeight bindWeight Why N D hpk hpacking hend hm hslot hpos
       hwidth hlen hlimb hshape hread hcirc hrel)
-    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo hhi
-      hindep hc hpre hQ₁
+    hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw q hK hlo
+      hhi hindep hc hpre hQ₁
 
 end Pallas
 
@@ -260,7 +260,7 @@ section KeySwitchSim
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
-  (fq2 : Block → Fq2) (Why : Type) (T : StepSites) (stmt : List (List UInt8))
+  (fq2 : Block → Fq2) (Why : Type) (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -274,8 +274,8 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
 `keySwitchSimGame`. -/
 noncomputable def keySwitchSimView (hwords : dataWords p P.witnessWords ≤ 6144) (x : Stmt) :=
   keySimView R₀ fq2 128 13 13 128 128 keySwitch_queries₀_le keySwitch_queries₁_le Why
-    (keySwitchLayout p P.witnessWords hwords) keySwitchPiv ser serO T 128 keySwitchBits stmt hdr
-    hdrO₁ hdrO₂ frame x
+    (keySwitchLayout p P.witnessWords hwords) keySwitchPiv ser serO T 128 keySwitchBits stmt head
+    hdr hdrO₁ hdrO₂ frame x
 
 /-- **One attempt of the simulator at the key switch returns no view with probability at most
 `2801 / 10 ^ 4`, with no hypothesis on the positions.** The probability is over the uniform
@@ -297,14 +297,14 @@ theorem keySwitch_sim_attempt_fail_degree_prob_le
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     ((uniform _).map
-      (keySwitchSimView fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO hwords x)).toOuterMeasure
-        {none} ≤
+      (keySwitchSimView fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO hwords
+        x)).toOuterMeasure {none} ≤
       2801 / 10 ^ 4 := by
   have hatt := keySwitch_attempt_fail_degree_prob_le (P := P) R₀.withPoints fq2 Why
     (keySwitchLayout p P.witnessWords hwords) x (withPoints_hz R₀ x) q hK hlo hhi
   have hsim := key_sim_attempt_fail_prob_le R₀ fq2 128 13 13 128 128 keySwitch_queries₀_le
     keySwitch_queries₁_le Why (keySwitchLayout p P.witnessWords hwords) keySwitchPiv ser serO T
-    128 keySwitchBits stmt hdr hdrO₁ hdrO₂ frame x keySwitch_openSized hT hcbits (fun i =>
+    128 keySwitchBits stmt head hdr hdrO₁ hdrO₂ frame x keySwitch_openSized hT hcbits (fun i =>
     (keySwitchBits_le i).trans (by norm_num)) hatt
   have hsearch : (cbits.length : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 184)⁻¹ +
       ((2 * Geometry.keySwitch.lanes₀ + 2 * Geometry.keySwitch.lanes₁ + 4 + nc : ℕ) : ℝ≥0∞) *
@@ -330,10 +330,10 @@ theorem keySwitch_sim_view_exists
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16) (x : Stmt)
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
-    ∃ ρ, keySwitchSimView fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO hwords x ρ ≠ none :=
+    ∃ ρ, keySwitchSimView fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO hwords x ρ ≠ none :=
   exists_ne_none_of_prob_lt_one _
-    ((keySwitch_sim_attempt_fail_degree_prob_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO
-      hwords hT hcb hnc hcbits hsp hsf x q hK hlo hhi).trans_lt
+    ((keySwitch_sim_attempt_fail_degree_prob_le fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser
+      serO hwords hT hcb hnc hcbits hsp hsf x q hK hlo hhi).trans_lt
       (by
         refine ENNReal.div_lt_of_lt_mul' ?_
         norm_num))
@@ -364,7 +364,7 @@ variable {Stmt Wit HC Hd : Type} {header : Stmt → HC → Hd} (slackBits : ℕ)
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ 13 + 2 ^ 13)) → List Digest)
   (ser serO : RoundMsg (Fin Geometry.keySwitch.pins → F128)
     (Chunk (sorts PallasBaseField Fp64.Fq2)) F128 → List UInt8)
-  {Aux γ : Type} (stmt : List (List UInt8))
+  {Aux γ : Type} (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -417,7 +417,7 @@ theorem keySwitchKey_profile_exhaustion_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 614 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -426,7 +426,7 @@ theorem keySwitchKey_profile_exhaustion_prob_le
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
     (keySwitchKeyProfileRealGame slackBits R₀ fq2 Why coord basis dual rho g data slots limbs
-      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
       Satisfies x w c pre fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure
         {some false} ≤
       (2801 / 10 ^ 4) ^ c + 1 / 2 ^ 152 := by
@@ -447,13 +447,13 @@ theorem keySwitchKey_profile_exhaustion_prob_le
   exact keySwitch_pallas_rom_exhaustion_degree_prob_le
     (Fp := PallasBaseField) (p := Profile.keySwitchKey slackBits) R₀ fq2 Why
     keySwitchKeyAddresses 2941 7 coord basis dual rho g 16 data pallasCanon 20 13 slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO keySwitchKeySites stmt hdr
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO keySwitchKeySites stmt head hdr
     hdrO₁ hdrO₂ frame (keySwitchKey_words_le slackBits) (keySwitchKey_keyNumbers slackBits) D
     (show 2 ^ 7 ≤ 128 by norm_num) (show 7 ≤ 20 by norm_num) keySwitchKey_end_le
     (by decide +kernel) hslot hpos hwidth hlen hlimb hshape hread' hcirc hrel hall₀ hser hserO
     (keySwitchKeySites_sized slackBits) (le_of_eq keySwitchKeyCompactBits_length) le_rfl
     keySwitchKeyCompactBits_le
-    hn' hsp hsf hstmt hhdr hhdrO₁ hhdrO₂ hframe hw PALLAS_BASE_CARD (ZMod.card _)
+    hn' hsp hsf hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw PALLAS_BASE_CARD (ZMod.card _)
     (by decide +kernel) (by decide +kernel) hc hpre hQ₁
 
 /-- **At the profile of the key switch authorization the hashed prover with `70 ≤ c ≤ 2 ^ 10`
@@ -491,7 +491,7 @@ theorem keySwitchKey_profile_exhaustion_cap_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hn : R₀.nh + 614 ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -500,14 +500,14 @@ theorem keySwitchKey_profile_exhaustion_cap_prob_le
     {c : ℕ} (hc₀ : 70 ≤ c) (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
     (keySwitchKeyProfileRealGame slackBits R₀ fq2 Why coord basis dual rho g data slots limbs
-      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+      gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
       Satisfies x w c pre fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure
         {some false} ≤
       1 / 2 ^ 128 :=
   (keySwitchKey_profile_exhaustion_prob_le slackBits R₀ fq2 Why coord basis dual rho g data slots
-    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame D
-    hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hn hstmt hhdr hhdrO₁
-    hhdrO₂ hframe hw hc hpre hQ₁).trans
+    limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
+    D hslot hpos hwidth hlen hlimb hshape hread hcirc hrel hall₀ hser hserO hn hstmt hhead hhdr
+    hhdrO₁ hhdrO₂ hframe hw hc hpre hQ₁).trans
     ((add_le_add (pow_le_pow_right_of_le_one' (ENNReal.div_le_of_le_mul (by norm_num)) hc₀)
       le_rfl).trans keySwitch_degree_cap_le)
 
@@ -525,7 +525,7 @@ theorem keySwitchKey_profile_sim_view_exists (x : Stmt) :
       (P := PadAddresses.pallasCompiled keySwitchKeyAddresses 2941 7 coord basis dual rho g
         fq2Quadratic 16 data pallasCanon 20 13 slots limbs gate circuit gateWeight
         bindWeight)
-      fq2 Why keySwitchKeySites stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO
+      fq2 Why keySwitchKeySites stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO
       (keySwitchKey_words_le slackBits) x ρ ≠ none := by
   have hsp : pallasStopCount (Profile.keySwitchKey slackBits) ≤ 2 ^ 16 := by
     rw [(keySwitchKey_stopCounts slackBits).1]
@@ -534,7 +534,7 @@ theorem keySwitchKey_profile_sim_view_exists (x : Stmt) :
     rw [(keySwitchKey_stopCounts slackBits).2]
     norm_num
   have : NeZero PALLAS_BASE_CARD := ⟨by decide⟩
-  exact keySwitch_sim_view_exists fq2 Why keySwitchKeySites stmt hdr hdrO₁ hdrO₂ frame R₀
+  exact keySwitch_sim_view_exists fq2 Why keySwitchKeySites stmt head hdr hdrO₁ hdrO₂ frame R₀
     ser serO (keySwitchKey_words_le slackBits) (keySwitchKeySites_sized slackBits)
     (le_of_eq keySwitchKeyCompactBits_length) le_rfl
     keySwitchKeyCompactBits_le hsp hsf x PALLAS_BASE_CARD (ZMod.card _)
@@ -563,7 +563,7 @@ theorem keySwitchKey_instance_exhaustion_prob_le
     (pointsReading (Stmt := Unit) Geometry.keySwitch) (fun _ => 0) Unit
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 (fun _ _ _ => false) 0 (fun _ => [])
     (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit) (fun _ _ _ => 0)
-    (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => []) (fun _ => []) []
+    (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => []) (fun _ => []) [] []
     (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (Satisfies := fun _ _ => True) D
     (by simp) (by simp) (by simp) (by simp) (by simp)
@@ -576,7 +576,8 @@ theorem keySwitchKey_instance_exhaustion_prob_le
       simp [gateSum, Gate.table, Gate.linear])
     (pointsReading_hall Geometry.keySwitch) (by simp) (by simp)
     (show Geometry.keySwitch.pins + 614 ≤ 2 ^ 16 by decide)
-    (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre hQ₁
+    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
+    hc hpre hQ₁
 
 end Instances
 

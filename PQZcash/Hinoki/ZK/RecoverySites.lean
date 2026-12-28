@@ -93,8 +93,10 @@ step list and of the 414 sites.
   (`fp64_field.rs:124-131`, `pcs/bitz/prime_fingerprints.rs:14-30`) and absorbs each prime.
 * The header. The `n₀` header samples of the base reading are taken as samples of 32 bytes in
   the witness-binding chain, before the two binding points. In the Rust the binding points are
-  the only samples of that transcript (`pcs/beep/mod.rs:250-254`). The statement bytes `stmt`
-  and the headers `post`, `postO₁`, `postO₂` of the chains and `frame` are parameters.
+  the only samples of that transcript (`pcs/beep/mod.rs:250-254`). The statement bytes `stmt`,
+  the head `head` that the witness-binding chain and the opening chain absorb before the first
+  root (`[]` for the order of upstream `main`), the headers `post`, `postO₁`, `postO₂` of the
+  chains and `frame` are parameters.
 * The numbers of coordinates. The argument of a call of `challenge` is that of the step list:
   `labelSites_samples` proves that the table has the blocks of streams of the step for
   `RustDecoder.rustCnt`. For `gkrFinish` and `gateFinish` the Rust passes `self.checks.len()`,
@@ -657,18 +659,19 @@ def stage₁SitesOf (G : Geometry) (K₀ K₁ : ℕ) (T : StepSites) (n₀ : ℕ
 circuit chain, the reduction chain and the ring-switch chain, the sites `T`; and in the opening
 chain the sites `openSites₁`, `openSites₂` and `openSites₃` of the three stages at `G` with the
 caps `K₀`, `K₁`. `m` sets the caps of the model, `bb i` is the number of bits of search `i` of
-the opening, and `n₀` the number of header samples of the base reading. `recoveryWorkChains` is
+the opening, and `n₀` the number of header samples of the base reading. `stmt`, `head`,
+`post`, `postO₁`, `postO₂` and `frame` are those of `rustWorkChains`. `recoveryWorkChains` is
 the layout at `Geometry.recovery`, the caps `64` and the sites of the table `labelSites`
 (`recoveryWorkChains_eq`). For other sites `T` nothing here says that they are those of the
 Rust. -/
 def keyWorkChains (G : Geometry) (K₀ K₁ : ℕ) (T : StepSites) (m : ℕ) (bb : ℕ → ℕ) (n₀ : ℕ)
-    (stmt : List (List UInt8))
+    (stmt head : List (List UInt8))
     (post : Context → List (List UInt8) → List Block → List (List UInt8))
     (postO₁ postO₂ : List (List UInt8) → List Block → List (List UInt8))
     (frame : List UInt8 → List (List UInt8)) : WorkChainLayout :=
   rustWorkChains ((headerSitesOf G.pins n₀).map (Site.step m bb))
     (T.circuit.map (Site.step m bb)) (T.reduction.map (Site.step m bb))
-    (T.ringSwitch.map (Site.step m bb)) ((openSites₁ G K₀ K₁).map (Site.step m bb)) stmt post
+    (T.ringSwitch.map (Site.step m bb)) ((openSites₁ G K₀ K₁).map (Site.step m bb)) stmt head post
     postO₁ postO₂ frame (lenAt (stage₁SitesOf G K₀ K₁ T n₀))
     (bitsAt bb (stage₁SitesOf G K₀ K₁ T n₀)) (blkAt (stage₁SitesOf G K₀ K₁ T n₀))
     (stageOf m bb (openSites₂ G K₀)) (stageOf m bb (openSites₃ G K₀ K₁))
@@ -685,12 +688,12 @@ def keySearchBlocks (ncb nc nb m : ℕ) (bb : ℕ → ℕ) (n : ℕ) : ℕ :=
 section KeyLayout
 
 variable (G : Geometry) (K₀ K₁ : ℕ) (T : StepSites) (m : ℕ) (bb : ℕ → ℕ) (n₀ : ℕ)
-  (stmt : List (List UInt8))
+  (stmt head : List (List UInt8))
   (post : Context → List (List UInt8) → List Block → List (List UInt8))
   (postO₁ postO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
 
-local notation "𝔏" => keyWorkChains G K₀ K₁ T m bb n₀ stmt post postO₁ postO₂ frame
+local notation "𝔏" => keyWorkChains G K₀ K₁ T m bb n₀ stmt head post postO₁ postO₂ frame
 
 /-- The schedule of the first stage is that of `stage₁SitesOf`. -/
 theorem keyWorkChains_st₁ :
@@ -726,14 +729,14 @@ of the searches of the opening fit 4 bytes and the statement, the headers and th
 messages are shorter than `2 ^ 64` bytes. -/
 theorem keyWorkChains_valid (hT : ∀ s ∈ T.all, s.good = true)
     (hO : OpenSized G K₀ K₁ k a₁ a₂ a₃) (hbb : ∀ i, bb i < 2 ^ 32)
-    (hstmt : ∀ x ∈ stmt, x.length < 2 ^ 64)
+    (hstmt : ∀ x ∈ stmt, x.length < 2 ^ 64) (hhead : ∀ x ∈ head, x.length < 2 ^ 64)
     (hpost : ∀ k ms bs, ∀ x ∈ post k ms bs, x.length < 2 ^ 64)
     (hpostO₁ : ∀ ms bs, ∀ x ∈ postO₁ ms bs, x.length < 2 ^ 64)
     (hpostO₂ : ∀ ms bs, ∀ x ∈ postO₂ ms bs, x.length < 2 ^ 64)
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ x ∈ frame a, x.length < 2 ^ 64) : (𝔏).Valid :=
   have h := List.all_eq_true.mp hO.good
-  rustWorkChains_valid _ _ _ _ _ stmt post postO₁ postO₂ frame _ _ _ _ _ hstmt hpost hpostO₁
-    hpostO₂ hframe (fun t => lenAt_ok (stage₁SitesOf_good n₀ hT hO) t)
+  rustWorkChains_valid _ _ _ _ _ stmt head post postO₁ postO₂ frame _ _ _ _ _ hstmt hhead hpost
+    hpostO₁ hpostO₂ hframe (fun t => lenAt_ok (stage₁SitesOf_good n₀ hT hO) t)
     (fun t => bitsAt_lt hbb (stage₁SitesOf_good n₀ hT hO) t)
     (fun t => blkAt_lt (stage₁SitesOf_good n₀ hT hO) t)
     (stageOf_valid m hbb fun s hs => h s (by simp only [List.mem_append]; tauto))
@@ -834,7 +837,7 @@ theorem keyWorkChains_workBlocks (hO : OpenSized G K₀ K₁ k a₁ a₂ a₃) (
         (((List.range (2 * G.lanes₀ + 2 * G.lanes₁ + 4)).map fun i => 1 + 2 ^ bb i * m).sum +
           nc * (1 + 2 ^ 10 * m)) := by
   rw [← List.sum_append, ← List.sum_append, ← List.map_append, ← List.map_append,
-    ((keyWorkChains_sites m bb n₀ stmt post postO₁ postO₂ frame hO hT.searches).map _).sum_eq,
+    ((keyWorkChains_sites m bb n₀ stmt head post postO₁ postO₂ frame hO hT.searches).map _).sum_eq,
     searchSites, List.map_append, List.map_append, List.sum_append, List.sum_append]
   have h₁ : ((cb.map fun b => (blake2sWorkOk b, 2 ^ 16)).map
       fun s : (Block → Bool) × ℕ => 1 + s.2).sum = cb.length * (1 + 2 ^ 16) := by
@@ -855,8 +858,8 @@ theorem keyWorkChains_searchBlocks_le (hO : OpenSized G K₀ K₁ k a₁ a₂ a�
     searchBlocks (𝔏).st₁.steps + (searchBlocks (𝔏).st₂.steps + searchBlocks (𝔏).st₃.steps) ≤
       keySearchBlocks cb.length nc (2 * G.lanes₀ + 2 * G.lanes₁ + 4) m bb
         (n₀ + G.pins + r + a₁ + a₂ + a₃) := by
-  have h₁ := keyWorkChains_leadBlocks_le m bb n₀ stmt post postO₁ postO₂ frame hO hT
-  have h₂ := keyWorkChains_workBlocks m bb n₀ stmt post postO₁ postO₂ frame hO hT
+  have h₁ := keyWorkChains_leadBlocks_le m bb n₀ stmt head post postO₁ postO₂ frame hO hT
+  have h₂ := keyWorkChains_workBlocks m bb n₀ stmt head post postO₁ postO₂ frame hO hT
   rw [searchBlocks_eq_sum, searchBlocks_eq_sum, searchBlocks_eq_sum, keySearchBlocks, ← h₂]
   omega
 
@@ -896,41 +899,41 @@ circuit chain, the reduction chain and the ring-switch chain, the sites `labelSi
 steps of the step list; and in the opening chain the sites `openSites₁`, `openSites₂` and
 `openSites₃` of the three stages, at `Geometry.recovery` with the caps `64` of the loops of the
 positions. `m` sets the caps of the model, `bb i` is the number of bits of search `i` of the
-opening, and `n₀` the number of header samples of the base reading. The statement bytes and
-the headers of the chains are parameters. The module docstring says where this is not the
-transcript of the Rust. -/
-def recoveryWorkChains (m : ℕ) (bb : ℕ → ℕ) (n₀ : ℕ) (stmt : List (List UInt8))
+opening, and `n₀` the number of header samples of the base reading. The statement bytes, the
+head `head` of the witness-binding chain and the opening chain, and the headers of the chains
+are parameters. The module docstring says where this is not the transcript of the Rust. -/
+def recoveryWorkChains (m : ℕ) (bb : ℕ → ℕ) (n₀ : ℕ) (stmt head : List (List UInt8))
     (post : Context → List (List UInt8) → List Block → List (List UInt8))
     (postO₁ postO₂ : List (List UInt8) → List Block → List (List UInt8))
     (frame : List UInt8 → List (List UInt8)) : WorkChainLayout :=
   rustWorkChains ((headerSites n₀).map (Site.step m bb)) (circuitSites.map (Site.step m bb))
     (reductionSites.map (Site.step m bb)) (ringSwitchSites.map (Site.step m bb))
-    ((openSites₁ Geometry.recovery 64 64).map (Site.step m bb)) stmt post postO₁ postO₂ frame
+    ((openSites₁ Geometry.recovery 64 64).map (Site.step m bb)) stmt head post postO₁ postO₂ frame
     (lenAt (stage₁Sites n₀)) (bitsAt bb (stage₁Sites n₀)) (blkAt (stage₁Sites n₀))
     (stageOf m bb (openSites₂ Geometry.recovery 64))
     (stageOf m bb (openSites₃ Geometry.recovery 64 64))
 
 section Layout
 
-variable (m : ℕ) (bb : ℕ → ℕ) (n₀ : ℕ) (stmt : List (List UInt8))
+variable (m : ℕ) (bb : ℕ → ℕ) (n₀ : ℕ) (stmt head : List (List UInt8))
   (post : Context → List (List UInt8) → List Block → List (List UInt8))
   (postO₁ postO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
 
 /-- The schedule of the first stage is that of `stage₁Sites`. -/
 theorem recoveryWorkChains_st₁ :
-    (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₁.steps =
+    (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₁.steps =
       (stage₁Sites n₀).map (Site.step m bb) := by
   simp only [recoveryWorkChains, rustWorkChains, stage₁Sites, List.map_append]
 
 /-- The schedule of the second stage is that of `openSites₂`. -/
 theorem recoveryWorkChains_st₂ :
-    (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₂.steps =
+    (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₂.steps =
       (openSites₂ Geometry.recovery 64).map (Site.step m bb) := rfl
 
 /-- The schedule of the third stage is that of `openSites₃`. -/
 theorem recoveryWorkChains_st₃ :
-    (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₃.steps =
+    (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₃.steps =
       (openSites₃ Geometry.recovery 64 64).map (Site.step m bb) := rfl
 
 /-- The sites of the step list and of the opening are good: a sample has between 1 and 64
@@ -965,14 +968,14 @@ theorem openSites₃_good : ∀ s ∈ openSites₃ Geometry.recovery 64 64, s.go
 searches of the opening fit 4 bytes and the statement, the headers and the framed messages are
 shorter than `2 ^ 64` bytes. -/
 theorem recoveryWorkChains_valid (hbb : ∀ i, bb i < 2 ^ 32)
-    (hstmt : ∀ x ∈ stmt, x.length < 2 ^ 64)
+    (hstmt : ∀ x ∈ stmt, x.length < 2 ^ 64) (hhead : ∀ x ∈ head, x.length < 2 ^ 64)
     (hpost : ∀ k ms bs, ∀ x ∈ post k ms bs, x.length < 2 ^ 64)
     (hpostO₁ : ∀ ms bs, ∀ x ∈ postO₁ ms bs, x.length < 2 ^ 64)
     (hpostO₂ : ∀ ms bs, ∀ x ∈ postO₂ ms bs, x.length < 2 ^ 64)
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ x ∈ frame a, x.length < 2 ^ 64) :
-    (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).Valid :=
-  rustWorkChains_valid _ _ _ _ _ stmt post postO₁ postO₂ frame _ _ _ _ _ hstmt hpost hpostO₁
-    hpostO₂ hframe (fun t => lenAt_ok (stage₁Sites_good n₀) t)
+    (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).Valid :=
+  rustWorkChains_valid _ _ _ _ _ stmt head post postO₁ postO₂ frame _ _ _ _ _ hstmt hhead hpost
+    hpostO₁ hpostO₂ hframe (fun t => lenAt_ok (stage₁Sites_good n₀) t)
     (fun t => bitsAt_lt hbb (stage₁Sites_good n₀) t)
     (fun t => blkAt_lt (stage₁Sites_good n₀) t) (stageOf_valid m hbb openSites₂_good)
     (stageOf_valid m hbb openSites₃_good)
@@ -1012,10 +1015,11 @@ theorem openSites_samples :
 Recovery**: `n₀ + 772` in the first stage, with `n₀ + 2` header samples, `715` samples of the
 step list and `55` squeezes of the opening; `66` in the second; `140` in the third. -/
 theorem recoveryWorkChains_coinCount :
-    coinCount (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₁.steps =
+    coinCount (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₁.steps =
         n₀ + 772 ∧
-      coinCount (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₂.steps = 66 ∧
-      coinCount (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₃.steps = 140 := by
+      coinCount (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₂.steps = 66 ∧
+      coinCount (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₃.steps =
+        140 := by
   obtain ⟨h₁, h₂, h₃⟩ := openSites_samples
   refine ⟨?_, ?_, ?_⟩
   · have hs := stepSites_samples
@@ -1071,9 +1075,9 @@ of `recoveryWorkChains`, with their tests and caps, are in some order those of
 `2 ^ bb i * m`, and the 40 searches of the circuit transcript with the cap `2 ^ 10 * m`. This is the
 hypothesis `hsites` of `hinoki_overflow_prob_le`. -/
 theorem recoveryWorkChains_sites :
-    (workSteps (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₁.steps ++
-      (workSteps (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₂.steps ++
-        workSteps (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₃.steps)).Perm
+    (workSteps (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₁.steps ++
+      (workSteps (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₂.steps ++
+        workSteps (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₃.steps)).Perm
       (hinokiSites m ((List.range 18).map bb)) := by
   rw [recoveryWorkChains_st₁, recoveryWorkChains_st₂, recoveryWorkChains_st₃,
     workSteps_map_step, workSteps_map_step, workSteps_map_step, ← List.filterMap_append,
@@ -1098,9 +1102,9 @@ theorem closedSites_lead :
 squeezes and the 40 searches of the circuit transcript. The 41 Pallas challenges have one
 squeeze each, of two blocks. -/
 theorem recoveryWorkChains_leadBlocks :
-    leadBlocks (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₁.steps +
-        (leadBlocks (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₂.steps +
-          leadBlocks (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₃.steps) =
+    leadBlocks (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₁.steps +
+        (leadBlocks (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₂.steps +
+          leadBlocks (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₃.steps) =
       2 * n₀ + 1954 := by
   obtain ⟨h₁, h₂, h₃⟩ := closedSites_lead
   have e : stage₁Sites n₀ = headerSites n₀ ++ (circuitSites ++ reductionSites ++
@@ -1119,17 +1123,17 @@ theorem recoveryWorkChains_leadBlocks :
 the compact proof, `1 + 2 ^ bb i * m` for search `i` of the opening, and
 `40 * (1 + 2 ^ 10 * m)` for the circuit transcript. -/
 theorem recoveryWorkChains_workBlocks :
-    ((workSteps (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₁.steps).map
+    ((workSteps (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₁.steps).map
           fun s => 1 + s.2).sum +
-        (((workSteps (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₂.steps).map
+        (((workSteps (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₂.steps).map
             fun s => 1 + s.2).sum +
-          ((workSteps (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₃.steps).map
+          ((workSteps (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₃.steps).map
             fun s => 1 + s.2).sum) =
       356 * (1 + 2 ^ 16) + (((List.range 18).map fun i => 1 + 2 ^ bb i * m).sum +
         40 * (1 + 2 ^ 10 * m)) := by
   rw [← List.sum_append, ← List.sum_append, ← List.map_append, ← List.map_append,
-    ((recoveryWorkChains_sites m bb n₀ stmt post postO₁ postO₂ frame).map _).sum_eq, hinokiSites,
-    List.map_append, List.map_append, List.sum_append, List.sum_append]
+    ((recoveryWorkChains_sites m bb n₀ stmt head post postO₁ postO₂ frame).map _).sum_eq,
+    hinokiSites, List.map_append, List.map_append, List.sum_append, List.sum_append]
   have h₁ : ((hinokiCompactBits.map fun b => (blake2sWorkOk b, 2 ^ 16)).map
       fun s : (Block → Bool) × ℕ => 1 + s.2).sum = 356 * (1 + 2 ^ 16) := by
     rw [List.map_map]
@@ -1147,13 +1151,13 @@ search of the circuit transcript. For the seed and the answers of their searches
 `356 * (1 + 2 ^ 16)` blocks for the compact proof, `1 + 2 ^ bb i * m` for search `i` of the
 opening, and `40 * (1 + 2 ^ 10 * m)` for the circuit transcript. -/
 theorem recoveryWorkChains_searchBlocks :
-    searchBlocks (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₁.steps +
-        (searchBlocks (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₂.steps +
-          searchBlocks (recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame).st₃.steps) =
+    searchBlocks (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₁.steps +
+        (searchBlocks (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₂.steps +
+          searchBlocks (recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame).st₃.steps) =
       2 * n₀ + 1954 + (356 * (1 + 2 ^ 16) +
         (((List.range 18).map fun i => 1 + 2 ^ bb i * m).sum + 40 * (1 + 2 ^ 10 * m))) := by
-  rw [← recoveryWorkChains_leadBlocks m bb n₀ stmt post postO₁ postO₂ frame,
-    ← recoveryWorkChains_workBlocks m bb n₀ stmt post postO₁ postO₂ frame,
+  rw [← recoveryWorkChains_leadBlocks m bb n₀ stmt head post postO₁ postO₂ frame,
+    ← recoveryWorkChains_workBlocks m bb n₀ stmt head post postO₁ postO₂ frame,
     searchBlocks_eq_sum, searchBlocks_eq_sum, searchBlocks_eq_sum]
   omega
 
@@ -1169,8 +1173,8 @@ theorem recoverySteps_eq : recoverySteps = StepSites.ofProfile sitesProfile := r
 /-- **`recoveryWorkChains` is the layout for a geometry at Recovery**: `keyWorkChains` at
 `Geometry.recovery`, the caps `64` and the sites `recoverySteps`. -/
 theorem recoveryWorkChains_eq :
-    recoveryWorkChains m bb n₀ stmt post postO₁ postO₂ frame =
-      keyWorkChains Geometry.recovery 64 64 recoverySteps m bb n₀ stmt post postO₁ postO₂
+    recoveryWorkChains m bb n₀ stmt head post postO₁ postO₂ frame =
+      keyWorkChains Geometry.recovery 64 64 recoverySteps m bb n₀ stmt head post postO₁ postO₂
         frame := rfl
 
 /-- **The sizes of the step list of Recovery**: `715` blocks of streams, the 356 searches of

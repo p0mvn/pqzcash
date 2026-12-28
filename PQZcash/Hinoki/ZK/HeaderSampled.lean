@@ -16,11 +16,16 @@ the zero-knowledge endpoint hold for one and the same reading.
 ## The Rust
 
 `Policy::binding_points` (`pcs/beep/mod.rs:250-254`) opens a transcript of its own, absorbs
-the root, the frame, the number of data words and the mixer seed (`bind_policy`, `:243-248`),
-and returns `challenger.fields(BINDING_SAMPLES)`: one sample of 16 bytes for each binding
-point, read by `F128::from_bytes` (`Blake2sTranscript::field`, `transcript/mod.rs:75-79`).
+the root, the frame, the number of data words and the mixer seed (`bind_policy`, `:243-248`, in
+the order of upstream `main`), and returns `challenger.fields(BINDING_SAMPLES)`: one sample of
+16 bytes for each binding point, read by `F128::from_bytes` (`Blake2sTranscript::field`,
+`transcript/mod.rs:75-79`).
 `BINDING_SAMPLES` is `2` (`pcs/beep/mod.rs:26`), which is `Geometry.recovery.pins`.
-`prove_or_verify` uses them as the pins (`pcs/beep/mod.rs:769`).
+`prove_or_verify` uses them as the pins (`pcs/beep/mod.rs:769`). In the precomputed order
+(proposed, on a local branch of the Rust) the transcript starts from a state computed at keygen
+after the items that the key fixes (the frame, a mask layout version, the pad count, the number
+of data words and, for placement S′, the occupied words), and absorbs the root and then the
+seed.
 
 ## The model
 

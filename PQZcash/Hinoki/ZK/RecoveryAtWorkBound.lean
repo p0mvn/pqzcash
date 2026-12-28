@@ -409,12 +409,12 @@ theorem recovery_work_error_bound_le (N₁ N₂ N₃ c Q₁ Q₃ : ℕ) (q₁ q�
 
 section Sites
 
-variable (cap : ℕ) (bb : ℕ → ℕ) (n₀ : ℕ) (stmt : List (List UInt8))
+variable (cap : ℕ) (bb : ℕ → ℕ) (n₀ : ℕ) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
 
-local notation "𝔏" => recoveryWorkChains cap bb n₀ stmt hdr hdrO₁ hdrO₂ frame
+local notation "𝔏" => recoveryWorkChains cap bb n₀ stmt head hdr hdrO₁ hdrO₂ frame
 
 /-- The three stages of `recoveryWorkChains` have `n₀ + 978 + recoverySearchBlocks cap bb n₀`
 blocks: `n₀ + 978` blocks of streams, the digests and the roots of the streams, and the blocks
@@ -422,7 +422,7 @@ of the searches. -/
 theorem recoveryWorkChains_blocks :
     n₀ + 772 + searchBlocks (𝔏).st₁.steps + (66 + searchBlocks (𝔏).st₂.steps) +
         (140 + searchBlocks (𝔏).st₃.steps) = n₀ + 978 + recoverySearchBlocks cap bb n₀ := by
-  have h := recoveryWorkChains_searchBlocks_eq cap bb n₀ stmt hdr hdrO₁ hdrO₂ frame
+  have h := recoveryWorkChains_searchBlocks_eq cap bb n₀ stmt head hdr hdrO₁ hdrO₂ frame
   omega
 
 /-- **The distance of the endpoint at the schedule of the searches of a Recovery proof, in
@@ -439,7 +439,7 @@ theorem recovery_sites_error_bound_le (c Q₁ Q₃ : ℕ) (q₁ q₃ : Blake2sOr
           (66 + searchBlocks (𝔏).st₂.steps) (140 + searchBlocks (𝔏).st₃.steps) c q₁ q₃ 0 ≤
       ((c * (Q₁ + Q₃ + c * (n₀ + 978 + recoverySearchBlocks cap bb n₀ + 2 ^ 19)) *
         (2 ^ 21 + 8 * (n₀ + 978 + recoverySearchBlocks cap bb n₀)) : ℕ) : ℝ≥0∞) / 2 ^ 256 := by
-  have e := recoveryWorkChains_blocks cap bb n₀ stmt hdr hdrO₁ hdrO₂ frame
+  have e := recoveryWorkChains_blocks cap bb n₀ stmt head hdr hdrO₁ hdrO₂ frame
   have h := recovery_work_error_bound_le (n₀ + 772 + searchBlocks (𝔏).st₁.steps)
     (66 + searchBlocks (𝔏).st₂.steps) (140 + searchBlocks (𝔏).st₃.steps) c Q₁ Q₃ q₁ q₃ hq₁
     hq₃ (by rw [e]; exact hX)

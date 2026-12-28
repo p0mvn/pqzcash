@@ -233,7 +233,7 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
   (ser serO : RoundMsg (Fin G.pins → F128) (Chunk (sorts Fp Fq2)) F128 → List UInt8)
   {Aux : Type}
   (Src : Source p Fp Fq2 Stmt (Hd × (Fin G.pins → F128)) (Fin G.pins → F128))
-  (T : StepSites) (cap : ℕ) (bb : ℕ → ℕ) (stmt : List (List UInt8))
+  (T : StepSites) (cap : ℕ) (bb : ℕ → ℕ) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -241,7 +241,7 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
 local notation "ℰ" =>
   rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 k h₁ h₂ K₀ K₁ hq₀ hq₁ p
 
-local notation "𝔏" => keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame
+local notation "𝔏" => keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
 
 set_option quotPrecheck false in
 local notation "𝔚₁" => stage₁ G K₀ K₁ (R₀.withPoints.nh + (ℰ).np)
@@ -287,13 +287,13 @@ theorem key_sim_attempt_fail_prob_le (x : Stmt) {a₁ a₂ a₃ nc : ℕ} {cbits
         ((2 * G.lanes₀ + 2 * G.lanes₁ + 4 + nc : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ cap)⁻¹) := by
   obtain ⟨s₁, s₂, s₃⟩ := key_stage_sums (Fp := Fp) R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ (p := p) hO
   obtain ⟨c₁, c₂, c₃⟩ :=
-    keyWorkChains_coinCount cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame hO hT.rounds
+    keyWorkChains_coinCount cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame hO hT.rounds
   have hov := search_overflow_prob_le (𝔏).st₁.steps (𝔏).st₂.steps (𝔏).st₃.steps cbits nc cap
     ((List.range (2 * G.lanes₀ + 2 * G.lanes₁ + 4)).map bb) hcbits
     (fun b hb => by
       obtain ⟨i, -, rfl⟩ := List.mem_map.mp hb
       exact hbb i)
-    (keyWorkChains_sites cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame hO hT.searches)
+    (keyWorkChains_sites cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame hO hT.searches)
   rw [List.length_map, List.length_range] at hov
   refine (recovery_work_sim_fail_prob_le (P := P) ℰ Why D piv ser serO 𝔚₁ 𝔚₂ 𝔚₃
     (𝔏).st₁.steps (𝔏).st₂.steps (𝔏).st₃.steps _ (stop₂ G h₁) (stop₃ G K₀ K₁ h₂) 𝔍₁ 𝔍₂ 𝔍₃ x
@@ -315,10 +315,10 @@ theorem key_rom_exhaustion_prob_le
     (x : Stmt) (w : Wit) (c : ℕ) (pre : Blake2sComp Aux) {ε pfail : ℝ≥0∞}
     (hzk : EventClose
       (keyRealGame R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why D piv paths₁ paths₂ ser serO Src T cap bb
-        stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre
+        stmt head hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome)
       (keySimGame R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why D piv paths₁ paths₂ ser serO T cap bb stmt
-        hdr hdrO₁ hdrO₂ frame x c pre fun o _ => MultiOracleComp.pure o.isSome) ε)
+        head hdr hdrO₁ hdrO₂ frame x c pre fun o _ => MultiOracleComp.pure o.isSome) ε)
     (hsim : ((uniform _).map
         (workSimView₃ (P := P) ℰ Why D piv ser serO 𝔚₁ 𝔚₂ 𝔚₃ (𝔏).st₁.steps (𝔏).st₂.steps
           (𝔏).st₃.steps
@@ -326,7 +326,7 @@ theorem key_rom_exhaustion_prob_le
             (rustCode_reads R₀.withPoints fq2 Novel.beta128 k h₁ h₂ K₀ K₁ hq₀ hq₁ p))
           (stop₂ G h₁) (stop₃ G K₀ K₁ h₂) 𝔍₁ 𝔍₂ 𝔍₃ x)).toOuterMeasure {none} ≤ pfail) :
     (keyRealGame R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why D piv paths₁ paths₂ ser serO Src T cap bb
-        stmt hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre
+        stmt head hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       pfail ^ c + ε :=
   (exhaust_prob_le_of_eventClose _ c _ pre hzk).trans
@@ -496,7 +496,7 @@ section JoinSplit2Exhaust
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt Wit HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
-  (fq2 : Block → Fq2) (Why : Type) {Aux : Type} (T : StepSites) (stmt : List (List UInt8))
+  (fq2 : Block → Fq2) (Why : Type) {Aux : Type} (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -537,7 +537,7 @@ theorem joinSplit2_rom_exhaustion_prob_le_of
     (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -550,22 +550,22 @@ theorem joinSplit2_rom_exhaustion_prob_le_of
       pS + joinSplit2AttemptRest p)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (joinSplit2RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149 := by
-  have hzk := joinSplit2_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁
+  have hzk := joinSplit2_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt head hdr hdrO₁
     hdrO₂
     frame R₀ paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
     (post := fun o _ => MultiOracleComp.pure o.isSome) hpre (fun o _ => QueryBound.pure _ _)
     hQ₁ (fun _ => Nat.zero_le _)
   have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le
     joinSplit2_queries₁_le Why (joinSplit2Layout p P.witnessWords hblocks) joinSplit2Piv ser serO
-    T 128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x joinSplit2_openSized hT hcbits
+    T 128 recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame x joinSplit2_openSized hT hcbits
     (fun i => (recovery16Bits_le i).trans (by norm_num)) hatt
   refine (key_rom_exhaustion_prob_le R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le
-    joinSplit2_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
+    joinSplit2_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt head hdr
     hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre hzk hsim).trans
     (add_le_add (pow_le_pow_left' ?_ c) le_rfl)
   rw [add_assoc]
@@ -617,7 +617,7 @@ theorem joinSplit2_rom_exhaustion_tier2_prob_le
     (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -626,12 +626,12 @@ theorem joinSplit2_rom_exhaustion_tier2_prob_le
     (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q) (hhi : q ≤ 2 ^ 256)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (joinSplit2RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (101 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  (joinSplit2_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
-    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+  (joinSplit2_rom_exhaustion_prob_le_of fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
+    ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr
     hhdrO₁ hhdrO₂ hframe hw
     (joinSplit2_attempt_fail_tier2_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) q hK hlo
       hhi) hc hpre hQ₁).trans
@@ -660,7 +660,7 @@ theorem joinSplit2_rom_exhaustion_indep_prob_le
     (hcb : cbits.length ≤ 357) (hnc : nc ≤ 40) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -670,12 +670,12 @@ theorem joinSplit2_rom_exhaustion_indep_prob_le
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ}
     {pre : Blake2sComp Aux} (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (joinSplit2RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (joinSplit2RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (73 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
-  (joinSplit2_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
-    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+  (joinSplit2_rom_exhaustion_prob_le_of fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
+    ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr
     hhdrO₁ hhdrO₂ hframe hw
     (joinSplit2_attempt_fail_indep_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) hindep q
       hK hlo hhi) hc hpre hQ₁).trans
@@ -828,7 +828,7 @@ section OrchardRecoveryExhaust
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt Wit HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
-  (fq2 : Block → Fq2) (Why : Type) {Aux : Type} (T : StepSites) (stmt : List (List UInt8))
+  (fq2 : Block → Fq2) (Why : Type) {Aux : Type} (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -870,7 +870,7 @@ theorem orchardRecovery_rom_exhaustion_prob_le_of
     (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -883,24 +883,24 @@ theorem orchardRecovery_rom_exhaustion_prob_le_of
       pS + orchardRecoveryAttemptRest p)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (orchardRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149 := by
-  have hzk := orchardRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁
-    hdrO₂
+  have hzk := orchardRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt head hdr
+    hdrO₁ hdrO₂
     frame R₀ paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
     (post := fun o _ => MultiOracleComp.pure o.isSome) hpre (fun o _ => QueryBound.pure _ _)
     hQ₁ (fun _ => Nat.zero_le _)
   have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le
     orchardRecovery_queries₁_le Why (orchardRecoveryLayout p P.witnessWords hblocks)
       orchardRecoveryPiv ser serO
-    T 128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x orchardRecovery_openSized hT hcbits
+    T 128 recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame x orchardRecovery_openSized hT hcbits
     (fun i => (recovery16Bits_le i).trans (by norm_num)) hatt
   refine (key_rom_exhaustion_prob_le R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le
-    orchardRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
-    hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre hzk hsim).trans
+    orchardRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt head
+    hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre hzk hsim).trans
     (add_le_add (pow_le_pow_left' ?_ c) le_rfl)
   rw [add_assoc]
   refine add_le_add le_rfl ?_
@@ -954,7 +954,7 @@ theorem orchardRecovery_rom_exhaustion_tier2_prob_le
     (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -963,13 +963,13 @@ theorem orchardRecovery_rom_exhaustion_tier2_prob_le
     (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q) (hhi : q ≤ 2 ^ 256)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (orchardRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (115 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  (orchardRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
-    ser
-    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+  (orchardRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁
+    paths₂ ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr
     hhdrO₁ hhdrO₂ hframe hw
     (orchardRecovery_attempt_fail_tier2_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) q hK
       hlo
@@ -1000,7 +1000,7 @@ theorem orchardRecovery_rom_exhaustion_indep_prob_le
     (hcb : cbits.length ≤ 369) (hnc : nc ≤ 41) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1010,13 +1010,13 @@ theorem orchardRecovery_rom_exhaustion_indep_prob_le
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ}
     {pre : Blake2sComp Aux} (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (orchardRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (orchardRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (81 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
-  (orchardRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
-    ser
-    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+  (orchardRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁
+    paths₂ ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr
     hhdrO₁ hhdrO₂ hframe hw
     (orchardRecovery_attempt_fail_indep_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x)
       hindep q
@@ -1170,7 +1170,7 @@ section SaplingRecoveryExhaust
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt Wit HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
-  (fq2 : Block → Fq2) (Why : Type) {Aux : Type} (T : StepSites) (stmt : List (List UInt8))
+  (fq2 : Block → Fq2) (Why : Type) {Aux : Type} (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -1212,7 +1212,7 @@ theorem saplingRecovery_rom_exhaustion_prob_le_of
     (hcb : cbits.length ≤ 370) (hnc : nc ≤ 43) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1225,24 +1225,24 @@ theorem saplingRecovery_rom_exhaustion_prob_le_of
       pS + saplingRecoveryAttemptRest p)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (saplingRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149 := by
-  have hzk := saplingRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁
-    hdrO₂
+  have hzk := saplingRecovery_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt head hdr
+    hdrO₁ hdrO₂
     frame R₀ paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
     (post := fun o _ => MultiOracleComp.pure o.isSome) hpre (fun o _ => QueryBound.pure _ _)
     hQ₁ (fun _ => Nat.zero_le _)
   have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le
     saplingRecovery_queries₁_le Why (saplingRecoveryLayout p P.witnessWords hblocks)
       saplingRecoveryPiv ser serO
-    T 128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x saplingRecovery_openSized hT hcbits
+    T 128 recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame x saplingRecovery_openSized hT hcbits
     (fun i => (recovery16Bits_le i).trans (by norm_num)) hatt
   refine (key_rom_exhaustion_prob_le R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le
-    saplingRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt hdr
-    hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre hzk hsim).trans
+    saplingRecovery_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery16Bits stmt head
+    hdr hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre hzk hsim).trans
     (add_le_add (pow_le_pow_left' ?_ c) le_rfl)
   rw [add_assoc]
   refine add_le_add le_rfl ?_
@@ -1296,7 +1296,7 @@ theorem saplingRecovery_rom_exhaustion_tier2_prob_le
     (hcb : cbits.length ≤ 370) (hnc : nc ≤ 43) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1305,13 +1305,13 @@ theorem saplingRecovery_rom_exhaustion_tier2_prob_le
     (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q) (hhi : q ≤ 2 ^ 256)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (saplingRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (154 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  (saplingRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
-    ser
-    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+  (saplingRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁
+    paths₂ ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr
     hhdrO₁ hhdrO₂ hframe hw
     (saplingRecovery_attempt_fail_tier2_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) q hK
       hlo
@@ -1342,7 +1342,7 @@ theorem saplingRecovery_rom_exhaustion_indep_prob_le
     (hcb : cbits.length ≤ 370) (hnc : nc ≤ 43) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1352,13 +1352,13 @@ theorem saplingRecovery_rom_exhaustion_indep_prob_le
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ}
     {pre : Blake2sComp Aux} (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (saplingRecoveryRealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (saplingRecoveryRealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (95 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
-  (saplingRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
-    ser
-    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+  (saplingRecovery_rom_exhaustion_prob_le_of fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁
+    paths₂ ser
+    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr
     hhdrO₁ hhdrO₂ hframe hw
     (saplingRecovery_attempt_fail_indep_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x)
       hindep q
@@ -1511,7 +1511,7 @@ section JoinSplit5Exhaust
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt Wit HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
-  (fq2 : Block → Fq2) (Why : Type) {Aux : Type} (T : StepSites) (stmt : List (List UInt8))
+  (fq2 : Block → Fq2) (Why : Type) {Aux : Type} (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -1552,7 +1552,7 @@ theorem joinSplit5_rom_exhaustion_prob_le_of
     (hcb : cbits.length ≤ 394) (hnc : nc ≤ 44) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1565,22 +1565,22 @@ theorem joinSplit5_rom_exhaustion_prob_le_of
       pS + joinSplit5AttemptRest p)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (joinSplit5RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (pS + 2 / 10 ^ 30) ^ c + 1 / 2 ^ 149 := by
-  have hzk := joinSplit5_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt hdr hdrO₁
+  have hzk := joinSplit5_rom_numeric_successOnly_finite_security_of_le fq2 Why T stmt head hdr hdrO₁
     hdrO₂
     frame R₀ paths₁ paths₂ ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hn
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw hc (q₃ := fun _ => 0) (pre := pre)
     (post := fun o _ => MultiOracleComp.pure o.isSome) hpre (fun o _ => QueryBound.pure _ _)
     hQ₁ (fun _ => Nat.zero_le _)
   have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le
     joinSplit5_queries₁_le Why (joinSplit5Layout p P.witnessWords hblocks) joinSplit5Piv ser serO
-    T 128 recovery17Bits stmt hdr hdrO₁ hdrO₂ frame x joinSplit5_openSized hT hcbits
+    T 128 recovery17Bits stmt head hdr hdrO₁ hdrO₂ frame x joinSplit5_openSized hT hcbits
     (fun i => (recovery17Bits_le i).trans (by norm_num)) hatt
   refine (key_rom_exhaustion_prob_le R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le
-    joinSplit5_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery17Bits stmt hdr
+    joinSplit5_queries₁_le Why _ _ paths₁ paths₂ ser serO Src T 128 recovery17Bits stmt head hdr
     hdrO₁ hdrO₂ frame Cm M₀ Sat x w c pre hzk hsim).trans
     (add_le_add (pow_le_pow_left' ?_ c) le_rfl)
   rw [add_assoc]
@@ -1636,7 +1636,7 @@ theorem joinSplit5_rom_exhaustion_tier2_prob_le
     (hcb : cbits.length ≤ 394) (hnc : nc ≤ 44) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1645,12 +1645,12 @@ theorem joinSplit5_rom_exhaustion_tier2_prob_le
     (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q) (hhi : q ≤ 2 ^ 256)
     {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ} {pre : Blake2sComp Aux}
     (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (joinSplit5RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (30 / 10 ^ 6) ^ c + 1 / 2 ^ 149 :=
-  (joinSplit5_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
-    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+  (joinSplit5_rom_exhaustion_prob_le_of fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
+    ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr
     hhdrO₁ hhdrO₂ hframe hw
     (joinSplit5_attempt_fail_tier2_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) q hK hlo
       hhi) hc hpre hQ₁).trans
@@ -1679,7 +1679,7 @@ theorem joinSplit5_rom_exhaustion_indep_prob_le
     (hcb : cbits.length ≤ 394) (hnc : nc ≤ 44) (hcbits : ∀ b ∈ cbits, b ≤ 9)
     (hn : R₀.nh + nRounds (kind p) rustCnt (schedule p) ≤ 2 ^ 16)
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -1689,12 +1689,12 @@ theorem joinSplit5_rom_exhaustion_indep_prob_le
     [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) {c : ℕ} (hc : c ≤ 2 ^ 10) {q₁ : Blake2sOracle → ℕ}
     {pre : Blake2sComp Aux} (hpre : pre.QueryBound q₁) (hQ₁ : ∀ j, q₁ j ≤ 2 ^ 64) :
-    (joinSplit5RealGame fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
+    (joinSplit5RealGame fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser serO Src
         hblocks Cm M₀ Sat x w c pre
         fun o _ => MultiOracleComp.pure o.isSome).toOuterMeasure {some false} ≤
       (11 / 10 ^ 12) ^ c + 1 / 2 ^ 149 :=
-  (joinSplit5_rom_exhaustion_prob_le_of fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂ ser
-    serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhdr
+  (joinSplit5_rom_exhaustion_prob_le_of fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ paths₁ paths₂
+    ser serO Src hblocks Cm M₀ Sat TF hall₀ hser hserO hT hcb hnc hcbits hn hsp hsf hstmt hhead hhdr
     hhdrO₁ hhdrO₂ hframe hw
     (joinSplit5_attempt_fail_indep_prob_le R₀.withPoints fq2 Why _ x (withPoints_hz R₀ x) hindep q
       hK hlo hhi) hc hpre hQ₁).trans

@@ -53,7 +53,7 @@ local notation "𝔯" => (finalRealGame (Fp := PallasBaseField) (Stmt := Unit) (
   29853 7 (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 (fun _ _ _ => false)
   pallasCanon 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩)
   (fun _ => emptyCircuit) (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => [])
-  (fun _ => []) (fun _ => []) [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+  (fun _ => []) (fun _ => []) [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
   (fun _ => []))
 
 /-- **The real game of the artificial instance publishes.** In the real game `finalRealGame` at
@@ -89,7 +89,7 @@ theorem recovery_final_instance_exhaustion_tier2_prob_le
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 (fun _ _ _ => false) pallasCanon 0
     (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
+    (fun _ => []) [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (Satisfies := fun _ _ => True) le_rfl D (by norm_num) (by norm_num) hend Ft
     (by decide +kernel) (by simp) (by simp) (by simp) (by simp) (by simp)
     (fun _ => ⟨by simp [emptyCircuit], by simp [emptyCircuit]⟩)
@@ -100,7 +100,7 @@ theorem recovery_final_instance_exhaustion_tier2_prob_le
       intro cx w _ e
       simp [gateSum, Gate.table, Gate.linear, Finset.sum_range_succ])
     (pointsReading_hall Geometry.recovery) (by simp) (by simp) (by decide) (by simp) (by simp)
-    (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
+    (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
     PALLAS_BASE_CARD (ZMod.card _) (by decide +kernel) (by decide +kernel) c Q₁ hpre hq₁ hX
 
 /-- **One attempt and a silent observer: no proof with probability at most

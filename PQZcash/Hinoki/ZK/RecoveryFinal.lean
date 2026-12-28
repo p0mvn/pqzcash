@@ -94,7 +94,7 @@ theorem recoveryBlocks_final (n₀ : ℕ) :
 /-- `recovery_sites_error_bound_le` with the number of blocks of an attempt named `T`. The
 equation `hT` is a hypothesis so that no step of a proof compares two closed numbers. -/
 theorem recovery_sites_error_bound_of_eq {cap : ℕ} {bb : ℕ → ℕ} {n₀ T : ℕ}
-    (stmt : List (List UInt8))
+    (stmt head : List (List UInt8))
     (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
     (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
     (frame : List UInt8 → List (List UInt8))
@@ -102,15 +102,15 @@ theorem recovery_sites_error_bound_of_eq {cap : ℕ} {bb : ℕ → ℕ} {n₀ T 
     (hq₁ : ∀ j, q₁ j ≤ Q₁) (hq₃ : ∀ j, q₃ j ≤ Q₃) (hX : Q₁ + Q₃ + c * (T + 2 ^ 19) ≤ 2 ^ 238) :
     blake2sSaltSeedBound 17 16 c q₁ q₃ +
         blake2sOpenWorkBound 17 16
-          (n₀ + 772 + searchBlocks (recoveryWorkChains cap bb n₀ stmt hdr hdrO₁ hdrO₂
+          (n₀ + 772 + searchBlocks (recoveryWorkChains cap bb n₀ stmt head hdr hdrO₁ hdrO₂
             frame).st₁.steps)
-          (66 + searchBlocks (recoveryWorkChains cap bb n₀ stmt hdr hdrO₁ hdrO₂ frame).st₂.steps)
-          (140 + searchBlocks (recoveryWorkChains cap bb n₀ stmt hdr hdrO₁ hdrO₂
-            frame).st₃.steps) c q₁ q₃ 0 ≤
+          (66 + searchBlocks (recoveryWorkChains cap bb n₀ stmt head hdr hdrO₁ hdrO₂
+          frame).st₂.steps) (140 + searchBlocks (recoveryWorkChains cap bb n₀ stmt head hdr hdrO₁
+            hdrO₂ frame).st₃.steps) c q₁ q₃ 0 ≤
       ((c * (Q₁ + Q₃ + c * (T + 2 ^ 19)) * (2 ^ 21 + 8 * T) : ℕ) : ℝ≥0∞) / 2 ^ 256 := by
   subst hT
-  exact recovery_sites_error_bound_le cap bb n₀ stmt hdr hdrO₁ hdrO₂ frame c Q₁ Q₃ q₁ q₃ hq₁ hq₃
-    hX
+  exact recovery_sites_error_bound_le cap bb n₀ stmt head hdr hdrO₁ hdrO₂ frame c Q₁ Q₃ q₁ q₃ hq₁
+    hq₃ hX
 
 section KeySampled
 
@@ -171,12 +171,12 @@ variable
     List UInt8)
   {Aux γ : Type}
 
-variable (stmt : List (List UInt8))
+variable (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
 
-local notation "𝔏" => recoveryWorkChains 128 recoveryBits R₀.nh stmt hdr hdrO₁ hdrO₂ frame
+local notation "𝔏" => recoveryWorkChains 128 recoveryBits R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
 
 set_option quotPrecheck false in
 local notation "𝔚₁" => stage₁ Geometry.recovery 64 64 (R₀.withPoints.nh + (ℰ).np)
@@ -345,10 +345,11 @@ Readings of the Rust, which no theorem ties to the Rust.
   header is read from some blocks. The two binding points are added by `R₀.withPoints`.
   `hnh`: at most `2 ^ 32` header samples. The reading `fq2` of a challenge of the quadratic
   extension from one block is an argument with no hypothesis.
-* The encodings: the statement bytes `stmt`, the headers `hdr`, `hdrO₁`, `hdrO₂` of the
-  chains, the framing `frame` and the encodings `ser`, `serO` of a message are arguments.
-  `hstmt`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`, `hser`, `hserO` say each is shorter than
-  `2 ^ 64` bytes.
+* The encodings: the statement bytes `stmt`, the head `head` that the witness-binding chain and
+  the opening chain absorb before the root (`[]` for the order of upstream `main`), the headers
+  `hdr`, `hdrO₁`, `hdrO₂` of the chains, the framing `frame` and the encodings `ser`, `serO` of
+  a message are arguments. `hstmt`, `hhead`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`, `hser`,
+  `hserO` say each is shorter than `2 ^ 64` bytes.
 * Numbers of the Recovery key: `hwords`, at most `29853` witness words; `hpk`, a word packs
   `2 ^ packingLog ≤ 128` bits; `hpacking`, `packingLog ≤ 22`; `hend`, the pads end inside the
   committed words; `Ft`, the 44 data columns end before the first pad and the pads end inside
@@ -433,9 +434,10 @@ the Rust for the items on the schedule and on the transcript.
 * The binding points are two header samples of the first chain of the model, after the
   `R₀.nh` samples of the header reading. In the Rust they are the only samples of a separate
   transcript with the domain `"Halo2 BEEP witness binding v1"`, which absorbs the root, the
-  frame, the number of words and a seed (`pcs/beep/mod.rs:243-254`), and which the Rust runs
-  a second time inside the opening. The points are uniform in both; the input of the hash is
-  not the same.
+  frame, the number of words and a seed (`pcs/beep/mod.rs:243-254`; in the precomputed order,
+  proposed on a local branch of the Rust, the items that the key fixes come before the root),
+  and which the Rust runs a second time inside the opening. The points are uniform in both; the
+  input of the hash is not the same.
 * An attempt draws both seeds of the salts at its start. The Rust draws the second at the
   second commitment.
 * The stop of an attempt is a flag of the message of the prover of the model, and it is not
@@ -503,7 +505,7 @@ theorem recovery_final_rom_successOnly_finite_security
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hnh : R₀.nh ≤ 2 ^ 32)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -515,25 +517,25 @@ theorem recovery_final_rom_successOnly_finite_security
     (hX : Q₁ + Q₃ + c * (3 * R₀.nh + 193465618 + 2 ^ 19) ≤ 2 ^ 238) :
     EventClose
       (finalRealGame R₀ fq2 Why W words packingLog coord basis dual rho g data C slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies hwords x w c pre post)
       (finalSimGame R₀ fq2 Why W words packingLog coord basis dual rho g data C slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         hwords x c pre post)
       (((c * (Q₁ + Q₃ + c * (3 * R₀.nh + 193465618 + 2 ^ 19)) *
         (2 ^ 21 + 8 * (3 * R₀.nh + 193465618)) : ℕ) : ℝ≥0∞) / 2 ^ 256) := by
-  have hb := recovery_sites_error_bound_of_eq stmt hdr hdrO₁ hdrO₂ frame
+  have hb := recovery_sites_error_bound_of_eq stmt head hdr hdrO₁ hdrO₂ frame
     (recoveryBlocks_final R₀.nh) q₁ q₃ hq₁ hq₃ hX
   exact (recovery_sites_pallas_rom_full_work_plain_rust_run_successOnly_finite_security R₀ fq2
     Why W words packingLog coord basis dual rho g data C slots limbs gate circuit gateWeight
-    bindWeight paths₁ paths₂ ser serO 128 recoveryBits stmt hdr hdrO₁ hdrO₂ frame hwords D hpk
+    bindWeight paths₁ paths₂ ser serO 128 recoveryBits stmt head hdr hdrO₁ hdrO₂ frame hwords D hpk
     hpacking hend Ft hm hslot hpos hwidth hlen hlimb hshape
     (recovery_key_gateRel_of_data (G := Geometry.recovery) W words packingLog coord basis dual
       rho g data C slots limbs gate circuit gateWeight bindWeight D hpk hend hread hcirc)
     ((recovery_key_relation_iff_data W words packingLog coord basis dual rho g data C slots
       limbs gate circuit gateWeight bindWeight D hpk hend Ft hlimb).mpr hrel)
     hall₀ hser hserO (fun i => (recoveryBits_le i).trans (by norm_num)) (by norm_num) hnh
-    hstmt hhdr hhdrO₁ hhdrO₂ hframe hw c hpre hpost).mono hb
+    hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe hw c hpre hpost).mono hb
 
 /-! ## The number -/
 
@@ -608,7 +610,7 @@ theorem recovery_final_rom_numeric_successOnly_finite_security
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hnh : R₀.nh ≤ 2 ^ 16)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -620,10 +622,10 @@ theorem recovery_final_rom_numeric_successOnly_finite_security
     (hq₁ : ∀ j, q₁ j ≤ 2 ^ 64) (hq₃ : ∀ j, q₃ j ≤ 2 ^ 64) :
     EventClose
       (finalRealGame R₀ fq2 Why W words packingLog coord basis dual rho g data C slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         Satisfies hwords x w c pre post)
       (finalSimGame R₀ fq2 Why W words packingLog coord basis dual rho g data C slots limbs
-        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt hdr hdrO₁ hdrO₂ frame
+        gate circuit gateWeight bindWeight paths₁ paths₂ ser serO stmt head hdr hdrO₁ hdrO₂ frame
         hwords x c pre post)
       (1 / 2 ^ 150) := by
   have hT : 3 * R₀.nh + 193465618 ≤ 193662226 := by
@@ -631,8 +633,8 @@ theorem recovery_final_rom_numeric_successOnly_finite_security
     linarith
   refine (recovery_final_rom_successOnly_finite_security R₀ fq2 Why W words packingLog coord
     basis dual rho g data C slots limbs gate circuit gateWeight bindWeight paths₁ paths₂ ser
-    serO stmt hdr hdrO₁ hdrO₂ frame hwords D hpk hpacking hend Ft hm hslot hpos hwidth hlen
-    hlimb hshape hread hcirc hrel hall₀ hser hserO (hnh.trans (by norm_num)) hstmt hhdr hhdrO₁
+    serO stmt head hdr hdrO₁ hdrO₂ frame hwords D hpk hpacking hend Ft hm hslot hpos hwidth hlen
+    hlimb hshape hread hcirc hrel hall₀ hser hserO (hnh.trans (by norm_num)) hstmt hhead hhdr hhdrO₁
     hhdrO₂ hframe hw c (2 ^ 64) (2 ^ 64) hpre hpost hq₁ hq₃ ?_).mono
     (recovery_final_error_bound_le hnh hc)
   calc 2 ^ 64 + 2 ^ 64 + c * (3 * R₀.nh + 193465618 + 2 ^ 19) ≤

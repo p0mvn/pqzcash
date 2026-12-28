@@ -70,7 +70,7 @@ local notation "𝔯" => (finalRealGame (Fp := PallasBaseField) (Stmt := Unit) (
   29853 7 (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 (fun _ _ _ => false)
   pallasCanon 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩)
   (fun _ => emptyCircuit) (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => [])
-  (fun _ => []) (fun _ => []) [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+  (fun _ => []) (fun _ => []) [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
   (fun _ => []))
 
 local notation "𝔰" => (finalSimGame (Fp := PallasBaseField) (Stmt := Unit) (Wit := Unit)
@@ -78,7 +78,7 @@ local notation "𝔰" => (finalSimGame (Fp := PallasBaseField) (Stmt := Unit) (W
   29853 7 (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 (fun _ _ _ => false)
   pallasCanon 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩)
   (fun _ => emptyCircuit) (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => [])
-  (fun _ => []) (fun _ => []) [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+  (fun _ => []) (fun _ => []) [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
   (fun _ => []))
 
 /-- The statement of the artificial instance: the real game and the simulated game of the
@@ -99,8 +99,9 @@ What is artificial.
 * The bits `data x w` of the witness are all `false`.
 * The header reading is `pointsReading`: the header that the final corollary extends by the
   two binding points is itself two field elements read from two blocks, and nothing else.
-* The statement bytes, the headers of the three chains, the framing and the encodings of the
-  messages are empty lists, and so are the Merkle paths.
+* The statement bytes, the head (so the order of upstream `main`), the headers of the three
+  chains, the framing and the encodings of the messages are empty lists, and so are the Merkle
+  paths.
 * The quadratic coefficient of the field of the Pallas sum-check is `0`, the generator is
   `1`, and `Why` is `Unit`.
 * The basis `basis`, `dual`, `rho` is any trace-dual basis; it is not that of the Rust. -/
@@ -137,7 +138,7 @@ theorem recovery_final_instance_rom_numeric_successOnly_finite_security
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 (fun _ _ _ => false) pallasCanon 0
     (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
+    (fun _ => []) [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (Satisfies := fun _ _ => True) le_rfl D (by norm_num) (by norm_num) hend Ft
     (by decide +kernel) (by simp) (by simp) (by simp) (by simp) (by simp)
     (fun _ => ⟨by simp [emptyCircuit], by simp [emptyCircuit]⟩)
@@ -148,7 +149,7 @@ theorem recovery_final_instance_rom_numeric_successOnly_finite_security
       intro cx w _ e
       simp [gateSum, Gate.table, Gate.linear, Finset.sum_range_succ])
     (pointsReading_hall Geometry.recovery) (by simp) (by simp) (by decide) (by simp) (by simp)
-    (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre hpost hq₁ hq₃
+    (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre hpost hq₁ hq₃
 
 end Instance
 

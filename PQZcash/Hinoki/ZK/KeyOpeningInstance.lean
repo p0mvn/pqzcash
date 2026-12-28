@@ -114,7 +114,7 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
   (D : LayoutS.DataLayout S (DataIdx p P.witnessWords)) (piv : Fin G.pins → S.PadIdx)
   (paths₁ paths₂ : List (List Digest) → Finset (Fin (2 ^ h₁ + 2 ^ h₂)) → List Digest)
   (ser serO : RoundMsg (Fin G.pins → F128) (Chunk (sorts Fp Fq2)) F128 → List UInt8)
-  {Aux γ : Type} (T : StepSites) (cap : ℕ) (bb : ℕ → ℕ) (stmt : List (List UInt8))
+  {Aux γ : Type} (T : StepSites) (cap : ℕ) (bb : ℕ → ℕ) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -129,28 +129,28 @@ noncomputable def keySimView (x : Stmt) :=
     (stage₁ G K₀ K₁ (R₀.withPoints.nh +
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 k h₁ h₂ K₀ K₁ hq₀ hq₁ p).np))
     (stage₂ G K₀) (stage₃ G K₀ K₁)
-    (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame).st₁.steps
-    (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame).st₂.steps
-    (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame).st₃.steps
+    (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame).st₁.steps
+    (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame).st₂.steps
+    (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame).st₃.steps
     (wideSlices (P := P)
       (rustDecoder (Fp := Fp) R₀.withPoints fq2 Novel.beta128 k h₁ h₂ K₀ K₁ hq₀ hq₁ p) Why D
       (rustCode_reads R₀.withPoints fq2 Novel.beta128 k h₁ h₂ K₀ K₁ hq₀ hq₁ p))
     (stop₂ G h₁) (stop₃ G K₀ K₁ h₂)
-    (searchBlocks (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame).st₁.steps)
-    (searchBlocks (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame).st₂.steps)
-    (searchBlocks (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame).st₃.steps)
+    (searchBlocks (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame).st₁.steps)
+    (searchBlocks (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame).st₂.steps)
+    (searchBlocks (keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame).st₃.steps)
     x
 
 /-- The simulated game runs `keySimView` at most `c` times. -/
 theorem keySimGame_eq_run (x : Stmt) (c : ℕ) (pre : Blake2sComp Aux)
     (post : Option Blake2sProof₃ → Aux → Blake2sComp γ) :
-    keySimGame R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why D piv paths₁ paths₂ ser serO T cap bb stmt hdr
+    keySimGame R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why D piv paths₁ paths₂ ser serO T cap bb stmt head hdr
         hdrO₁ hdrO₂ frame x c pre post =
       fsOpenRunGame
         (blake2sLayoutFormat₃
-          ((keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame).rules.layout h₁ h₂)
-          paths₁ paths₂) c
-        (keySimView R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why D piv ser serO T cap bb stmt hdr hdrO₁
+          ((keyWorkChains G K₀ K₁ T cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame).rules.layout h₁
+          h₂) paths₁ paths₂) c
+        (keySimView R₀ fq2 k h₁ h₂ K₀ K₁ hq₀ hq₁ Why D piv ser serO T cap bb stmt head hdr hdrO₁
           hdrO₂ frame x) pre post :=
   rfl
 
@@ -162,7 +162,7 @@ section JoinSplit2Sim
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
-  (fq2 : Block → Fq2) (Why : Type) (T : StepSites) (stmt : List (List UInt8))
+  (fq2 : Block → Fq2) (Why : Type) (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -177,8 +177,8 @@ parameters of `joinSplit2SimGame`. -/
 noncomputable def joinSplit2SimView (hblocks : (dataWords p P.witnessWords + 127) / 128 = 242) (x :
     Stmt) :=
   keySimView R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le joinSplit2_queries₁_le Why
-    (joinSplit2Layout p P.witnessWords hblocks) joinSplit2Piv ser serO T 128 recovery16Bits stmt hdr
-    hdrO₁ hdrO₂ frame x
+    (joinSplit2Layout p P.witnessWords hblocks) joinSplit2Piv ser serO T 128 recovery16Bits stmt
+    head hdr hdrO₁ hdrO₂ frame x
 
 /-- **One attempt of the simulator at IronwoodJoinSplit with two inputs returns no view with
 probability at most `101 / 10 ^ 6`, with no hypothesis on the positions.** The probability is over
@@ -200,14 +200,14 @@ theorem joinSplit2_sim_attempt_fail_tier2_prob_le
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     ((uniform _).map
-      (joinSplit2SimView fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks x)).toOuterMeasure
-        {none} ≤
+      (joinSplit2SimView fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks
+        x)).toOuterMeasure {none} ≤
       101 / 10 ^ 6 := by
   have hatt := joinSplit2_attempt_fail_tier2_prob_le (P := P) R₀.withPoints fq2 Why
     (joinSplit2Layout p P.witnessWords hblocks) x (withPoints_hz R₀ x) q hK hlo hhi
   have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 18 17 64 64 joinSplit2_queries₀_le
     joinSplit2_queries₁_le Why (joinSplit2Layout p P.witnessWords hblocks) joinSplit2Piv ser serO T
-    128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x joinSplit2_openSized hT hcbits (fun i =>
+    128 recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame x joinSplit2_openSized hT hcbits (fun i =>
     (recovery16Bits_le i).trans (by norm_num)) hatt
   have hsearch : (cbits.length : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 184)⁻¹ +
       ((2 * Geometry.joinSplit2.lanes₀ + 2 * Geometry.joinSplit2.lanes₁ + 4 + nc : ℕ) : ℝ≥0∞) *
@@ -233,10 +233,11 @@ theorem joinSplit2_sim_view_exists
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16) (x : Stmt)
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
-    ∃ ρ, joinSplit2SimView fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks x ρ ≠ none :=
+    ∃ ρ, joinSplit2SimView fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks x ρ ≠
+      none :=
   exists_ne_none_of_prob_lt_one _
-    ((joinSplit2_sim_attempt_fail_tier2_prob_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO
-      hblocks hT hcb hnc hcbits hsp hsf x q hK hlo hhi).trans_lt
+    ((joinSplit2_sim_attempt_fail_tier2_prob_le fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser
+      serO hblocks hT hcb hnc hcbits hsp hsf x q hK hlo hhi).trans_lt
       (by
         refine ENNReal.div_lt_of_lt_mul' ?_
         norm_num))
@@ -249,7 +250,7 @@ section OrchardRecoverySim
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
-  (fq2 : Block → Fq2) (Why : Type) (T : StepSites) (stmt : List (List UInt8))
+  (fq2 : Block → Fq2) (Why : Type) (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -265,7 +266,7 @@ noncomputable def orchardRecoverySimView (hblocks : (dataWords p P.witnessWords 
     (x : Stmt) :=
   keySimView R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le orchardRecovery_queries₁_le Why
     (orchardRecoveryLayout p P.witnessWords hblocks) orchardRecoveryPiv ser serO T 128
-      recovery16Bits stmt hdr
+      recovery16Bits stmt head hdr
     hdrO₁ hdrO₂ frame x
 
 /-- **One attempt of the simulator at OrchardRecovery returns no view with probability at most
@@ -288,7 +289,7 @@ theorem orchardRecovery_sim_attempt_fail_tier2_prob_le
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     ((uniform _).map
-      (orchardRecoverySimView fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks
+      (orchardRecoverySimView fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks
         x)).toOuterMeasure
         {none} ≤
       115 / 10 ^ 6 := by
@@ -297,8 +298,8 @@ theorem orchardRecovery_sim_attempt_fail_tier2_prob_le
   have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 18 17 64 64 orchardRecovery_queries₀_le
     orchardRecovery_queries₁_le Why (orchardRecoveryLayout p P.witnessWords hblocks)
       orchardRecoveryPiv ser serO T
-    128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x orchardRecovery_openSized hT hcbits (fun i =>
-    (recovery16Bits_le i).trans (by norm_num)) hatt
+    128 recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame x orchardRecovery_openSized hT hcbits
+    (fun i => (recovery16Bits_le i).trans (by norm_num)) hatt
   have hsearch : (cbits.length : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 184)⁻¹ +
       ((2 * Geometry.orchardRecovery.lanes₀ + 2 * Geometry.orchardRecovery.lanes₁ + 4 + nc : ℕ) :
         ℝ≥0∞) *
@@ -326,11 +327,11 @@ theorem orchardRecovery_sim_view_exists
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16) (x : Stmt)
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
-    ∃ ρ, orchardRecoverySimView fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks x ρ ≠ none
-      :=
+    ∃ ρ, orchardRecoverySimView fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks x ρ ≠
+      none :=
   exists_ne_none_of_prob_lt_one _
-    ((orchardRecovery_sim_attempt_fail_tier2_prob_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser
-      serO
+    ((orchardRecovery_sim_attempt_fail_tier2_prob_le fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
+      ser serO
       hblocks hT hcb hnc hcbits hsp hsf x q hK hlo hhi).trans_lt
       (by
         refine ENNReal.div_lt_of_lt_mul' ?_
@@ -344,7 +345,7 @@ section SaplingRecoverySim
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
-  (fq2 : Block → Fq2) (Why : Type) (T : StepSites) (stmt : List (List UInt8))
+  (fq2 : Block → Fq2) (Why : Type) (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -360,7 +361,7 @@ noncomputable def saplingRecoverySimView (hblocks : (dataWords p P.witnessWords 
     (x : Stmt) :=
   keySimView R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le saplingRecovery_queries₁_le Why
     (saplingRecoveryLayout p P.witnessWords hblocks) saplingRecoveryPiv ser serO T 128
-      recovery16Bits stmt hdr
+      recovery16Bits stmt head hdr
     hdrO₁ hdrO₂ frame x
 
 /-- **One attempt of the simulator at SaplingRecovery returns no view with probability at most
@@ -383,7 +384,7 @@ theorem saplingRecovery_sim_attempt_fail_tier2_prob_le
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     ((uniform _).map
-      (saplingRecoverySimView fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks
+      (saplingRecoverySimView fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks
         x)).toOuterMeasure
         {none} ≤
       154 / 10 ^ 6 := by
@@ -392,8 +393,8 @@ theorem saplingRecovery_sim_attempt_fail_tier2_prob_le
   have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 18 17 64 64 saplingRecovery_queries₀_le
     saplingRecovery_queries₁_le Why (saplingRecoveryLayout p P.witnessWords hblocks)
       saplingRecoveryPiv ser serO T
-    128 recovery16Bits stmt hdr hdrO₁ hdrO₂ frame x saplingRecovery_openSized hT hcbits (fun i =>
-    (recovery16Bits_le i).trans (by norm_num)) hatt
+    128 recovery16Bits stmt head hdr hdrO₁ hdrO₂ frame x saplingRecovery_openSized hT hcbits
+    (fun i => (recovery16Bits_le i).trans (by norm_num)) hatt
   have hsearch : (cbits.length : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 184)⁻¹ +
       ((2 * Geometry.saplingRecovery.lanes₀ + 2 * Geometry.saplingRecovery.lanes₁ + 4 + nc : ℕ) :
         ℝ≥0∞) *
@@ -421,11 +422,11 @@ theorem saplingRecovery_sim_view_exists
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16) (x : Stmt)
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
-    ∃ ρ, saplingRecoverySimView fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks x ρ ≠ none
-      :=
+    ∃ ρ, saplingRecoverySimView fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks x ρ ≠
+      none :=
   exists_ne_none_of_prob_lt_one _
-    ((saplingRecovery_sim_attempt_fail_tier2_prob_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser
-      serO
+    ((saplingRecovery_sim_attempt_fail_tier2_prob_le fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀
+      ser serO
       hblocks hT hcb hnc hcbits hsp hsf x q hK hlo hhi).trans_lt
       (by
         refine ENNReal.div_lt_of_lt_mul' ?_
@@ -439,7 +440,7 @@ section JoinSplit5Sim
 
 variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [Fintype Fq2]
   [DecidableEq Fq2] {Stmt HC Hd : Type} {p : Profile} {header : Stmt → HC → Hd}
-  (fq2 : Block → Fq2) (Why : Type) (T : StepSites) (stmt : List (List UInt8))
+  (fq2 : Block → Fq2) (Why : Type) (T : StepSites) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -454,8 +455,8 @@ parameters of `joinSplit5SimGame`. -/
 noncomputable def joinSplit5SimView (hblocks : (dataWords p P.witnessWords + 127) / 128 = 542) (x :
     Stmt) :=
   keySimView R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le joinSplit5_queries₁_le Why
-    (joinSplit5Layout p P.witnessWords hblocks) joinSplit5Piv ser serO T 128 recovery17Bits stmt hdr
-    hdrO₁ hdrO₂ frame x
+    (joinSplit5Layout p P.witnessWords hblocks) joinSplit5Piv ser serO T 128 recovery17Bits stmt
+    head hdr hdrO₁ hdrO₂ frame x
 
 /-- **One attempt of the simulator at IronwoodJoinSplit with five inputs returns no view with
 probability at most `30 / 10 ^ 6`, with no hypothesis on the positions.** The probability is over
@@ -477,14 +478,14 @@ theorem joinSplit5_sim_attempt_fail_tier2_prob_le
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
     ((uniform _).map
-      (joinSplit5SimView fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks x)).toOuterMeasure
-        {none} ≤
+      (joinSplit5SimView fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks
+        x)).toOuterMeasure {none} ≤
       30 / 10 ^ 6 := by
   have hatt := joinSplit5_attempt_fail_tier2_prob_le (P := P) R₀.withPoints fq2 Why
     (joinSplit5Layout p P.witnessWords hblocks) x (withPoints_hz R₀ x) q hK hlo hhi
   have hsim := key_sim_attempt_fail_prob_le R₀ fq2 64 19 18 64 64 joinSplit5_queries₀_le
     joinSplit5_queries₁_le Why (joinSplit5Layout p P.witnessWords hblocks) joinSplit5Piv ser serO T
-    128 recovery17Bits stmt hdr hdrO₁ hdrO₂ frame x joinSplit5_openSized hT hcbits (fun i =>
+    128 recovery17Bits stmt head hdr hdrO₁ hdrO₂ frame x joinSplit5_openSized hT hcbits (fun i =>
     (recovery17Bits_le i).trans (by norm_num)) hatt
   have hsearch : (cbits.length : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 184)⁻¹ +
       ((2 * Geometry.joinSplit5.lanes₀ + 2 * Geometry.joinSplit5.lanes₁ + 4 + nc : ℕ) : ℝ≥0∞) *
@@ -510,10 +511,11 @@ theorem joinSplit5_sim_view_exists
     (hsp : pallasStopCount p ≤ 2 ^ 16) (hsf : f128StopCount p ≤ 2 ^ 16) (x : Stmt)
     (q : ℕ) [NeZero q] [CharP Fp q] (hK : Fintype.card Fp = q) (hlo : 2 ^ 128 ≤ q)
     (hhi : q ≤ 2 ^ 256) :
-    ∃ ρ, joinSplit5SimView fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks x ρ ≠ none :=
+    ∃ ρ, joinSplit5SimView fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser serO hblocks x ρ ≠
+      none :=
   exists_ne_none_of_prob_lt_one _
-    ((joinSplit5_sim_attempt_fail_tier2_prob_le fq2 Why T stmt hdr hdrO₁ hdrO₂ frame R₀ ser serO
-      hblocks hT hcb hnc hcbits hsp hsf x q hK hlo hhi).trans_lt
+    ((joinSplit5_sim_attempt_fail_tier2_prob_le fq2 Why T stmt head hdr hdrO₁ hdrO₂ frame R₀ ser
+      serO hblocks hT hcb hnc hcbits hsp hsf x q hK hlo hhi).trans_lt
       (by
         refine ENNReal.div_lt_of_lt_mul' ?_
         norm_num))
@@ -609,7 +611,7 @@ noncomputable def joinSplit2InstanceReal (c : ℕ) (pre : Blake2sComp Aux)
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (fun _ _ => True) joinSplit2_instance_blocks () () c pre post
 
 /-- The simulated game of the artificial instance at IronwoodJoinSplit with two inputs:
@@ -622,14 +624,14 @@ noncomputable def joinSplit2InstanceSim (c : ℕ) (pre : Blake2sComp Aux)
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) joinSplit2_instance_blocks () c pre post
 
 /-- One attempt of the simulator of the artificial instance at IronwoodJoinSplit with two inputs:
 `joinSplit2SimView` at the same choices, a function of the randomness of the simulator. -/
 noncomputable def joinSplit2InstanceSimView :=
   joinSplit2SimView (P := joinSplit2InstanceCompiled basis dual rho) (fun _ => 0) Unit recoverySteps
-    []
+    [] []
     (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (pointsReading (Stmt := Unit) Geometry.joinSplit2) (fun _ => []) (fun _ => [])
     joinSplit2_instance_blocks ()
@@ -643,10 +645,9 @@ theorem joinSplit2InstanceSim_eq_run (c : ℕ) (pre : Blake2sComp Aux)
       fsOpenRunGame
         (blake2sLayoutFormat₃
           ((keyWorkChains Geometry.joinSplit2 64 64 recoverySteps 128 recovery16Bits
-            (pointsReading (Stmt := Unit) Geometry.joinSplit2).nh [] (fun _ _ _ => []) (fun _ _ =>
-              [])
-            (fun _ _ => []) (fun _ => [])).rules.layout 18 17) (fun _ _ => [])
-          (fun _ _ => [])) c
+            (pointsReading (Stmt := Unit) Geometry.joinSplit2).nh [] []
+            (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])).rules.layout 18 17)
+          (fun _ _ => []) (fun _ _ => [])) c
         (joinSplit2InstanceSimView basis dual rho) pre post :=
   rfl
 
@@ -712,7 +713,7 @@ theorem joinSplit2_instance_rom_numeric_successOnly_finite_security
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (Satisfies := fun _ _ => True) joinSplit2_instance_blocks
     (recovery_keyNumbers 3703040 0 Ft) D (show 2 ^ 7 ≤ 128 by norm_num)
     (show 7 ≤ 22 by norm_num) hend
@@ -727,8 +728,8 @@ theorem joinSplit2_instance_rom_numeric_successOnly_finite_security
       simp [gateSum, Gate.table, Gate.linear, Finset.sum_range_succ])
     (pointsReading_hall Geometry.joinSplit2) (by simp) (by simp) (recoverySteps_sized_profile 0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 357)) (by norm_num) instance_samples_le
-    (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre hpost
-    hQ₁ hQ₃
+    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre
+    hpost hQ₁ hQ₃
 
 /-- **The real game of the artificial instance at IronwoodJoinSplit with two inputs publishes.** For
 a trace-dual basis, `c ≤ 2 ^ 10` attempts and an observer that asks each oracle at most `2 ^ 64`
@@ -763,7 +764,7 @@ theorem joinSplit2_instance_exhaustion_tier2_prob_le
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (Satisfies := fun _ _ => True) joinSplit2_instance_blocks
     (recovery_keyNumbers 3703040 0 Ft) D (show 2 ^ 7 ≤ 128 by norm_num)
     (show 7 ≤ 22 by norm_num) hend
@@ -779,7 +780,7 @@ theorem joinSplit2_instance_exhaustion_tier2_prob_le
     (pointsReading_hall Geometry.joinSplit2) (by simp) (by simp) (recoverySteps_sized_profile 0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 357)) (by norm_num) hinokiCompactBits_le
     instance_samples_le instance_stops.1 instance_stops.2
-    (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
+    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
     PALLAS_BASE_CARD (ZMod.card _) (by decide +kernel) (by decide +kernel) hc hpre hQ₁
 
 /-- **The simulator of the artificial instance at IronwoodJoinSplit with two inputs returns a view
@@ -791,7 +792,7 @@ theorem joinSplit2_instance_sim_view_exists : ∃ ρ, joinSplit2InstanceSimView 
   have : NeZero PALLAS_BASE_CARD := ⟨by decide⟩
   exact joinSplit2_sim_view_exists (P := joinSplit2InstanceCompiled basis dual rho) (fun _ => 0)
     Unit
-    recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
+    recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (pointsReading (Stmt := Unit) Geometry.joinSplit2) (fun _ => []) (fun _ => [])
     joinSplit2_instance_blocks (recoverySteps_sized_profile 0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 357)) (by norm_num) hinokiCompactBits_le
@@ -883,7 +884,7 @@ noncomputable def orchardRecoveryInstanceReal (c : ℕ) (pre : Blake2sComp Aux)
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (fun _ _ => True) orchardRecovery_instance_blocks () () c pre post
 
 /-- The simulated game of the artificial instance at OrchardRecovery: `orchardRecoveryPallasSimGame`
@@ -897,7 +898,7 @@ noncomputable def orchardRecoveryInstanceSim (c : ℕ) (pre : Blake2sComp Aux)
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) orchardRecovery_instance_blocks () c pre post
 
 /-- One attempt of the simulator of the artificial instance at OrchardRecovery:
@@ -905,7 +906,7 @@ noncomputable def orchardRecoveryInstanceSim (c : ℕ) (pre : Blake2sComp Aux)
 noncomputable def orchardRecoveryInstanceSimView :=
   orchardRecoverySimView (P := orchardRecoveryInstanceCompiled basis dual rho) (fun _ => 0) Unit
     recoverySteps
-    []
+    [] []
     (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (pointsReading (Stmt := Unit) Geometry.orchardRecovery) (fun _ => []) (fun _ => [])
     orchardRecovery_instance_blocks ()
@@ -919,11 +920,9 @@ theorem orchardRecoveryInstanceSim_eq_run (c : ℕ) (pre : Blake2sComp Aux)
       fsOpenRunGame
         (blake2sLayoutFormat₃
           ((keyWorkChains Geometry.orchardRecovery 64 64 recoverySteps 128 recovery16Bits
-            (pointsReading (Stmt := Unit) Geometry.orchardRecovery).nh [] (fun _ _ _ => []) (fun _ _
-              =>
-              [])
-            (fun _ _ => []) (fun _ => [])).rules.layout 18 17) (fun _ _ => [])
-          (fun _ _ => [])) c
+            (pointsReading (Stmt := Unit) Geometry.orchardRecovery).nh [] []
+            (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])).rules.layout 18 17)
+          (fun _ _ => []) (fun _ _ => [])) c
         (orchardRecoveryInstanceSimView basis dual rho) pre post :=
   rfl
 
@@ -991,7 +990,7 @@ theorem orchardRecovery_instance_rom_numeric_successOnly_finite_security
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (Satisfies := fun _ _ => True) orchardRecovery_instance_blocks
     (recovery_keyNumbers 3703040 0 Ft) D (show 2 ^ 7 ≤ 128 by norm_num)
     (show 7 ≤ 22 by norm_num) hend
@@ -1007,8 +1006,8 @@ theorem orchardRecovery_instance_rom_numeric_successOnly_finite_security
     (pointsReading_hall Geometry.orchardRecovery) (by simp) (by simp) (recoverySteps_sized_profile
       0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 369)) (by norm_num) instance_samples_le
-    (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre hpost
-    hQ₁ hQ₃
+    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre
+    hpost hQ₁ hQ₃
 
 /-- **The real game of the artificial instance at OrchardRecovery publishes.** For a trace-dual
 basis, `c ≤ 2 ^ 10` attempts and an observer that asks each oracle at most `2 ^ 64` times before the
@@ -1045,7 +1044,7 @@ theorem orchardRecovery_instance_exhaustion_tier2_prob_le
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (Satisfies := fun _ _ => True) orchardRecovery_instance_blocks
     (recovery_keyNumbers 3703040 0 Ft) D (show 2 ^ 7 ≤ 128 by norm_num)
     (show 7 ≤ 22 by norm_num) hend
@@ -1062,7 +1061,7 @@ theorem orchardRecovery_instance_exhaustion_tier2_prob_le
       0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 369)) (by norm_num) hinokiCompactBits_le
     instance_samples_le instance_stops.1 instance_stops.2
-    (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
+    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
     PALLAS_BASE_CARD (ZMod.card _) (by decide +kernel) (by decide +kernel) hc hpre hQ₁
 
 /-- **The simulator of the artificial instance at OrchardRecovery returns a view for some
@@ -1076,7 +1075,7 @@ theorem orchardRecovery_instance_sim_view_exists : ∃ ρ, orchardRecoveryInstan
   exact orchardRecovery_sim_view_exists (P := orchardRecoveryInstanceCompiled basis dual rho) (fun _
     => 0)
     Unit
-    recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
+    recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (pointsReading (Stmt := Unit) Geometry.orchardRecovery) (fun _ => []) (fun _ => [])
     orchardRecovery_instance_blocks (recoverySteps_sized_profile 0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 369)) (by norm_num) hinokiCompactBits_le
@@ -1168,7 +1167,7 @@ noncomputable def saplingRecoveryInstanceReal (c : ℕ) (pre : Blake2sComp Aux)
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (fun _ _ => True) saplingRecovery_instance_blocks () () c pre post
 
 /-- The simulated game of the artificial instance at SaplingRecovery: `saplingRecoveryPallasSimGame`
@@ -1182,7 +1181,7 @@ noncomputable def saplingRecoveryInstanceSim (c : ℕ) (pre : Blake2sComp Aux)
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) saplingRecovery_instance_blocks () c pre post
 
 /-- One attempt of the simulator of the artificial instance at SaplingRecovery:
@@ -1190,7 +1189,7 @@ noncomputable def saplingRecoveryInstanceSim (c : ℕ) (pre : Blake2sComp Aux)
 noncomputable def saplingRecoveryInstanceSimView :=
   saplingRecoverySimView (P := saplingRecoveryInstanceCompiled basis dual rho) (fun _ => 0) Unit
     recoverySteps
-    []
+    [] []
     (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (pointsReading (Stmt := Unit) Geometry.saplingRecovery) (fun _ => []) (fun _ => [])
     saplingRecovery_instance_blocks ()
@@ -1204,11 +1203,9 @@ theorem saplingRecoveryInstanceSim_eq_run (c : ℕ) (pre : Blake2sComp Aux)
       fsOpenRunGame
         (blake2sLayoutFormat₃
           ((keyWorkChains Geometry.saplingRecovery 64 64 recoverySteps 128 recovery16Bits
-            (pointsReading (Stmt := Unit) Geometry.saplingRecovery).nh [] (fun _ _ _ => []) (fun _ _
-              =>
-              [])
-            (fun _ _ => []) (fun _ => [])).rules.layout 18 17) (fun _ _ => [])
-          (fun _ _ => [])) c
+            (pointsReading (Stmt := Unit) Geometry.saplingRecovery).nh [] []
+            (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])).rules.layout 18 17)
+          (fun _ _ => []) (fun _ _ => [])) c
         (saplingRecoveryInstanceSimView basis dual rho) pre post :=
   rfl
 
@@ -1276,7 +1273,7 @@ theorem saplingRecovery_instance_rom_numeric_successOnly_finite_security
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (Satisfies := fun _ _ => True) saplingRecovery_instance_blocks
     (recovery_keyNumbers 3703040 0 Ft) D (show 2 ^ 7 ≤ 128 by norm_num)
     (show 7 ≤ 22 by norm_num) hend
@@ -1292,8 +1289,8 @@ theorem saplingRecovery_instance_rom_numeric_successOnly_finite_security
     (pointsReading_hall Geometry.saplingRecovery) (by simp) (by simp) (recoverySteps_sized_profile
       0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 370)) (by norm_num) instance_samples_le
-    (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre hpost
-    hQ₁ hQ₃
+    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre
+    hpost hQ₁ hQ₃
 
 /-- **The real game of the artificial instance at SaplingRecovery publishes.** For a trace-dual
 basis, `c ≤ 2 ^ 10` attempts and an observer that asks each oracle at most `2 ^ 64` times before the
@@ -1330,7 +1327,7 @@ theorem saplingRecovery_instance_exhaustion_tier2_prob_le
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (Satisfies := fun _ _ => True) saplingRecovery_instance_blocks
     (recovery_keyNumbers 3703040 0 Ft) D (show 2 ^ 7 ≤ 128 by norm_num)
     (show 7 ≤ 22 by norm_num) hend
@@ -1347,7 +1344,7 @@ theorem saplingRecovery_instance_exhaustion_tier2_prob_le
       0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 370)) (by norm_num) hinokiCompactBits_le
     instance_samples_le instance_stops.1 instance_stops.2
-    (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
+    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
     PALLAS_BASE_CARD (ZMod.card _) (by decide +kernel) (by decide +kernel) hc hpre hQ₁
 
 /-- **The simulator of the artificial instance at SaplingRecovery returns a view for some
@@ -1361,7 +1358,7 @@ theorem saplingRecovery_instance_sim_view_exists : ∃ ρ, saplingRecoveryInstan
   exact saplingRecovery_sim_view_exists (P := saplingRecoveryInstanceCompiled basis dual rho) (fun _
     => 0)
     Unit
-    recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
+    recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (pointsReading (Stmt := Unit) Geometry.saplingRecovery) (fun _ => []) (fun _ => [])
     saplingRecovery_instance_blocks (recoverySteps_sized_profile 0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 370)) (by norm_num) hinokiCompactBits_le
@@ -1452,7 +1449,7 @@ noncomputable def joinSplit5InstanceReal (c : ℕ) (pre : Blake2sComp Aux)
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (fun _ _ => True) joinSplit5_instance_blocks () () c pre post
 
 /-- The simulated game of the artificial instance at IronwoodJoinSplit with five inputs:
@@ -1465,14 +1462,14 @@ noncomputable def joinSplit5InstanceSim (c : ℕ) (pre : Blake2sComp Aux)
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) joinSplit5_instance_blocks () c pre post
 
 /-- One attempt of the simulator of the artificial instance at IronwoodJoinSplit with five inputs:
 `joinSplit5SimView` at the same choices, a function of the randomness of the simulator. -/
 noncomputable def joinSplit5InstanceSimView :=
   joinSplit5SimView (P := joinSplit5InstanceCompiled basis dual rho) (fun _ => 0) Unit recoverySteps
-    []
+    [] []
     (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (pointsReading (Stmt := Unit) Geometry.joinSplit5) (fun _ => []) (fun _ => [])
     joinSplit5_instance_blocks ()
@@ -1486,10 +1483,9 @@ theorem joinSplit5InstanceSim_eq_run (c : ℕ) (pre : Blake2sComp Aux)
       fsOpenRunGame
         (blake2sLayoutFormat₃
           ((keyWorkChains Geometry.joinSplit5 64 64 recoverySteps 128 recovery17Bits
-            (pointsReading (Stmt := Unit) Geometry.joinSplit5).nh [] (fun _ _ _ => []) (fun _ _ =>
-              [])
-            (fun _ _ => []) (fun _ => [])).rules.layout 19 18) (fun _ _ => [])
-          (fun _ _ => [])) c
+            (pointsReading (Stmt := Unit) Geometry.joinSplit5).nh [] []
+            (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])).rules.layout 19 18)
+          (fun _ _ => []) (fun _ _ => [])) c
         (joinSplit5InstanceSimView basis dual rho) pre post :=
   rfl
 
@@ -1555,7 +1551,7 @@ theorem joinSplit5_instance_rom_numeric_successOnly_finite_security
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (Satisfies := fun _ _ => True) joinSplit5_instance_blocks
     (recovery_keyNumbers 3703040 0 Ft) D (show 2 ^ 7 ≤ 128 by norm_num)
     (show 7 ≤ 22 by norm_num) hend
@@ -1570,8 +1566,8 @@ theorem joinSplit5_instance_rom_numeric_successOnly_finite_security
       simp [gateSum, Gate.table, Gate.linear, Finset.sum_range_succ])
     (pointsReading_hall Geometry.joinSplit5) (by simp) (by simp) (recoverySteps_sized_profile 0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 394)) (by norm_num) instance_samples_le
-    (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre hpost
-    hQ₁ hQ₃
+    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial hc hpre
+    hpost hQ₁ hQ₃
 
 /-- **The real game of the artificial instance at IronwoodJoinSplit with five inputs publishes.**
 For a trace-dual basis, `c ≤ 2 ^ 10` attempts and an observer that asks each oracle at most `2 ^ 64`
@@ -1606,7 +1602,7 @@ theorem joinSplit5_instance_exhaustion_tier2_prob_le
     (fun x i => Trace.tr 128 (dual i * x)) basis dual rho 1 44 (fun _ _ _ => false) pallasCanon
     20 13 0 (fun _ => []) (fun _ _ => ⟨fun _ => 0, 0, fun _ _ _ _ => 0⟩) (fun _ => emptyCircuit)
     (fun _ _ _ => 0) (fun _ _ _ => 0) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
-    (fun _ => []) recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
+    (fun _ => []) recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => [])
     (fun _ => []) (Satisfies := fun _ _ => True) joinSplit5_instance_blocks
     (recovery_keyNumbers 3703040 0 Ft) D (show 2 ^ 7 ≤ 128 by norm_num)
     (show 7 ≤ 22 by norm_num) hend
@@ -1622,7 +1618,7 @@ theorem joinSplit5_instance_exhaustion_tier2_prob_le
     (pointsReading_hall Geometry.joinSplit5) (by simp) (by simp) (recoverySteps_sized_profile 0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 394)) (by norm_num) hinokiCompactBits_le
     instance_samples_le instance_stops.1 instance_stops.2
-    (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
+    (by simp) (by simp) (by simp) (by simp) (by simp) (by simp) (x := ()) (w := ()) trivial
     PALLAS_BASE_CARD (ZMod.card _) (by decide +kernel) (by decide +kernel) hc hpre hQ₁
 
 /-- **The simulator of the artificial instance at IronwoodJoinSplit with five inputs returns a view
@@ -1634,7 +1630,7 @@ theorem joinSplit5_instance_sim_view_exists : ∃ ρ, joinSplit5InstanceSimView 
   have : NeZero PALLAS_BASE_CARD := ⟨by decide⟩
   exact joinSplit5_sim_view_exists (P := joinSplit5InstanceCompiled basis dual rho) (fun _ => 0)
     Unit
-    recoverySteps [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
+    recoverySteps [] [] (fun _ _ _ => []) (fun _ _ => []) (fun _ _ => []) (fun _ => [])
     (pointsReading (Stmt := Unit) Geometry.joinSplit5) (fun _ => []) (fun _ => [])
     joinSplit5_instance_blocks (recoverySteps_sized_profile 0)
     (hinokiCompactBits_length_le.trans (by norm_num : 357 ≤ 394)) (by norm_num) hinokiCompactBits_le

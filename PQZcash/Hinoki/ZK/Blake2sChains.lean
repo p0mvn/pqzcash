@@ -20,7 +20,11 @@ The first tree is committed before any chain exists (`proof/prover.rs:59`, `pcs/
 1. witness binding, "Halo2 BEEP witness binding v1" (`pcs/beep/mod.rs:251`, run at
    `proof/prover.rs:62` through `pcs/mod.rs:285`, `pcs/beep/mod.rs:267-268`): absorbs the first
    root (`:244`), the policy frame (`:245`), the number of data words (`:246`) and the mixer
-   seed (`:247`), then samples the binding points (`:253`).
+   seed (`:247`), then samples the binding points (`:253`). This is the order of upstream
+   `main`. In the precomputed order (proposed, on a local branch of the Rust) the state after
+   the items that the key fixes (the frame, a mask layout version, the pad count, the number of
+   data words and, for placement S′, the occupied words) is computed at keygen, and a proof
+   absorbs the root and then the seed into a copy of it.
 2. circuit, "Halo2 BitZ circuit proof v1" (`transcript/mod.rs:32`, built at
    `proof/mod.rs:196-211`): absorbs the statement (`:198-206`), the first root (`:207`), the
    frame and a tag (`:208-209`) and the binding values (`:210`). It ends by sampling a context
@@ -36,13 +40,21 @@ The first tree is committed before any chain exists (`proof/prover.rs:59`, `pcs/
    the number of data words and the mixer seed (`:764`, `:244-247`), the binding values
    (`:765`), the second context (`:766`), the weights (`:767`) and the target (`:768`). The
    second root (`:885`), the first opening (`:918-926`) and all later rounds are in this chain.
+   In the precomputed order its first items are those of chain 1 in that order: the items that
+   the key fixes, the root, the seed.
 
-So every chain absorbs the first root, at a place that its context and the public statement
-fix: first in chains 1 and 5, after one context of 32 bytes in chains 3 and 4, after the
-statement in chain 2. A later chain is bound to an earlier one by a sampled context
+So every chain absorbs the first root, at a place that its context, the key and the public
+statement fix: in chains 1 and 5 first in the order of upstream `main` and after the items that
+the key fixes in the precomputed order, after one context of 32 bytes in chains 3 and 4, after
+the statement in chain 2. A later chain is bound to an earlier one by a sampled context
 (2 → 3, 2 → 4, 4 → 5), by the binding values (1 → 2, 3, 4, 5) and by the bytes of the reduction
 proof (3 → 4). The opening recomputes the binding points (`pcs/beep/mod.rs:769`): these are the
 queries of chain 1 again, so they add no entry to the cache, and the layout has them once.
+
+Hashing a copy of a precomputed BLAKE2s state is hashing the concatenation, so in the
+random-oracle model the two orders of chains 1 and 5 differ only in the order of the absorbed
+items. `rustWorkChains` (`WorkChainsShape.lean`) takes the items before the root in these two
+chains as its parameter `head`: `[]` for the order of upstream `main`.
 
 ## The layout
 

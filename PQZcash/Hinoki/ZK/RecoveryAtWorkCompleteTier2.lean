@@ -59,7 +59,7 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
     RoundMsg (Fin Geometry.recovery.pins → F128) (Chunk (sorts Fp Fq2)) F128 → List UInt8)
   {Src : Source (Profile.recovery [2, 3, 4, 5, 3] slackBits) Fp Fq2 Stmt
     (Hd × (Fin Geometry.recovery.pins → F128)) (Fin Geometry.recovery.pins → F128)}
-  (cap : ℕ) (bb : ℕ → ℕ) (stmt : List (List UInt8))
+  (cap : ℕ) (bb : ℕ → ℕ) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -67,7 +67,7 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
 local notation "ℰ" => recoveryRustDecoder (Fp := Fp) R₀.withPoints fq2 64
   (Profile.recovery [2, 3, 4, 5, 3] slackBits)
 
-local notation "𝔏" => recoveryWorkChains cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame
+local notation "𝔏" => recoveryWorkChains cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
 
 set_option quotPrecheck false in
 local notation "𝔚₁" => stage₁ Geometry.recovery 64 64 (R₀.withPoints.nh + (ℰ).np)
@@ -109,14 +109,14 @@ theorem recovery_sites_sim_attempt_fail_tier2_prob_le (x : Stmt) (hbb : ∀ i, b
           x)).toOuterMeasure {none} ≤
       recoveryAttemptBoundTier2 + (2 * ((2 : ℝ≥0∞) ^ 184)⁻¹ + 58 * ((2 : ℝ≥0∞) ^ cap)⁻¹) := by
   obtain ⟨s₁, s₂, s₃⟩ := recovery_at_work_stage_sums (Fp := Fp) R₀ fq2 slackBits
-  obtain ⟨c₁, c₂, c₃⟩ := recoveryWorkChains_coinCount cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame
+  obtain ⟨c₁, c₂, c₃⟩ := recoveryWorkChains_coinCount cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
   refine (recovery_work_sim_fail_prob_le (P := P) ℰ Why D recoveryPiv ser serO 𝔚₁ 𝔚₂ 𝔚₃
     (𝔏).st₁.steps (𝔏).st₂.steps (𝔏).st₃.steps _ (stop₂ Geometry.recovery 17)
     (stop₃ Geometry.recovery 64 64 16) 𝔍₁ 𝔍₂ 𝔍₃ x (c₁.trans s₁.symm) (c₂.trans s₂.symm)
     (c₃.trans s₃.symm) le_rfl le_rfl le_rfl).trans (add_le_add ?_
       ((add_assoc _ _ _).symm.trans_le (hinoki_overflow_prob_le _ _ _ cap
         ((List.range 18).map bb) (by simp) (fun b hb => ?_)
-        (recoveryWorkChains_sites cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame))))
+        (recoveryWorkChains_sites cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame))))
   · rw [sqSimView₃_none_prob]
     exact recovery_sampled_attempt_fail_tier2_prob_le R₀ fq2 64 Why D x le_rfl q hK hlo hhi
   · obtain ⟨i, -, rfl⟩ := List.mem_map.mp hb
@@ -185,12 +185,12 @@ variable
     List UInt8)
   {Aux γ : Type}
 
-variable (cap : ℕ) (bb : ℕ → ℕ) (stmt : List (List UInt8))
+variable (cap : ℕ) (bb : ℕ → ℕ) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
 
-local notation "𝔏" => recoveryWorkChains cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame
+local notation "𝔏" => recoveryWorkChains cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
 
 set_option quotPrecheck false in
 local notation "𝔚₁" => stage₁ Geometry.recovery 64 64 (R₀.withPoints.nh + (ℰ).np)
@@ -242,7 +242,7 @@ theorem recovery_sites_pallas_rom_exhaustion_tier2_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hbb : ∀ i, bb i ≤ 32) (hcap : cap ≤ 2 ^ 16) (hnh : R₀.nh ≤ 2 ^ 32)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -277,13 +277,13 @@ theorem recovery_sites_pallas_rom_exhaustion_tier2_prob_le
   have hzk := recovery_sites_pallas_rom_full_work_plain_rust_run_successOnly_finite_security
     R₀ fq2 Why W words
     packingLog coord basis dual rho g data C slots limbs gate circuit gateWeight bindWeight
-    paths₁ paths₂ ser serO cap bb stmt hdr hdrO₁ hdrO₂ frame hwords D hpk hpacking hend Ft hm
-    hslot hpos hwidth hlen hlimb hshape hgates hrel hall₀ hser hserO hbb hcap hnh hstmt hhdr
+    paths₁ paths₂ ser serO cap bb stmt head hdr hdrO₁ hdrO₂ frame hwords D hpk hpacking hend Ft hm
+    hslot hpos hwidth hlen hlimb hshape hgates hrel hall₀ hser hserO hbb hcap hnh hstmt hhead hhdr
     hhdrO₁ hhdrO₂ hframe hw c (q₃ := fun _ => 0) (pre := pre)
     (post := fun o _ => MultiOracleComp.pure o.isSome) hpre (fun o _ => QueryBound.pure _ _)
   refine (exhaust_prob_le_of_eventClose _ c _ pre hzk).trans
     (add_le_add (pow_le_pow_left' ?_ c) le_rfl)
-  exact recovery_sites_sim_attempt_fail_tier2_prob_le R₀ fq2 Why _ ser serO cap bb stmt hdr
+  exact recovery_sites_sim_attempt_fail_tier2_prob_le R₀ fq2 Why _ ser serO cap bb stmt head hdr
     hdrO₁ hdrO₂ frame x (fun i => (hbb i).trans (by norm_num)) q hK hlo hhi
 
 end KeySampled

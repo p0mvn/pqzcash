@@ -18,7 +18,7 @@ fails there.
 ## The parameters
 
 Those of `RecoveryAtWork.lean`, and the layout
-`recoveryWorkChains cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame`. The numbers of rounds of the
+`recoveryWorkChains cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame`. The numbers of rounds of the
 three stages that are not blocks of squeezes are `searchBlocks` of the schedules: the digest
 and the root of every squeeze, and a block for the seed and for each answer of every search.
 Their sum is `recoverySearchBlocks cap bb R₀.nh` (`recoveryWorkChains_searchBlocks_eq`).
@@ -68,7 +68,7 @@ open scoped ENNReal
 
 section Caps
 
-variable (cap : ℕ) (bb : ℕ → ℕ) (n₀ : ℕ) (stmt : List (List UInt8))
+variable (cap : ℕ) (bb : ℕ → ℕ) (n₀ : ℕ) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -85,11 +85,11 @@ def recoverySearchBlocks : ℕ :=
 /-- The numbers of rounds of the three stages of `recoveryWorkChains` that are not blocks of
 squeezes add up to `recoverySearchBlocks`. -/
 theorem recoveryWorkChains_searchBlocks_eq :
-    searchBlocks (recoveryWorkChains cap bb n₀ stmt hdr hdrO₁ hdrO₂ frame).st₁.steps +
-        (searchBlocks (recoveryWorkChains cap bb n₀ stmt hdr hdrO₁ hdrO₂ frame).st₂.steps +
-          searchBlocks (recoveryWorkChains cap bb n₀ stmt hdr hdrO₁ hdrO₂ frame).st₃.steps) =
+    searchBlocks (recoveryWorkChains cap bb n₀ stmt head hdr hdrO₁ hdrO₂ frame).st₁.steps +
+        (searchBlocks (recoveryWorkChains cap bb n₀ stmt head hdr hdrO₁ hdrO₂ frame).st₂.steps +
+          searchBlocks (recoveryWorkChains cap bb n₀ stmt head hdr hdrO₁ hdrO₂ frame).st₃.steps) =
       recoverySearchBlocks cap bb n₀ :=
-  recoveryWorkChains_searchBlocks cap bb n₀ stmt hdr hdrO₁ hdrO₂ frame
+  recoveryWorkChains_searchBlocks cap bb n₀ stmt head hdr hdrO₁ hdrO₂ frame
 
 variable {cap bb}
 
@@ -115,13 +115,13 @@ opening of at most 32 bits, `cap ≤ 2 ^ 16` and at most `2 ^ 32` header samples
 `hN₁`, `hN₂`, `hN₃` of the endpoint. -/
 theorem recoveryWorkChains_size (hbb : ∀ i, bb i ≤ 32) (hcap : cap ≤ 2 ^ 16)
     (hn : n₀ ≤ 2 ^ 32) :
-    n₀ + 772 + searchBlocks (recoveryWorkChains cap bb n₀ stmt hdr hdrO₁ hdrO₂
+    n₀ + 772 + searchBlocks (recoveryWorkChains cap bb n₀ stmt head hdr hdrO₁ hdrO₂
         frame).st₁.steps ≤ UInt64.size ∧
-      66 + searchBlocks (recoveryWorkChains cap bb n₀ stmt hdr hdrO₁ hdrO₂
+      66 + searchBlocks (recoveryWorkChains cap bb n₀ stmt head hdr hdrO₁ hdrO₂
         frame).st₂.steps ≤ UInt64.size ∧
-      140 + searchBlocks (recoveryWorkChains cap bb n₀ stmt hdr hdrO₁ hdrO₂
+      140 + searchBlocks (recoveryWorkChains cap bb n₀ stmt head hdr hdrO₁ hdrO₂
         frame).st₃.steps ≤ UInt64.size := by
-  have he := recoveryWorkChains_searchBlocks_eq cap bb n₀ stmt hdr hdrO₁ hdrO₂ frame
+  have he := recoveryWorkChains_searchBlocks_eq cap bb n₀ stmt head hdr hdrO₁ hdrO₂ frame
   have hle := recoverySearchBlocks_le n₀ hbb hcap
   have hu : UInt64.size = 18446744073709551616 := rfl
   norm_num at hle hn
@@ -145,7 +145,7 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
     RoundMsg (Fin Geometry.recovery.pins → F128) (Chunk (sorts Fp Fq2)) F128 → List UInt8)
   {Src : Source (Profile.recovery [2, 3, 4, 5, 3] slackBits) Fp Fq2 Stmt
     (Hd × (Fin Geometry.recovery.pins → F128)) (Fin Geometry.recovery.pins → F128)}
-  (cap : ℕ) (bb : ℕ → ℕ) (stmt : List (List UInt8))
+  (cap : ℕ) (bb : ℕ → ℕ) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
@@ -153,7 +153,7 @@ variable {Fp Fq2 : Type} [Field Fp] [Fintype Fp] [DecidableEq Fp] [Field Fq2] [F
 local notation "ℰ" => recoveryRustDecoder (Fp := Fp) R₀.withPoints fq2 64
   (Profile.recovery [2, 3, 4, 5, 3] slackBits)
 
-local notation "𝔏" => recoveryWorkChains cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame
+local notation "𝔏" => recoveryWorkChains cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
 
 set_option quotPrecheck false in
 local notation "𝔚₁" => stage₁ Geometry.recovery 64 64 (R₀.withPoints.nh + (ℰ).np)
@@ -200,14 +200,14 @@ theorem recovery_sites_sim_attempt_fail_prob_le (x : Stmt) (hbb : ∀ i, bb i �
           x)).toOuterMeasure {none} ≤
       recoveryAttemptBound + (2 * ((2 : ℝ≥0∞) ^ 184)⁻¹ + 58 * ((2 : ℝ≥0∞) ^ cap)⁻¹) := by
   obtain ⟨s₁, s₂, s₃⟩ := recovery_at_work_stage_sums (Fp := Fp) R₀ fq2 slackBits
-  obtain ⟨c₁, c₂, c₃⟩ := recoveryWorkChains_coinCount cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame
+  obtain ⟨c₁, c₂, c₃⟩ := recoveryWorkChains_coinCount cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
   refine (recovery_work_sim_fail_prob_le (P := P) ℰ Why D recoveryPiv ser serO 𝔚₁ 𝔚₂ 𝔚₃
     (𝔏).st₁.steps (𝔏).st₂.steps (𝔏).st₃.steps _ (stop₂ Geometry.recovery 17)
     (stop₃ Geometry.recovery 64 64 16) 𝔍₁ 𝔍₂ 𝔍₃ x (c₁.trans s₁.symm) (c₂.trans s₂.symm)
     (c₃.trans s₃.symm) le_rfl le_rfl le_rfl).trans (add_le_add ?_
       ((add_assoc _ _ _).symm.trans_le (hinoki_overflow_prob_le _ _ _ cap
         ((List.range 18).map bb) (by simp) (fun b hb => ?_)
-        (recoveryWorkChains_sites cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame))))
+        (recoveryWorkChains_sites cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame))))
   · rw [sqSimView₃_none_prob]
     exact recovery_sampled_attempt_fail_prob_le R₀ fq2 64 Why D x le_rfl hindep q hK hlo hhi
   · obtain ⟨i, -, rfl⟩ := List.mem_map.mp hb
@@ -276,12 +276,12 @@ variable
     List UInt8)
   {Aux γ : Type}
 
-variable (cap : ℕ) (bb : ℕ → ℕ) (stmt : List (List UInt8))
+variable (cap : ℕ) (bb : ℕ → ℕ) (stmt head : List (List UInt8))
   (hdr : Context → List (List UInt8) → List Block → List (List UInt8))
   (hdrO₁ hdrO₂ : List (List UInt8) → List Block → List (List UInt8))
   (frame : List UInt8 → List (List UInt8))
 
-local notation "𝔏" => recoveryWorkChains cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame
+local notation "𝔏" => recoveryWorkChains cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
 
 set_option quotPrecheck false in
 local notation "𝔚₁" => stage₁ Geometry.recovery 64 64 (R₀.withPoints.nh + (ℰ).np)
@@ -303,7 +303,7 @@ local notation "𝔍₃" => searchBlocks (𝔏).st₃.steps
 over the assembled hashed transcript with the 414 searches of a Recovery proof, at the Recovery
 key and the opening of Recovery.**
 `recovery_at_pallas_rom_full_work_plain_rust_run_successOnly_finite_security` at the layout
-`recoveryWorkChains cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame` (`RecoverySites.lean`), with
+`recoveryWorkChains cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame` (`RecoverySites.lean`), with
 `searchBlocks` of its schedules for the numbers of rounds of the stages that are not `coin`
 rounds. The real game and the simulated game give every event probabilities that differ by
 at most
@@ -317,8 +317,8 @@ The hypotheses `hL`, `hN₁`, `hN₂`, `hN₃` of that theorem are proved here
 
 * `hbb`, `hcap`, `hnh`: a search of the opening has at most 32 bits, `cap ≤ 2 ^ 16`, and the
   reading `R₀` has at most `2 ^ 32` header samples.
-* `hstmt`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`: the statement bytes, the headers of the
-  chains and a framed message are shorter than `2 ^ 64` bytes.
+* `hstmt`, `hhead`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`: the statement bytes, the head and the
+  headers of the chains and a framed message are shorter than `2 ^ 64` bytes.
 
 The other hypotheses are those of that theorem: `hall₀`, `hser`, `hserO`; the packing
 `hwords`, `D`, `hpk`, `hpacking`, `hend`, `Ft`; the limbs `hm`, `hslot`, `hpos`, `hwidth`,
@@ -353,7 +353,7 @@ theorem recovery_sites_pallas_rom_full_work_plain_rust_run_successOnly_finite_se
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hbb : ∀ i, bb i ≤ 32) (hcap : cap ≤ 2 ^ 16) (hnh : R₀.nh ≤ 2 ^ 32)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -391,13 +391,13 @@ theorem recovery_sites_pallas_rom_full_work_plain_rust_run_successOnly_finite_se
           (stop₂ Geometry.recovery 17) (stop₃ Geometry.recovery 64 64 16) 𝔍₁ 𝔍₂ 𝔍₃ x) pre post)
       (blake2sSaltSeedBound 17 16 c q₁ q₃ +
           blake2sOpenWorkBound 17 16 (R₀.nh + 772 + 𝔍₁) (66 + 𝔍₂) (140 + 𝔍₃) c q₁ q₃ 0) := by
-  obtain ⟨n₁, n₂, n₃⟩ := recoveryWorkChains_size R₀.nh stmt hdr hdrO₁ hdrO₂ frame hbb hcap hnh
+  obtain ⟨n₁, n₂, n₃⟩ := recoveryWorkChains_size R₀.nh stmt head hdr hdrO₁ hdrO₂ frame hbb hcap hnh
   exact recovery_at_pallas_rom_full_work_plain_rust_run_successOnly_finite_security R₀ fq2 Why W
     words packingLog coord basis dual rho g data C slots limbs gate circuit gateWeight bindWeight
     paths₁ paths₂ ser serO 𝔏 hwords D hpk hpacking hend Ft hm hslot hpos hwidth hlen hlimb
     hshape hgates hrel
-    (recoveryWorkChains_valid cap bb R₀.nh stmt hdr hdrO₁ hdrO₂ frame
-      (fun i => lt_of_le_of_lt (hbb i) (by norm_num)) hstmt hhdr hhdrO₁ hhdrO₂ hframe)
+    (recoveryWorkChains_valid cap bb R₀.nh stmt head hdr hdrO₁ hdrO₂ frame
+      (fun i => lt_of_le_of_lt (hbb i) (by norm_num)) hstmt hhead hhdr hhdrO₁ hhdrO₂ hframe)
     hall₀ hser hserO 𝔍₁ 𝔍₂ 𝔍₃ n₁ n₂ n₃ hw c hpre hpost
 
 /-- **Completeness of the retry policy of the hashed prover with the searches of a Recovery
@@ -434,7 +434,7 @@ theorem recovery_sites_pallas_rom_exhaustion_prob_le
     (hall₀ : ∀ x hd, ∃ f : Fin R₀.nh → Block, header x (R₀.decH f) = hd)
     (hser : ∀ msg, (ser msg).length < 2 ^ 64) (hserO : ∀ msg, (serO msg).length < 2 ^ 64)
     (hbb : ∀ i, bb i ≤ 32) (hcap : cap ≤ 2 ^ 16) (hnh : R₀.nh ≤ 2 ^ 32)
-    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64)
+    (hstmt : ∀ a ∈ stmt, a.length < 2 ^ 64) (hhead : ∀ a ∈ head, a.length < 2 ^ 64)
     (hhdr : ∀ k ms bs, ∀ a ∈ hdr k ms bs, a.length < 2 ^ 64)
     (hhdrO₁ : ∀ ms bs, ∀ a ∈ hdrO₁ ms bs, a.length < 2 ^ 64)
     (hhdrO₂ : ∀ ms bs, ∀ a ∈ hdrO₂ ms bs, a.length < 2 ^ 64)
@@ -469,13 +469,13 @@ theorem recovery_sites_pallas_rom_exhaustion_prob_le
   have hzk := recovery_sites_pallas_rom_full_work_plain_rust_run_successOnly_finite_security
     R₀ fq2 Why W words
     packingLog coord basis dual rho g data C slots limbs gate circuit gateWeight bindWeight
-    paths₁ paths₂ ser serO cap bb stmt hdr hdrO₁ hdrO₂ frame hwords D hpk hpacking hend Ft hm
-    hslot hpos hwidth hlen hlimb hshape hgates hrel hall₀ hser hserO hbb hcap hnh hstmt hhdr
+    paths₁ paths₂ ser serO cap bb stmt head hdr hdrO₁ hdrO₂ frame hwords D hpk hpacking hend Ft hm
+    hslot hpos hwidth hlen hlimb hshape hgates hrel hall₀ hser hserO hbb hcap hnh hstmt hhead hhdr
     hhdrO₁ hhdrO₂ hframe hw c (q₃ := fun _ => 0) (pre := pre)
     (post := fun o _ => MultiOracleComp.pure o.isSome) hpre (fun o _ => QueryBound.pure _ _)
   refine (exhaust_prob_le_of_eventClose _ c _ pre hzk).trans
     (add_le_add (pow_le_pow_left' ?_ c) le_rfl)
-  exact recovery_sites_sim_attempt_fail_prob_le R₀ fq2 Why _ ser serO cap bb stmt hdr hdrO₁
+  exact recovery_sites_sim_attempt_fail_prob_le R₀ fq2 Why _ ser serO cap bb stmt head hdr hdrO₁
     hdrO₂ frame x (fun i => (hbb i).trans (by norm_num)) hindep q hK hlo hhi
 
 end KeySampled

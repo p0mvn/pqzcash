@@ -49,14 +49,17 @@ A search is a step `work lead ok cap` of the schedule. Its rounds are:
   stop rules.
 * `rustWorkChains`, `rustWorkChains_valid`: the five chains of the Rust with a schedule for
   each chain. The searches of the circuit chain have the circuit format, and all others that
-  of `grind` (`proof/prover.rs:66`, `pcs/mod.rs:546`).
+  of `grind` (`proof/prover.rs:66`, `pcs/mod.rs:546`). The witness-binding chain and the
+  opening chain absorb a head `head` fixed by the key before the first root: `[]` in the order
+  of upstream `main`, which absorbs the root first, and the items of the policy that the key
+  fixes in the precomputed order (proposed, on a local branch of the Rust).
 
 ## What is not covered
 
 * A search has a cap, and a tape a length. The Rust has no cap at 58 of its 414 sites.
 * The step of the schedule at which a chain begins is a parameter, and so are the headers
-  `pre` and `post`. A chain reads its headers from all the messages and blocks before its
-  first round, the blocks of the searches included.
+  `pre` and `post` (in `rustWorkChains`: `stmt`, `head` and `post`). A chain reads its headers
+  from all the messages and blocks before its first round, the blocks of the searches included.
 * A chain whose rounds are not consecutive hashes the steps of the rounds between them. In
   `rustWorkChains` the rounds of a chain are consecutive.
 * The Rust runs the witness-binding chain a second time inside the opening
@@ -628,12 +631,24 @@ searches of the circuit chain have the circuit format (`proof/prover.rs:66`,
 (`pcs/mod.rs:546`). `len₁`, `bits₁` and `blk₁` are the bytes of a sample, the bits of a search
 and the number of a later block of a stream, at each step of the first stage.
 
+The circuit chain absorbs the statement bytes `stmt` before the first root. The witness-binding
+chain and the opening chain absorb `head` before the first root, and the opening chain its
+other headers after it (`postO₁`, the context below, `postO₂`). `head` is the part of the policy
+that the key fixes. With `head = []` the two chains absorb the root first, the order of upstream
+`main` (`pcs/beep/mod.rs:244-247`), and the frame, the number of data words and the mixer seed
+are in `post` and `postO₁`. In the precomputed order (proposed, on a local branch of the Rust)
+the transcript state of each of the two chains after the frame, a mask layout version, the pad
+count and the number of data words (and, for placement S′, the occupied words) is computed at
+keygen, and a proof absorbs the root and then the seed into a copy of it. Hashing a copy of a
+state is hashing the concatenation, so that order is `head` of these items, with the seed in
+`post` and `postO₁`.
+
 The reduction chain and the ring-switch chain absorb the context that the last round of the circuit
 chain sampled (`pcs/mod.rs:335`, from `proof/prover.rs:99-100`): the 32 bytes of the last
 block before the first step of the reduction chain. The opening chain absorbs the context that the
 last round of the ring-switch chain sampled (`pcs/beep/mod.rs:766`, from `pcs/mod.rs:393`). So `sC`
 and `sS` should end with a `coin` step; this is not a law of the layout. -/
-def rustWorkChains (sW sC sR sS sO : List (WStep Block)) (stmt : List (List UInt8))
+def rustWorkChains (sW sC sR sS sO : List (WStep Block)) (stmt head : List (List UInt8))
     (post : Context → List (List UInt8) → List Block → List (List UInt8))
     (postO₁ postO₂ : List (List UInt8) → List Block → List (List UInt8))
     (frame : List UInt8 → List (List UInt8)) (len₁ bits₁ blk₁ : ℕ → ℕ) (st₂ st₃ : WStage) :
@@ -653,20 +668,24 @@ def rustWorkChains (sW sC sR sS sO : List (WStep Block)) (stmt : List (List UInt
     | _ => 0
   last := .opening
   pre
+    | .witnessBinding, _, _ => head
     | .circuitProof, _, _ => stmt
     | .fp64Reduction, _, bs => [linkContext bs]
     | .ringSwitch, _, bs =>
       [linkContext (bs.take (gateCut
         (fun t => decide (sW.length + sC.length ≤ (sW ++ sC ++ sR ++ sS ++ sO).length - t))
         (sW ++ sC ++ sR ++ sS ++ sO) bs))]
+    | .opening, _, _ => head
     | _, _, _ => []
   post
     | .opening, ms, bs => postO₁ ms bs ++ linkContext bs :: postO₂ ms bs
     | k, ms, bs => post k ms bs
   off
+    | .witnessBinding => (Transcript.encode (absorbs head)).length
     | .circuitProof => (Transcript.encode (absorbs stmt)).length
     | .fp64Reduction => 41
     | .ringSwitch => 41
+    | .opening => (Transcript.encode (absorbs head)).length
     | _ => 0
   frame := frame
   circ k := decide (k = .circuitProof)
@@ -674,20 +693,22 @@ def rustWorkChains (sW sC sR sS sO : List (WStep Block)) (stmt : List (List UInt
   st₂ := st₂
   st₃ := st₃
 
-/-- **The layout of the five chains with searches is valid** if the statement, the headers and
-the framed messages are shorter than `2 ^ 64` bytes and the stages are valid. -/
-theorem rustWorkChains_valid (sW sC sR sS sO : List (WStep Block)) (stmt : List (List UInt8))
+/-- **The layout of the five chains with searches is valid** if the statement, the head, the
+headers and the framed messages are shorter than `2 ^ 64` bytes and the stages are valid. The
+offset of the root is the length of the encoded `pre` in each chain, by its definition. -/
+theorem rustWorkChains_valid (sW sC sR sS sO : List (WStep Block))
+    (stmt head : List (List UInt8))
     (post : Context → List (List UInt8) → List Block → List (List UInt8))
     (postO₁ postO₂ : List (List UInt8) → List Block → List (List UInt8))
     (frame : List UInt8 → List (List UInt8)) (len₁ bits₁ blk₁ : ℕ → ℕ) (st₂ st₃ : WStage)
-    (hstmt : ∀ x ∈ stmt, x.length < 2 ^ 64)
+    (hstmt : ∀ x ∈ stmt, x.length < 2 ^ 64) (hhead : ∀ x ∈ head, x.length < 2 ^ 64)
     (hpost : ∀ k ms bs, ∀ x ∈ post k ms bs, x.length < 2 ^ 64)
     (hpostO₁ : ∀ ms bs, ∀ x ∈ postO₁ ms bs, x.length < 2 ^ 64)
     (hpostO₂ : ∀ ms bs, ∀ x ∈ postO₂ ms bs, x.length < 2 ^ 64)
     (hframe : ∀ a, a.length < 2 ^ 64 → ∀ x ∈ frame a, x.length < 2 ^ 64)
     (hlen₁ : ∀ t, len₁ t ≠ 0 ∧ len₁ t < 2 ^ 64) (hbits₁ : ∀ t, bits₁ t < 2 ^ 32)
     (hblk₁ : ∀ t, blk₁ t < 2 ^ 32) (hst₂ : st₂.Valid) (hst₃ : st₃.Valid) :
-    (rustWorkChains sW sC sR sS sO stmt post postO₁ postO₂ frame len₁ bits₁ blk₁ st₂
+    (rustWorkChains sW sC sR sS sO stmt head post postO₁ postO₂ frame len₁ bits₁ blk₁ st₂
       st₃).Valid where
   start_le i := by
     simp only [rustWorkChains]
@@ -702,9 +723,10 @@ theorem rustWorkChains_valid (sW sC sR sS sO : List (WStep Block)) (stmt : List 
         Transcript.Entry.payload, length_linkContext]
   pre_lt k ms bs x hx := by
     cases k <;> simp only [rustWorkChains, List.mem_singleton, List.not_mem_nil] at hx
-    · exact hstmt x hx
-    · rw [hx, length_linkContext]; norm_num
-    · rw [hx, length_linkContext]; norm_num
+    case circuitProof => exact hstmt x hx
+    case opening => exact hhead x hx
+    case witnessBinding => exact hhead x hx
+    all_goals rw [hx, length_linkContext]; norm_num
   post_lt k ms bs x hx := by
     cases k <;> simp only [rustWorkChains] at hx
     case opening =>
