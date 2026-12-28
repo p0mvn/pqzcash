@@ -5023,6 +5023,29 @@ assert_axioms PQZcash.Hinoki.Complete.bitzHolds_of_holds
 assert_computable PQZcash.Hinoki.Complete.honestStart +choice
 assert_axioms PQZcash.Hinoki.Complete.bitzReduction_complete
 
+-- What an accepted step of an honest prover leaves, and how many bytes it writes
+-- (`Complete/Mirror.lean`).
+assert_axioms PQZcash.Hinoki.Complete.Ensures.pure
+assert_axioms PQZcash.Hinoki.Complete.Ensures.refuse
+assert_axioms PQZcash.Hinoki.Complete.Ensures.of_ok
+assert_axioms PQZcash.Hinoki.Complete.Ensures.mono
+assert_axioms PQZcash.Hinoki.Complete.Ensures.apply
+assert_axioms PQZcash.Hinoki.Complete.Ensures.bind
+assert_axioms PQZcash.Hinoki.Complete.Ensures.get_bind
+assert_axioms PQZcash.Hinoki.Complete.Ensures.ite
+assert_axioms PQZcash.Hinoki.Complete.Ensures.of_outcome
+assert_axioms PQZcash.Hinoki.Complete.Ensures.forIn
+assert_axioms PQZcash.Hinoki.Complete.Ensures.forIn_range
+assert_axioms PQZcash.Hinoki.Complete.Writes.pure
+assert_axioms PQZcash.Hinoki.Complete.Writes.refuse
+assert_axioms PQZcash.Hinoki.Complete.Writes.bind
+assert_axioms PQZcash.Hinoki.Complete.Writes.ite
+assert_axioms PQZcash.Hinoki.Complete.Writes.of_eq
+assert_axioms PQZcash.Hinoki.Complete.Writes.get_bind
+assert_axioms PQZcash.Hinoki.Complete.Writes.forIn
+assert_axioms PQZcash.Hinoki.Complete.Writes.forIn_range
+assert_axioms PQZcash.Hinoki.Complete.Writes.length
+
 /-! ## An honest prover on the stream (`PQZcash/Hinoki/Complete/*Stream.lean`) -/
 
 -- A prover is a function of the transcript: the bytes that it writes, the transcript after them,
