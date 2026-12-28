@@ -185,6 +185,7 @@ import PQZcash.Hinoki.Soundness.Composition.Touched
 import PQZcash.Hinoki.Soundness.Composition.Unusable
 import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
+import PQZcash.Hinoki.Soundness.Composition.Verifier.BitReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitStates
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz
@@ -6564,6 +6565,23 @@ assert_axioms PQZcash.Hinoki.Composition.length_header_eq
 assert_axioms PQZcash.Hinoki.Composition.start_eq_of_startState
 assert_axioms PQZcash.Hinoki.Composition.pallasAt?_complete
 assert_axioms PQZcash.Hinoki.Composition.pallasAt?_eq_some_iff
+
+-- The fp64 bit sumcheck replays from its history
+-- (`Composition/Verifier/BitReplay.lean`).
+assert_axioms PQZcash.Hinoki.Composition.result_sampleOr
+assert_axioms PQZcash.Hinoki.Composition.bitReplays_sampleOr
+assert_axioms PQZcash.Hinoki.Composition.bitReplays_challenge
+assert_axioms PQZcash.Hinoki.Composition.bitReplays_challenges
+assert_axioms PQZcash.Hinoki.Composition.bitReplays_absorbAll
+assert_axioms PQZcash.Hinoki.Composition.result_checkWork_of
+assert_axioms PQZcash.Hinoki.Composition.bitReplays_checkWork
+assert_axioms PQZcash.Hinoki.Composition.bitReplays_rounds
+assert_axioms PQZcash.Hinoki.Composition.bitReplays_mixPrefix
+assert_axioms PQZcash.Hinoki.Composition.bitReplays_roundPrefix
+assert_axioms PQZcash.Hinoki.Composition.bitReplays_exchange
+assert_axioms PQZcash.Hinoki.Composition.BitReplays.pure
+assert_axioms PQZcash.Hinoki.Composition.BitReplays.refuse
+assert_axioms PQZcash.Hinoki.Composition.BitReplays.bind
 assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.pure
 assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.refuse
 assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.bind
