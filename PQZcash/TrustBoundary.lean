@@ -5573,3 +5573,15 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_extr
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_read_extract_prob_le_of_queries
 assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_extract_prob_le
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_read_extract_prob_le_of_adversary
+
+-- With no limit met, the verifier within larger limits asks the queries of the model's, in the
+-- same order (the agreement relations carry the queries), so the two games have one log, and
+-- the theorems within larger limits have their forms with the extractor's message.
+assert_axioms PQZcash.Hinoki.Composition.Limits.asked_sampleOr_of_some
+assert_axioms PQZcash.Hinoki.Composition.Limits.asked_prime_succ_of_new
+assert_axioms PQZcash.Hinoki.Composition.Limits.asked_positions_of_le
+assert_axioms PQZcash.Hinoki.Composition.Limits.logFrom_verifyWithin_of_not_limitMet
+assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_soundness_extract_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_extract_prob_le_of_check
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_queries
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_adversary
