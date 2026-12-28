@@ -5244,12 +5244,13 @@ assert_computable PQZcash.Hinoki.Complete.honestRoot +choice
 assert_computable PQZcash.Hinoki.Complete.honestBindingValues +choice
 assert_computable PQZcash.Hinoki.Complete.headerProof +choice
 assert_computable PQZcash.Hinoki.Complete.startProof +choice
-assert_computable PQZcash.Hinoki.Complete.withReduction +choice
 assert_computable PQZcash.Hinoki.Complete.reductionOf +choice
 assert_axioms PQZcash.Hinoki.Complete.startTranscript_honestProof
 assert_axioms PQZcash.Hinoki.Complete.pallasReduction_congr
 assert_axioms PQZcash.Hinoki.Complete.bitSumcheck_congr
 assert_axioms PQZcash.Hinoki.Complete.bitzReduction_congr
+assert_axioms PQZcash.Hinoki.Complete.bitzSent_congr
+assert_axioms PQZcash.Hinoki.Complete.honestColumns_lt
 assert_axioms PQZcash.Hinoki.Complete.ringSwitchSent_congr
 assert_axioms PQZcash.Hinoki.Complete.honestPacked_congr
 assert_axioms PQZcash.Hinoki.Complete.circuitTranscript_congr

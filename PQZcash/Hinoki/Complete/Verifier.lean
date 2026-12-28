@@ -12,9 +12,10 @@ import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bitz
 `Key.verify` runs seven stages on the bytes of a proof. This file joins the completeness of the
 last two (`Complete.Key.lastStages_accept`) to the verifier's own run of the stages before them,
 with the fifth stage, the BitZ reduction, as one named hypothesis (`BitzStageAccepts`), in the form
-that the completeness of that stage will have: from what the bit sumcheck left, the verifier's
+that the completeness of that stage has: from what the bit sumcheck left, the verifier's
 `Key.bitzReduction` accepts the proof's reduction stream, and the claim that it leaves holds of the
-committed message (`RingSwitch.Join.BitzHolds`).
+committed message (`RingSwitch.Join.BitzHolds`). `Complete.Key.verify_accepts_honest`
+(`HonestProof.lean`) discharges it for the honest proof from `bitzReduction_complete`.
 
 * `Key.verify_of_stages`: the verifier accepts if its stages do, one after another, on what each
   left.
@@ -46,7 +47,8 @@ not is a condition of its run.
 
 ## What is not proved here
 
-* The fifth stage: `BitzStageAccepts` is a hypothesis, for what the fourth stage leaves.
+* The fifth stage: `BitzStageAccepts` is a hypothesis here, for what the fourth stage leaves;
+  `Key.verify_accepts_honest` discharges it for the honest proof.
 * That the honest streams have the key's lengths (`Proof.HasShape`, `Proof.Encodable`): a
   hypothesis of `Key.verify_accepts`, which counting the bytes that each honest prover writes would
   discharge.
@@ -188,7 +190,7 @@ verifier's start accept the bytes of a proof, with the proof and a transcript. T
   among the bits that it counts); and for what the third stage leaves, the honest prover of the
   stage is not stopped, and the proof's bit sumcheck is what it sends;
 * the fifth stage accepts the honest prover, from what the fourth stage leaves
-  (`BitzStageAccepts`, a hypothesis until the completeness of that stage);
+  (`BitzStageAccepts`, which `Key.verify_accepts_honest` discharges for the honest proof);
 * the opening stream is the honest prover's for what the fifth stage leaves (`OpeningHonest`),
   with what the last two stages take of the key and of the committed message.
 
@@ -298,7 +300,7 @@ honest prover's masks (the Pallas reduction's triples, the binary circuit's trip
 the trace packing) and the policy's number of data words. Let `proof` be the honest proof: it has
 the key's shape and its streams fit their lengths, its nonce passes the first proof of work, its
 Pallas stream and bit sumcheck are what the honest provers of those stages send and those provers
-are not stopped, the fifth stage accepts it (`BitzStageAccepts`, a hypothesis), and its opening
+are not stopped, the fifth stage accepts it (`BitzStageAccepts`), and its opening
 stream is the honest prover's (`OpeningHonest`). Then the verifier accepts the proof's bytes. -/
 theorem Key.verify_accepts (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) {key : Key}
     (P : Composition.KeyParts key) (hlevels : P.policy.levelsCheck = true)
