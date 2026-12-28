@@ -42,6 +42,7 @@ import PQZcash.Hinoki.Encoding
 import PQZcash.Hinoki.Encoding.Bitz
 import PQZcash.Hinoki.Encoding.Opening
 import PQZcash.Hinoki.Encoding.Pallas
+import PQZcash.Hinoki.Encoding.Proof
 import PQZcash.Hinoki.Encoding.Reads
 import PQZcash.Hinoki.Encoding.RingSwitch
 import PQZcash.Hinoki.Key
@@ -4625,3 +4626,9 @@ assert_axioms PQZcash.Hinoki.Encoding.opening_of_ringSwitchRun
 assert_axioms PQZcash.Hinoki.Encoding.reads_beepFinalRows
 assert_axioms PQZcash.Hinoki.Encoding.reads_beepExchange
 assert_axioms PQZcash.Hinoki.Encoding.rest_eq_of_runExchange
+
+-- The whole proof: two byte strings that the verifier accepts for the same key and public inputs,
+-- against the same oracles, from which it decoded the same frame and whose four stages that read
+-- a stream absorbed the same, are the same bytes.
+assert_axioms PQZcash.Hinoki.Encoding.of_verify
+assert_axioms PQZcash.Hinoki.Encoding.eq_of_verify

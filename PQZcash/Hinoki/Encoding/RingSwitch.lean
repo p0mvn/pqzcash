@@ -16,8 +16,8 @@ transcript records (`Reads`).
 * `reads_ringSwitchReduce`, `reads_ringSwitch`: the two parts of the stage.
 * `opening_of_ringSwitchRun`: **two runs of the stage that accept, against the same oracles,
   from the same claim, on proofs with the same commitment and the same reduction stream, and
-  leave the same transcript, consumed the same start of their opening streams**, and left the
-  rest to the opening.
+  leave the same transcript, left the same packed claim and consumed the same start of their
+  opening streams**, and left the rest to the opening.
 
 ## What is proved, and what is not
 
@@ -138,7 +138,11 @@ theorem of_ringSwitchRun {O : blake3.Tables} {mul : F128 → F128 → F128}
             fun switched => Pure.pure (reduced, switched)).result O
           (RingSwitch.start context proof setup.grid frame compactWork)
         = .ok ((reduced, switched), last)
-      ∧ output.transcript = last.transcript ∧ output.rest = last.bytes := by
+      ∧ output.transcript = last.transcript ∧ output.rest = last.bytes
+      ∧ output.packed = { root := proof.root, mixerSeed := proof.mixerSeed
+                          bindingValues := proof.bindingValues, context := switched.context
+                          weights := switched.packed.weights, target := switched.packed.target }
+    := by
   unfold RingSwitch.run at h
   rw [runTables_bind] at h
   split at h
@@ -151,7 +155,7 @@ theorem of_ringSwitchRun {O : blake3.Tables} {mul : F128 → F128 → F128}
       exact absurd h (by simp)
     · rename_i switched last hswitch
       rw [runTables_pure, Except.ok.injEq] at h
-      refine ⟨reduced, switched, last, ?_, by rw [← h], by rw [← h]⟩
+      refine ⟨reduced, switched, last, ?_, by rw [← h], by rw [← h], by rw [← h]⟩
       rw [Step.result_bind, show Step.result (RingSwitch.reduce mul setup answer arithmetic) O
         (RingSwitch.start context proof setup.grid frame compactWork) = .ok (reduced, state)
         from hreduce]
@@ -164,8 +168,8 @@ theorem of_ringSwitchRun {O : blake3.Tables} {mul : F128 → F128 → F128}
 /-- **Two runs of the ring switch that absorb the same consumed the same start of the opening
 stream.** Against the same oracles, from the same context and claim, on proofs with the same
 root, seed of the mixer, binding evaluations and reduction stream: if the stage accepts both and
-leaves the same transcript, the two opening streams are the same bytes followed by what the stage
-left to the opening. -/
+leaves the same transcript, it leaves the same packed claim, and the two opening streams are the
+same bytes followed by what the stage left to the opening. -/
 theorem opening_of_ringSwitchRun {O : blake3.Tables} {mul : F128 → F128 → F128}
     {setup : RingSwitch.Setup} {answer : RingSwitch.Query → F128} {frame : Vector UInt8 6}
     {compactWork : Bool} {proof proof' : Proof} {context : Vector UInt8 32}
@@ -178,9 +182,10 @@ theorem opening_of_ringSwitchRun {O : blake3.Tables} {mul : F128 → F128 → F1
     (hvalues : proof.bindingValues = proof'.bindingValues)
     (hreduction : proof.reduction = proof'.reduction)
     (htranscript : output.transcript = output'.transcript) :
-    ∃ c, proof.opening = c ++ output.rest ∧ proof'.opening = c ++ output'.rest := by
-  obtain ⟨reduced, switched, last, hrun, ht, hrest⟩ := of_ringSwitchRun h
-  obtain ⟨reduced', switched', last', hrun', ht', hrest'⟩ := of_ringSwitchRun h'
+    output.packed = output'.packed
+      ∧ ∃ c, proof.opening = c ++ output.rest ∧ proof'.opening = c ++ output'.rest := by
+  obtain ⟨reduced, switched, last, hrun, ht, hrest, hpacked⟩ := of_ringSwitchRun h
+  obtain ⟨reduced', switched', last', hrun', ht', hrest', hpacked'⟩ := of_ringSwitchRun h'
   have hreads : BitzReads (RingSwitch.reduce mul setup answer arithmetic >>= fun reduced =>
       RingSwitch.switch mul setup answer (RingSwitch.dualBasis mul) reduced.batched >>=
         fun switched => Pure.pure (reduced, switched)) :=
@@ -191,8 +196,13 @@ theorem opening_of_ringSwitchRun {O : blake3.Tables} {mul : F128 → F128 → F1
     refine ⟨?_, rfl⟩
     simp only [RingSwitch.start, Bitz.header, hroot, hseed, hvalues, hreduction]
   rw [ht, ht'] at htranscript
-  obtain ⟨-, -, c, hc, hc'⟩ := hreads.same O _ _ _ _ last last' hagree hrun hrun'
+  obtain ⟨hresult, -, c, hc, hc'⟩ := hreads.same O _ _ _ _ last last' hagree hrun hrun'
     (Comparable.of_eq (congrArg Transcript.history htranscript))
-  exact ⟨c, by rw [hrest]; exact hc, by rw [hrest']; exact hc'⟩
+  rw [Prod.mk.injEq] at hresult
+  refine ⟨by rw [hpacked, hpacked', hresult.2, hroot, hseed, hvalues], c, ?_, ?_⟩
+  · rw [hrest]
+    exact hc
+  · rw [hrest']
+    exact hc'
 
 end PQZcash.Hinoki.Encoding
