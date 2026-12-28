@@ -1,5 +1,6 @@
 import PQZcash.Hinoki.Capture.Key
 import PQZcash.Hinoki.Relation.WriteBytes
+import PQZcash.Hinoki.Relation.WriteReader
 
 /-!
 # Writing a key file, and reading it back
@@ -39,32 +40,10 @@ to the key's digest, which only says which keys have a file, and is not transcri
 
 namespace PQZcash.Hinoki.Capture
 
-open PQZcash.Hinoki.Relation (putLE putU64)
+open PQZcash.Hinoki.Relation (putLE putU64 getElem!_append_left getElem!_append_right
+  extract_append_middle putLE_eq size_putLE)
 
 /-! ## Bytes -/
-
-/-- A byte of the left part of an append is that byte of the left part. -/
-theorem getElem!_append_left {a b : ByteArray} {i : ℕ} (h : i < a.size) :
-    (a ++ b)[i]! = a[i]! := by
-  rw [getElem!_pos (a ++ b) i (by rw [ByteArray.size_append]; omega), getElem!_pos a i h,
-    ByteArray.getElem_append_left]
-
-/-- A byte past the left part of an append is the byte of the right part that is as far past. -/
-theorem getElem!_append_right (a b : ByteArray) (i : ℕ) : (a ++ b)[a.size + i]! = b[i]! := by
-  by_cases h : i < b.size
-  · rw [getElem!_pos (a ++ b) (a.size + i) (by rw [ByteArray.size_append]; omega),
-      getElem!_pos b i h, ByteArray.getElem_append_right]
-    all_goals simp
-  · rw [getElem!_neg (a ++ b) (a.size + i) (by rw [ByteArray.size_append]; omega),
-      getElem!_neg b i h]
-
-/-- The bytes of the middle part of three are the middle part. -/
-theorem extract_append_middle (a b c : ByteArray) :
-    (a ++ (b ++ c)).extract a.size (a.size + b.size) = b := by
-  have h := ByteArray.extract_append_size_add (a := a) (b := b ++ c) (i := 0) (j := b.size)
-  rw [Nat.add_zero] at h
-  rw [h]
-  exact ByteArray.extract_append_eq_left rfl
 
 /-- The loop of `ByteArray.toList` from the byte `i` puts the bytes from `i` after the reversed
 entries that it has. -/
@@ -93,26 +72,6 @@ theorem toList_toByteArray (bytes : List UInt8) : bytes.toByteArray.toList = byt
     List.toList_data_toByteArray]
 
 /-! ## A number of 8 bytes -/
-
-/-- Appending the bytes of a number appends them to nothing, and then the rest. -/
-theorem putLE_eq (out : ByteArray) (width n : ℕ) :
-    putLE out width n = out ++ putLE .empty width n := by
-  induction width generalizing out n with
-  | zero => simp [putLE, ByteArray.append_empty]
-  | succ width ih =>
-    rw [putLE, putLE, ih (out.push _), ih (ByteArray.empty.push _), ← ByteArray.append_assoc]
-    congr 1
-    rw [← ByteArray.append_toByteArray_singleton, ← ByteArray.append_toByteArray_singleton,
-      ByteArray.empty_append]
-
-/-- `putLE` appends `width` bytes. -/
-theorem size_putLE (out : ByteArray) (width n : ℕ) :
-    (putLE out width n).size = out.size + width := by
-  induction width generalizing out n with
-  | zero => rfl
-  | succ width ih =>
-    rw [putLE, ih, ByteArray.size_push]
-    omega
 
 /-- The byte `i` of a number written in `width` bytes is its digit `i` in base 256. -/
 theorem getElem!_putLE (width n i : ℕ) (h : i < width) :

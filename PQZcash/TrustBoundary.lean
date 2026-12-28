@@ -55,6 +55,7 @@ import PQZcash.Hinoki.Pallas
 import PQZcash.Hinoki.Proof
 import PQZcash.Hinoki.Relation.Bytes
 import PQZcash.Hinoki.Relation.WriteBytes
+import PQZcash.Hinoki.Relation.WriteReader
 import PQZcash.Hinoki.RingSwitch
 import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
@@ -4497,6 +4498,16 @@ assert_axioms PQZcash.Hinoki.Capture.KeyInput.parse_keyInputBytes
 assert_axioms PQZcash.Hinoki.Capture.KeyInput.key?_ofKey
 assert_axioms PQZcash.Hinoki.Capture.key_of_exportKey
 assert_axioms PQZcash.Hinoki.Relation.parse_encode
+-- The lemmas that the reader's round trip of a compiled circuit is made of
+-- (`PQZcash/Hinoki/Relation/WriteReader.lean`): reading composes, and reads back a number, an
+-- element of the field, a tag, a loop and a linear form from where the writer wrote them.
+assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_bind
+assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_number
+assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_field
+assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_tag
+assert_axioms PQZcash.Hinoki.Relation.Reader.reads_tag_absent
+assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_many
+assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_form
 
 /-! ## The completeness of the ring switch (`PQZcash/Hinoki/Complete/RingSwitch*.lean`) -/
 
