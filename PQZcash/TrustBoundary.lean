@@ -96,6 +96,7 @@ import PQZcash.Hinoki.Soundness.Beep
 import PQZcash.Hinoki.Soundness.Beep.Analysis
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Computed
 import PQZcash.Hinoki.Soundness.Beep.Analysis.DeepTest
+import PQZcash.Hinoki.Soundness.Beep.Analysis.PointsTest
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Tests
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Deep
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Encoder
@@ -6606,3 +6607,17 @@ assert_axioms PQZcash.Hinoki.Beep.countBelow_eq
 assert_computable PQZcash.Hinoki.Beep.countF128
 assert_axioms PQZcash.Hinoki.Beep.toNat_ofIndex
 assert_axioms PQZcash.Hinoki.Beep.countF128_eq_encard
+
+-- The sets of a fold's points and of its challenge, by the count over the field of the
+-- challenges with a pretender, and the set of the batch between the levels
+-- (`Soundness/Beep/Analysis/PointsTest.lean`). The evaluations of a fold's points matter only
+-- through their fold, so those of twice as many entries as the points are enough.
+assert_axioms PQZcash.Hinoki.Beep.Analysis.bindLow_take
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.deepSet_take
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.exists_pointsSet_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.pointsSetTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.pointsSetTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.challengeSetTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.challengeSetTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.joinSetTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.joinSetTest_iff
