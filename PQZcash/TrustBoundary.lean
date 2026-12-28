@@ -78,6 +78,7 @@ import PQZcash.Hinoki.RingSwitch
 import PQZcash.Hinoki.RingSwitch.Circuit
 import PQZcash.Hinoki.RingSwitch.Claim
 import PQZcash.Hinoki.RingSwitch.Trace
+import PQZcash.Hinoki.RingSwitch.WriteCircuit
 import PQZcash.Hinoki.Soundness.Beep
 import PQZcash.Hinoki.Soundness.Beep.Analysis
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Deep
@@ -5221,6 +5222,16 @@ assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_exportKey_written
 assert_computable PQZcash.Hinoki.Relation.halo2GateGroups
 assert_axioms List.splitBy_map
 assert_axioms PQZcash.Hinoki.Relation.gateGroups_eq_halo2
+-- The sixth stage's reading of a binary circuit that halo2 wrote
+-- (`PQZcash/Hinoki/RingSwitch/WriteCircuit.lean`): `read?` finds the parts that were written.
+assert_computable PQZcash.Hinoki.Relation.Binary.Equality.toStage
+assert_computable PQZcash.Hinoki.RingSwitch.stagePlacement
+assert_axioms PQZcash.Hinoki.RingSwitch.toUInt64LE!_toNat
+assert_axioms PQZcash.Hinoki.RingSwitch.wordAt_eq
+assert_axioms PQZcash.Hinoki.RingSwitch.skipGates_bytes
+assert_axioms PQZcash.Hinoki.RingSwitch.readPlacement_bytes
+assert_axioms PQZcash.Hinoki.RingSwitch.read?_section
+
 /-! ## A proof of work of the circuit transcript in front of a challenge -/
 
 -- The proof of work of the circuit transcript (`Transcript.checkCircuitWork`), in front of a
