@@ -36,6 +36,7 @@ import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
+import PQZcash.Hinoki.Complete.Pallas
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Key
 import PQZcash.Hinoki.Merkle
@@ -4564,3 +4565,19 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.verify_honestOpening
 assert_axioms PQZcash.Hinoki.Complete.start_complete
 assert_axioms PQZcash.Hinoki.Complete.Key.start_complete
 assert_axioms PQZcash.Hinoki.Complete.Key.startOfBytes_complete
+
+-- The steps of the masked Pallas reduction that read the proof accept what an honest prover
+-- sends, and the forms that they add are zero at its pads (`Complete/Pallas.lean`). A proof of
+-- work's nonce that passes and a sacrifice challenge that is not zero are hypotheses.
+assert_computable PQZcash.Hinoki.Complete.maskedValue +choice
+assert_computable PQZcash.Hinoki.Complete.sacrificeValues +choice
+assert_axioms PQZcash.Hinoki.Complete.read_complete
+assert_axioms PQZcash.Hinoki.Complete.eval_masked_maskedValue
+assert_axioms PQZcash.Hinoki.Complete.maskAt_complete
+assert_axioms PQZcash.Hinoki.Complete.challenge_complete
+assert_axioms PQZcash.Hinoki.Complete.grind_complete
+assert_axioms PQZcash.Hinoki.Complete.result_constrainAll
+assert_axioms PQZcash.Hinoki.Complete.eval_operandCheck
+assert_axioms PQZcash.Hinoki.Complete.maskedProduct_complete
+assert_axioms PQZcash.Hinoki.Complete.eval_sacrificeChecks
+assert_axioms PQZcash.Hinoki.Complete.sacrifice_complete
