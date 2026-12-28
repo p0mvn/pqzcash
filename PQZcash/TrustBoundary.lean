@@ -158,6 +158,7 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Datum
 import PQZcash.Hinoki.Soundness.Composition.Find.Events
 import PQZcash.Hinoki.Soundness.Composition.Find.Join
 import PQZcash.Hinoki.Soundness.Composition.Find.JoinList
+import PQZcash.Hinoki.Soundness.Composition.Find.Opening
 import PQZcash.Hinoki.Soundness.Composition.Find.Limits
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
 import PQZcash.Hinoki.Soundness.Composition.Find.Primes
@@ -7122,3 +7123,20 @@ assert_computable PQZcash.Hinoki.Composition.batchMixFinder +choice
 assert_computable PQZcash.Hinoki.Composition.batchRoundFinder +choice
 assert_computable PQZcash.Hinoki.Composition.mixFinder +choice
 assert_computable PQZcash.Hinoki.Composition.roundFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Placed.ofList
+
+-- The opening's part (`Soundness/Composition/Find/Opening.lean`): a finder for the class of each
+-- round, from the finders of the hits and the computed twins of the classes' tests, and the
+-- stage's two finders, its classes in the order of the rounds and its event. The `+choice` is
+-- in what is erased: the types name the classes, which are specifications, and the hit finders
+-- (`blockFinder`, `workFinder`, `workTestFinder`) take it through proofs; the reading of the
+-- log (`Reading.ofLog`) through `Beep.committedWord`, whose rows are decoded by CompPoly's
+-- `ByteCodec F128`, whose proof fields use it.
+assert_computable PQZcash.Hinoki.Composition.Opening.BehindWork.decidable
+assert_computable PQZcash.Hinoki.Composition.Opening.bindingFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Opening.tiedFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Opening.pointsFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Opening.queriesFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Opening.roundFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Opening.waysFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Opening.extraFinder +choice
