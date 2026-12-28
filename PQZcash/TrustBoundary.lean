@@ -114,6 +114,7 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Equality
 import PQZcash.Hinoki.Soundness.BinaryGates.Gates
 import PQZcash.Hinoki.Soundness.BinaryGates.Pass
 import PQZcash.Hinoki.Soundness.BinaryGates.Sumcheck
+import PQZcash.Hinoki.Soundness.BinaryGates.Tests
 import PQZcash.Hinoki.Soundness.BinaryGates.Written
 import PQZcash.Hinoki.Soundness.BitSumcheck
 import PQZcash.Hinoki.Soundness.Bound
@@ -312,6 +313,7 @@ import PQZcash.Hinoki.Soundness.RingSwitch.Dual.Rows
 import PQZcash.Hinoki.Soundness.RingSwitch.Packing
 import PQZcash.Hinoki.Soundness.RingSwitch.Sumcheck
 import PQZcash.Hinoki.Soundness.RingSwitch.Table
+import PQZcash.Hinoki.Soundness.RingSwitch.Tests
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
@@ -6117,3 +6119,28 @@ assert_computable PQZcash.Hinoki.Composition.foldTest +choice
 assert_axioms PQZcash.Hinoki.Composition.foldTest_iff
 assert_computable PQZcash.Hinoki.Composition.pointSetsTest +choice
 assert_axioms PQZcash.Hinoki.Composition.pointSetsTest_iff
+
+/-! ## The tests of the sixth stage's classes (find-b3) -/
+
+-- Tests that are computed of the sets of the binary gates and of the ring switch
+-- (`PQZcash/Hinoki/Soundness/BinaryGates/Tests.lean`,
+-- `PQZcash/Hinoki/Soundness/RingSwitch/Tests.lean`), each with the lemma that it decides its set.
+-- `+choice` where a test takes a power or a sum in the field: `Monoid.npow` and `Finset.sum` of
+-- `F128` are projections of its field instance, whose proof fields depend on `Classical.choice`;
+-- nothing that is computed does (a product alone, as in `sacrificeSetTest`, needs no flag).
+assert_computable PQZcash.Hinoki.RingSwitch.Gates.sacrificeSetTest
+assert_computable PQZcash.Hinoki.RingSwitch.Gates.joinSetTest +choice
+assert_computable PQZcash.Hinoki.RingSwitch.Gates.hyperplaneTest +choice
+assert_computable PQZcash.Hinoki.RingSwitch.Gates.roundSetTest +choice
+assert_computable PQZcash.Hinoki.RingSwitch.Gates.gateSetTest +choice
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.sacrificeSetTest_iff
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.joinSetTest_iff
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.hyperplaneTest_iff
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.roundSetTest_iff
+assert_axioms PQZcash.Hinoki.RingSwitch.Gates.gateSetTest_iff
+assert_computable PQZcash.Hinoki.RingSwitch.Packing.batchSetTest +choice
+assert_computable PQZcash.Hinoki.RingSwitch.Packing.scalarSetTest +choice
+assert_computable PQZcash.Hinoki.RingSwitch.Packing.weightSetTest +choice
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.batchSetTest_iff
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.scalarSetTest_iff
+assert_axioms PQZcash.Hinoki.RingSwitch.Packing.weightSetTest_iff
