@@ -5346,10 +5346,8 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_tables_log
 
 -- The extractor (`Beep.Join.messageOfBytes`): the word, the binding points and the data words
 -- are read from the log by functions; the choice of the committed message among its candidates
--- (`Beep.committed`) is the one step that is not computed.
-assert_computable PQZcash.Hinoki.Beep.committedRow +choice
-assert_computable PQZcash.Hinoki.Beep.committedWord +choice
-assert_computable PQZcash.Hinoki.Beep.Join.pointsOf
+-- (`Beep.committed`) is the one step that is not computed. `Beep.committedRow`,
+-- `Beep.committedWord` and `Beep.Join.pointsOf` are pinned as computed above, with their files.
 assert_computable PQZcash.Hinoki.Beep.Join.dataOf
 
 -- The extractor reads the same message from the log of the game and from the log of the game
