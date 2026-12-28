@@ -164,6 +164,7 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Find.Break
 import PQZcash.Hinoki.Soundness.Composition.Find.Limits
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
+import PQZcash.Hinoki.Soundness.Composition.Find.Pallas
 import PQZcash.Hinoki.Soundness.Composition.Find.Primes
 import PQZcash.Hinoki.Soundness.Composition.Find.Search
 import PQZcash.Hinoki.Soundness.Composition.Find.Sets
@@ -7210,3 +7211,35 @@ assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.claimAsk +choice
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.sixthReading +choice
 assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzClassFinder +choice
 assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzStageWaysFinder +choice
+/-! ## find-a, round 3: the finders of the third and the fourth stage's classes, joined -/
+
+-- The finders of the third stage's classes
+-- (`PQZcash/Hinoki/Soundness/Composition/Find/Pallas.lean`): a finder for the class of each way
+-- of `pallasStageTies`. The five whose set is read from the datum of a state are those of
+-- `Find/StageData.lean` with the datum found by the replay (`pallasAt?`, whose lemma takes the
+-- replay of each prefix and no validity); the three with no datum are the finder of the test of
+-- their sets. The classes by name (`PallasClass`), listed in the order of the stage's ties with
+-- lengths that the key gives (`pallasClasses`, `map_way_pallasClasses`); the stage adds no event
+-- (`pallasStageTies_extra`). The stage's two finders, joined over the names
+-- (`pallasStageWaysFinder`, with its parts and the place of a witness) and of no event
+-- (`pallasStageExtraFinder`). The `+choice` of the finders of the classes is that of the
+-- arithmetic of the Pallas base field in the tests and in the replay (the instances' proof
+-- fields); that of `pallasStageExtraFinder`, which scans nothing, is that of the ties in the
+-- property that it is for and of the proof that they have no event.
+assert_computable PQZcash.Hinoki.Composition.pointWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.gateWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.ownWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.projectionWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.batchMixWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.batchRoundWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.batchSacrificeWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.formsWayFinder +choice
+assert_computable PQZcash.Hinoki.Composition.pallasClasses
+assert_axioms PQZcash.Hinoki.Composition.map_way_pallasClasses
+assert_axioms PQZcash.Hinoki.Composition.pallasStageTies_ways
+assert_axioms PQZcash.Hinoki.Composition.pallasStageTies_extra
+assert_computable PQZcash.Hinoki.Composition.PallasClass.finder +choice
+assert_computable PQZcash.Hinoki.Composition.pallasStageWaysFinder +choice
+assert_axioms PQZcash.Hinoki.Composition.parts_pallasStageWaysFinder
+assert_axioms PQZcash.Hinoki.Composition.place_pallasStageWaysFinder
+assert_computable PQZcash.Hinoki.Composition.pallasStageExtraFinder +choice
