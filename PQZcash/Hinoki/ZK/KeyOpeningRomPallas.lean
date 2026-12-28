@@ -2168,9 +2168,10 @@ statement fixes these sizes and **not a profile or a circuit**: `p`, `N` and the
 `pallas_tableFacts_of_data`. The measured profile of this key in `KeyProfiles.lean`, at
 `9e958c4c`, has these sizes, and `KeyProfilesRom.lean` states this theorem at it.
 
-**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves
-`PAD_WORDS` at every size (2048 words at `9e958c4c`, 3072 at `9193b6fe`); at this key the
-placement S′ needs 17 blocks (`KeyOpening.lean`, `notes/s-trailing-zero.md`, decision D1). -/
+**The region of 2176 words of this opening is NOT decided by the designers.** The placement S′
+takes its own region, the least of 16 blocks or more whose home slots hold every copied pad: 16
+blocks at the keys of `2 ^ 16` words, and 17 at this key. It does not follow the seeded mask's
+`PAD_WORDS` (`KeyOpening.lean`, `notes/s-trailing-zero.md`, decision D1). -/
 theorem joinSplit5_pallas_rom_numeric_successOnly_finite_security
     {Satisfies : Stmt → Wit → Prop} (hdata : dataWords p words = 69332)
     (N : KeyNumbers Ad p active limbBits digits)

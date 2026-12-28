@@ -43,8 +43,8 @@ So every result at these openings is about the prefix model. `TailZero.lean` pro
 message and the final message are the zero extensions of the model's, `TailZeroRows.lean` that
 the disclosures of the message, read on extended words, are the model's, and
 `TailZeroHiding.lean` hiding of one attempt on the message. That the Rust's prover commits to the
-zero extension of the model's words is a reading of `compact_mask.rs`. No Rust revision
-implements S′ yet; a local branch is in progress.
+zero extension of the model's words is a reading of `compact_mask.rs`. No published Rust
+revision implements S′; a local branch does.
 
 An opening therefore serves one key: `E` depends on the data words through `⌈n / 128⌉`, and the
 queries depend on `E` through the code dimension (`RecoveryPolicyBits.lean`). The occupancy
@@ -82,7 +82,8 @@ not follow the Rust's `PAD_WORDS` (`notes/s-3072.md`, section 0).
   each, 7 at IronwoodJoinSplit with five inputs, and one level-1 query fewer at SaplingRecovery
   (27, not 28) (`notes/s-3072.md`, section 0).
 * The key switch keeps its seeded opening. Its row of the table is the seeded key switch at
-  `9193b6fe`, measured by the probe of `notes/key-profiles-3072.md`.
+  `9193b6fe`, measured by the probe of `notes/key-profiles-3072.md`, which ran on a local branch
+  of the Rust on top of `9193b6fe` whose relations and policies are those of `9193b6fe`.
 
 No Lean statement ties the geometries to the Rust.
 
@@ -172,8 +173,9 @@ def joinSplit5 : Geometry where
 
 /-- The geometry of the key switch at `9193b6fe`, with its seeded opening and the trailing-zero
 layout, `2 ^ 13` words: 53 final words (the occupied blocks), DEEP counts `5, 5, 5, 5` and
-`5, 5, 5`, 54 and 32 queries, as the probe of `notes/key-profiles-3072.md` measured and the
-Rust's test `authorization_degree_bound_uses_complete_final_fold_blocks` pins
+`5, 5, 5`, 54 and 32 queries, as the probe of `notes/key-profiles-3072.md` measured (on a local
+branch of the Rust on top of `9193b6fe`, whose policies are those of `9193b6fe`) and the Rust's
+test `authorization_degree_bound_uses_complete_final_fold_blocks` pins
 (`pcs/beep/mod.rs:1874-1887`). No game uses it: the statements about the key switch are at
 `Geometry.keySwitch` of `KeyOpeningFull.lean`, the full-message geometry of `8fd5d966`. -/
 def keySwitchTz : Geometry where

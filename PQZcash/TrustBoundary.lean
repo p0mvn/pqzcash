@@ -3873,7 +3873,7 @@ assert_axioms PQZcash.Hinoki.ZK.CoinFreeCantor.exists_basis_recovery_pruned_comp
 -- (`placementS_message_late_checked_hvzk_capstone`). The per-key statements are NOT restated on
 -- the message. That the Rust's prover commits to the zero extension of the model's words, and
 -- opens it with the lanes, DEEP counts and queries of the model, is a READING of
--- `compact_mask.rs`. No Rust revision implements S' yet; a local branch is in progress. The
+-- `compact_mask.rs`. No published Rust revision implements S'; a local branch does. The
 -- 17-block pad region of IronwoodJoinSplit with five inputs under S' is NOT decided by the
 -- designers. The sharp positional rate needs
 -- `CoinFreeIndepPruned` at each key; it is a hypothesis of the `_indep_prob_le` theorems of the
@@ -4211,9 +4211,10 @@ assert_axioms PQZcash.Hinoki.ZK.Prune.joinSplit5_extraWide_prob_le
 -- and its grinding bits `keySwitchBitsList` are the policy formulas at that layout, the ladder
 -- `4-7~12-11` with every word occupied (`policyBits_keySwitch`). The policy formulas are read at
 -- `9e958c4c`; the seeded key switch of `9193b6fe` (`Geometry.keySwitchTz`,
--- `policyBits_keySwitchTz`) has the same bits and is used by no game. The opening sites, the step list and the decoder readings are read at `aebabca8`; the
--- placement S', the zero-coin rule and the public check come from the design
--- (`notes/s-trailing-zero.md`). No Rust revision implements S'; a local branch is in progress.
+-- `policyBits_keySwitchTz`) has the same bits and is used by no game. The opening sites, the
+-- step list and the decoder readings are read at `aebabca8`; the placement S', the zero-coin
+-- rule and the public check come from the design (`notes/s-trailing-zero.md`). No published
+-- Rust revision implements S'; a local branch does.
 -- `finalRealGame_eq_keyRealGame` and `finalSimGame_eq_keySimGame` say the games of the `2^15`
 -- headline are the generic ones at `2^15`.
 -- BEGIN Hinoki ZK: statements generic in the geometry, statement layer

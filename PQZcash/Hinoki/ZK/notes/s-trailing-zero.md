@@ -145,9 +145,9 @@ transcript and the opening transcript, absorb the policy.
   `compact_mask.rs:27`), `PAD_WORDS` and `data_words` (each `u64`, little-endian). Each proof
   clones the head and absorbs the root and then the mixer seed (`PolicyTranscripts::begin`,
   `:142-147`). That branch has no `bind_policy`.
-* For S′ keys the port in progress takes the head
+* For S′ keys the local commit `03ca7b02` (on `316c2238`) takes the head
   `frame ‖ version ‖ 128 R ‖ data_words ‖ E`, and per proof the root alone, since an S′ key has
-  no mixer seed ([`s-3072.md`](s-3072.md), §7).
+  no mixer seed ([`rust-placement-s-tz.md`](rust-placement-s-tz.md), §1).
 
 **At the five keys** [computed, probe]:
 

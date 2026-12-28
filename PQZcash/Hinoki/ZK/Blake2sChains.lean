@@ -22,9 +22,11 @@ The first tree is committed before any chain exists (`proof/prover.rs:59`, `pcs/
    root (`:244`), the policy frame (`:245`), the number of data words (`:246`) and the mixer
    seed (`:247`), then samples the binding points (`:253`). This is the order of upstream
    `main`. In the precomputed order (proposed, on a local branch of the Rust) the state after
-   the items that the key fixes (the frame, a mask layout version, the pad count, the number of
-   data words and, for placement S′, the occupied words) is computed at keygen, and a proof
-   absorbs the root and then the seed into a copy of it.
+   the items that the key fixes is computed at keygen, and a proof absorbs the root and then the
+   seed into a copy of it. For a seeded key these items are the frame, a mask layout version,
+   the pad count and the number of data words. For placement S′ the pad item is the region,
+   `128 R` words, the occupied words follow the number of data words, and a proof absorbs the
+   root alone, since an S′ key has no mixer seed.
 2. circuit, "Halo2 BitZ circuit proof v1" (`transcript/mod.rs:32`, built at
    `proof/mod.rs:196-211`): absorbs the statement (`:198-206`), the first root (`:207`), the
    frame and a tag (`:208-209`) and the binding values (`:210`). It ends by sampling a context
@@ -41,7 +43,7 @@ The first tree is committed before any chain exists (`proof/prover.rs:59`, `pcs/
    (`:765`), the second context (`:766`), the weights (`:767`) and the target (`:768`). The
    second root (`:885`), the first opening (`:918-926`) and all later rounds are in this chain.
    In the precomputed order its first items are those of chain 1 in that order: the items that
-   the key fixes, the root, the seed.
+   the key fixes, the root, and for a seeded key the seed.
 
 So every chain absorbs the first root, at a place that its context, the key and the public
 statement fix: in chains 1 and 5 first in the order of upstream `main` and after the items that
@@ -49,7 +51,8 @@ the key fixes in the precomputed order, after one context of 32 bytes in chains 
 the statement in chain 2. A later chain is bound to an earlier one by a sampled context
 (2 → 3, 2 → 4, 4 → 5), by the binding values (1 → 2, 3, 4, 5) and by the bytes of the reduction
 proof (3 → 4). The opening recomputes the binding points (`pcs/beep/mod.rs:769`): these are the
-queries of chain 1 again, so they add no entry to the cache, and the layout has them once.
+queries of chain 1 again, so they add no entry to the cache, and the layout has them once. This
+holds in both orders, since in the precomputed order the opening clones the same binding state.
 
 Hashing a copy of a precomputed BLAKE2s state is hashing the concatenation, so in the
 random-oracle model the two orders of chains 1 and 5 differ only in the order of the absorbed

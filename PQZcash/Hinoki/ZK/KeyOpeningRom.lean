@@ -108,8 +108,8 @@ and differ only in the numerals of each key.
   about the prefix model of `KeyOpening.lean`. `TailZeroRows.lean` proves that the disclosures
   of the message, read on the model's words extended by zeros, are the model's, and
   `TailZeroHiding.lean` proves hiding of one attempt on the message; that the Rust's prover
-  commits to that extension is a reading. No Rust revision implements the placement S′ yet; a
-  local branch is in progress.
+  commits to that extension is a reading. No published Rust revision implements the placement
+  S′; a local branch does.
 -/
 
 namespace PQZcash.Hinoki.ZK
@@ -1244,9 +1244,10 @@ here for no circuit; `hT`, the sizes of the sites of the step list, which are no
 reading of the Rust. The others: `hall₀`; the lengths `hser`, `hserO`, `hstmt`, `hhead`, `hhdr`,
 `hhdrO₁`, `hhdrO₂`, `hframe`; `hsize`; `hX`; the budgets.
 
-**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves
-`PAD_WORDS` at every size (2048 words at `9e958c4c`, 3072 at `9193b6fe`); at this key the
-placement S′ needs 17 blocks (`KeyOpening.lean`, `notes/s-trailing-zero.md`, decision D1).
+**The region of 2176 words of this opening is NOT decided by the designers.** The placement S′
+takes its own region, the least of 16 blocks or more whose home slots hold every copied pad: 16
+blocks at the keys of `2 ^ 16` words, and 17 at this key. It does not follow the seeded mask's
+`PAD_WORDS` (`KeyOpening.lean`, `notes/s-trailing-zero.md`, decision D1).
 
 Where each number is read from.
 
@@ -1383,9 +1384,10 @@ and `hT` (the sizes of the sites of the step list) are hypotheses, and no theore
 relation of this key has a profile and sites that satisfy them. The readings behind the numbers of
 the opening, the scope and what is not shown are at `joinSplit5_rom_successOnly_finite_security`.
 
-**The region of 2176 words of this opening is NOT decided by the designers.** The Rust reserves
-`PAD_WORDS` at every size (2048 words at `9e958c4c`, 3072 at `9193b6fe`); at this key the
-placement S′ needs 17 blocks (`KeyOpening.lean`, `notes/s-trailing-zero.md`, decision D1). -/
+**The region of 2176 words of this opening is NOT decided by the designers.** The placement S′
+takes its own region, the least of 16 blocks or more whose home slots hold every copied pad: 16
+blocks at the keys of `2 ^ 16` words, and 17 at this key. It does not follow the seeded mask's
+`PAD_WORDS` (`KeyOpening.lean`, `notes/s-trailing-zero.md`, decision D1). -/
 theorem joinSplit5_rom_numeric_successOnly_finite_security
     (hdata : dataWords p P.witnessWords = 69332)
     (Cm : Committed p P.witnessWords Fp Fq2 Stmt Wit)

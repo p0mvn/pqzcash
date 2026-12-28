@@ -29,9 +29,10 @@ geometry as a parameter.
 The numbers of `KeySizes` are measurements of one honest proof per key of the Rust: the data
 words, the searches of the compact proof and the searches of the circuit transcript. Those of the
 four Recovery keys are at the revision `9e958c4c` (`notes/key-profiles-tz.md`, section 2), those
-of the key switch at `8fd5d966` (`notes/rust-drift.md`, section 2). The probe at `9193b6fe`
-measures the same numbers at all five keys (`notes/key-profiles-3072.md`, section 2). They are
-not derived from a key in this file.
+of the key switch at `8fd5d966` (`notes/rust-drift.md`, section 2). The probe of
+`notes/key-profiles-3072.md` (section 2) ran on a local branch of the Rust on top of `9193b6fe`,
+whose relations and policies are those of `9193b6fe`, and measures the same numbers at all five
+keys. They are not derived from a key in this file.
 `KeyProfiles.lean` has the measured profiles of the five keys, and `KeyProfilesRom.lean` proves
 `StepSites.Sized` with these numbers for the sites `StepSites.ofProfile` of each profile. Review 9
 (`notes/review9.md`) compared the order of those sites with one measured honest proof of the Rust at

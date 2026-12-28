@@ -93,8 +93,8 @@ with the geometry `G.withFinal (2 ^ (n - 7))`, into which each key's model fits
 The per-key statements below are not restated on the message. What remains a reading: that the
 Rust's prover commits to the zero extension of the model's words, with the data and the pads
 where the model puts them (`compact_mask.rs`), and opens it with the lanes, DEEP counts and
-queries of the model. No Rust revision implements the placement S′ yet; a local branch is in
-progress.
+queries of the model. No published Rust revision implements the placement S′; a local branch
+does.
 
 At `2 ^ 15` words the general statement is the existing one:
 `KeyOpening.recovery15.layout` is `recoveryLayout` (`recovery15_layout`, by definition), and

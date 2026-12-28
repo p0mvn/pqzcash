@@ -725,8 +725,8 @@ theorem stage₁SitesOf_good (hT : ∀ s ∈ T.all, s.good = true)
   · exact h s (by simp only [List.mem_append]; tauto)
 
 /-- **The layout for a geometry is valid**, if the sites of the step list are good, the bits
-of the searches of the opening fit 4 bytes and the statement, the headers and the framed
-messages are shorter than `2 ^ 64` bytes. -/
+of the searches of the opening fit 4 bytes and the statement, the head, the headers and the
+framed messages are shorter than `2 ^ 64` bytes. -/
 theorem keyWorkChains_valid (hT : ∀ s ∈ T.all, s.good = true)
     (hO : OpenSized G K₀ K₁ k a₁ a₂ a₃) (hbb : ∀ i, bb i < 2 ^ 32)
     (hstmt : ∀ x ∈ stmt, x.length < 2 ^ 64) (hhead : ∀ x ∈ head, x.length < 2 ^ 64)
@@ -965,8 +965,8 @@ theorem openSites₃_good : ∀ s ∈ openSites₃ Geometry.recovery 64 64, s.go
   fun s hs => List.all_eq_true.mp closedSites_good s (by simp only [List.mem_append]; tauto)
 
 /-- **The layout of Recovery with the searches of the Rust is valid**, if the bits of the
-searches of the opening fit 4 bytes and the statement, the headers and the framed messages are
-shorter than `2 ^ 64` bytes. -/
+searches of the opening fit 4 bytes and the statement, the head, the headers and the framed
+messages are shorter than `2 ^ 64` bytes. -/
 theorem recoveryWorkChains_valid (hbb : ∀ i, bb i < 2 ^ 32)
     (hstmt : ∀ x ∈ stmt, x.length < 2 ^ 64) (hhead : ∀ x ∈ head, x.length < 2 ^ 64)
     (hpost : ∀ k ms bs, ∀ x ∈ post k ms bs, x.length < 2 ^ 64)

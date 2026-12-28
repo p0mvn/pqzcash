@@ -32,9 +32,9 @@ are the model's at the restricted coins, with zero final rows after the model's
 (`covers_extendMsg_iff`). `TailZeroHiding.lean` proves hiding of one attempt on the message
 (`placementS_message_late_checked_hvzk_capstone`). The per-key statements are not restated on
 the message, and that the Rust's prover commits to the zero extension of the model's words is a
-reading of `compact_mask.rs`. No Rust revision implements S′ yet; a local branch is in
-progress. The key switch stays at the full-message opening of `8fd5d966`, with the bits of that
-revision.
+reading of `compact_mask.rs`. No published Rust revision implements S′; a local branch does
+(`rust-placement-s-tz.md`). The key switch stays at the full-message opening of `8fd5d966`,
+with the bits of that revision.
 
 ## 0. Scope and the three statements
 

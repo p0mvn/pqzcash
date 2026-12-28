@@ -63,7 +63,8 @@ A search is a step `work lead ok cap` of the schedule. Its rounds are:
 * A chain whose rounds are not consecutive hashes the steps of the rounds between them. In
   `rustWorkChains` the rounds of a chain are consecutive.
 * The Rust runs the witness-binding chain a second time inside the opening
-  (`pcs/beep/mod.rs:769`). The layout has its rounds once.
+  (`pcs/beep/mod.rs:769`), in the precomputed order from a copy of the same binding state, so
+  with the same queries in both orders. The layout has its rounds once.
 -/
 
 namespace PQZcash.Hinoki.ZK
@@ -637,11 +638,13 @@ other headers after it (`postO₁`, the context below, `postO₂`). `head` is th
 that the key fixes. With `head = []` the two chains absorb the root first, the order of upstream
 `main` (`pcs/beep/mod.rs:244-247`), and the frame, the number of data words and the mixer seed
 are in `post` and `postO₁`. In the precomputed order (proposed, on a local branch of the Rust)
-the transcript state of each of the two chains after the frame, a mask layout version, the pad
-count and the number of data words (and, for placement S′, the occupied words) is computed at
-keygen, and a proof absorbs the root and then the seed into a copy of it. Hashing a copy of a
-state is hashing the concatenation, so that order is `head` of these items, with the seed in
-`post` and `postO₁`.
+the transcript state of each of the two chains after the items that the key fixes is computed
+at keygen, and a proof absorbs the root, and for a seeded key then the seed, into a copy of it.
+For a seeded key these items are the frame, a mask layout version, the pad count and the number
+of data words; for placement S′ the pad item is the region, `128 R` words, and the occupied
+words follow the number of data words. Hashing a copy of a state is hashing the concatenation,
+so that order is `head` of these items, with the seed in `post` and `postO₁` for a seeded key;
+an S′ key has no seed.
 
 The reduction chain and the ring-switch chain absorb the context that the last round of the circuit
 chain sampled (`pcs/mod.rs:335`, from `proof/prover.rs:99-100`): the 32 bytes of the last

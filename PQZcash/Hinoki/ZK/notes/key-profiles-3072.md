@@ -1,4 +1,4 @@
-# The five key profiles at 3,072 pads, and the Lean literals they change
+# The five key profiles at 3,072 pads, and the Lean literals of `key-profiles-tz.md` they move
 
 This note measures the profiles of the five production Hinoki keys on the local Rust branch
 `hinoki-zk-3072` of `common` at `316c2238`, and compares them with the numbers at `9e958c4c`
@@ -30,7 +30,7 @@ How each value was obtained:
 
 Rust paths are relative to `crates/hinoki/src/` unless they start with `orchard/`, which stands
 for `crates/orchard/src/circuit/halo2/recovery/`. The Lean names and lines are those of
-`key-profiles-tz.md`; they were not checked again against the Lean branch.
+`key-profiles-tz.md`; many of them no longer exist in the Lean (section 3).
 
 ## 1. Method
 
@@ -160,6 +160,26 @@ Opening search bits, by phase:
 
 ## 3. The Lean literals
 
+**What the Lean takes.** The only Lean definitions that change at `9193b6fe` are
+`Geometry.keySwitchTz`, `keySwitchTz_laterCount`, `keySwitchTz_occupied` and
+`policyBits_keySwitchTz`: the seeded key switch on the trailing-zero layout, which no game uses,
+now with the key switch column of section 2 (53 final words, 54 / 32 queries, 1227 values after
+the pins, `3072 + 128 ⌈n/128⌉ = 128 · 53`, the bits `[10,13]×5 ++ [9,13]×4`). The rest of
+this section does not describe the Lean as it is:
+
+* The four Recovery keys are stated on the per-key S′ geometries of `KeyOpening.lean`
+  (`Geometry.joinSplit2`, `orchardRecovery`, `saplingRecovery`, `joinSplit5`). S′ takes its own
+  region and does not read `PAD_WORDS`, so their constants do not change at 3,072 pads
+  (`s-3072.md`, section 8). The `recovery16` and `recovery17` geometry names of the rows below
+  (`Geometry.recovery16`, `Geometry.recovery17`, `recovery16_laterCount`, `recovery16_fit`,
+  `recovery17_fit`, `recovery16_goodCount`, `recovery16_openSized` and the like) are those of
+  `key-profiles-tz.md` and no longer exist; the S′ geometries replace them.
+* The key switch rows with `Geometry.keySwitch`, `keySwitch_laterCount`, `keySwitch_h0Count`,
+  `capBound_keySwitch₀` / `₁`, `keySwitch_beepBlocks`, `keySwitch_fit` and the other
+  `keySwitch_` names compare the measured trailing-zero key switch with literals of the
+  full-message key switch of `8fd5d966` (`KeyOpeningFull.lean`). The Lean keeps the key switch
+  games at `8fd5d966` on purpose, so these literals do not change.
+
 Rows are the rows of section 3 of `key-profiles-tz.md` whose value at 3,072 pads differs from
 the value at `9e958c4c`, then the rows that the larger mask adds. "Lean" is the literal in the
 Lean; "at `9e958c4c`" and "at 3,072" are **M** unless marked **D**.
@@ -280,7 +300,8 @@ The other upstream commits since `9e958c4c` leave every measured number as it wa
   `key-profiles-tz.md` section 6. The transcription reproduces the `9e958c4c` values of that
   note exactly.
 * `policyBits` was not run with the new dimension. The measured bits are given instead.
-* The Lean line numbers are those of `key-profiles-tz.md`; the Lean files were not read again.
+* The Lean line numbers are those of `key-profiles-tz.md`; the Lean files were not read again
+  for the rows of section 3 (see its first paragraph for what the Lean takes).
 * The 8-byte prime-rejection samples are random and were not compared.
 * `placement S′` is not on this branch; its public check and its effect on the coins and the
   layout are not measured here.
