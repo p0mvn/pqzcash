@@ -17,8 +17,8 @@ the same oracles, from states that agree, whose histories at the end are compara
 same, leave states that agree, and consumed the same bytes of their streams (`bytes`).
 
 * It passes through `pure`, `>>=` and a read of the state (`Reads.pure`, `Reads.bind`,
-  `Reads.of_state`, `Reads.get_bind`), a step that never accepts has it (`Reads.refuse`), and two
-  steps that leave the same from every state are alike (`Reads.congr`).
+  `Reads.of_state`, `Reads.get_bind`), a step that never accepts has it (`Reads.of_never`), and
+  two steps that leave the same from every state are alike (`Reads.congr`).
 * A step that adds a fixed number of entries, returns a function of them, and consumes bytes that
   are a function of them has it (`Reads.of_appended`). A step that checks that its stream is used
   up has it (`Reads.ended`).
@@ -72,13 +72,17 @@ theorem pure (a : α) : Reads F bytes (Pure.pure a : Step σ α) := by
   rw [← h.1, ← h'.1, ← h.2, ← h'.2]
   exact ⟨rfl, hagree, [], rfl, rfl⟩
 
+/-- A step that never accepts has the property. -/
+theorem of_never {step : Step σ α}
+    (hnever : ∀ (O : blake3.Tables) (s : σ) (a : α) (last : σ), step.result O s ≠ .ok (a, last)) :
+    Reads F bytes step :=
+  ⟨Frame.Grows.of_never hnever, fun O s _ a _ last _ _ h => absurd h (hnever O s a last)⟩
+
 /-- A refusal has the property. -/
-theorem refuse : Reads F bytes (Step.refuse : Step σ α) := by
-  have hnever : ∀ (O : blake3.Tables) (s : σ) (a : α) (last : σ),
-      (Step.refuse : Step σ α).result O s ≠ .ok (a, last) := fun O s a last h => by
+theorem refuse : Reads F bytes (Step.refuse : Step σ α) :=
+  of_never fun O s a last h => by
     rw [Step.result_refuse] at h
     exact absurd h (by simp)
-  exact ⟨Frame.Grows.of_never hnever, fun O s _ a _ last _ _ h => absurd h (hnever O s a last)⟩
 
 /-- **Two steps in sequence have the property, if each does.** The history after the first is a
 prefix of the history at the end, so the two runs of the first are compared at histories that are
@@ -182,11 +186,12 @@ theorem lift (c : Blake3Comp α) : Reads F bytes (liftM c : Step σ α) := by
     exact ⟨rfl, hagree, [], rfl, rfl⟩
 
 /-- **A check that the stream is used up has the property**: it consumes nothing, and returns
-what it was given. -/
-theorem ended (a : α) :
-    Reads F bytes (get >>= fun s => if (bytes s).isEmpty then Pure.pure a else Step.refuse) := by
+what it was given. A stream that is not used up goes to a step that never accepts. -/
+theorem ended (a : α) (fail : Step σ α)
+    (hfail : ∀ (O : blake3.Tables) (s : σ) (b : α) (last : σ), fail.result O s ≠ .ok (b, last)) :
+    Reads F bytes (get >>= fun s => if (bytes s).isEmpty then Pure.pure a else fail) := by
   have hresult : ∀ (O : blake3.Tables) (s : σ) (b : α) (last : σ),
-      (get >>= fun s => if (bytes s).isEmpty then Pure.pure a else Step.refuse : Step σ α).result
+      (get >>= fun s => if (bytes s).isEmpty then Pure.pure a else fail : Step σ α).result
         O s = .ok (b, last) → b = a ∧ last = s := by
     intro O s b last h
     rw [Step.result_bind, Step.result_get] at h
@@ -194,8 +199,7 @@ theorem ended (a : α) :
     split at h
     · rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
       exact ⟨h.1.symm, h.2.symm⟩
-    · rw [Step.result_refuse] at h
-      exact absurd h (by simp)
+    · exact absurd h (hfail O s b last)
   constructor
   · intro O s b last h
     obtain ⟨-, rfl⟩ := hresult O s b last h

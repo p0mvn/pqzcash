@@ -398,7 +398,9 @@ theorem reads_bitzExchange (attempts : ℕ) (layout : BitzLayout) (fits : List �
   split
   · exact Reads.refuse
   · exact Reads.bind (reads_bitzChallenge _) fun _ => Reads.bind (reads_bitzLayers _) fun _ =>
-      Reads.bind (reads_bitzChallenge _) fun _ => Reads.ended _
+      Reads.bind (reads_bitzChallenge _) fun _ => Reads.ended _ _ fun O s b last h => by
+        rw [Step.result_refuse] at h
+        exact absurd h (by simp)
 
 /-- **An accepted exchange of the reduction used its stream up.** -/
 theorem bytes_of_bitzExchange {O : blake3.Tables} {attempts : ℕ} {layout : BitzLayout}
