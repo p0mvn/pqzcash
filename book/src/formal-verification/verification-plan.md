@@ -545,7 +545,7 @@ of that order, or concurrently, where it makes sense.
   (`TreeData.eq_of_history`), so its set is one set, of at most two elements. The three primes are
   an event of several answers: each is the first of at most 4,500 candidates that is prime and new,
   four strings of 8 bytes give a candidate, and the chance that all three are among four primes is
-  at most the error of the term of the primes for each query (`primesWay_le`). The reading is
+  at most the error of the term of the primes for each query (`primesWay_stage`). The reading is
   proved, so the fifth stage is tied end to end (`bitzStageTies`,
   `PQZcash/Hinoki/Soundness/Composition/Verifier/Bitz/Reads.lean`): its part of the verifier's
   theorem takes no hypothesis but that the key's domain is shorter than `2 ^ 64` bytes. The
