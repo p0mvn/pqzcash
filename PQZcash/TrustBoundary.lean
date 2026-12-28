@@ -246,6 +246,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Message
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Start
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Switch
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Tests
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Weights
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Composition.Verifier.States
@@ -6144,3 +6145,30 @@ assert_computable PQZcash.Hinoki.RingSwitch.Packing.weightSetTest +choice
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.batchSetTest_iff
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.scalarSetTest_iff
 assert_axioms PQZcash.Hinoki.RingSwitch.Packing.weightSetTest_iff
+-- The tests of the blocks of the sixth stage
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/Tests.lean`): the test of the set
+-- of each family on the data of its lead, and the computed twins of `Blocks.accept` from a replay.
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.Blocks.acceptOfWork
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.Blocks.acceptOfPlain
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Blocks.acceptOfWork_eq
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Blocks.acceptOfPlain_eq
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundSetAfterTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.roundSetAfterTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.gatesMemTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.gatesMemTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.productMemTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.productMemTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.tauMemTest
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.tauMemTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.joinMemTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.joinMemTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.fourMemTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fourMemTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.betaMemTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.betaMemTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundMemTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.roundMemTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.deltaMemTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.deltaMemTest_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.etaMemTest +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.etaMemTest_iff
