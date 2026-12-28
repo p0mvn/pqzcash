@@ -306,4 +306,71 @@ theorem honest_scalar (O : blake3.Tables) (cw : Bool) (nonce : Transcript → �
     Honest O cw Bitz.scalar (Prover.scalar O cw nonce) :=
   honest_bind (honest_challenge O cw nonce 1) fun _ => honest_pure O cw _
 
+/-- Sampled field elements are as many as were asked for. -/
+theorem length_sample (O : blake3.Tables) : ∀ (count : ℕ) (t : Transcript),
+    (Prover.sample O count t).value.length = count
+  | 0, _ => rfl
+  | count + 1, _ => by
+    simp only [Prover.sample, List.length_cons]
+    rw [length_sample O count]
+
+/-- A block of challenges has as many as were asked for. -/
+theorem length_challenge (O : blake3.Tables) (cw : Bool) (nonce : Transcript → ℕ → UInt64)
+    (coordinates : ℕ) (t : Transcript) :
+    (Prover.challenge O cw nonce coordinates t).value.length = coordinates := by
+  by_cases hzero : coordinates = 0
+  · subst hzero
+    rfl
+  · simp only [Prover.challenge, hzero, ↓reduceIte]
+    exact length_sample O coordinates _
+
+/-! ## Refusals -/
+
+/-- **A prover with a condition more**: the verifier refuses where `c` holds, which the honest
+prover cannot rule out (a sampled challenge). -/
+def Prover.unless {α : Type} (c : Prop) (P : Prover α) : Prover α := fun t =>
+  { P t with ok := ¬c ∧ (P t).ok }
+
+/-- **A refusal that an honest prover's run does not meet**, as a condition of the run. -/
+theorem honest_unless {α : Type} {O : blake3.Tables} {cw : Bool} (c : Prop) [Decidable c]
+    {step : Bitz.Step α} {P : Prover α} (h : Honest O cw step P) :
+    Honest O cw (if c then Step.refuse else step) (Prover.unless c P) := by
+  intro t hok rest
+  obtain ⟨hc, hok⟩ := hok
+  simp only [hc, ↓reduceIte]
+  exact h t hok rest
+
+/-- **A refusal that is ruled out**: the verifier refuses where `c` holds, and it does not. -/
+theorem honest_ite_false {α : Type} {O : blake3.Tables} {cw : Bool} {c : Prop} [Decidable c]
+    (hc : ¬c) {step : Bitz.Step α} {P : Prover α} (h : Honest O cw step P) :
+    Honest O cw (if c then Step.refuse else step) P := by
+  intro t hok rest
+  simp only [hc, ↓reduceIte]
+  exact h t hok rest
+
+/-- A prover that sends nothing for the 32 bytes that the transcript samples last. -/
+def Prover.context (O : blake3.Tables) : Prover (Vector UInt8 32) := fun t =>
+  { bytes := [], transcript := ((t.sample 32).runTables O).2
+    value := ((t.sample 32).runTables O).1, ok := True }
+
+/-- **The verifier samples 32 bytes**, as the transcript gives them. -/
+theorem honest_context (O : blake3.Tables) (cw : Bool) :
+    Honest O cw RingSwitch.sampleContext (Prover.context O) := by
+  intro t _ rest
+  unfold RingSwitch.sampleContext
+  rw [Step.result_bind, Step.result_get]
+  dsimp only
+  rw [Step.result_bind, result_liftM]
+  dsimp only
+  rw [Step.result_bind, result_set]
+  dsimp only
+  rw [Step.result_pure]
+  rfl
+
+/-- A prover that writes field elements one after another. -/
+def Prover.fieldList : List F128 → Prover (List F128)
+  | [] => Prover.pure []
+  | x :: xs => (Prover.field x).bind fun x => (Prover.fieldList xs).bind fun xs =>
+    Prover.pure (x :: xs)
+
 end PQZcash.Hinoki.Complete.Stream

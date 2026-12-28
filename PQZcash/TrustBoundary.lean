@@ -47,6 +47,7 @@ import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
 import PQZcash.Hinoki.Complete.RingSwitchStage
+import PQZcash.Hinoki.Complete.RingSwitchStream
 import PQZcash.Hinoki.Complete.Stream
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Encoding
@@ -4926,6 +4927,38 @@ assert_computable PQZcash.Hinoki.Complete.Stream.Prover.challenge
 assert_axioms PQZcash.Hinoki.Complete.Stream.honest_challenge
 assert_computable PQZcash.Hinoki.Complete.Stream.Prover.scalar
 assert_axioms PQZcash.Hinoki.Complete.Stream.honest_scalar
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.unless
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_unless
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_ite_false
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.context
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_context
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.fieldList
+assert_axioms PQZcash.Hinoki.Complete.Stream.length_sample
+assert_axioms PQZcash.Hinoki.Complete.Stream.length_challenge
+-- The first part of the ring switch on the stream: an honest prover's rounds, layer, sumcheck over
+-- the products, weights of the bound bits and scalar of the batch, each message for the
+-- challenges that the transcript gave before it. The verifier accepts them if each nonce passes
+-- and the sacrifice challenge is not zero at the transcripts that the run reaches, and what it
+-- leaves is the claim of `honestBatched` for challenges that fit the circuit.
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.round
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_round
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.rounds +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_rounds
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_rounds
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.value_rounds
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.layer +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_layer
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.binary +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_binary
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.value_binary
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.binding
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_binding
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.batchScalar
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_batchScalar
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.reduce +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_reduce
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.fit_binary
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.value_reduce
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's
