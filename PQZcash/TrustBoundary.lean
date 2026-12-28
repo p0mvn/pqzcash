@@ -154,6 +154,7 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Asked
 import PQZcash.Hinoki.Soundness.Composition.Find.Bitz
 import PQZcash.Hinoki.Soundness.Composition.Find.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Find.CircuitWork
+import PQZcash.Hinoki.Soundness.Composition.Find.Datum
 import PQZcash.Hinoki.Soundness.Composition.Find.Events
 import PQZcash.Hinoki.Soundness.Composition.Find.Join
 import PQZcash.Hinoki.Soundness.Composition.Find.JoinList
@@ -248,6 +249,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatched
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasEnds
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasGate
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasGateTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasNamed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasOwn
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPoint
@@ -326,6 +328,7 @@ import PQZcash.Hinoki.Soundness.Lookup.Projection
 import PQZcash.Hinoki.Soundness.Lookup.Reads
 import PQZcash.Hinoki.Soundness.Pallas
 import PQZcash.Hinoki.Soundness.Pallas.Batch
+import PQZcash.Hinoki.Soundness.Pallas.Coefficients
 import PQZcash.Hinoki.Soundness.Pallas.Equations
 import PQZcash.Hinoki.Soundness.Pallas.Gate
 import PQZcash.Hinoki.Soundness.Pallas.Products
@@ -6992,3 +6995,55 @@ assert_axioms PQZcash.Hinoki.Composition.exists_mem_map_bad
 -- list of events (in the `Finder`'s proof fields); nothing computed calls `Classical.choice`.
 assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzWaysPlaced +choice
 assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzStageExtraFinder +choice
+
+/-! ## find-a, round 2: the tests of the sets of the third and the fourth stage, given the datum -/
+
+-- The test of a set that is given through the datum at a state
+-- (`Composition/Find/Datum.lean`).
+assert_computable PQZcash.Hinoki.Composition.datumTest
+assert_axioms PQZcash.Hinoki.Composition.datumTest_iff
+
+-- The polynomials of the third stage's sumchecks by their lists of coefficients, and the test
+-- of `agreeSet` by them, with no bound on a degree (`Soundness/Pallas/Coefficients.lean`).
+-- `+choice` on every function: each operation of the Pallas base field (`a + b`, `a * b`, `0`)
+-- reaches the proof fields of its `Field` instance, which use `Classical.choice`; nothing that
+-- is computed uses it.
+assert_computable PQZcash.Hinoki.Pallas.evalCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.eval_ofCoefficients
+assert_computable PQZcash.Hinoki.Pallas.zeroCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_eq_zero_iff
+assert_computable PQZcash.Hinoki.Pallas.sameCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_eq_iff
+assert_computable PQZcash.Hinoki.Pallas.addCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_add
+assert_computable PQZcash.Hinoki.Pallas.scaleCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_scale
+assert_computable PQZcash.Hinoki.Pallas.mulCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_mul
+assert_computable PQZcash.Hinoki.Pallas.sumCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_sum
+assert_computable PQZcash.Hinoki.Pallas.prodCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_prod
+assert_computable PQZcash.Hinoki.Pallas.agreeCoefficientsTest +choice
+assert_axioms PQZcash.Hinoki.Pallas.agreeCoefficientsTest_iff
+assert_axioms PQZcash.Hinoki.Pallas.higherTerms_eq
+assert_computable PQZcash.Hinoki.Pallas.sentCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_sent
+assert_computable PQZcash.Hinoki.Pallas.quadraticCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_quadratic
+assert_axioms PQZcash.Hinoki.Pallas.sum_range_eq_sum_map
+assert_computable PQZcash.Hinoki.Pallas.foldCoefficients +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_fold
+assert_computable PQZcash.Hinoki.Pallas.tablesRound +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_tablesRound
+assert_computable PQZcash.Hinoki.Pallas.productRound +choice
+assert_axioms PQZcash.Hinoki.Pallas.ofCoefficients_productRound
+
+-- The test of the sets of a challenge of the third stage's exchange from the datum at a state,
+-- and the test of the set of a round of the gate sumcheck for a datum
+-- (`Composition/Verifier/PallasGateTest.lean`). `+choice` on the gate's test as above: the
+-- Pallas field's instance.
+assert_computable PQZcash.Hinoki.Composition.pallasSetsTest
+assert_axioms PQZcash.Hinoki.Composition.pallasSetsTest_iff
+assert_computable PQZcash.Hinoki.Composition.gateSetsTest +choice
+assert_axioms PQZcash.Hinoki.Composition.gateSetsTest_iff
