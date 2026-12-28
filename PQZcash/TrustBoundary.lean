@@ -6641,6 +6641,13 @@ assert_axioms PQZcash.Hinoki.Composition.filterMap_absorbed?_sampled
 assert_axioms PQZcash.Hinoki.Composition.mixAt?_sound
 assert_axioms PQZcash.Hinoki.Composition.mixAt?_complete
 assert_axioms PQZcash.Hinoki.Composition.mixAt?_eq_some_iff
+
+-- The data of the bit sumcheck's rounds, by the replay (`Composition/Verifier/MixRoundReplay.lean`).
+assert_axioms PQZcash.Hinoki.Composition.roundPrefix_take
+assert_computable PQZcash.Hinoki.Composition.roundAt? +choice
+assert_axioms PQZcash.Hinoki.Composition.roundAt?_sound
+assert_axioms PQZcash.Hinoki.Composition.roundAt?_complete
+assert_axioms PQZcash.Hinoki.Composition.roundAt?_eq_some_iff
 assert_axioms PQZcash.Hinoki.Composition.AbsorbsMsgs.pure
 assert_axioms PQZcash.Hinoki.Composition.AbsorbsMsgs.refuse
 assert_axioms PQZcash.Hinoki.Composition.AbsorbsMsgs.bind
