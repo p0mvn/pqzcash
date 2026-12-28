@@ -5029,6 +5029,20 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.length_allSiblings
 assert_axioms PQZcash.Hinoki.Complete.Opening.openedRows_map
 assert_computable PQZcash.Hinoki.Complete.Opening.Prover.queries +choice
 assert_axioms PQZcash.Hinoki.Complete.Opening.honest_queries
+-- The folds of an opening level on the stream: an honest prover's evaluations and coefficients
+-- for the points that the transcript sampled, its nonces, and nothing for the challenges. The
+-- verifier accepts them under the conditions of the run (each nonce passes, and the very first
+-- fold challenge is not zero), and what it reads is `honestFolds` of what it read.
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.unless
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_unless
+assert_computable PQZcash.Hinoki.Complete.Opening.deepRows
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_evaluationsOf
+assert_computable PQZcash.Hinoki.Complete.Opening.Prover.fold
+assert_axioms PQZcash.Hinoki.Complete.Opening.honest_fold
+assert_computable PQZcash.Hinoki.Complete.Opening.Prover.folds
+assert_axioms PQZcash.Hinoki.Complete.Opening.honest_folds
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_folds
+assert_axioms PQZcash.Hinoki.Complete.Opening.value_folds
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's

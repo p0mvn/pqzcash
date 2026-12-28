@@ -410,4 +410,20 @@ theorem value_positions (O : blake3.Tables) {modulus : ℕ} (hmodulus : 0 < modu
         exact Nat.mod_lt _ hmodulus
       · exact hlt x hx
 
+/-! ## Refusals -/
+
+/-- **A prover with a condition more**: the verifier refuses where `c` holds, which the honest
+prover cannot rule out (a sampled challenge). -/
+def Prover.unless {α : Type} (c : Prop) (P : Prover α) : Prover α := fun e =>
+  { P e with ok := ¬c ∧ (P e).ok }
+
+/-- **A refusal that an honest prover's run does not meet**, as a condition of the run. -/
+theorem honest_unless {α : Type} {O : blake3.Tables} (c : Prop) [Decidable c] (reason : Reason)
+    {step : Beep.Step α} {P : Prover α} (h : Honest O step P) :
+    Honest O (if c then refuseFor reason else step) (Prover.unless c P) := by
+  intro e hok rest
+  obtain ⟨hc, hok⟩ := hok
+  simp only [hc, ↓reduceIte]
+  exact h e hok rest
+
 end PQZcash.Hinoki.Complete.BeepStream

@@ -160,4 +160,136 @@ theorem honest_queries (O : blake3.Tables) (nonce : Transcript → ℕ → UInt6
     BeepStream.Prover.pure, hvalue, hauth, ↓reduceIte]
   rfl
 
+/-! ## The folds -/
+
+/-- The weights of the points that a fold samples, as `Fold.deepWeights` takes them. -/
+def deepRows (basis : NovelBasis) (log : ℕ) (interleaved : Option ℕ) (deep : List F128) :
+    List (List F128) :=
+  deep.map fun z =>
+    match interleaved with
+    | some lanesLog => interleavedWeights (· * ·) basis log lanesLog z
+    | none => basis.weights (· * ·) log z
+
+/-- The evaluations of a fold are two for each point. -/
+theorem length_evaluationsOf (message : List F128) (rows : List (List F128)) :
+    (evaluationsOf (· * ·) message rows).length = 2 * rows.length := by
+  induction rows with
+  | nil => rfl
+  | cons row rows ih =>
+    simp only [evaluationsOf, List.flatMap_cons, List.length_append, List.length_cons,
+      List.length_nil] at ih ⊢
+    rw [ih]
+    ring
+
+/-- **A prover for a fold**, for the message and the weights before it: nothing for the points,
+the two evaluations of the message's halves for each, the two coefficients of the fold's
+polynomial, the nonce of a proof of work, nothing for the challenge (which the verifier refuses
+if it is zero at the very first fold: a condition of the run), the nonce of a second proof of work,
+and nothing for the batch. -/
+def Prover.fold (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (foldWork batchWork : ℕ)
+    (basis : NovelBasis) (samples : ℕ) (first : Bool) (log : ℕ) (interleaved : Option ℕ)
+    (weights message : List F128) : BeepStream.Prover Fold :=
+  (BeepStream.Prover.points O samples).bind fun deep =>
+    (BeepStream.Prover.fields
+        (evaluationsOf (· * ·) message (deepRows basis (log - 1) interleaved deep))).bind
+      fun evaluations =>
+      (BeepStream.Prover.fields
+          [constantOf (· * ·) message weights, leadingOf (· * ·) message weights]).bind
+        fun polynomial =>
+        (BeepStream.Prover.work O nonce foldWork).bind fun _ =>
+          (BeepStream.Prover.points O 1).bind fun challenge =>
+            BeepStream.Prover.unless (first = true ∧ challenge.headD 0 = 0)
+              ((BeepStream.Prover.work O nonce batchWork).bind fun _ =>
+                (BeepStream.Prover.points O (samples + 1)).bind fun batch =>
+                  BeepStream.Prover.pure
+                    { points := deep, evaluations := evaluations
+                      constant := polynomial.headD 0, leading := polynomial.getD 1 0
+                      challenge := challenge.headD 0, batch := batch })
+
+/-- **The reader of a fold reads an honest prover's fold**, under the conditions of the run. -/
+theorem honest_fold (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (foldWork batchWork : ℕ)
+    (basis : NovelBasis) (samples : ℕ) (first : Bool) (log : ℕ) (interleaved : Option ℕ)
+    (weights message : List F128) :
+    Honest O (fold foldWork batchWork samples first)
+      (Prover.fold O nonce foldWork batchWork basis samples first log interleaved weights
+        message) := by
+  intro e
+  unfold fold Prover.fold
+  refine honestAt_bind (honest_points O samples e) fun _ => ?_
+  have hlen : (evaluationsOf (· * ·) message (deepRows basis (log - 1) interleaved
+      (BeepStream.Prover.points O samples e).value)).length = 2 * samples := by
+    rw [length_evaluationsOf, deepRows, List.length_map, length_points]
+  have hevals := honest_fields O (evaluationsOf (· * ·) message (deepRows basis (log - 1)
+    interleaved (BeepStream.Prover.points O samples e).value))
+  rw [hlen] at hevals
+  refine honestAt_bind (hevals _) fun _ => ?_
+  refine honestAt_bind (honest_fields O [_, _] _) fun _ => ?_
+  refine honestAt_bind (honest_work O nonce foldWork _) fun _ => ?_
+  refine honestAt_bind (honest_points O 1 _) fun _ => ?_
+  exact (honest_unless _ .zeroChallenge <|
+    honest_bind (honest_work O nonce batchWork) fun _ =>
+      honest_bind (honest_points O (samples + 1)) fun _ => honest_pure O _) _
+
+/-- **A prover for the folds of a level**: each fold for the message and the weights that the
+folds before leave (`Fold.weights`, `bindLow`), as `honestFolds` computes them. -/
+def Prover.folds (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (foldWork batchWork : ℕ)
+    (basis : NovelBasis) :
+    List ℕ → Bool → ℕ → Option ℕ → List F128 → List F128 → BeepStream.Prover (List Fold)
+  | [], _, _, _, _, _ => BeepStream.Prover.pure []
+  | samples :: rest, first, log, interleaved, weights, message =>
+    (Prover.fold O nonce foldWork batchWork basis samples first log interleaved weights
+        message).bind fun head =>
+      (Prover.folds O nonce foldWork batchWork basis rest false (log - 1) none
+          (head.weights (· * ·) basis (log - 1) interleaved weights)
+          (bindLow (· * ·) head.challenge message)).bind fun tail =>
+        BeepStream.Prover.pure (head :: tail)
+
+/-- **The reader of the folds of a level reads an honest prover's folds**, under the conditions
+of the run. -/
+theorem honest_folds (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (foldWork batchWork : ℕ)
+    (basis : NovelBasis) :
+    ∀ (samples : List ℕ) (first : Bool) (log : ℕ) (interleaved : Option ℕ)
+      (weights message : List F128),
+      Honest O (folds foldWork batchWork samples first)
+        (Prover.folds O nonce foldWork batchWork basis samples first log interleaved weights
+          message)
+  | [], _, _, _, _, _ => honest_pure O []
+  | samples :: rest, first, log, interleaved, weights, message =>
+    honest_bind (honest_fold O nonce foldWork batchWork basis samples first log interleaved
+      weights message) fun _ =>
+      honest_bind (honest_folds O nonce foldWork batchWork basis rest false _ _ _ _) fun _ =>
+        honest_pure O _
+
+/-- An honest prover's folds are as many as were asked for. -/
+theorem length_folds (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (foldWork batchWork : ℕ)
+    (basis : NovelBasis) :
+    ∀ (samples : List ℕ) (first : Bool) (log : ℕ) (interleaved : Option ℕ)
+      (weights message : List F128) (e : Exchange),
+      (Prover.folds O nonce foldWork batchWork basis samples first log interleaved weights message
+        e).value.length = samples.length
+  | [], _, _, _, _, _, _ => rfl
+  | samples :: rest, first, log, interleaved, weights, message, e => by
+    simp only [Prover.folds, BeepStream.Prover.bind, BeepStream.Prover.pure, List.length_cons]
+    rw [length_folds O nonce foldWork batchWork basis rest]
+
+/-- **What the verifier reads of an honest prover's folds** is `honestFolds` of what it read: the
+prover's messages are those of `honestFolds` for the points, challenges and batches that the
+transcript sampled. -/
+theorem value_folds (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (foldWork batchWork : ℕ)
+    (basis : NovelBasis) :
+    ∀ (samples : List ℕ) (first : Bool) (log : ℕ) (interleaved : Option ℕ)
+      (weights message : List F128) (e : Exchange),
+      (Prover.folds O nonce foldWork batchWork basis samples first log interleaved weights message
+        e).value
+        = honestFolds (· * ·) basis log interleaved weights message
+          (Prover.folds O nonce foldWork batchWork basis samples first log interleaved weights
+            message e).value
+  | [], _, _, _, _, _, _ => rfl
+  | samples :: rest, first, log, interleaved, weights, message, e => by
+    simp only [Prover.folds, Prover.fold, BeepStream.Prover.bind, BeepStream.Prover.pure,
+      BeepStream.Prover.unless, BeepStream.Prover.fields, honestFolds, List.headD_cons,
+      List.getD_cons_succ, List.getD_cons_zero]
+    congr 1
+    exact value_folds O nonce foldWork batchWork basis rest false _ _ _ _ _
+
 end PQZcash.Hinoki.Complete.Opening
