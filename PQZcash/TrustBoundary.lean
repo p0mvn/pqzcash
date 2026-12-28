@@ -47,6 +47,7 @@ import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
 import PQZcash.Hinoki.Complete.RingSwitchStage
+import PQZcash.Hinoki.Complete.Stream
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Encoding
 import PQZcash.Hinoki.Encoding.Bitz
@@ -4891,6 +4892,40 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.holdsOf_honestMessage
 -- the final test, and the rebuilding of the rows of the second level.
 assert_axioms PQZcash.Hinoki.Complete.Opening.checks_of_packedHolds
 
+/-! ## An honest prover on the stream (`PQZcash/Hinoki/Complete/*Stream.lean`) -/
+
+-- A prover is a function of the transcript: the bytes that it writes, the transcript after them,
+-- the value that the verifier gets, and the condition that the honest prover cannot guarantee
+-- there (that its nonce passes). The readers of a stage's stream read back what an honest prover
+-- writes, for every oracle: a message, a field element, sampled field elements, and a block of
+-- challenges behind a nonce that passes at the transcript that the run reaches.
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.pure
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.bind
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_pure
+assert_axioms PQZcash.Hinoki.Complete.Stream.honestAt_bind
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_bind
+assert_axioms PQZcash.Hinoki.Complete.Stream.HonestAt.congr
+assert_axioms PQZcash.Hinoki.Complete.Stream.result_monadLift
+assert_axioms PQZcash.Hinoki.Complete.Stream.result_set
+assert_axioms PQZcash.Hinoki.Complete.Stream.result_liftM
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.lift
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_lift
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.absorb
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_absorb
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.write
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_read
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.field
+assert_axioms PQZcash.Hinoki.Complete.Stream.length_fieldBytes
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_field
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.sample
+assert_axioms PQZcash.Hinoki.Complete.Stream.bytes_sample
+assert_axioms PQZcash.Hinoki.Complete.Stream.ok_sample
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_fields
+assert_computable PQZcash.Hinoki.Complete.Stream.nonceWidth
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.challenge
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_challenge
+assert_computable PQZcash.Hinoki.Complete.Stream.Prover.scalar
+assert_axioms PQZcash.Hinoki.Complete.Stream.honest_scalar
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's
