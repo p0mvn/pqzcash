@@ -782,7 +782,6 @@ assert_computable PQZcash.Hinoki.Beep.accepted +choice
 assert_computable PQZcash.Hinoki.Key.verify +choice
 assert_axioms PQZcash.Hinoki.Key.runTables_beepOfBytes
 assert_axioms PQZcash.Hinoki.Key.runTables_verify
-assert_axioms PQZcash.Hinoki.Key.verify_iff
 
 -- What an accepted verifier opened: a packed claim of the proof's commitment, with a weight
 -- for each data word of the key's policy, which the opening extended and read to the end of
@@ -792,7 +791,6 @@ assert_axioms PQZcash.Hinoki.Beep.Policy.dataWords_of_ofFrame?
 assert_axioms PQZcash.Hinoki.Key.dataWords?_of_policy?
 assert_axioms PQZcash.Hinoki.Key.packed_of_ringSwitchUsing
 assert_axioms PQZcash.Hinoki.Key.of_ringSwitchOfBytes
-assert_axioms PQZcash.Hinoki.Key.of_verify
 
 -- The two bounds, which the Rust does not have, only refuse: larger ones change nothing that
 -- is accepted, in the mask's weights, in the exchange and in the stage.
@@ -2119,9 +2117,11 @@ assert_axioms PQZcash.Hinoki.Beep.Join.opened_or_broken
 -- exactly if the opening's claim holds of the committed message.
 assert_axioms PQZcash.Hinoki.Beep.Join.extendedOf_eq
 assert_axioms PQZcash.Hinoki.Beep.Join.length_toList_of_extend
+assert_axioms PQZcash.Hinoki.Beep.Join.length_dataAt
 assert_axioms PQZcash.Hinoki.Beep.Join.length_dataOf
-assert_axioms PQZcash.Hinoki.Beep.Join.wordOf_dataOf
-assert_axioms PQZcash.Hinoki.Beep.Join.wordOf_dataOf_of_le
+assert_axioms PQZcash.Hinoki.Beep.Join.wordOf_dataAt
+assert_axioms PQZcash.Hinoki.Beep.Join.wordOf_dataAt_of_le
+assert_axioms PQZcash.Hinoki.Beep.Join.packedHolds_iff_holdsOfAt
 assert_axioms PQZcash.Hinoki.Beep.Join.packedHolds_iff_holdsOf
 
 -- The opening, for an accepted stage (`PQZcash/Hinoki/Soundness/Join/Opening.lean`). The packed
@@ -4338,10 +4338,16 @@ assert_axioms PQZcash.Hinoki.Beep.Mask.scale_eq_of_ne_none
 -- The verifier with its limits as a parameter (`PQZcash/Hinoki/Beep/Limits.lean`).
 -- `Key.verifyWithin limits` runs the seven stages as `Key.verify` does, where each stage that
 -- samples takes its limit from `limits`, and `Key.verify` is the verifier within the model's
--- limits, by unfolding. `Key.FindsScalesOf` says of the bytes of a proof that the stream of
--- BLAKE3's mixer has no scale of the key's mask past the model's limit, for the proof's seed.
+-- limits, by unfolding. `SamplingLimits.reading scales` is the model's limits with another limit
+-- on the reads of a scale; the verifier within them accepts exactly if its opening accepts, and
+-- then opened the packed claim that the ring switch left (`Key.Accepted`).
 assert_axioms PQZcash.Hinoki.Key.verify_eq_verifyWithin
 assert_computable PQZcash.Hinoki.SamplingLimits.verifier
+assert_computable PQZcash.Hinoki.SamplingLimits.reading
+assert_axioms PQZcash.Hinoki.SamplingLimits.reading_bounds
+assert_axioms PQZcash.Hinoki.SamplingLimits.reading_scales
+assert_axioms PQZcash.Hinoki.Key.verifyWithin_reading_iff
+assert_axioms PQZcash.Hinoki.Key.of_verifyWithin
 assert_computable PQZcash.Hinoki.Key.bitSumcheckOfBytesWithin +choice
 assert_computable PQZcash.Hinoki.Key.bitzOfBytesWithin +choice
 assert_computable PQZcash.Hinoki.Key.ringSwitchOfBytesWithin +choice
@@ -5495,6 +5501,7 @@ assert_computable PQZcash.Hinoki.Key.ownQueriesWithin
 assert_computable PQZcash.Hinoki.Key.ownQueries
 assert_axioms PQZcash.Hinoki.Key.queryBound_verifyWithin
 assert_axioms PQZcash.Hinoki.Key.queryBound_verify
+assert_axioms PQZcash.Hinoki.Key.ownQueriesWithin_reading
 assert_axioms PQZcash.Hinoki.Composition.queryBound_game
 
 -- At a key with the Recovery key's numbers and bound bits the verifier's own count is 37,238 in
@@ -5744,6 +5751,7 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.event_prob_le_of_tables_log
 -- are read from the log by functions; the choice of the committed message among its candidates
 -- (`Beep.committed`) is the one step that is not computed. `Beep.committedRow`,
 -- `Beep.committedWord` and `Beep.Join.pointsOf` are pinned as computed above, with their files.
+assert_computable PQZcash.Hinoki.Beep.Join.dataAt
 assert_computable PQZcash.Hinoki.Beep.Join.dataOf
 
 -- The extractor reads the same message from the log of the game and from the log of the game

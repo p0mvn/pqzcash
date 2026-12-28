@@ -47,6 +47,8 @@ open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
 open Limits (LimitMet limitError levelsError positionsError challengeError primeError)
 open scoped ENNReal NNRat
 
+variable {scales : ℕ}
+
 /-! ## The formula, before it is rounded -/
 
 /-- **The formula for a unit of the budget, with any pair events up to `2 ^ 10`, before it is
@@ -161,11 +163,11 @@ theorem verify_soundness_or_limit_extract_prob_le_of_check {key : Key} {A : Adve
     (hdomain : key.header.domain.length < 2 ^ 64)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes)
-    {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q)
+    {q : Blake3Oracle → ℕ} (hq : (game scales key A).QueryBound q)
     {bits : ℕ} (hbits : bits ≤ 120) (hbudget : (∑ i, q i) + 2 * q .transcript ≤ 2 ^ bits) :
-    ((game key A).runRandom []).toOuterMeasure
+    ((game scales key A).runRandom []).toOuterMeasure
         {y | (y.1.accepted = true
-            ∧ ¬relationOf key P y.1.statement (Beep.Join.messageOfBytes key y.2 y.1.proof))
+            ∧ ¬relationOf key P y.1.statement (Beep.Join.messageOfBytes scales key y.2 y.1.proof))
           ∨ LimitMet key y.2}
       ≤ 1 / 2 ^ (120 - bits) := by
   rw [← bound_one_div_two_pow]
@@ -187,9 +189,9 @@ theorem verify_soundness_or_limit_prob_le_of_check {key : Key} {A : Adversary}
     (hdomain : key.header.domain.length < 2 ^ 64)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes)
-    {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q)
+    {q : Blake3Oracle → ℕ} (hq : (game scales key A).QueryBound q)
     {bits : ℕ} (hbits : bits ≤ 120) (hbudget : (∑ i, q i) + 2 * q .transcript ≤ 2 ^ bits) :
-    ((game key A).runRandom []).toOuterMeasure
+    ((game scales key A).runRandom []).toOuterMeasure
         {y | (y.1.accepted = true ∧ ¬∃ message, relationOf key P y.1.statement message)
           ∨ LimitMet key y.2}
       ≤ 1 / 2 ^ (120 - bits) :=
@@ -210,11 +212,11 @@ theorem verifyWithin_soundness_extract_prob_le_of_check {key : Key} {A : Adversa
     (hdomain : key.header.domain.length < 2 ^ 64)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes)
-    {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q)
+    {q : Blake3Oracle → ℕ} (hq : (game limits.opening.scales key A).QueryBound q)
     {bits : ℕ} (hbits : bits ≤ 120) (hbudget : (∑ i, q i) + 2 * q .transcript ≤ 2 ^ bits) :
     ((soundnessGame A (key.verifyWithin limits)).runRandom []).toOuterMeasure
-        {y | y.1.accepted = true ∧ key.FindsScalesOf y.1.proof
-          ∧ ¬relationOf key P y.1.statement (Beep.Join.messageOfBytes key y.2 y.1.proof)}
+        {y | y.1.accepted = true
+          ∧ ¬relationOf key P y.1.statement (Beep.Join.messageOfBytes limits.opening.scales key y.2 y.1.proof)}
       ≤ 1 / 2 ^ (120 - bits) := by
   rw [← bound_one_div_two_pow]
   exact (Limits.verifyWithin_soundness_extract_prob_le P hle hdomain hkey hrange htest
@@ -241,15 +243,15 @@ theorem verifyWithin_soundness_prob_le_of_check {key : Key} {A : Adversary}
     (hdomain : key.header.domain.length < 2 ^ 64)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes)
-    {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q)
+    {q : Blake3Oracle → ℕ} (hq : (game limits.opening.scales key A).QueryBound q)
     {bits : ℕ} (hbits : bits ≤ 120) (hbudget : (∑ i, q i) + 2 * q .transcript ≤ 2 ^ bits) :
     ((soundnessGame A (key.verifyWithin limits)).runRandom []).toOuterMeasure
-        {y | y.1.accepted = true ∧ key.FindsScalesOf y.1.proof
+        {y | y.1.accepted = true
           ∧ ¬∃ message, relationOf key P y.1.statement message}
       ≤ 1 / 2 ^ (120 - bits) :=
   le_trans (PMF.toOuterMeasure_mono _ (by
-    rintro _ ⟨⟨h1, h2, h3⟩, -⟩
-    exact And.intro h1 (And.intro h2 fun h => h3 ⟨_, h⟩)))
+    rintro _ ⟨⟨h1, h2⟩, -⟩
+    exact And.intro h1 fun h => h2 ⟨_, h⟩))
     (verifyWithin_soundness_extract_prob_le_of_check hcheck P hle hdomain hkey hrange htest hq
       hbits hbudget)
 

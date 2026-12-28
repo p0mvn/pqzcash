@@ -52,10 +52,25 @@ samples for the positions of a level, and 4 reads for a scale. -/
 def verifier : SamplingLimits :=
   { challenge := BitSumcheck.sampleAttempts, prime := Bitz.primeAttempts, opening := Beep.bounds }
 
-/-- Limits that are at least other limits, one by one. -/
+/-- **The model's limits with another limit on the reads of a scale**: the model's limits on a
+challenge, a prime and the positions of a level, and `scales` reads for a scale of the mask.
+At the model's own limit they are the model's (`reading_bounds`). -/
+def reading (scales : ℕ) : SamplingLimits :=
+  { verifier with opening := { Beep.bounds with scales := scales } }
+
+/-- At the model's limit on the reads of a scale, the limits are the model's. -/
+theorem reading_bounds : reading Beep.bounds.scales = verifier := rfl
+
+/-- The limit on the reads of a scale is the one given. -/
+theorem reading_scales (scales : ℕ) : (reading scales).opening.scales = scales := rfl
+
+/-- **Limits that are at least other limits on the three samples from an oracle**, one by one: a
+challenge of the bit sumcheck, a prime of the BitZ reduction and the positions of a level. The
+limit on the reads of a scale is not compared: the comparison of two verifiers takes the model
+at the other's limit on the scales (`SamplingLimits.reading`). -/
 def Within (few many : SamplingLimits) : Prop :=
   few.challenge ≤ many.challenge ∧ few.prime ≤ many.prime
-    ∧ few.opening.samples ≤ many.opening.samples ∧ few.opening.scales ≤ many.opening.scales
+    ∧ few.opening.samples ≤ many.opening.samples
 
 end SamplingLimits
 
@@ -132,6 +147,132 @@ theorem Key.verify_eq_verifyWithin (key : Key)
     (publicInputs : List (List CompElliptic.Fields.Pasta.Fp)) (bytes : List UInt8) :
     key.verify publicInputs bytes
       = key.verifyWithin SamplingLimits.verifier publicInputs bytes := rfl
+
+/-! ## The verifier with another limit on the reads of a scale
+
+The verifier within `SamplingLimits.reading scales` is `Key.verify` with the opening within
+`scales` reads for a scale. Its stages before the opening are those of `Key.verify`. -/
+
+/-- **The verifier with another limit on the scales accepts exactly if it gets to the opening
+and the opening accepts.** The verifier through the ring switch leaves a packed claim and bytes
+of the opening stream, and the opening within those limits accepts that claim on those
+bytes. -/
+theorem Key.verifyWithin_reading_iff (O : blake3.Tables) (key : Key) (scales : ℕ)
+    (publicInputs : List (List CompElliptic.Fields.Pasta.Fp)) (bytes : List UInt8) :
+    (key.verifyWithin (SamplingLimits.reading scales) publicInputs bytes).runTables O = true
+      ↔ ∃ through switched output,
+        (key.ringSwitchOfBytes publicInputs bytes).runTables O = some (.ok through)
+          ∧ through.switch = some (.ok switched)
+          ∧ (key.beepOpeningWithin (SamplingLimits.reading scales).opening switched.packed
+              switched.rest).runTables O = some (.ok output) := by
+  change ((key.ringSwitchOfBytes publicInputs bytes >>= fun
+      | some (.ok through) =>
+        match through.switch with
+        | some (.ok switched) =>
+          key.beepOpeningWithin (SamplingLimits.reading scales).opening switched.packed
+              switched.rest >>= fun opening =>
+            Pure.pure (some (.ok { through := through, opening := opening }))
+        | _ => Pure.pure (some (.ok { through := through, opening := none }))
+      | some (.error exchange) => Pure.pure (some (.error exchange))
+      | none => Pure.pure none) >>= fun result => Pure.pure (Beep.accepted result) :
+    Blake3Comp Bool).runTables O = true ↔ _
+  rw [runTables_bind, runTables_bind]
+  cases (key.ringSwitchOfBytes publicInputs bytes).runTables O with
+  | none => simp [Beep.accepted]
+  | some result =>
+    cases result with
+    | error exchange => simp [Beep.accepted]
+    | ok through =>
+      cases hswitched : through.switch with
+      | none => simp [Beep.accepted, hswitched]
+      | some switched =>
+        cases switched with
+        | error refusal => simp [Beep.accepted, hswitched]
+        | ok switched =>
+          simp only [hswitched, runTables_bind, runTables_pure, Option.some.injEq,
+            Except.ok.injEq, exists_and_left, exists_eq_left']
+          cases (key.beepOpeningWithin (SamplingLimits.reading scales).opening switched.packed
+              switched.rest).runTables O with
+          | none => simp [Beep.accepted]
+          | some opened =>
+            cases opened with
+            | error refusal => simp [Beep.accepted]
+            | ok output => simp [Beep.accepted]
+
+/-- **What an accepted verifier opened**, against the oracles `O`, for a key, the limit `scales`
+on the reads of a scale, the public inputs and the bytes of a proof: the proof that the bytes
+decode to, what the ring switch left, the key's policy, the weights that the opening extended,
+and what the opening left. -/
+structure Key.Accepted (O : blake3.Tables) (key : Key) (scales : ℕ)
+    (publicInputs : List (List CompElliptic.Fields.Pasta.Fp)) (bytes : List UInt8)
+    (proof : Proof) (switched : RingSwitch.Output) (policy : Beep.Policy)
+    (extended : Array Fields.F128) (output : Beep.Output) : Prop where
+  /-- The bytes decode for the key to the proof. -/
+  decodes : key.decodeProof? bytes = some proof
+  /-- The key takes the public inputs. -/
+  takes : key.relation.acceptsInstance publicInputs = true
+  /-- The verifier got to the ring switch, which accepted and left `switched`. -/
+  switches : ∃ through,
+    (key.ringSwitchOfBytes publicInputs bytes).runTables O = some (.ok through)
+      ∧ through.switch = some (.ok switched)
+  /-- The packed claim has the root of the proof's commitment. -/
+  root : switched.packed.root = proof.root
+  /-- It has the seed of the proof's mixer. -/
+  mixerSeed : switched.packed.mixerSeed = proof.mixerSeed
+  /-- It has the proof's binding evaluations. -/
+  bindingValues : switched.packed.bindingValues = proof.bindingValues
+  /-- The key has the policy. -/
+  policy_eq : key.policy? = some policy
+  /-- The packed claim has a weight for each data word of the policy, no more and no fewer. -/
+  weights_size : switched.packed.weights.size = policy.dataWords
+  /-- Those weights extended to the committed message, with the product of the field, within
+  `scales` reads for a scale. -/
+  extend_eq : Beep.Mask.extend (· * ·) policy.maskLayout
+    (Beep.blake3Mixer switched.packed.mixerSeed) scales switched.packed.weights
+      = .ok extended
+  /-- The opening read what `Beep.Read` says of the packed claim, with the extended weights. -/
+  read : Beep.Read (· * ·) O policy policy.firstSecurity policy.secondSecurity switched.packed
+    extended.toList output.binding.points output.messages
+  /-- The opening used up the bytes that the ring switch left. -/
+  used : output.exchange.bytes = []
+
+/-- **What an accepted verifier opened**, for any limit on the reads of a scale. If the verifier
+within `SamplingLimits.reading scales` accepts the bytes of a proof, the bytes decode for the
+key and the key takes the public inputs. The ring switch left a packed claim of that proof's
+commitment, with a weight for each data word of the key's policy. The opening extended those
+weights within `scales` reads for a scale and read what `Beep.Read` says with them, to the end
+of the bytes that the ring switch left. -/
+theorem Key.of_verifyWithin {O : blake3.Tables} {key : Key} {scales : ℕ}
+    {publicInputs : List (List CompElliptic.Fields.Pasta.Fp)} {bytes : List UInt8}
+    (h : (key.verifyWithin (SamplingLimits.reading scales) publicInputs bytes).runTables O
+      = true) :
+    ∃ proof switched policy extended output,
+      key.Accepted O scales publicInputs bytes proof switched policy extended output := by
+  obtain ⟨through, switched, output, hrun, hswitched, hopening⟩ :=
+    (Key.verifyWithin_reading_iff O key scales publicInputs bytes).mp h
+  obtain ⟨hdecode, htakes, reduction, hstage⟩ := Key.of_ringSwitchOfBytes hrun hswitched
+  obtain ⟨hroot, hseed, hvalues⟩ := Key.packed_of_ringSwitchUsing hstage
+  have hwords := Key.dataWords?_of_ringSwitchUsing hstage
+  cases hpolicy : key.policy? with
+  | none =>
+    unfold Key.beepOpeningWithin at hopening
+    rw [hpolicy] at hopening
+    exact absurd hopening (by simp [runTables_pure])
+  | some policy =>
+    obtain ⟨extended, hextended, hread, hbytes⟩ := Key.of_beepOpeningWithin hpolicy hopening
+    rw [Key.dataWords?_of_policy? hpolicy, Option.some.injEq] at hwords
+    exact ⟨through.through.through.proof, switched, policy, extended, output,
+      { decodes := hdecode
+        takes := htakes
+        switches := ⟨through, hrun, hswitched⟩
+        root := hroot
+        mixerSeed := hseed
+        bindingValues := hvalues
+        policy_eq := hpolicy
+        weights_size := hwords.symm
+        extend_eq := hextended
+        read := hread
+        used := hbytes }⟩
 
 /-- **That the seed of a proof finds every scale of the key's mask**, within the model's limit
 on the reads of a scale: for the proof that the bytes decode to, the stream that the verifier's
