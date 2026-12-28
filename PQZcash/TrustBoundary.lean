@@ -5065,6 +5065,20 @@ assert_axioms PQZcash.Hinoki.Complete.BeepStream.honestRest_leftover
 assert_computable PQZcash.Hinoki.Complete.Opening.rowsAfter
 assert_axioms PQZcash.Hinoki.Complete.Opening.secondRow_eq
 assert_axioms PQZcash.Hinoki.Complete.Opening.honest_folded
+-- The opening's exchange on the stream: an honest prover's messages (those of `Folded.honest` for
+-- what the exchange samples), the second root of the honest commitment, the honest openings at the
+-- sampled positions, and the nonces. The exchange accepts them and leaves nothing of the stream,
+-- under the conditions of the run, if the packed claim holds of the message, its binding values are
+-- the message's evaluations, and its root is the honest commitment.
+assert_computable PQZcash.Hinoki.Complete.Opening.pinsOf
+assert_computable PQZcash.Hinoki.Complete.Opening.Prover.secondPart +choice
+assert_computable PQZcash.Hinoki.Complete.Opening.Prover.exchange +choice
+assert_axioms PQZcash.Hinoki.Complete.Opening.honest_fields_map
+assert_axioms PQZcash.Hinoki.Complete.Opening.value_queries
+assert_computable PQZcash.Hinoki.Complete.Opening.secondStep +choice
+assert_axioms PQZcash.Hinoki.Complete.Opening.honest_secondPart
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_codeRow
+assert_axioms PQZcash.Hinoki.Complete.Opening.honest_exchange
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's

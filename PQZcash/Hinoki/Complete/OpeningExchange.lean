@@ -92,4 +92,304 @@ theorem honest_folded (O : blake3.Tables) {p : Policy} {extended bindingPoints m
           final := (f.honest (· * ·) p extended bindingPoints message).final } := rfl
     _ = f := by rw [h1, h3, hopen, h4, h5]
 
+/-! ## The prover -/
+
+/-- The weights of the two binding points in the committed message's rows of lanes. -/
+def pinsOf (p : Policy) (bindingPoints : List F128) : List (List F128) :=
+  bindingPoints.map
+    (interleavedWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.packedLog p.first.lanesLog)
+
+/-- **The rest of an honest prover's exchange, from the second level's folds on**: the second
+level's folds for the weights that the batch between the levels leaves, the final message, and
+the queries of the second level with the lanes that the rows do not leave out. -/
+def Prover.secondPart (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (attempts : ℕ)
+    (p : Policy) (second : Security) (claim : PackedClaim) (extended bindingPoints message : List F128)
+    (salt : ℕ → Digest) (batch : List F128) (firstFolds : List Fold) (root : Digest)
+    (pinPoints pinClaims : List F128) (firstOpening : Merkle.Opening) (join : List F128) :
+    BeepStream.Prover Messages :=
+  (Prover.folds O nonce second.foldWork second.batchWork (NovelBasis.new (· * ·) p.packedLog)
+      (foldSamples second p.secondLog p.second.lanesLog) false p.secondLog none
+      (joinWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.secondLog
+        (foldsWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.packedLog
+          (some (p.first.lanesLog - 1)) (batchWeights (· * ·) extended batch (pinsOf p bindingPoints))
+          firstFolds)
+        join pinPoints (firstOpening.rows.map (·.position)))
+      (bindAll (· * ·) (foldPoint firstFolds) message)).bind fun secondFolds =>
+    (BeepStream.Prover.fields (bindAll (· * ·) (foldPoint secondFolds)
+        (bindAll (· * ·) (foldPoint firstFolds) message))).bind fun final =>
+      match omittedLane (Bitz.eqTable (· * ·) (foldPoint secondFolds)).toList with
+      | none => BeepStream.Prover.pure
+          { folded := { batch := batch, first := firstFolds, root := root, pinPoints := pinPoints
+                        pinClaims := pinClaims, opening := firstOpening, join := join
+                        second := secondFolds, final := final }
+            opening := { rows := [], siblings := [] } }
+      | some omitted =>
+        (Prover.queries O nonce attempts p.queryWork second root (foldPoint secondFolds)
+            (Folded.secondClaim (· * ·) claim.target claim.bindingValues
+              { batch := batch, first := firstFolds, root := root, pinPoints := pinPoints
+                pinClaims := pinClaims, opening := firstOpening, join := join
+                second := secondFolds, final := final })
+            (fun indices => Prover.finalRows (Bitz.eqTable (· * ·) (foldPoint secondFolds)).toList
+              omitted
+              (indices.map fun position => dot (· * ·) final
+                ((NovelBasis.new (· * ·) p.packedLog).weights (· * ·) p.finalLog
+                  (fieldOfNat position)))
+              (indices.map fun position => (rowsAfter p firstFolds message position).eraseIdx omitted))
+            (rowsAfter p firstFolds message) salt).bind fun secondOpening =>
+          BeepStream.Prover.pure
+            { folded := { batch := batch, first := firstFolds, root := root, pinPoints := pinPoints
+                          pinClaims := pinClaims, opening := firstOpening, join := join
+                          second := secondFolds, final := final }
+              opening := secondOpening }
+
+/-- **An honest prover for the opening's exchange**, for the committed message, the salts of the
+rows of the two levels, and the nonces: the messages of `Folded.honest` for what the exchange
+samples, the second root of the honest commitment, the honest openings at the sampled positions,
+and the nonces. -/
+def Prover.exchange (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (attempts : ℕ)
+    (p : Policy) (first second : Security) (claim : PackedClaim)
+    (extended bindingPoints message : List F128) (firstSalt secondSalt : ℕ → Digest) :
+    BeepStream.Prover Messages :=
+  (BeepStream.Prover.work O nonce first.batchWork).bind fun _ =>
+    (BeepStream.Prover.points O (bindingPoints.length + 1)).bind fun batch =>
+      (Prover.folds O nonce first.foldWork first.batchWork (NovelBasis.new (· * ·) p.packedLog)
+          (foldSamples first p.packedLog p.first.lanesLog) true p.packedLog
+          (some (p.first.lanesLog - 1)) (batchWeights (· * ·) extended batch (pinsOf p bindingPoints))
+          message).bind fun firstFolds =>
+        (BeepStream.Prover.hashes [tree O (rowLeaf O secondSalt (rowsAfter p firstFolds message))
+            second.positions.log2 0]).bind fun roots =>
+          (BeepStream.Prover.points O (second.bindingSamples p.secondLog)).bind fun pinPoints =>
+            (BeepStream.Prover.fields (pinPoints.map fun z => dot (· * ·)
+                (bindAll (· * ·) (foldPoint firstFolds) message)
+                ((NovelBasis.new (· * ·) p.packedLog).weights (· * ·) p.secondLog z))).bind
+              fun pinClaims =>
+              (Prover.queries O nonce attempts p.queryWork first claim.root (foldPoint firstFolds)
+                  (firstClaim (· * ·) claim.target claim.bindingValues batch firstFolds)
+                  (Prover.firstRows (firstRow p message)) (firstRow p message) firstSalt).bind
+                fun firstOpening =>
+                (BeepStream.Prover.work O nonce second.batchWork).bind fun _ =>
+                  (BeepStream.Prover.points O
+                      (1 + pinClaims.length + firstOpening.rows.length)).bind fun join =>
+                    Prover.secondPart O nonce attempts p second claim extended bindingPoints message
+                      secondSalt batch firstFolds (roots.headD (Vector.replicate 32 0)) pinPoints
+                      pinClaims firstOpening join
+
+/-! ## The laws -/
+
+/-- The reader of as many field elements as a list has reads an honest prover's image of it. -/
+theorem honest_fields_map {α : Type} (O : blake3.Tables) (l : List α) (g : α → F128) :
+    Honest O (Beep.fields l.length) (BeepStream.Prover.fields (l.map g)) := by
+  have h := honest_fields O (l.map g)
+  rwa [List.length_map] at h
+
+/-- **What the honest queries of a level open** is the honest opening at the positions that the
+verifier sampled, under the condition of the run, if the rows that `rowsP` gives are those of
+`row`. -/
+theorem value_queries (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64)
+    (attempts queryWork : ℕ) (security : Security) (root : Digest) (foldPoint : List F128)
+    (claim : F128) {rowsP : List ℕ → BeepStream.Prover (List (List F128))}
+    {row : ℕ → List F128} (salt : ℕ → Digest)
+    (hvalue : ∀ indices, indices.length = security.queries → ∀ e,
+      (rowsP indices e).value = indices.map row) (e : Exchange)
+    (hok : (Prover.queries O nonce attempts queryWork security root foldPoint claim rowsP row salt
+      e).ok) :
+    ∃ ps, (Prover.queries O nonce attempts queryWork security root foldPoint claim rowsP row salt
+      e).value = honestOpening O salt row security.positions.log2 ps := by
+  simp only [Prover.queries, BeepStream.Prover.bind, BeepStream.Prover.pure,
+    BeepStream.Prover.modify, BeepStream.Prover.hashes, BeepStream.Prover.lift] at hok ⊢
+  obtain ⟨-, hpos, -⟩ := hok
+  have hlen := length_positions O security.positions security.queries attempts []
+    (BeepStream.Prover.work O nonce queryWork e).next (Nat.zero_le _) hpos
+  refine ⟨(BeepStream.Prover.positions O security.positions security.queries [] attempts
+    (BeepStream.Prover.work O nonce queryWork e).next).value, ?_⟩
+  rw [hvalue _ hlen, openedRows_map]
+  rfl
+
+/-- **The exchange from the second level's folds on**, as `Beep.exchange` runs it, for what it
+read before them. -/
+def secondStep (attempts : ℕ) (p : Policy) (second : Security) (claim : PackedClaim)
+    (extended bindingPoints : List F128) (batch : List F128) (firstFolds : List Fold)
+    (roots : List Digest) (pinPoints pinClaims : List F128) (firstOpening : Merkle.Opening)
+    (join : List F128) : Beep.Step Messages :=
+  folds second.foldWork second.batchWork (foldSamples second p.secondLog p.second.lanesLog) false
+    >>= fun secondFolds =>
+    Beep.fields (2 ^ p.finalLog) >>= fun final =>
+      let folded : Folded :=
+        { batch := batch, first := firstFolds
+          root := roots.headD (Vector.replicate 32 0)
+          pinPoints := pinPoints, pinClaims := pinClaims
+          opening := firstOpening, join := join, second := secondFolds
+          final := final }
+      if !folded.opens (· * ·) p claim extended bindingPoints then
+        refuseFor .equation
+      else
+        Beep.queries attempts p.queryWork second folded.root
+          (foldPoint secondFolds)
+          (folded.secondClaim (· * ·) claim.target claim.bindingValues)
+          (fun indices =>
+            finalRows (· * ·) (Bitz.eqTable (· * ·) (foldPoint secondFolds)).toList
+              (indices.map fun position =>
+                dot (· * ·) final
+                  ((NovelBasis.new (· * ·) p.packedLog).weights (· * ·) p.finalLog
+                    (fieldOfNat position))))
+          >>= fun secondOpening =>
+          get >>= fun e =>
+            if e.bytes.isEmpty then
+              Pure.pure { folded := folded, opening := secondOpening }
+            else refuseFor .leftover
+
+/-- **The exchange from the second level's folds on accepts an honest prover**, if what it read
+before is an honest prover's: the first level's folds are `honestFolds` of themselves, the
+evaluations that bind the second level are the folded message's, the opening of the first level is
+the honest one, and the second root is the root of the honest commitment. The conditions are those
+of `honest_exchange`. -/
+theorem honest_secondPart (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (attempts : ℕ)
+    {p : Policy} (hfolds : p.first.lanesLog + p.second.lanesLog ≤ p.packedLog)
+    {second : Security} (hpow2 : second.positions = 2 ^ second.positions.log2)
+    (hq2 : 0 < second.queries) {claim : PackedClaim} {extended bindingPoints message : List F128}
+    (hextended : extended.length = 2 ^ p.packedLog) (hmessage : message.length = 2 ^ p.packedLog)
+    (hholds : HoldsOf extended claim.target message)
+    (hbinding : evaluationsAt p bindingPoints message = bindingClaims claim.bindingValues)
+    {firstSalt secondSalt : ℕ → Digest} {batch : List F128} {firstFolds : List Fold}
+    (hfirstFolds : firstFolds = honestFolds (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.packedLog
+      (some (p.first.lanesLog - 1)) (batchWeights (· * ·) extended batch (pinsOf p bindingPoints))
+      message firstFolds)
+    (hfirstLength : firstFolds.length = p.first.lanesLog) {roots : List Digest}
+    (hroots : roots.headD (Vector.replicate 32 0)
+      = tree O (rowLeaf O secondSalt (rowsAfter p firstFolds message)) second.positions.log2 0)
+    {pinPoints pinClaims : List F128}
+    (hpins : pinClaims = pinPoints.map fun z => dot (· * ·)
+      (bindAll (· * ·) (foldPoint firstFolds) message)
+      ((NovelBasis.new (· * ·) p.packedLog).weights (· * ·) p.secondLog z))
+    {firstOpening : Merkle.Opening} {height : ℕ} {ps : List ℕ}
+    (hopening : firstOpening = honestOpening O firstSalt (firstRow p message) height ps)
+    (join : List F128) (e : Exchange) :
+    HonestRest O (secondStep attempts p second claim extended bindingPoints batch firstFolds roots
+        pinPoints pinClaims firstOpening join)
+      (Prover.secondPart O nonce attempts p second claim extended bindingPoints message secondSalt
+        batch firstFolds (roots.headD (Vector.replicate 32 0)) pinPoints pinClaims firstOpening
+        join) e [] := by
+  unfold secondStep Prover.secondPart
+  refine honestRest_bind (honest_folds O nonce _ _ _ _ false _ _ _ _ _) fun _ => ?_
+  generalize hS : Prover.folds O nonce second.foldWork second.batchWork
+    (NovelBasis.new (· * ·) p.packedLog) (foldSamples second p.secondLog p.second.lanesLog) false
+    p.secondLog none
+    (joinWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.secondLog
+      (foldsWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.packedLog
+        (some (p.first.lanesLog - 1)) (batchWeights (· * ·) extended batch (pinsOf p bindingPoints))
+        firstFolds)
+      join pinPoints (firstOpening.rows.map (·.position)))
+    (bindAll (· * ·) (foldPoint firstFolds) message) e = S
+  have hsecondFolds := value_folds O nonce second.foldWork second.batchWork
+    (NovelBasis.new (· * ·) p.packedLog) (foldSamples second p.secondLog p.second.lanesLog) false
+    p.secondLog none
+    (joinWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.secondLog
+      (foldsWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.packedLog
+        (some (p.first.lanesLog - 1)) (batchWeights (· * ·) extended batch (pinsOf p bindingPoints))
+        firstFolds)
+      join pinPoints (firstOpening.rows.map (·.position)))
+    (bindAll (· * ·) (foldPoint firstFolds) message) e
+  have hsecondLength := length_folds O nonce second.foldWork second.batchWork
+    (NovelBasis.new (· * ·) p.packedLog) (foldSamples second p.secondLog p.second.lanesLog) false
+    p.secondLog none
+    (joinWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.secondLog
+      (foldsWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.packedLog
+        (some (p.first.lanesLog - 1)) (batchWeights (· * ·) extended batch (pinsOf p bindingPoints))
+        firstFolds)
+      join pinPoints (firstOpening.rows.map (·.position)))
+    (bindAll (· * ·) (foldPoint firstFolds) message) e
+  rw [hS] at hsecondFolds hsecondLength
+  rw [length_foldSamples] at hsecondLength
+  have hfinalLen : (bindAll (· * ·) (foldPoint S.value)
+      (bindAll (· * ·) (foldPoint firstFolds) message)).length = 2 ^ p.finalLog := by
+    have hp1 : (foldPoint firstFolds).length = p.first.lanesLog := by
+      rw [foldPoint, List.length_map, hfirstLength]
+    have hp2 : (foldPoint S.value).length = p.second.lanesLog := by
+      rw [foldPoint, List.length_map, hsecondLength]
+    have hinner := length_bindAll (foldPoint firstFolds) (by omega) hmessage
+    rw [length_bindAll (foldPoint S.value) (log := p.packedLog - (foldPoint firstFolds).length)
+      (by omega) hinner, hp1, hp2, Policy.finalLog]
+    congr 1
+    omega
+  have hfinal := honest_fields O (bindAll (· * ·) (foldPoint S.value)
+    (bindAll (· * ·) (foldPoint firstFolds) message))
+  rw [hfinalLen] at hfinal
+  refine honestRest_bind (hfinal _) fun _ => ?_
+  set F : Folded :=
+    { batch := batch, first := firstFolds, root := roots.headD (Vector.replicate 32 0)
+      pinPoints := pinPoints, pinClaims := pinClaims, opening := firstOpening, join := join
+      second := S.value
+      final := (BeepStream.Prover.fields (bindAll (· * ·) (foldPoint S.value)
+        (bindAll (· * ·) (foldPoint firstFolds) message)) S.next).value }
+    with hF
+  have hhonest : F.honest (· * ·) p extended bindingPoints message = F :=
+    honest_folded O (f := F) hfirstFolds hpins hopening hsecondFolds rfl
+  have hopens : F.opens (· * ·) p claim extended bindingPoints = true := by
+    have h := Folded.opens_honest hfolds hextended hmessage hholds hbinding (f := F) hfirstLength
+      hsecondLength
+    rwa [hhonest] at h
+  simp only [hopens, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  obtain ⟨omitted, homit, hlenRow, hrebuild⟩ :=
+    rebuild_secondRows hfolds extended bindingPoints hmessage (f := F) hfirstLength hsecondLength
+  rw [hhonest] at homit hlenRow hrebuild
+  change omittedLane (Bitz.eqTable (· * ·) (foldPoint S.value)).toList = some omitted at homit
+  simp only [homit]
+  refine honestRest_bind (honest_queries O nonce attempts p.queryWork hpow2 hq2 _ _
+    (root := F.root) (row := rowsAfter p firstFolds message) (salt := secondSalt) hroots
+    (fun indices _ => honest_finalRows O homit (by simp) (fun r hr => by
+      obtain ⟨position, -, rfl⟩ := List.mem_map.mp hr
+      exact hlenRow position))
+    (fun indices _ e' => hrebuild indices) _) fun _ => ?_
+  exact honestRest_leftover O _ _
+
+/-- Every row of the code of a message has a lane for each of its lanes. -/
+theorem length_codeRow (basis : NovelBasis) (rowsLog lanes : ℕ) (message : List F128)
+    (position : ℕ) : (codeRow (· * ·) basis rowsLog lanes message position).length = lanes := by
+  simp [codeRow]
+
+/-- **The opening's exchange accepts an honest prover's stream.** Fix the oracles, a message of
+`2 ^ packedLog` words of which the packed claim holds with the extended weights, whose evaluations
+at the binding points are the claim's binding values, and salts for the rows of the two levels;
+let the claim's root be the root of the honest commitment to the rows of the code of the message.
+For a policy whose folds leave a message and two levels whose numbers of positions are powers of
+two and that ask for one position at least, the exchange accepts the stream that the honest prover
+writes, and leaves none of it, under the conditions of the run (`Sent.ok`): each nonce passes at
+the transcript that the run reaches, the very first fold challenge is not zero, and the positions
+of each level are found within the limit on samples. -/
+theorem honest_exchange (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (attempts : ℕ)
+    {p : Policy} (hfolds : p.first.lanesLog + p.second.lanesLog ≤ p.packedLog)
+    {first second : Security}
+    (hpow1 : first.positions = 2 ^ first.positions.log2) (hq1 : 0 < first.queries)
+    (hpow2 : second.positions = 2 ^ second.positions.log2) (hq2 : 0 < second.queries)
+    {claim : PackedClaim} {extended bindingPoints message : List F128}
+    (hextended : extended.length = 2 ^ p.packedLog) (hmessage : message.length = 2 ^ p.packedLog)
+    (hholds : HoldsOf extended claim.target message)
+    (hbinding : evaluationsAt p bindingPoints message = bindingClaims claim.bindingValues)
+    {firstSalt secondSalt : ℕ → Digest}
+    (hroot : claim.root = tree O (rowLeaf O firstSalt (firstRow p message)) first.positions.log2 0)
+    (e : Exchange) :
+    HonestRest O (exchange (· * ·) attempts p first second claim extended bindingPoints)
+      (Prover.exchange O nonce attempts p first second claim extended bindingPoints message
+        firstSalt secondSalt) e [] := by
+  have hfirstRows := fun (indices : List ℕ) (hlen : indices.length = first.queries) =>
+    honest_firstRows O (row := firstRow p message) (lanes := 2 ^ p.first.lanesLog)
+      (fun position => length_codeRow _ _ _ _ _) hlen
+  unfold exchange Prover.exchange
+  refine honestRest_bind (honest_work O nonce _ e) fun _ => ?_
+  refine honestRest_bind (honest_points O _ _) fun _ => ?_
+  refine honestRest_bind (honest_folds O nonce _ _ _ _ true _ _ _ _ _) fun _ => ?_
+  refine honestRest_bind (honest_hashes O [_] _) fun _ => ?_
+  refine honestRest_bind (honest_points O _ _) fun _ => ?_
+  refine honestRest_bind (honest_fields_map O _ _ _) fun _ => ?_
+  refine honestRest_bind (honest_queries O nonce attempts p.queryWork hpow1 hq1 _ _ hroot
+    (fun indices hlen => (hfirstRows indices hlen).1)
+    (fun indices hlen => (hfirstRows indices hlen).2) _) fun hfirstOk => ?_
+  refine honestRest_bind (honest_work O nonce _ _) fun _ => ?_
+  refine honestRest_bind (honest_points O _ _) fun _ => ?_
+  obtain ⟨ps, hps⟩ := value_queries O nonce attempts p.queryWork first claim.root _ _ firstSalt
+    (fun indices hlen => (hfirstRows indices hlen).2) _ hfirstOk
+  exact honest_secondPart O nonce attempts hfolds hpow2 hq2 hextended hmessage
+    hholds hbinding (value_folds O nonce _ _ _ _ _ _ _ _ _ _)
+    (by rw [length_folds, length_foldSamples]) rfl rfl hps _ _
+
 end PQZcash.Hinoki.Complete.Opening
