@@ -36,6 +36,7 @@ import PQZcash.Hinoki.Capture.WriteKeyWitness
 import PQZcash.Hinoki.Complete.BeepStream
 import PQZcash.Hinoki.Complete.BitSumcheck
 import PQZcash.Hinoki.Complete.BitzIntegers
+import PQZcash.Hinoki.Complete.BitzTree
 import PQZcash.Hinoki.Complete.HonestProof
 import PQZcash.Hinoki.Complete.LastStages
 import PQZcash.Hinoki.Complete.Opening
@@ -4910,6 +4911,24 @@ assert_axioms PQZcash.Hinoki.Complete.maxLeaves_of_bitz?
 assert_axioms PQZcash.Hinoki.Complete.sizes_honest
 assert_axioms PQZcash.Hinoki.Complete.fits_honest
 assert_axioms PQZcash.Hinoki.Complete.products_of_key
+
+-- The honest layers of the BitZ product tree make the reduction's claim hold of the message,
+-- for any challenges and right triples in the masks (`Complete/BitzTree.lean`).
+assert_axioms PQZcash.Hinoki.Complete.quadratic_eq
+assert_axioms PQZcash.Hinoki.Complete.roundPolynomial_honest
+assert_axioms PQZcash.Hinoki.Complete.eval_roundClaim_honest
+assert_axioms PQZcash.Hinoki.Complete.honestRounds_challenges
+assert_axioms PQZcash.Hinoki.Complete.rounds_complete
+assert_axioms PQZcash.Hinoki.Complete.layer_complete
+assert_axioms PQZcash.Hinoki.Complete.layerPoint_honestLayer
+assert_axioms PQZcash.Hinoki.Complete.shaped_honestLayers
+assert_axioms PQZcash.Hinoki.Complete.layers_complete
+assert_axioms PQZcash.Hinoki.Complete.tree_complete
+assert_axioms PQZcash.Hinoki.Complete.extension_congr
+assert_axioms PQZcash.Hinoki.Complete.prod_leafTable_other
+assert_axioms PQZcash.Hinoki.Complete.root_honest
+assert_axioms PQZcash.Hinoki.Complete.length_honestLayers
+assert_axioms PQZcash.Hinoki.Complete.claim_complete
 
 /-! ## An honest prover on the stream (`PQZcash/Hinoki/Complete/*Stream.lean`) -/
 
