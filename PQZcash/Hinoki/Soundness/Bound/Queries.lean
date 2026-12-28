@@ -188,7 +188,8 @@ theorem verifyWithin_soundness_read_prob_le_of_queries {file : Capture.KeyFile}
   · exact .inr hmet
   · -- With no limit met the model's verifier decides the same, and it takes the public inputs.
     have haccepts : Accepts key A O :=
-      (Limits.verifyWithin_iff_accepts_of_not_limitMet hdomain hscales hle hmet).mp hO.1
+      (Limits.verifyWithin_iff_accepts_of_not_limitMet hdomain hle (hscales.findsScalesOf _)
+        hmet).mp hO.1
     refine .inl ?_
     rw [game, runTables_soundnessGame]
     exact ⟨haccepts, fun hmessage => hO.2 ⟨acceptsInstance_of_verify haccepts, hmessage⟩⟩

@@ -173,16 +173,18 @@ theorem verify_soundness_or_limit_prob_le (P : KeyParts key)
     {y | LimitMet key y.2}).trans (add_le_add hsound hlimit)
 
 /-- **With no limit met in the log of the game, larger limits change no decision.** Against any
-oracles, for a key with a short domain whose mixer finds every scale: if the log of the game has
-no limit met, the verifier within limits that are at least the model's accepts what the
-adversary outputs exactly if the model's verifier does. -/
+oracles, for a key with a short domain: if the adversary outputs the bytes of a proof whose seed
+finds every scale, and the log of the game has no limit met, the verifier within limits that
+are at least the model's accepts what the adversary outputs exactly if the model's verifier
+does. -/
 theorem verifyWithin_iff_accepts_of_not_limitMet {O : blake3.Tables} {limits : SamplingLimits}
-    (hdomain : key.header.domain.length < 2 ^ 64) (hscales : key.FindsScales)
+    (hdomain : key.header.domain.length < 2 ^ 64)
     (hle : SamplingLimits.verifier.Within limits)
+    (hfinds : key.FindsScalesOf (A.runTables O).2)
     (hnone : ¬LimitMet key ((game key A).logFrom O [])) :
     (key.verifyWithin limits (A.runTables O).1 (A.runTables O).2).runTables O = true
       ↔ Accepts key A O := by
-  rw [verifyWithin_eq_verify_of_not_meetsLimit hdomain hscales hle _ _ fun hmeets =>
+  rw [verifyWithin_eq_verify_of_not_meetsLimit hdomain hle _ _ hfinds fun hmeets =>
     hnone (limitMet_of_meetsLimit (game key A) (keptByMore_meetsLimit key O _ _ hmeets
       fun x hx => mem_queries_game key A O hx))]
   exact Iff.rfl
@@ -214,6 +216,7 @@ theorem verifyWithin_soundness_prob_le (P : KeyParts key) {limits : SamplingLimi
   · exact .inr hmet
   · refine .inl ?_
     rw [game, runTables_soundnessGame]
-    exact ⟨(verifyWithin_iff_accepts_of_not_limitMet hdomain hscales hle hmet).mp hO.1, hO.2⟩
+    exact ⟨(verifyWithin_iff_accepts_of_not_limitMet hdomain hle (hscales.findsScalesOf _)
+      hmet).mp hO.1, hO.2⟩
 
 end PQZcash.Hinoki.Composition.Limits

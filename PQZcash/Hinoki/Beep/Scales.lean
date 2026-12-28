@@ -20,8 +20,8 @@ It is an assumption about BLAKE3, and it is not proved. The mixer's stream is no
 oracles of `PQZcash/Hinoki/Blake3.lean`, so no chance is stated for it here. A scale meets the
 bound of 4 reads only if 64 bytes in a row of the stream are zero. A model of the stream as a
 random oracle would give that the chance `2 ^ -512` for each scale, and a bound on the chance of
-a seed with such a scale in the game. With the hypothesis, the weights extend alike within any
-larger bound (`extend_blake3Mixer_eq`).
+a seed with such a scale in the game. What compares two bounds takes less: that the seed of
+one proof has no such scale (`Key.FindsScalesOf` in `PQZcash/Hinoki/Beep/Limits.lean`).
 -/
 
 namespace PQZcash.Hinoki.Beep
@@ -124,14 +124,5 @@ not proved here: the stream is not one of the oracles, so nothing here bounds th
 seed that breaks it. What rests on it takes it as a hypothesis. -/
 def FindsScales (layout : Mask.Layout) (attempts : ℕ) : Prop :=
   ∀ seed : Digest, Mask.visit layout (blake3Mixer seed) attempts ≠ .error .bound
-
-/-- **With the hypothesis, a larger bound on the reads of a scale changes nothing.** If the
-verifier's mixer finds every scale of the layout within fewer attempts, the weights of a claim
-extend alike within more, for every seed. -/
-theorem extend_blake3Mixer_eq (mul : F128 → F128 → F128) {layout : Mask.Layout} {few many : ℕ}
-    (hfinds : FindsScales layout few) (h : few ≤ many) (seed : Digest) (weights : Array F128) :
-    Mask.extend mul layout (blake3Mixer seed) many weights
-      = Mask.extend mul layout (blake3Mixer seed) few weights :=
-  Mask.extend_eq_of_visit_ne_bound mul h (hfinds seed) weights
 
 end PQZcash.Hinoki.Beep

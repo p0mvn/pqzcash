@@ -4247,8 +4247,7 @@ assert_computable PQZcash.Hinoki.Composition.Limits.shortTest
 -- same, or they are refused alike. `Beep.FindsScales` is a hypothesis about BLAKE3, whose key
 -- derivation gives the mixer its stream: for every seed, every scale of the layout is found
 -- within the bound. The stream is not one of the oracles, so it is not proved, and no chance
--- is stated for it. With it the weights extend alike within any larger bound.
-assert_axioms PQZcash.Hinoki.Beep.extend_blake3Mixer_eq
+-- is stated for it.
 assert_axioms PQZcash.Hinoki.Beep.Mask.extend_eq_of_visit_ne_bound
 assert_axioms PQZcash.Hinoki.Beep.Mask.visit_eq_of_ne_bound
 assert_axioms PQZcash.Hinoki.Beep.Mask.lanesMixes_eq_of_ne_bound
@@ -4260,6 +4259,7 @@ assert_axioms PQZcash.Hinoki.Beep.Mask.scale_eq_of_ne_none
 -- samples takes its limit from `limits`, and `Key.verify` is the verifier within the model's
 -- limits, by unfolding. `Key.FindsScales` is the hypothesis about BLAKE3 of
 -- `Beep.FindsScales`, for the layout of a key's mask, and it is not proved.
+-- `Key.FindsScalesOf` is the same at one seed, that of the proof that some bytes decode to.
 assert_axioms PQZcash.Hinoki.Key.verify_eq_verifyWithin
 assert_computable PQZcash.Hinoki.SamplingLimits.verifier
 assert_computable PQZcash.Hinoki.Key.bitSumcheckOfBytesWithin +choice
@@ -4286,7 +4286,8 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.StepsAgree.run
 -- `Bitz.lean`, `Opening.lean`). Each stage within more samples leaves what it leaves within
 -- fewer, against fixed oracles, unless its queries have the samples of the limit's test: a run
 -- of samples that will not do, from a valid state that starts a run, or samples that leave a
--- level too few positions. The opening takes that the mixer finds every scale.
+-- level too few positions. The opening takes that the mixer of the claim's seed finds every
+-- scale.
 assert_axioms PQZcash.Hinoki.Composition.Limits.result_set_transcript
 assert_axioms PQZcash.Hinoki.Composition.Limits.result_sampleOr_of_none
 assert_axioms PQZcash.Hinoki.Composition.Limits.result_sampleOr_of_some
@@ -4335,9 +4336,9 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.beepOpeningWithin_agrees
 -- A run that meets no limit is decided alike within any larger limits
 -- (`…/Limits/Verifier.lean`). `MeetsLimit key O asked` says that among the queries `asked`
 -- there are the samples of the test of one of the three limits on a sample from an oracle.
--- For a key with a short domain whose mixer finds every scale, and against any oracles, the
--- verifier within limits that are at least the model's decides as `Key.verify` does, unless a
--- limit is met among the queries of `Key.verify`.
+-- For a key with a short domain and the bytes of a proof whose seed finds every scale, against
+-- any oracles, the verifier within limits that are at least the model's decides as
+-- `Key.verify` does, unless a limit is met among the queries of `Key.verify`.
 assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_eq_verify_of_not_meetsLimit
 assert_axioms PQZcash.Hinoki.Composition.Limits.keptByMore_meetsLimit
 assert_axioms PQZcash.Hinoki.Composition.Limits.valid_of_pallasOfBytes
@@ -4480,3 +4481,9 @@ assert_axioms PQZcash.Hinoki.Capture.KeyInput.parse_keyInputBytes
 assert_axioms PQZcash.Hinoki.Capture.KeyInput.key?_ofKey
 assert_axioms PQZcash.Hinoki.Capture.key_of_exportKey
 assert_axioms PQZcash.Hinoki.Relation.parse_encode
+
+/-! ## The scales of the mask, at the seed of one proof -/
+
+-- The comparison of the verifier with the verifier within larger limits reads the mixer's
+-- stream at one seed, that of the proof. The hypothesis for every seed gives it there.
+assert_axioms PQZcash.Hinoki.Key.FindsScales.findsScalesOf

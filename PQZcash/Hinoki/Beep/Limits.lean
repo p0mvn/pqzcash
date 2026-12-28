@@ -23,6 +23,8 @@ with a verifier that gives up later.
 * `Key.FindsScales` names what the limit on a scale rests on for a key: the hypothesis about
   BLAKE3 of `PQZcash/Hinoki/Beep/Scales.lean`, for the layout of the key's mask and the model's
   limit.
+* `Key.FindsScalesOf key bytes` is that hypothesis at one seed, the seed of the proof that the
+  bytes decode to. It is all that a comparison of two limits uses of it.
 
 ## What is proved
 
@@ -138,5 +140,20 @@ assumption about BLAKE3, and it is not proved. -/
 def Key.FindsScales (key : Key) : Prop :=
   ∀ policy, key.policy? = some policy →
     Beep.FindsScales policy.maskLayout Beep.bounds.scales
+
+/-- **That the seed of a proof finds every scale of the key's mask**, within the model's limit
+on the reads of a scale: for the proof that the bytes decode to, the stream that the verifier's
+mixer derives from the proof's seed never meets the bound on the reads of a scale. The proof
+carries the seed, and the prover chose it. Bytes that are no proof have the property, and so
+has every proof for a key with no policy. -/
+def Key.FindsScalesOf (key : Key) (bytes : List UInt8) : Prop :=
+  ∀ policy proof, key.policy? = some policy → key.decodeProof? bytes = some proof →
+    Beep.Mask.visit policy.maskLayout (Beep.blake3Mixer proof.mixerSeed) Beep.bounds.scales
+      ≠ .error .bound
+
+/-- With the hypothesis for every seed, the seed of every proof finds every scale. -/
+theorem Key.FindsScales.findsScalesOf {key : Key} (h : key.FindsScales) (bytes : List UInt8) :
+    key.FindsScalesOf bytes :=
+  fun policy proof hpolicy _ => h policy hpolicy proof.mixerSeed
 
 end PQZcash.Hinoki
