@@ -154,6 +154,7 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Asked
 import PQZcash.Hinoki.Soundness.Composition.Find.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Find.CircuitWork
 import PQZcash.Hinoki.Soundness.Composition.Find.Events
+import PQZcash.Hinoki.Soundness.Composition.Find.Join
 import PQZcash.Hinoki.Soundness.Composition.Find.Limits
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
 import PQZcash.Hinoki.Soundness.Composition.Find.Primes
@@ -6779,3 +6780,20 @@ assert_computable PQZcash.Hinoki.Composition.Opening.positionsSetTest
 assert_axioms PQZcash.Hinoki.Composition.Opening.positionsSetTest_iff
 assert_computable PQZcash.Hinoki.Composition.Opening.queriesAcceptOf
 assert_axioms PQZcash.Hinoki.Composition.Opening.queriesAcceptOf_eq
+
+/-! ## The assembly: the break of a log, found (`Soundness/Composition/Find/Join.lean`, …) -/
+
+-- Finders joined by combinators over the properties alone, with the place of what they find
+-- counted: one part, no part, `∨`, a property that the same logs have; and the lists of classes
+-- and of events as `∨`, for the combinators.
+assert_computable PQZcash.Hinoki.Composition.Placed.one
+assert_computable PQZcash.Hinoki.Composition.Placed.empty
+assert_computable PQZcash.Hinoki.Composition.Placed.or
+assert_computable PQZcash.Hinoki.Composition.Placed.ofIff
+assert_axioms PQZcash.Hinoki.Composition.Placed.isSome_find_iff
+assert_axioms PQZcash.Hinoki.Composition.exists_mem_cons_bad
+assert_axioms PQZcash.Hinoki.Composition.exists_mem_append_bad
+assert_axioms PQZcash.Hinoki.Composition.not_exists_mem_nil_bad
+assert_axioms PQZcash.Hinoki.Composition.exists_mem_cons_event
+assert_axioms PQZcash.Hinoki.Composition.exists_mem_append_event
+assert_axioms PQZcash.Hinoki.Composition.not_exists_mem_nil_event
