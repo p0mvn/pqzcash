@@ -16,9 +16,9 @@ are built from their steps, as `Frame.Recorded` does
 the same oracles, from states that agree, whose histories at the end are comparable, return the
 same, leave states that agree, and consumed the same bytes of their streams (`bytes`).
 
-* It passes through `pure`, `>>=` and a read of the state (`Reads.pure`, `Reads.bind`,
-  `Reads.of_state`, `Reads.get_bind`), a step that never accepts has it (`Reads.of_never`), and
-  two steps that leave the same from every state are alike (`Reads.congr`).
+* It passes through `pure` and `>>=` (`Reads.pure`, `Reads.bind`), a step that never accepts has
+  it (`Reads.of_never`), and two steps that leave the same from every state are alike
+  (`Reads.congr`).
 * A step that adds a fixed number of entries, returns a function of them, and consumes bytes that
   are a function of them has it (`Reads.of_appended`). A step that checks that its stream is used
   up has it (`Reads.ended`).
@@ -99,34 +99,6 @@ theorem bind {step : Step σ α} {k : α → Step σ β} (hstep : Reads F bytes 
   obtain ⟨hb, hlast, d, hd, hd'⟩ := (hk a).same O mid mid' b b' last last' hmid hrest hrest' hc
   exact ⟨hb, hlast, c ++ d, by rw [hc₁, hd, List.append_assoc],
     by rw [hc₁', hd', List.append_assoc]⟩
-
-/-- **A step that reads the state first has the property**, if what it then runs has it. The
-step, from a state `s`, is the step `prog s` from the state `move s`; `move` keeps the transcript
-and the stream and takes states that agree to states that agree, and `prog` is the same step for
-states that agree. -/
-theorem of_state {step : Step σ α} (prog : σ → Step σ α) (move : σ → σ)
-    (hstep : ∀ (O : blake3.Tables) (s : σ), step.result O s = (prog s).result O (move s))
-    (hmove : ∀ s, F.transcript (move s) = F.transcript s) (hbytes : ∀ s, bytes (move s) = bytes s)
-    (hagree : ∀ s s', F.Agree s s' → F.Agree (move s) (move s') ∧ prog s = prog s')
-    (hprog : ∀ s, Reads F bytes (prog s)) : Reads F bytes step := by
-  constructor
-  · intro O s a last h
-    rw [hstep] at h
-    have hgrows := (hprog s).grows O (move s) a last h
-    rwa [hmove] at hgrows
-  · intro O s s' a a' last last' hstates h h' hc
-    rw [hstep] at h h'
-    obtain ⟨hmoved, hsame⟩ := hagree s s' hstates
-    rw [← hsame] at h'
-    have := (hprog s).same O (move s) (move s') a a' last last' hmoved h h' hc
-    rwa [hbytes, hbytes] at this
-
-/-- A step that reads the state and goes on has the property, if what it goes on with has it and
-is the same step for states that agree. -/
-theorem get_bind {k : σ → Step σ α} (hagree : ∀ s s', F.Agree s s' → k s = k s')
-    (hk : ∀ s, Reads F bytes (k s)) : Reads F bytes (get >>= k) :=
-  of_state k id (fun O s => by rw [Step.result_bind, Step.result_get]; rfl) (fun _ => rfl)
-    (fun _ => rfl) (fun s s' h => ⟨h, hagree s s' h⟩) hk
 
 /-- **A step that adds entries, returns a function of them, and consumes a function of them has
 the property.** Every accepted run adds `n` entries to the history, keeps the context, returns
