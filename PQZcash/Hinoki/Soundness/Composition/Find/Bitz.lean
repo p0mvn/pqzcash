@@ -1,3 +1,4 @@
+import PQZcash.Hinoki.Soundness.Composition.Find.JoinList
 import PQZcash.Hinoki.Soundness.Composition.Find.Primes
 import PQZcash.Hinoki.Soundness.Composition.Find.StageEvents
 import PQZcash.Hinoki.Soundness.Composition.Find.Work
@@ -25,6 +26,10 @@ gives each class a finder, from the computed twins of its argument (`primeAccept
   ties have the classes of `bitzClasses` and the one event `ContextGuess`, whose finder is
   `contextGuessFinder`. `bitzClassFinder` is the finder of each class at `bitzReading`: it is
   `noncomputable` as long as `bitzReading` is.
+* The stage's two finders, joined (`Placed.ofNames`, `Find/JoinList.lean`): `bitzWaysPlaced`,
+  of the classes of `bitzWays` for a reading that is a parameter, and at the stage's ties
+  `bitzStageWaysFinder` (at `bitzReading`: `noncomputable` with it) and `bitzStageExtraFinder`,
+  of its one event.
 -/
 
 namespace PQZcash.Hinoki.Composition.BitzTie
@@ -139,5 +144,32 @@ theorem bitzStageTies_extra (P : KeyParts key) (hdomain : key.header.domain.leng
 noncomputable def bitzClassFinder (scales : ℕ) (P : KeyParts key) (c : BitzClass) :
     Finder (c.way key.relation.compactWork P.layout (bitzReading scales key P)).Bad :=
   c.finder key.relation.compactWork P.layout (bitzReading scales key P)
+
+/-! ## The stage's two finders -/
+
+/-- **The finder of the classes of the fifth stage**, for a reading: the finders of the named
+classes, joined in the order of `bitzClasses`, with the place of a witness at its class. -/
+def bitzWaysPlaced (compact : Bool) (layout : BitzLayout)
+    (reading : blake3.Log → Transcript → Reading) :
+    Placed fun log => ∃ w ∈ bitzWays compact layout reading, w.Bad log :=
+  (Placed.ofNames (BitzClass.finder compact layout reading) (bitzClasses layout)).ofIff
+    fun log => by
+      rw [← map_way_bitzClasses compact layout reading, exists_mem_map_bad]
+
+/-- **The finder of the classes of the stage's ties**, at the stage's reading. It waits for
+`bitzReading` to be computed: until then it is `noncomputable` with it. -/
+noncomputable def bitzStageWaysFinder (scales : ℕ) (A : Adversary) (P : KeyParts key)
+    (hdomain : key.header.domain.length < 2 ^ 64) :
+    Placed fun log => ∃ w ∈ (bitzStageTies (scales := scales) (A := A) P hdomain).ways,
+      w.Bad log :=
+  bitzWaysPlaced key.relation.compactWork P.layout (bitzReading scales key P)
+
+/-- **The finder of the events of the stage's ties**: its one event, `ContextGuess`. -/
+def bitzStageExtraFinder (scales : ℕ) (A : Adversary) (P : KeyParts key)
+    (hdomain : key.header.domain.length < 2 ^ 64) :
+    Placed fun log => ∃ B ∈ (bitzStageTies (scales := scales) (A := A) P hdomain).extra, B log :=
+  (Placed.one contextGuessFinder).ofIff fun log => by
+    rw [bitzStageTies_extra, exists_mem_cons_event]
+    simp only [List.not_mem_nil, false_and, exists_false, or_false]
 
 end PQZcash.Hinoki.Composition.BitzTie

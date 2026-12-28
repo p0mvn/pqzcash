@@ -6937,3 +6937,11 @@ assert_computable PQZcash.Hinoki.Composition.Placed.ofNames
 assert_axioms PQZcash.Hinoki.Composition.Placed.parts_ofNames
 assert_axioms PQZcash.Hinoki.Composition.Placed.place_ofNames
 assert_axioms PQZcash.Hinoki.Composition.exists_mem_map_bad
+
+-- find-b2: the fifth stage's two finders (`Find/Bitz.lean`): its classes, joined over the names
+-- of `bitzClasses` (`bitzWaysPlaced`, for a reading that is a parameter), and its one event
+-- (`bitzStageExtraFinder`). `bitzStageWaysFinder`, at `bitzReading`, is not computed until
+-- `bitzReading` is. The `+choice` of the event's finder is that of the proof that moves it to the
+-- list of events (in the `Finder`'s proof fields); nothing computed calls `Classical.choice`.
+assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzWaysPlaced +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzStageExtraFinder +choice
