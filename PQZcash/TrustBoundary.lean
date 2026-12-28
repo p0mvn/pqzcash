@@ -160,6 +160,7 @@ import PQZcash.Hinoki.Soundness.Composition.Place
 import PQZcash.Hinoki.Soundness.Composition.Positions
 import PQZcash.Hinoki.Soundness.Composition.Preamble
 import PQZcash.Hinoki.Soundness.Composition.Recorded
+import PQZcash.Hinoki.Soundness.Composition.Replay
 import PQZcash.Hinoki.Soundness.Composition.Touched
 import PQZcash.Hinoki.Soundness.Composition.Unusable
 import PQZcash.Hinoki.Soundness.Composition.Verifier
@@ -6257,3 +6258,32 @@ assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.farSetTest
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.farSetTest_iff
 assert_computable PQZcash.Hinoki.Beep.Analysis.pinnedTest
 assert_axioms PQZcash.Hinoki.Beep.Analysis.pinnedTest_iff
+
+/-! ## find-b1, round 2: the replay of a run from its history -/
+
+-- The oracles of a history, and the steps that replay against them
+-- (`Composition/Replay.lean`). `+choice`: the equality test `==` of two `List UInt8` (the
+-- `DecidableEq` instance of lists in scope carries proofs that use it).
+assert_computable PQZcash.Hinoki.Composition.zeroBlock
+assert_computable PQZcash.Hinoki.Composition.padBlock
+assert_computable PQZcash.Hinoki.Composition.sampledAt +choice
+assert_computable PQZcash.Hinoki.Composition.canonAnswer +choice
+assert_computable PQZcash.Hinoki.Composition.canon +choice
+assert_axioms PQZcash.Hinoki.Composition.eq_nil_of_encode_eq_nil
+assert_axioms PQZcash.Hinoki.Composition.take_eq_of_encode
+assert_axioms PQZcash.Hinoki.Composition.sampledAt_unique
+assert_axioms PQZcash.Hinoki.Composition.canonAnswer_sampleQuery
+assert_axioms PQZcash.Hinoki.Composition.runTables_sample_canon
+assert_axioms PQZcash.Hinoki.Composition.leadingZeros_zeroBlock
+assert_axioms PQZcash.Hinoki.Composition.runTables_checkWork_canon
+assert_axioms PQZcash.Hinoki.Composition.runTables_checkCircuitWork_canon
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.of_free
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.pure
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.of_never
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.refuse
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.bind
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.forIn
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.of_state
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.get_bind
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.exists_iff
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.exists_prefix_iff
