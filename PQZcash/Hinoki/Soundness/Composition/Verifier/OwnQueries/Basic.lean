@@ -312,6 +312,11 @@ theorem within_lift' {I : σ → Prop} {c : Blake3Comp α} {q : Blake3Oracle →
     (hc : c.QueryBound q) : Within I (monadLift c : Hinoki.Step σ α) q fun _ => True :=
   within_lift hc (post_true c)
 
+/-- A computation lifted into a step by `liftM`, with no property of its results. -/
+theorem within_liftM {I : σ → Prop} {c : Blake3Comp α} {q : Blake3Oracle → ℕ}
+    (hc : c.QueryBound q) : Within I (liftM c : Hinoki.Step σ α) q fun _ => True :=
+  within_lift hc (post_true c)
+
 /-- **A loop over a list, as a step**, is within the list's length times the budget of its
 body. -/
 theorem within_forIn {I : σ → Prop} {γ : Type} (l : List γ) (init : β)
@@ -394,7 +399,7 @@ theorem within_ite {I : σ → Prop} {c : Prop} [Decidable c] {a b : Hinoki.Step
 /-- Discharge an inequality of concrete budgets, oracle by oracle. -/
 macro "budget" : tactic =>
   `(tactic| (intro j; cases j <;>
-    simp [only, Pi.add_apply, Pi.smul_apply, smul_eq_mul, size_range] <;> omega))
+    simp [only, Pi.add_apply, Pi.smul_apply, smul_eq_mul, size_range, Nat.add_mul] <;> omega))
 
 /-- **A step's computation, from a state with the invariant**, is within the step's budget. -/
 theorem Within.queryBound {I : σ → Prop} {s : Hinoki.Step σ α} {q : Blake3Oracle → ℕ}

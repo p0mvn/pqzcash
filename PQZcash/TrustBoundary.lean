@@ -162,7 +162,10 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Ties
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Untied
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Walk
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Basic
+import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.BitSumcheck
+import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Bitz
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Pallas
+import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatched
@@ -4738,3 +4741,16 @@ assert_computable PQZcash.Hinoki.OwnQueries.pallasReductionQueries
 assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_pallasReduction
 assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_startOfBytes
 assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_pallasOfBytes
+
+-- The bit sumcheck, the BitZ reduction and the ring switch are within counts of the key's
+-- numbers and of the limits on their samples, for every input
+-- (`OwnQueries/BitSumcheck.lean`, `OwnQueries/Bitz.lean`, `OwnQueries/RingSwitch.lean`).
+assert_computable PQZcash.Hinoki.OwnQueries.bitSumcheckQueries
+assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_bitSumcheckWithin
+assert_computable PQZcash.Hinoki.OwnQueries.Bitz.exchangeQueries
+assert_computable PQZcash.Hinoki.OwnQueries.bitzQueries
+assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_bitzReductionUsing
+assert_computable PQZcash.Hinoki.OwnQueries.RingSwitch.reduceQueries
+assert_computable PQZcash.Hinoki.OwnQueries.RingSwitch.runQueries
+assert_computable PQZcash.Hinoki.OwnQueries.ringSwitchQueries
+assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_ringSwitchUsing
