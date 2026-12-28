@@ -32,6 +32,7 @@ import PQZcash.Hinoki.Capture.Replay
 import PQZcash.Hinoki.Capture.RingSwitch
 import PQZcash.Hinoki.Capture.Verifier
 import PQZcash.Hinoki.Capture.WriteKey
+import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
 import PQZcash.Hinoki.Key
@@ -4513,3 +4514,18 @@ assert_axioms PQZcash.Hinoki.Complete.RingSwitch.trace_honestValue
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.packedGap_honestTrace
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.packed_of_terminal
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.packed_of_claim
+-- The first part of the stage (`reduce`), for what it reads and samples: an honest prover's
+-- messages of the sumcheck over the products of the binary circuit. If the gates and the
+-- bindings hold of the committed bits (`Gates.GatesHold`, `Gates.BindingsHold`) and the two
+-- triples of the masks after the rounds are triples of a product, the messages are read as an
+-- accepted exchange reads them and the claim of the binary circuit holds, for every challenge
+-- but a sacrifice challenge of zero, which the verifier refuses: the mirror of
+-- `Gates.gates_of_binaryClaim`. The batch of two claims that hold holds: the mirror of
+-- `Packing.claims_of_batch`. Nothing of the transcript, the proofs of work or the bytes.
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.honestLayer +choice
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.honestBinary +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.linearAt_eq_total
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.checkValues_honestBinary
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.claimHolds_of_eq
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.claimHolds_honestBinary
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.claimHolds_batch
