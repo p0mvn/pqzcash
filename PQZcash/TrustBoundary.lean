@@ -161,6 +161,8 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Stage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Ties
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Untied
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Walk
+import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Basic
+import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Pallas
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatched
@@ -4726,3 +4728,13 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.holdsOf_honestMessage
 -- hashes and any challenges, the four checks of the opening pass: the Merkle check of each level,
 -- the final test, and the rebuilding of the rows of the second level.
 assert_axioms PQZcash.Hinoki.Complete.Opening.checks_of_packedHolds
+
+/-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
+
+-- The start is two queries and the masked Pallas reduction is within a count of the key's
+-- numbers, for every input (`OwnQueries/Pallas.lean`).
+assert_computable PQZcash.Hinoki.OwnQueries.Pallas.reduceQueries
+assert_computable PQZcash.Hinoki.OwnQueries.pallasReductionQueries
+assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_pallasReduction
+assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_startOfBytes
+assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_pallasOfBytes
