@@ -40,6 +40,7 @@ import PQZcash.Hinoki.Complete.RingSwitchRounds
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Encoding
 import PQZcash.Hinoki.Encoding.Bitz
+import PQZcash.Hinoki.Encoding.Opening
 import PQZcash.Hinoki.Encoding.Pallas
 import PQZcash.Hinoki.Encoding.Reads
 import PQZcash.Hinoki.Encoding.RingSwitch
@@ -4616,3 +4617,11 @@ assert_axioms PQZcash.Hinoki.Encoding.reduction_eq_of_runExchange
 -- same against the same oracles. Two accepted runs that leave the same transcript consumed the
 -- same start of their opening streams.
 assert_axioms PQZcash.Hinoki.Encoding.opening_of_ringSwitchRun
+
+-- The opening's part of the opening stream: it absorbs what it reads as it reads it, but for the
+-- rows of the final level, which it absorbs with the left-out lane put back; those consumed the
+-- absorbed lanes but that one. Two accepted runs that use their streams up and leave the same
+-- transcript were on the same stream.
+assert_axioms PQZcash.Hinoki.Encoding.reads_beepFinalRows
+assert_axioms PQZcash.Hinoki.Encoding.reads_beepExchange
+assert_axioms PQZcash.Hinoki.Encoding.rest_eq_of_runExchange
