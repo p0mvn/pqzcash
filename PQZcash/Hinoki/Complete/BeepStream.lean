@@ -410,6 +410,46 @@ theorem value_positions (O : blake3.Tables) {modulus : ℕ} (hmodulus : 0 < modu
         exact Nat.mod_lt _ hmodulus
       · exact hlt x hx
 
+/-- **The positions of a level are as many as it asks for**, under the condition of the run, if
+no more were found before. -/
+theorem length_positions (O : blake3.Tables) (modulus count : ℕ) :
+    ∀ (attempts : ℕ) (found : List ℕ) (e : Exchange), found.length ≤ count →
+      (Prover.positions O modulus count found attempts e).ok →
+      (Prover.positions O modulus count found attempts e).value.length = count
+  | 0, found, e, hle, hok => by
+    simp only [Prover.positions] at hok ⊢
+    omega
+  | attempts + 1, found, e, hle, hok => by
+    unfold Prover.positions at hok ⊢
+    split at hok
+    · rename_i hc
+      simp only [hc, ↓reduceIte]
+      omega
+    · rename_i hc
+      simp only [hc, ↓reduceIte]
+      refine length_positions O modulus count attempts _ _ ?_ hok
+      have := length_insertPosition_le
+        (ofListLE ((e.transcript.sample 16).runTables O).1.toList % modulus) found
+      omega
+
+/-- Cutting lists of one width, written one after another, gives them back. -/
+theorem cut_flatten' {α : Type} {width : ℕ} : ∀ (pieces : List (List α)),
+    (∀ m ∈ pieces, m.length = width) → cut width pieces.length pieces.flatten = pieces
+  | [], _ => rfl
+  | m :: ms, h => by
+    have hm := h m List.mem_cons_self
+    rw [List.length_cons, cut, List.flatten_cons, List.take_left' hm, List.drop_left' hm,
+      cut_flatten' ms fun m' hm' => h m' (List.mem_cons_of_mem _ hm')]
+
+/-- Lists of one width, written one after another, are that width times as many entries. -/
+theorem length_flatten' {α : Type} {width : ℕ} : ∀ (pieces : List (List α)),
+    (∀ m ∈ pieces, m.length = width) → pieces.flatten.length = pieces.length * width
+  | [], _ => by simp
+  | m :: ms, h => by
+    rw [List.flatten_cons, List.length_append, h m List.mem_cons_self,
+      length_flatten' ms fun m' hm' => h m' (List.mem_cons_of_mem _ hm'), List.length_cons]
+    ring
+
 /-! ## Refusals -/
 
 /-- **A prover with a condition more**: the verifier refuses where `c` holds, which the honest

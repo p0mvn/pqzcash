@@ -4874,6 +4874,7 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.lane_eq_of_dot_eq
 assert_axioms PQZcash.Hinoki.Complete.Opening.reconstruct_eraseIdx
 assert_computable PQZcash.Hinoki.Complete.Opening.secondRow
 assert_computable PQZcash.Hinoki.Complete.Opening.secondRoot +choice
+assert_axioms PQZcash.Hinoki.Complete.Opening.rebuild_secondRows
 assert_axioms PQZcash.Hinoki.Complete.Opening.secondLevel_honest
 -- The compact mask: an honest prover commits to the data words hidden under its pads, for the
 -- verifier's mixes. The verifier takes the mask off and finds the data again, so the ring
@@ -5043,6 +5044,17 @@ assert_computable PQZcash.Hinoki.Complete.Opening.Prover.folds
 assert_axioms PQZcash.Hinoki.Complete.Opening.honest_folds
 assert_axioms PQZcash.Hinoki.Complete.Opening.length_folds
 assert_axioms PQZcash.Hinoki.Complete.Opening.value_folds
+-- The rows of the two levels on the stream: the reader of the first level's rows reads an honest
+-- prover's rows of the code at the sampled positions, and the reader of the final level's rows
+-- reads its lanes without the omitted one and rebuilds the rows. The positions are as many as the
+-- level asks for, under the condition of the run.
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.length_positions
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.cut_flatten'
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.length_flatten'
+assert_computable PQZcash.Hinoki.Complete.Opening.Prover.firstRows
+assert_axioms PQZcash.Hinoki.Complete.Opening.honest_firstRows
+assert_computable PQZcash.Hinoki.Complete.Opening.Prover.finalRows
+assert_axioms PQZcash.Hinoki.Complete.Opening.honest_finalRows
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's

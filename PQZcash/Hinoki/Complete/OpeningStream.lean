@@ -117,8 +117,9 @@ theorem honest_queries (O : blake3.Tables) (nonce : Transcript → ℕ → UInt6
     (foldPoint : List F128) (claim : F128) {rows : List ℕ → Beep.Step (List (List F128))}
     {rowsP : List ℕ → BeepStream.Prover (List (List F128))} {row : ℕ → List F128}
     {salt : ℕ → Digest} (hroot : root = tree O (rowLeaf O salt row) security.positions.log2 0)
-    (hrows : ∀ indices, Honest O (rows indices) (rowsP indices))
-    (hvalue : ∀ indices e, (rowsP indices e).value = indices.map row) :
+    (hrows : ∀ indices, indices.length = security.queries → Honest O (rows indices) (rowsP indices))
+    (hvalue : ∀ indices, indices.length = security.queries → ∀ e,
+      (rowsP indices e).value = indices.map row) :
     Honest O (Beep.queries attempts queryWork security root foldPoint claim rows)
       (Prover.queries O nonce attempts queryWork security root foldPoint claim rowsP row salt) := by
   intro e
@@ -129,8 +130,10 @@ theorem honest_queries (O : blake3.Tables) (nonce : Transcript → ℕ → UInt6
   obtain ⟨hinc, hlt, hcount⟩ := value_positions O hmodulus security.queries attempts []
     (BeepStream.Prover.work O nonce queryWork e).next (by simp) (by simp)
   have hlen := hcount hpos
+  have hcountEq := length_positions O security.positions security.queries attempts []
+    (BeepStream.Prover.work O nonce queryWork e).next (Nat.zero_le _) hpos
   generalize (BeepStream.Prover.positions O security.positions security.queries [] attempts
-    (BeepStream.Prover.work O nonce queryWork e).next) = sent at hinc hlt hlen ⊢
+    (BeepStream.Prover.work O nonce queryWork e).next) = sent at hinc hlt hlen hcountEq ⊢
   have hne : sent.value ≠ [] := by
     intro h
     rw [h, List.length_nil] at hlen
@@ -139,7 +142,7 @@ theorem honest_queries (O : blake3.Tables) (nonce : Transcript → ℕ → UInt6
     rw [← hpow]
     exact hlt p hp
   refine honestAt_bind (honest_modify O _ (fun _ _ => rfl) _) fun _ => ?_
-  refine honestAt_bind (hrows _ _) fun _ => ?_
+  refine honestAt_bind (hrows _ hcountEq _) fun _ => ?_
   have hsiblings := honest_hashes O
     (allSiblings O (rowLeaf O salt row) 0 security.positions.log2 sent.value)
   rw [length_allSiblings] at hsiblings
@@ -157,7 +160,7 @@ theorem honest_queries (O : blake3.Tables) (nonce : Transcript → ℕ → UInt6
     rw [openedRows_map, hroot]
     exact verify_honestOpening O salt row hne hinc hlt'
   simp only [BeepStream.Prover.lift, BeepStream.Prover.hashes, BeepStream.Prover.modify,
-    BeepStream.Prover.pure, hvalue, hauth, ↓reduceIte]
+    BeepStream.Prover.pure, hvalue _ hcountEq, hauth, ↓reduceIte]
   rfl
 
 /-! ## The folds -/
@@ -291,5 +294,89 @@ theorem value_folds (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) 
       List.getD_cons_succ, List.getD_cons_zero]
     congr 1
     exact value_folds O nonce foldWork batchWork basis rest false _ _ _ _ _
+
+/-! ## The rows of the two levels -/
+
+/-- **A prover for the rows of the first level**: the field elements of the rows of `row` at the
+positions, one row after another. -/
+def Prover.firstRows (row : ℕ → List F128) (indices : List ℕ) :
+    BeepStream.Prover (List (List F128)) :=
+  (BeepStream.Prover.fields (indices.map row).flatten).bind fun values =>
+    BeepStream.Prover.pure (cut (row 0).length indices.length values)
+
+/-- **The reader of the rows of the first level reads an honest prover's rows**, if every row has
+`lanes` entries and the positions are as many as the level asks for, and gets the rows. -/
+theorem honest_firstRows (O : blake3.Tables) {row : ℕ → List F128} {lanes queries : ℕ}
+    (hrow : ∀ p, (row p).length = lanes) {indices : List ℕ} (hlen : indices.length = queries) :
+    Honest O (Beep.fields (queries * lanes) >>= fun values =>
+        Pure.pure (cut lanes queries values)) (Prover.firstRows row indices)
+      ∧ ∀ e, (Prover.firstRows row indices e).value = indices.map row := by
+  have hflat : ((indices.map row).flatten).length = queries * lanes := by
+    rw [List.length_flatten, List.map_map]
+    simp only [Function.comp_def, hrow, List.map_const', List.sum_replicate, hlen, smul_eq_mul]
+  have hcut : cut lanes queries (indices.map row).flatten = indices.map row := by
+    have := cut_flatten' (width := lanes) (indices.map row) (fun m hm => by
+      obtain ⟨p, -, rfl⟩ := List.mem_map.mp hm
+      exact hrow p)
+    rwa [List.length_map, hlen] at this
+  have hfields := honest_fields O (indices.map row).flatten
+  rw [hflat] at hfields
+  refine ⟨fun e => ?_, fun e => ?_⟩
+  · refine honestAt_bind (hfields e) fun _ => ?_
+    have h0 : (row 0).length = lanes := hrow 0
+    simp only [BeepStream.Prover.fields, h0, hlen]
+    exact honest_pure O _ _
+  · simp only [Prover.firstRows, BeepStream.Prover.bind, BeepStream.Prover.pure,
+      BeepStream.Prover.fields, hrow 0, hlen, hcut]
+
+/-- **A prover for the rows of the final level**: for each row, the field elements of the lanes
+that it does not leave out. The value is what the verifier rebuilds from them. -/
+def Prover.finalRows (foldBasis : List F128) (omitted : ℕ) (expected : List F128)
+    (sent : List (List F128)) : BeepStream.Prover (List (List F128)) := fun e =>
+  let rows := List.zipWith (reconstruct (· * ·) foldBasis omitted) expected sent
+  { bytes := (sent.flatten.map fieldBytes).flatten
+    next := { e with transcript := e.transcript.absorbAll (rows.flatten.map fieldBytes) }
+    value := rows
+    ok := True }
+
+/-- **The reader of the rows of the final level reads an honest prover's lanes**, for a row of
+lanes for each expected value, each without the lane that the fold weights leave out, and gets
+the rows that it rebuilds. -/
+theorem honest_finalRows (O : blake3.Tables) {foldBasis : List F128} {omitted : ℕ}
+    (homitted : omittedLane foldBasis = some omitted) {expected : List F128}
+    {sent : List (List F128)} (hlen : sent.length = expected.length)
+    (hrow : ∀ r ∈ sent, r.length = foldBasis.length - 1) :
+    Honest O (finalRows (· * ·) foldBasis expected)
+      (Prover.finalRows foldBasis omitted expected sent) := by
+  intro e _ rest
+  have hflat : sent.flatten.length = expected.length * (foldBasis.length - 1) := by
+    rw [← hlen]
+    exact length_flatten' sent hrow
+  have hbytes : ((sent.flatten.map fieldBytes).flatten).length
+      = expected.length * (foldBasis.length - 1) * 16 := by
+    rw [length_flatten (width := 16) _ (fun m hm => by
+      obtain ⟨x, -, rfl⟩ := List.mem_map.mp hm
+      exact Stream.length_fieldBytes x), List.length_map, hflat]
+  have hread := readBytes_append ((sent.flatten.map fieldBytes).flatten) rest
+  rw [hbytes] at hread
+  have hfields : (cut 16 (expected.length * (foldBasis.length - 1))
+      (sent.flatten.map fieldBytes).flatten).map Bitz.fieldOfBytes = sent.flatten := by
+    have := cut_flatten (width := 16) (sent.flatten.map fieldBytes) (fun m hm => by
+      obtain ⟨x, -, rfl⟩ := List.mem_map.mp hm
+      exact Stream.length_fieldBytes x)
+    rw [List.length_map, hflat] at this
+    rw [this, List.map_map]
+    have hback : (Bitz.fieldOfBytes ∘ fieldBytes) = id := funext fieldOfBytes_fieldBytes
+    rw [hback, List.map_id]
+  have hsent : cut (foldBasis.length - 1) expected.length sent.flatten = sent := by
+    have := cut_flatten' sent hrow
+    rwa [hlen] at this
+  unfold finalRows
+  simp only [homitted]
+  rw [Step.result_bind, Step.result_get]
+  simp only [Prover.finalRows, hread, hfields, hsent]
+  rw [Step.result_bind, Stream.result_set]
+  dsimp only
+  rw [Step.result_pure]
 
 end PQZcash.Hinoki.Complete.Opening
