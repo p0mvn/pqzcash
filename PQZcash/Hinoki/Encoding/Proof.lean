@@ -279,7 +279,12 @@ What is the same in the two runs:
   the stages, so the transcripts stand for them.
 
 From these, each stage starts from the same input in the two runs, consumed the same bytes of its
-stream, and used it up. -/
+stream, and used it up.
+
+Some of these equalities follow from others: the circuit transcript after the third stage has
+absorbed the root, the mixer seed, the binding evaluations and the nonce, and the ring switch's
+transcript has absorbed the whole reduction stream. They are kept, so that the hypothesis is that
+the verifier decoded the same values, each where it decodes it. -/
 theorem eq_of_verify {O : blake3.Tables} {key : Key}
     {publicInputs : List (List CompElliptic.Fields.Pasta.Fp)} {bytes bytes' : List UInt8}
     (h : (key.verify publicInputs bytes).runTables O = true)
