@@ -247,6 +247,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Claim
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Contexts
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Decode
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.DecodeSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Expansion
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Fixed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Message
@@ -6188,7 +6189,7 @@ assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightsTarget +choice
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightsAcceptOf +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightsAcceptOf_eq
 -- The data of each lead of the sixth stage read back from the last entries of a state
--- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/Decode.lean`):
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/Decode.lean`, `DecodeSwitch.lean`):
 -- the spells that are computed, the functions of the state, and the lemmas that a run of the
 -- lead has the data that they read.
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.Spell.bind
@@ -6248,6 +6249,35 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.productData_reach
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.tauData_reach
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.joinData_reach
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fourData_reach
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.traceValuesSpell
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spells_traceValues
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.firstSpell
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spells_firstLead
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundEntries
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.deltaEntries
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.etaEntries
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.openingRoundSpell
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.deltaSpell
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.etaSpell
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spells_openingRoundLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spells_deltaLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spells_etaLead
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundData
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.deltaData
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.etaData
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.roundData_reach
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.deltaData_reach
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.etaData_reach
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.betaEntries
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.seedEntries
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.betaSpell
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.seedSpell
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spells_betaLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.spells_seedLead
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.betaData
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.seedData
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.betaData_lead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.seedData_lead
 -- The generic finders (`Hinoki/Transcript/Decode.lean`, `Composition/Find/`). The state of a
 -- query is read from its bytes by functions that are computed: the inverse of
 -- `Transcript.encode`, and from it the valid state whose digest a query asks for, the valid
