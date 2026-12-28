@@ -32,6 +32,7 @@ import PQZcash.Hinoki.Capture.Replay
 import PQZcash.Hinoki.Capture.RingSwitch
 import PQZcash.Hinoki.Capture.Verifier
 import PQZcash.Hinoki.Capture.WriteKey
+import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
@@ -4529,3 +4530,27 @@ assert_axioms PQZcash.Hinoki.Complete.RingSwitch.checkValues_honestBinary
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.claimHolds_of_eq
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.claimHolds_honestBinary
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.claimHolds_batch
+
+/-! ## The completeness of the opening's Merkle check (`PQZcash/Hinoki/Complete/Opening*.lean`) -/
+
+-- An honest prover's Merkle tree of salted rows, the rows that it opens at the queried
+-- positions, and the digests that the climb needs, height by height. They are computed. Against
+-- any functions of the hashes, for queried positions that increase, are in the table and are not
+-- none, the check of the opening against the tree's root accepts. Nothing of where the
+-- positions come from, of the rows that the test reads, the transcript or the bytes.
+assert_computable PQZcash.Hinoki.Complete.Opening.tree
+assert_computable PQZcash.Hinoki.Complete.Opening.sibling
+assert_computable PQZcash.Hinoki.Complete.Opening.levelSiblings
+assert_computable PQZcash.Hinoki.Complete.Opening.parentsOf
+assert_computable PQZcash.Hinoki.Complete.Opening.allSiblings
+assert_computable PQZcash.Hinoki.Complete.Opening.rowLeaf +choice
+assert_computable PQZcash.Hinoki.Complete.Opening.openRows
+assert_computable PQZcash.Hinoki.Complete.Opening.honestOpening +choice
+assert_axioms PQZcash.Hinoki.Complete.Opening.node_parent
+assert_axioms PQZcash.Hinoki.Complete.Opening.pairUp_honest
+assert_axioms PQZcash.Hinoki.Complete.Opening.mem_parentsOf
+assert_axioms PQZcash.Hinoki.Complete.Opening.parentsOf_ne_nil
+assert_axioms PQZcash.Hinoki.Complete.Opening.pairwise_parentsOf
+assert_axioms PQZcash.Hinoki.Complete.Opening.climb_honest
+assert_axioms PQZcash.Hinoki.Complete.Opening.verify_honest
+assert_axioms PQZcash.Hinoki.Complete.Opening.verify_honestOpening
