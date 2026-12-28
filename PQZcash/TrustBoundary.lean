@@ -176,6 +176,8 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Stage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ties
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Trace
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.TreeParse
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.WayTests
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ways
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BreakData
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
@@ -5980,3 +5982,72 @@ assert_computable PQZcash.Hinoki.Composition.Opening.bindingRootSeed?
 assert_axioms PQZcash.Hinoki.Composition.Opening.bindingRootSeed?_bindingState
 assert_computable PQZcash.Hinoki.Composition.Opening.bindingAcceptTest
 assert_axioms PQZcash.Hinoki.Composition.Opening.bindingAcceptTest_eq
+-- find-b2: the tests of the classes of the fifth stage. The product tree's sets are tested by
+-- the data of the state, read back from its history (`treeData?`), and each class of blocks has
+-- the computed twin of its argument (`blockAccept`), for any reading that is computed. The
+-- `+choice` comes from the proof fields of CompPoly's `Semigroup` and `Ring` instances of
+-- `ConcreteBF128Ghash` (`F128`), which the generic functions of the product tree reach
+-- (`extension`, `subtree`, `weighted`, `^`); nothing computed calls `Classical.choice`.
+assert_computable PQZcash.Hinoki.Composition.BitzTie.takeSampled
+assert_computable PQZcash.Hinoki.Composition.BitzTie.parseRound
+assert_computable PQZcash.Hinoki.Composition.BitzTie.parseRounds
+assert_computable PQZcash.Hinoki.Composition.BitzTie.parseLayer
+assert_computable PQZcash.Hinoki.Composition.BitzTie.parseLayers
+assert_computable PQZcash.Hinoki.Composition.BitzTie.treeLength
+assert_computable PQZcash.Hinoki.Composition.BitzTie.treeCandidate
+assert_computable PQZcash.Hinoki.Composition.BitzTie.TreeData.shapedTest
+assert_computable PQZcash.Hinoki.Composition.BitzTie.treeData?
+assert_computable PQZcash.Hinoki.Composition.BitzTie.dataSetTest
+assert_computable PQZcash.Hinoki.Composition.BitzTie.TreeData.placedTest
+assert_computable PQZcash.Hinoki.Composition.BitzTie.hitsTest
+assert_computable PQZcash.Hinoki.Composition.BitzTie.blockAccept
+assert_computable PQZcash.Hinoki.Composition.BitzTie.pointBadTest +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.joinBadTest
+assert_computable PQZcash.Hinoki.Composition.BitzTie.batchBadTest
+assert_computable PQZcash.Hinoki.Composition.BitzTie.sacrificeSetTest
+assert_computable PQZcash.Hinoki.Composition.BitzTie.generator
+assert_computable PQZcash.Hinoki.Composition.BitzTie.roundValue +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.roundSetAtTest +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.joinSetAtTest +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.rootTargetsTest +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.roundTargetsTest +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.tauTargetsTest
+assert_computable PQZcash.Hinoki.Composition.BitzTie.joinTargetsTest +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.batchTargetsTest +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.rootAccept +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.roundAccept +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.tauAccept
+assert_computable PQZcash.Hinoki.Composition.BitzTie.joinAccept +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.batchAccept +choice
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.takeSampled_map
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.parseRound_entries
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.parseRounds_entries
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.parseLayer_entries
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.parseLayers_entries
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.TreeData.shapedTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.treeCandidate_history
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.treeData?_eq_some_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.dataSetTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.TreeData.placedTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.hitsTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockAccept_eq
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.pointBadTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.joinBadTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.batchBadTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.sacrificeSetTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.generator_ne_zero
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.generator_ne_one
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.eval_roundPolynomial
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.eq_of_three_points
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.roundSetAtTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.joinSetAtTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.rootTargetsTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.roundTargetsTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.tauTargetsTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.joinTargetsTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.batchTargetsTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.rootAccept_eq
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.roundAccept_eq
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.tauAccept_eq
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.joinAccept_eq
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.batchAccept_eq
