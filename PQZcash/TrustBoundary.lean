@@ -42,6 +42,7 @@ import PQZcash.Hinoki.Encoding
 import PQZcash.Hinoki.Encoding.Bitz
 import PQZcash.Hinoki.Encoding.Pallas
 import PQZcash.Hinoki.Encoding.Reads
+import PQZcash.Hinoki.Encoding.RingSwitch
 import PQZcash.Hinoki.Key
 import PQZcash.Hinoki.Merkle
 import PQZcash.Hinoki.Pallas
@@ -4609,3 +4610,9 @@ assert_axioms PQZcash.Hinoki.Encoding.Reads.bytes_eq
 assert_axioms PQZcash.Hinoki.Encoding.bytes_of_bitzField
 assert_axioms PQZcash.Hinoki.Encoding.reads_bitzExchange
 assert_axioms PQZcash.Hinoki.Encoding.reduction_eq_of_runExchange
+
+-- The ring switch's part of the opening stream: it reads with the readers of the fifth stage,
+-- absorbs values that it computed, and expands a sampled seed with the keyed hash, which is the
+-- same against the same oracles. Two accepted runs that leave the same transcript consumed the
+-- same start of their opening streams.
+assert_axioms PQZcash.Hinoki.Encoding.opening_of_ringSwitchRun

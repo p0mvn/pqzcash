@@ -13,8 +13,8 @@ are built from their steps, as `Frame.Recorded` does
 ## The property
 
 `Reads F bytes step`: the step only extends the history, and two accepted runs of it, against
-any oracles, from states that agree, whose histories at the end are comparable, return the same,
-leave states that agree, and consumed the same bytes of their streams (`bytes`).
+the same oracles, from states that agree, whose histories at the end are comparable, return the
+same, leave states that agree, and consumed the same bytes of their streams (`bytes`).
 
 * It passes through `pure`, `>>=` and a read of the state (`Reads.pure`, `Reads.bind`,
   `Reads.of_state`, `Reads.get_bind`), a step that never accepts has it (`Reads.refuse`), and two
@@ -22,6 +22,8 @@ leave states that agree, and consumed the same bytes of their streams (`bytes`).
 * A step that adds a fixed number of entries, returns a function of them, and consumes bytes that
   are a function of them has it (`Reads.of_appended`). A step that checks that its stream is used
   up has it (`Reads.ended`).
+* A computation with the oracles has it (`Reads.lift`): against the same oracles it returns the
+  same, as the weights that a stage expands from a sampled seed do.
 * `Reads.bytes_eq`: two accepted runs from states that agree, to the end of their streams, that
   leave the same history, were on the same stream.
 
@@ -39,14 +41,14 @@ open PQZcash.Hinoki.Composition (Frame Comparable)
 variable {σ α β : Type}
 
 /-- **A step reads what its transcript records**: it only extends the history, and two accepted
-runs of it, against any oracles, from states that agree, whose histories at the end are
+runs of it, against the same oracles, from states that agree, whose histories at the end are
 comparable, return the same, leave states that agree, and consumed the same bytes. -/
 structure Reads (F : Frame σ) (bytes : σ → List UInt8) (step : Step σ α) : Prop where
   /-- The step only extends the history. -/
   grows : F.Grows step
   /-- Two runs with comparable histories return the same, agree, and consumed the same. -/
-  same : ∀ (O O' : blake3.Tables) (s s' : σ) (a a' : α) (last last' : σ), F.Agree s s' →
-    step.result O s = .ok (a, last) → step.result O' s' = .ok (a', last') →
+  same : ∀ (O : blake3.Tables) (s s' : σ) (a a' : α) (last last' : σ), F.Agree s s' →
+    step.result O s = .ok (a, last) → step.result O s' = .ok (a', last') →
     Comparable (F.transcript last).history (F.transcript last').history →
       a = a' ∧ F.Agree last last' ∧ ∃ c, bytes s = c ++ bytes last ∧ bytes s' = c ++ bytes last'
 
@@ -58,14 +60,14 @@ variable {F : Frame σ} {bytes : σ → List UInt8}
 theorem congr {step step' : Step σ α} (h : ∀ O s, step.result O s = step'.result O s)
     (hstep' : Reads F bytes step') : Reads F bytes step := by
   refine ⟨fun O s a last hrun => hstep'.grows O s a last (by rw [← h]; exact hrun), ?_⟩
-  intro O O' s s' a a' last last' hagree hrun hrun' hc
-  exact hstep'.same O O' s s' a a' last last' hagree (by rw [← h]; exact hrun)
+  intro O s s' a a' last last' hagree hrun hrun' hc
+  exact hstep'.same O s s' a a' last last' hagree (by rw [← h]; exact hrun)
     (by rw [← h]; exact hrun') hc
 
 /-- A step that only returns consumes nothing. -/
 theorem pure (a : α) : Reads F bytes (Pure.pure a : Step σ α) := by
   refine ⟨Frame.Grows.pure a, ?_⟩
-  intro O O' s s' b b' last last' hagree h h' _
+  intro O s s' b b' last last' hagree h h' _
   rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h h'
   rw [← h.1, ← h'.1, ← h.2, ← h'.2]
   exact ⟨rfl, hagree, [], rfl, rfl⟩
@@ -76,7 +78,7 @@ theorem refuse : Reads F bytes (Step.refuse : Step σ α) := by
       (Step.refuse : Step σ α).result O s ≠ .ok (a, last) := fun O s a last h => by
     rw [Step.result_refuse] at h
     exact absurd h (by simp)
-  exact ⟨Frame.Grows.of_never hnever, fun O _ s _ a _ last _ _ h => absurd h (hnever O s a last)⟩
+  exact ⟨Frame.Grows.of_never hnever, fun O s _ a _ last _ _ h => absurd h (hnever O s a last)⟩
 
 /-- **Two steps in sequence have the property, if each does.** The history after the first is a
 prefix of the history at the end, so the two runs of the first are compared at histories that are
@@ -84,13 +86,13 @@ comparable. -/
 theorem bind {step : Step σ α} {k : α → Step σ β} (hstep : Reads F bytes step)
     (hk : ∀ a, Reads F bytes (k a)) : Reads F bytes (step >>= k) := by
   refine ⟨Frame.Grows.bind hstep.grows fun a => (hk a).grows, ?_⟩
-  intro O O' s s' b b' last last' hagree h h' hc
+  intro O s s' b b' last last' hagree h h' hc
   obtain ⟨a, mid, hrun, hrest⟩ := Step.of_result_bind h
   obtain ⟨a', mid', hrun', hrest'⟩ := Step.of_result_bind h'
-  obtain ⟨rfl, hmid, c, hc₁, hc₁'⟩ := hstep.same O O' s s' a a' mid mid' hagree hrun hrun'
+  obtain ⟨rfl, hmid, c, hc₁, hc₁'⟩ := hstep.same O s s' a a' mid mid' hagree hrun hrun'
     (Comparable.of_prefix ((hk a).grows O mid b last hrest).2
-      ((hk a').grows O' mid' b' last' hrest').2 hc)
-  obtain ⟨hb, hlast, d, hd, hd'⟩ := (hk a).same O O' mid mid' b b' last last' hmid hrest hrest' hc
+      ((hk a').grows O mid' b' last' hrest').2 hc)
+  obtain ⟨hb, hlast, d, hd, hd'⟩ := (hk a).same O mid mid' b b' last last' hmid hrest hrest' hc
   exact ⟨hb, hlast, c ++ d, by rw [hc₁, hd, List.append_assoc],
     by rw [hc₁', hd', List.append_assoc]⟩
 
@@ -108,11 +110,11 @@ theorem of_state {step : Step σ α} (prog : σ → Step σ α) (move : σ → �
     rw [hstep] at h
     have hgrows := (hprog s).grows O (move s) a last h
     rwa [hmove] at hgrows
-  · intro O O' s s' a a' last last' hstates h h' hc
+  · intro O s s' a a' last last' hstates h h' hc
     rw [hstep] at h h'
     obtain ⟨hmoved, hsame⟩ := hagree s s' hstates
     rw [← hsame] at h'
-    have := (hprog s).same O O' (move s) (move s') a a' last last' hmoved h h' hc
+    have := (hprog s).same O (move s) (move s') a a' last last' hmoved h h' hc
     rwa [hbytes, hbytes] at this
 
 /-- A step that reads the state and goes on has the property, if what it goes on with has it and
@@ -143,15 +145,41 @@ theorem of_appended {step : Step σ α} (n : ℕ) (decode : List Transcript.Entr
       obtain ⟨entries, hlength, hcontext, hhistory, hdecode, -⟩ := hrun O s a last h
       exact ⟨entries, hlength, hcontext, hhistory, hdecode⟩) hagree
   refine ⟨hrecorded.grows, ?_⟩
-  intro O O' s s' a a' last last' hstates h h' hc
-  obtain ⟨ha, hlast⟩ := hrecorded.same O O' s s' a a' last last' hstates h h' hc
+  intro O s s' a a' last last' hstates h h' hc
+  obtain ⟨ha, hlast⟩ := hrecorded.same O O s s' a a' last last' hstates h h' hc
   obtain ⟨entries, hlength, -, hhistory, -, hbytes⟩ := hrun O s a last h
-  obtain ⟨entries', hlength', -, hhistory', -, hbytes'⟩ := hrun O' s' a' last' h'
+  obtain ⟨entries', hlength', -, hhistory', -, hbytes'⟩ := hrun O s' a' last' h'
   have hsame := F.transcript_eq hstates
   rw [hhistory, hhistory', ← hsame] at hc
   have hentries : entries = entries' := hc.append_eq (hlength.trans hlength'.symm)
   refine ⟨ha, hlast, consume s entries, hbytes, ?_⟩
   rw [hbytes', hconsume s s' hstates, hentries]
+
+/-- **A computation with the oracles, as a step, has the property**: against the same oracles
+it returns the same, it leaves the state as it is, and it consumes nothing. -/
+theorem lift (c : Blake3Comp α) : Reads F bytes (liftM c : Step σ α) := by
+  have hresult : ∀ (O : blake3.Tables) (s : σ) (a : α) (last : σ),
+      (liftM c : Step σ α).result O s = .ok (a, last) → a = c.runTables O ∧ last = s := by
+    intro O s a last h
+    have hlift : (liftM c : Step σ α).result O s = .ok (c.runTables O, s) := by
+      show (((Except.ok <$> c : Blake3Comp (Except σ α)) >>= ExceptT.bindCont fun a =>
+        (Pure.pure (a, s) : ExceptT σ Blake3Comp (α × σ))) : Blake3Comp _).runTables O = _
+      have hmap : (Except.ok <$> c : Blake3Comp (Except σ α)).runTables O
+          = .ok (c.runTables O) := by
+        show (c >>= fun a => Pure.pure (Except.ok a)).runTables O = _
+        rw [MultiOracleComp.runTables_bind, MultiOracleComp.runTables_pure]
+      rw [MultiOracleComp.runTables_bind, hmap]
+      rfl
+    rw [hlift, Except.ok.injEq, Prod.mk.injEq] at h
+    exact ⟨h.1.symm, h.2.symm⟩
+  constructor
+  · intro O s a last h
+    obtain ⟨-, rfl⟩ := hresult O s a last h
+    exact ⟨rfl, List.prefix_refl _⟩
+  · intro O s s' a a' last last' hagree h h' _
+    obtain ⟨rfl, rfl⟩ := hresult O s a last h
+    obtain ⟨rfl, rfl⟩ := hresult O s' a' last' h'
+    exact ⟨rfl, hagree, [], rfl, rfl⟩
 
 /-- **A check that the stream is used up has the property**: it consumes nothing, and returns
 what it was given. -/
@@ -172,20 +200,20 @@ theorem ended (a : α) :
   · intro O s b last h
     obtain ⟨-, rfl⟩ := hresult O s b last h
     exact ⟨rfl, List.prefix_refl _⟩
-  · intro O O' s s' b b' last last' hagree h h' _
+  · intro O s s' b b' last last' hagree h h' _
     obtain ⟨rfl, rfl⟩ := hresult O s b last h
-    obtain ⟨rfl, rfl⟩ := hresult O' s' b' last' h'
+    obtain ⟨rfl, rfl⟩ := hresult O s' b' last' h'
     exact ⟨rfl, hagree, [], rfl, rfl⟩
 
 /-- **Two accepted runs that leave the same history were on the same stream**, if they start
 from states that agree and use their streams up. -/
-theorem bytes_eq {step : Step σ α} (hstep : Reads F bytes step) {O O' : blake3.Tables}
+theorem bytes_eq {step : Step σ α} (hstep : Reads F bytes step) {O : blake3.Tables}
     {s s' last last' : σ} {a a' : α} (hagree : F.Agree s s')
-    (h : step.result O s = .ok (a, last)) (h' : step.result O' s' = .ok (a', last'))
+    (h : step.result O s = .ok (a, last)) (h' : step.result O s' = .ok (a', last'))
     (hhistory : (F.transcript last).history = (F.transcript last').history)
     (hused : bytes last = []) (hused' : bytes last' = []) : bytes s = bytes s' := by
   obtain ⟨-, -, c, hc, hc'⟩ :=
-    hstep.same O O' s s' a a' last last' hagree h h' (Comparable.of_eq hhistory)
+    hstep.same O s s' a a' last last' hagree h h' (Comparable.of_eq hhistory)
   rw [hc, hc', hused, hused']
 
 end Reads

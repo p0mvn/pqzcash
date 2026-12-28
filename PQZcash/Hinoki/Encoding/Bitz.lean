@@ -26,10 +26,11 @@ which it did not read. So the stream is not what the transcript absorbed, but it
 
 ## What is proved, and what is not
 
-Proved: the statements above, for any oracles. The verifier accepts one encoding of each value of
-the stream: an element is any 16 bytes and has one spelling, an integer of `width` bytes is
-refused at or above its bound, which is at most `2 ^ (8 * width)`, a nonce has the width that the
-key fixes, and the stage refuses a stream that it did not use up.
+Proved: the statements above, against any oracles that are the same for the two runs. The
+verifier accepts one encoding of each value of the stream: an element is any 16 bytes and has one
+spelling, an integer of `width` bytes is refused at or above its bound, which is at most
+`2 ^ (8 * width)`, a nonce has the width that the key fixes, and the stage refuses a stream that
+it did not use up.
 -/
 
 namespace PQZcash.Hinoki.Encoding
@@ -370,21 +371,25 @@ theorem reads_bitzRounds (count : ℕ) : BitzReads (Bitz.rounds count) := by
       Reads.bind reads_bitzScalar fun _ => Reads.pure _) fun _ => Reads.bind ih fun _ =>
         Reads.pure _
 
+/-- A layer of the product tree reads what the transcript records. -/
+theorem reads_bitzLayer (count : ℕ) : BitzReads (Bitz.layer count) := by
+  refine Reads.bind (reads_bitzRounds _) fun _ => Reads.bind reads_bitzField fun _ =>
+    Reads.bind reads_bitzField fun _ => Reads.bind reads_bitzScalar fun tau => ?_
+  split
+  · exact Reads.refuse
+  · exact Reads.bind reads_bitzField fun _ => Reads.bind reads_bitzField fun _ =>
+      Reads.bind reads_bitzScalar fun _ => Reads.pure _
+
 /-- Layers of the product tree read what the transcript records. -/
 theorem reads_bitzLayers (counts : List ℕ) : BitzReads (Bitz.layers counts) := by
   induction counts with
   | nil => exact Reads.pure _
   | cons count counts ih =>
-    refine Reads.bind ?_ fun _ => Reads.bind ih fun _ => Reads.pure _
-    refine Reads.bind (reads_bitzRounds _) fun _ => Reads.bind reads_bitzField fun _ =>
-      Reads.bind reads_bitzField fun _ => Reads.bind reads_bitzScalar fun tau => ?_
-    split
-    · exact Reads.refuse
-    · exact Reads.bind reads_bitzField fun _ => Reads.bind reads_bitzField fun _ =>
-        Reads.bind reads_bitzScalar fun _ => Reads.pure _
+    exact Reads.bind (reads_bitzLayer _) fun _ => Reads.bind ih fun _ => Reads.pure _
 
-/-- **The exchange of the reduction reads what its transcript records**: two accepted runs from
-states that agree, whose histories at the end are comparable, consumed the same stream. -/
+/-- **The exchange of the reduction reads what its transcript records**: two accepted runs against
+the same oracles, from states that agree, whose histories at the end are comparable, consumed the
+same stream. -/
 theorem reads_bitzExchange (attempts : ℕ) (layout : BitzLayout) (fits : List ℕ → Bool) :
     BitzReads (Bitz.exchange attempts layout fits) := by
   refine Reads.bind (reads_bitzIntegers _ _ _) fun folds =>
