@@ -39,7 +39,9 @@ import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Encoding
+import PQZcash.Hinoki.Encoding.Bitz
 import PQZcash.Hinoki.Encoding.Pallas
+import PQZcash.Hinoki.Encoding.Reads
 import PQZcash.Hinoki.Key
 import PQZcash.Hinoki.Merkle
 import PQZcash.Hinoki.Pallas
@@ -4598,3 +4600,12 @@ assert_axioms PQZcash.Hinoki.Encoding.bytes_of_pallasRead
 assert_axioms PQZcash.Hinoki.Encoding.keeps_pallasReduce
 assert_axioms PQZcash.Hinoki.Encoding.pallas_of_pallasReduction
 assert_axioms PQZcash.Hinoki.Encoding.pallas_eq_of_pallasReduction
+
+-- The reduction stream: the fifth stage absorbs a 2-byte nonce in 8 bytes and absorbs primes
+-- that it sampled, so its stream is not what it absorbed; it is fixed by it. Two accepted runs
+-- from states that agree, with comparable histories at the end, consumed the same bytes
+-- (`Reads`), and the stage uses its stream up.
+assert_axioms PQZcash.Hinoki.Encoding.Reads.bytes_eq
+assert_axioms PQZcash.Hinoki.Encoding.bytes_of_bitzField
+assert_axioms PQZcash.Hinoki.Encoding.reads_bitzExchange
+assert_axioms PQZcash.Hinoki.Encoding.reduction_eq_of_runExchange
