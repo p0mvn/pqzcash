@@ -301,7 +301,8 @@ theorem tail_of_ran {O : blake3.Tables} {known : List blake3.Query} {attempts : 
       rw [hf, Option.map_some, Option.some.injEq] at hchallenge
       exact hchallenge.symm
     subst hfold
-    rw [getD_foldSamples p.firstSecurity p.packedLog p.first.lanesLog hindex] at hsampled
+    rw [Beep.Analysis.getD_foldSamples p.firstSecurity p.packedLog
+      (lanesLog := p.first.lanesLog) hindex] at hsampled
     cases index with
     | zero =>
       obtain rfl := hzero rfl
@@ -317,8 +318,8 @@ theorem tail_of_ran {O : blake3.Tables} {known : List blake3.Query} {attempts : 
           (congrArg (fun u => afterBlock O u 3) hstate), hsampled⟩
     | succ i =>
       obtain ⟨t, nonce, g, hg, hgrown', hbatch, hstate⟩ := hsucc i rfl
-      rw [getD_foldSamples p.firstSecurity p.packedLog p.first.lanesLog
-        (Nat.lt_of_succ_lt hindex)] at hbatch hstate
+      rw [Beep.Analysis.getD_foldSamples p.firstSecurity p.packedLog
+        (lanesLog := p.first.lanesLog) (Nat.lt_of_succ_lt hindex)] at hbatch hstate
       exact ⟨t, s, nonce, g.batch, hbatched.trans hgrown', fun h => absurd h (by decide),
         hbatched.trans hgrown, ⟨s, hat, rfl⟩, hbatch, hstate, hsampled⟩
   | second =>
@@ -333,7 +334,8 @@ theorem tail_of_ran {O : blake3.Tables} {known : List blake3.Query} {attempts : 
       rw [hf, Option.map_some, Option.some.injEq] at hchallenge
       exact hchallenge.symm
     subst hfold
-    rw [getD_foldSamples p.secondSecurity p.secondLog p.second.lanesLog hindex] at hsampled
+    rw [Beep.Analysis.getD_foldSamples p.secondSecurity p.secondLog
+      (lanesLog := p.second.lanesLog) hindex] at hsampled
     cases index with
     | zero =>
       obtain rfl := hzero rfl
@@ -354,8 +356,8 @@ theorem tail_of_ran {O : blake3.Tables} {known : List blake3.Query} {attempts : 
           (congrArg (fun u => afterBlock O u (Round.length p .join)) hstate), hsampled⟩
     | succ i =>
       obtain ⟨t, nonce, g, hg, hgrown', hbatch, hstate⟩ := hsucc i rfl
-      rw [getD_foldSamples p.secondSecurity p.secondLog p.second.lanesLog
-        (Nat.lt_of_succ_lt hindex)] at hbatch hstate
+      rw [Beep.Analysis.getD_foldSamples p.secondSecurity p.secondLog
+        (lanesLog := p.second.lanesLog) (Nat.lt_of_succ_lt hindex)] at hbatch hstate
       exact ⟨t, s, nonce, g.batch, hjoined.trans hgrown',
         fun _ => hrootedJoined.trans hgrown', hjoined.trans hgrown, ⟨s, hat, rfl⟩, hbatch,
         hstate, hsampled⟩

@@ -115,7 +115,7 @@ def Prover.lift {α : Type} (O : blake3.Tables) (x : Blake3Comp α) : Prover α 
 /-- A computation of the oracles accepts the prover that sends nothing. -/
 theorem honest_lift {α : Type} (O : blake3.Tables) (x : Blake3Comp α) :
     Honest O (liftM x) (Prover.lift O x) := fun e _ rest =>
-  Stream.result_liftM x O { e with bytes := rest }
+  RingSwitch.result_lift x O { e with bytes := rest }
 
 /-! ## Messages -/
 
@@ -238,7 +238,7 @@ theorem honest_work (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) 
   unfold work
   rw [Step.result_bind, Step.result_get]
   simp only [Prover.work, hread, hnonce]
-  rw [Step.result_bind, Stream.result_liftM, hchecked]
+  rw [Step.result_bind, RingSwitch.result_lift, hchecked]
   dsimp only
   rw [Stream.result_set, Option.getD_some]
 
@@ -288,7 +288,7 @@ theorem honest_points (O : blake3.Tables) : ∀ count, Honest O (points count) (
     unfold points
     rw [Step.result_bind, Step.result_get]
     dsimp only
-    rw [Step.result_bind, Stream.result_liftM]
+    rw [Step.result_bind, RingSwitch.result_lift]
     dsimp only
     rw [Step.result_bind, Stream.result_set]
     dsimp only
@@ -351,7 +351,7 @@ theorem honest_positions (O : blake3.Tables) (modulus count : ℕ) :
       simp only [hc, ↓reduceIte]
       rw [Step.result_bind, Step.result_get]
       dsimp only
-      rw [Step.result_bind, Stream.result_liftM]
+      rw [Step.result_bind, RingSwitch.result_lift]
       dsimp only
       rw [Step.result_bind, Stream.result_set]
       dsimp only

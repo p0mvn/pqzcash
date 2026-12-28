@@ -125,11 +125,6 @@ theorem result_monadLift {σ α : Type} (x : Blake3Comp α) (O : blake3.Tables) 
   | pure a => rfl
   | query i t k ih => exact ih (O i t)
 
-/-- A computation of the oracles alone, lifted as a step, leaves the state as it is. -/
-theorem result_liftM {σ α : Type} (x : Blake3Comp α) (O : blake3.Tables) (s : σ) :
-    Step.result (liftM x : Hinoki.Step σ α) O s = .ok (x.runTables O, s) :=
-  result_monadLift x O s
-
 /-- A prover that sends nothing and gives the result of a computation of the oracles. -/
 def Prover.lift {α : Type} (O : blake3.Tables) (x : Blake3Comp α) : Prover α := fun t =>
   { bytes := [], transcript := t, value := x.runTables O, ok := True }
@@ -215,7 +210,7 @@ theorem honest_fields (O : blake3.Tables) (cw : Bool) :
     unfold Bitz.fields
     rw [Step.result_bind, Step.result_get]
     dsimp only
-    rw [Step.result_bind, result_liftM]
+    rw [Step.result_bind, RingSwitch.result_lift]
     dsimp only
     rw [Step.result_bind, result_set]
     dsimp only
@@ -282,7 +277,7 @@ theorem honest_challenge (O : blake3.Tables) (cw : Bool) (nonce : Transcript →
   rw [hread]
   dsimp only
   rw [hnonce]
-  rw [Step.result_bind, result_liftM, hchecked]
+  rw [Step.result_bind, RingSwitch.result_lift, hchecked]
   dsimp only
   rw [Step.result_bind, result_set]
   dsimp only
@@ -355,7 +350,7 @@ theorem honest_context (O : blake3.Tables) (cw : Bool) :
   unfold RingSwitch.sampleContext
   rw [Step.result_bind, Step.result_get]
   dsimp only
-  rw [Step.result_bind, result_liftM]
+  rw [Step.result_bind, RingSwitch.result_lift]
   dsimp only
   rw [Step.result_bind, result_set]
   dsimp only

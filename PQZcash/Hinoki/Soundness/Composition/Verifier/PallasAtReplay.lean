@@ -110,11 +110,6 @@ theorem pallasAt?_sound {key : Key} {step : Pallas.Batch → Pallas.Step α} {k 
   exact pallasRun?_sound hd0
 
 
-/-- The header has the same number of messages for two proofs. -/
-theorem length_header_eq (key : Verifier.KeyHeader) (publicInputs : List (List Fp)) (p q : Proof) :
-    (Verifier.header key publicInputs p).length = (Verifier.header key publicInputs q).length := by
-  simp [Verifier.header]
-
 /-- **Two proofs whose starts leave the same state start alike**: their headers and their nonces
 are the same, so the start of the verifier is the same computation. -/
 theorem start_eq_of_startState {key : Verifier.KeyHeader} {publicInputs : List (List Fp)}
@@ -123,7 +118,7 @@ theorem start_eq_of_startState {key : Verifier.KeyHeader} {publicInputs : List (
     Verifier.start key publicInputs p = Verifier.start key publicInputs q := by
   have hh := congrArg Transcript.history h
   simp only [startState] at hh
-  obtain ⟨hheader, htail⟩ := List.append_inj hh (by simp [length_header_eq key publicInputs p q])
+  obtain ⟨hheader, htail⟩ := List.append_inj hh (by simp [length_header key publicInputs p q])
   have hheader' : Verifier.header key publicInputs p = Verifier.header key publicInputs q :=
     List.map_injective_iff.mpr (fun a b hab => by injection hab) hheader
   have hnonce : encodeU64 p.nonce.toNat = encodeU64 q.nonce.toNat := by

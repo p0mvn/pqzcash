@@ -329,14 +329,6 @@ theorem bindingPoints_congr (p : Beep.Policy) {claim claim' : PackedClaim}
   unfold Beep.bindingPoints Beep.policyHeader
   rw [hroot, hseed]
 
-/-- The witness binding samples as many points as it is asked for. -/
-theorem length_samplePoints (O : blake3.Tables) :
-    ∀ (n : ℕ) (t : Transcript), ((Beep.samplePoints n t).runTables O).points.length = n
-  | 0, _ => rfl
-  | n + 1, t => by
-    simp only [Beep.samplePoints, runTables_bind, runTables_pure, List.length_cons]
-    rw [length_samplePoints O n]
-
 /-- The evaluations at the two binding points are two. -/
 theorem evaluationsAt_bindingPoints (O : blake3.Tables) (p : Beep.Policy) (claim : PackedClaim)
     (message : List F128) :
@@ -347,7 +339,7 @@ theorem evaluationsAt_bindingPoints (O : blake3.Tables) (p : Beep.Policy) (claim
   have hlen : (Beep.evaluationsAt p ((Beep.bindingPoints p claim).runTables O).points
       message).length = 2 := by
     rw [Beep.evaluationsAt, List.length_map]
-    exact length_samplePoints O 2 _
+    exact Beep.Join.length_points_samplePoints O 2 _
   match h : Beep.evaluationsAt p ((Beep.bindingPoints p claim).runTables O).points message,
     hlen with
   | [a, b], _ => rfl

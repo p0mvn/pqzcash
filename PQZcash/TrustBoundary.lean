@@ -715,6 +715,12 @@ assert_axioms PQZcash.Hinoki.Bitz.exchange_mono
 assert_axioms PQZcash.Hinoki.Bitz.runExchange_mono
 assert_axioms PQZcash.Hinoki.Key.bitzReductionWithin_mono
 
+-- What an accepted read gives is as long as was asked for: sampled field elements, a block of
+-- challenges, and rounds.
+assert_axioms PQZcash.Hinoki.Bitz.length_of_fields
+assert_axioms PQZcash.Hinoki.Bitz.length_of_challenge
+assert_axioms PQZcash.Hinoki.Bitz.length_of_rounds
+
 -- What an accepted stage read: masked folds and quotients in their ranges, three primes, no two
 -- of them the same, each of which passes the test of primality and is of 64 bits with its top
 -- bit set, and congruences none of which has more leaves than the product tree holds. The count
@@ -2887,6 +2893,7 @@ assert_axioms PQZcash.Hinoki.Composition.recorded_pallasFinishPrefix
 -- batch is a function of the answers to the samples of its point, and the exchange is
 -- recorded. The states inside the stage are not treated there.
 assert_axioms PQZcash.Hinoki.Composition.cells_of_header
+assert_axioms PQZcash.Hinoki.Composition.length_header
 assert_axioms PQZcash.Hinoki.Composition.publicInputs_eq_of_prefixes
 assert_axioms PQZcash.Hinoki.Composition.start_eq_of_prefixes
 assert_axioms PQZcash.Hinoki.Composition.runTables_forIn_congr
@@ -3469,7 +3476,6 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.switchTies
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.asks_of_ran
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.steps_eq_of_ran
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.reduces_unique
-assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.breaks_mono
 
 -- The classes of the binary circuit, in the first part of the sixth stage: the point that
 -- batches the gates, a round over the products, the sacrifice, the join, the block of four,
@@ -3583,7 +3589,6 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.Ran.grown_rooted
 assert_axioms PQZcash.Hinoki.Composition.Opening.worked_of_fold
 assert_axioms PQZcash.Hinoki.Composition.Opening.worked_of_folds
 assert_axioms PQZcash.Hinoki.Composition.Opening.index_lt_of_mem_rounds
-assert_axioms PQZcash.Hinoki.Composition.Opening.getD_foldSamples
 assert_axioms PQZcash.Hinoki.Composition.Opening.worked_of_ran
 assert_axioms PQZcash.Hinoki.Composition.Opening.sampled_pin
 
@@ -5000,7 +5005,6 @@ assert_axioms PQZcash.Hinoki.Complete.bitSumcheck_complete
 assert_axioms PQZcash.Hinoki.Complete.prod_congruence_honest
 assert_axioms PQZcash.Hinoki.Complete.setSum_pallasBridge_honest
 assert_axioms PQZcash.Hinoki.Complete.cast_setSum_fingerprint
-assert_axioms PQZcash.Hinoki.Complete.coefficient_lt_fingerprintTerms
 assert_axioms PQZcash.Hinoki.Complete.size_fingerprintTerms
 assert_computable PQZcash.Hinoki.Complete.honestFold +choice
 assert_computable PQZcash.Hinoki.Complete.honestFolds +choice
@@ -5080,7 +5084,6 @@ assert_axioms PQZcash.Hinoki.Complete.BitzExchange.result_honestField
 assert_axioms PQZcash.Hinoki.Complete.BitzExchange.Blind.bytes
 assert_axioms PQZcash.Hinoki.Complete.BitzExchange.Mirror.challenge
 assert_axioms PQZcash.Hinoki.Complete.BitzExchange.stream_stuck
-assert_axioms PQZcash.Hinoki.Complete.BitzExchange.length_of_fields
 assert_axioms PQZcash.Hinoki.Complete.BitzExchange.fields_ok
 assert_axioms PQZcash.Hinoki.Complete.BitzExchange.Outcome.challenge
 assert_axioms PQZcash.Hinoki.Complete.BitzExchange.Mirror.scalar
@@ -5212,7 +5215,6 @@ assert_axioms PQZcash.Hinoki.Complete.Stream.honest_bind
 assert_axioms PQZcash.Hinoki.Complete.Stream.HonestAt.congr
 assert_axioms PQZcash.Hinoki.Complete.Stream.result_monadLift
 assert_axioms PQZcash.Hinoki.Complete.Stream.result_set
-assert_axioms PQZcash.Hinoki.Complete.Stream.result_liftM
 assert_computable PQZcash.Hinoki.Complete.Stream.Prover.lift
 assert_axioms PQZcash.Hinoki.Complete.Stream.honest_lift
 assert_computable PQZcash.Hinoki.Complete.Stream.Prover.absorb
@@ -5438,7 +5440,6 @@ assert_axioms PQZcash.Hinoki.Complete.ringSwitchSent_congr
 assert_axioms PQZcash.Hinoki.Complete.honestPacked_congr
 assert_axioms PQZcash.Hinoki.Complete.circuitTranscript_congr
 assert_axioms PQZcash.Hinoki.Complete.bindingPoints_congr
-assert_axioms PQZcash.Hinoki.Complete.length_samplePoints
 assert_axioms PQZcash.Hinoki.Complete.evaluationsAt_bindingPoints
 assert_axioms PQZcash.Hinoki.Complete.honestProof_header
 assert_axioms PQZcash.Hinoki.Complete.honestProof_streams
@@ -6043,7 +6044,6 @@ assert_computable PQZcash.Hinoki.Composition.BitzTie.pointBadTest +choice
 assert_computable PQZcash.Hinoki.Composition.BitzTie.joinBadTest
 assert_computable PQZcash.Hinoki.Composition.BitzTie.batchBadTest
 assert_computable PQZcash.Hinoki.Composition.BitzTie.sacrificeSetTest
-assert_computable PQZcash.Hinoki.Composition.BitzTie.generator
 assert_computable PQZcash.Hinoki.Composition.BitzTie.roundValue +choice
 assert_computable PQZcash.Hinoki.Composition.BitzTie.roundSetAtTest +choice
 assert_computable PQZcash.Hinoki.Composition.BitzTie.joinSetAtTest +choice
@@ -6647,7 +6647,6 @@ assert_computable PQZcash.Hinoki.Composition.pallasAt? +choice
 assert_axioms PQZcash.Hinoki.Composition.start_withPallas
 assert_axioms PQZcash.Hinoki.Composition.pallasRun?_sound
 assert_axioms PQZcash.Hinoki.Composition.pallasAt?_sound
-assert_axioms PQZcash.Hinoki.Composition.length_header_eq
 assert_axioms PQZcash.Hinoki.Composition.start_eq_of_startState
 assert_axioms PQZcash.Hinoki.Composition.pallasAt?_complete
 assert_axioms PQZcash.Hinoki.Composition.pallasAt?_eq_some_iff

@@ -525,6 +525,61 @@ theorem exchange_mono {few many : ℕ} (h : few ≤ many) (layout : BitzLayout)
 
 /-! ## What an accepted exchange read -/
 
+/-- Sampled field elements are as many as were asked for. -/
+theorem length_of_fields {O : blake3.Tables} {count : ℕ} {e last : Exchange}
+    {sampled : List F128} (h : (fields count).result O e = .ok (sampled, last)) :
+    sampled.length = count := by
+  induction count generalizing e sampled last with
+  | zero =>
+    rw [fields, Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1]
+    rfl
+  | succ count ih =>
+    rw [fields] at h
+    obtain ⟨current, state, -, h⟩ := Step.of_result_bind h
+    obtain ⟨⟨bytes, drawn⟩, state, -, h⟩ := Step.of_result_bind h
+    dsimp only at h
+    obtain ⟨done, state, -, h⟩ := Step.of_result_bind h
+    obtain ⟨rest, state, hrest, h⟩ := Step.of_result_bind h
+    rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1, List.length_cons, ih hrest]
+
+/-- A block of challenges is as long as was asked for. -/
+theorem length_of_challenge {O : blake3.Tables} {coordinates : ℕ} {e last : Exchange}
+    {block : List F128} (h : (challenge coordinates).result O e = .ok (block, last)) :
+    block.length = coordinates := by
+  rw [challenge] at h
+  split at h
+  · rename_i hzero
+    rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1, hzero]
+    rfl
+  · obtain ⟨current, state, -, h⟩ := Step.of_result_bind h
+    split at h
+    · obtain ⟨checked, state, -, h⟩ := Step.of_result_bind h
+      split at h
+      · obtain ⟨done, state, -, h⟩ := Step.of_result_bind h
+        exact length_of_fields h
+      · exact absurd h (by intro h'; cases h')
+    · rw [Step.result_refuse] at h
+      exact absurd h (by simp)
+
+/-- Rounds that were read are as many as were asked for. -/
+theorem length_of_rounds {O : blake3.Tables} {count : ℕ} {e last : Exchange}
+    {read : List Round} (h : (rounds count).result O e = .ok (read, last)) :
+    read.length = count := by
+  induction count generalizing e read last with
+  | zero =>
+    rw [rounds, Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1]
+    rfl
+  | succ count ih =>
+    rw [rounds] at h
+    obtain ⟨first, state, -, h⟩ := Step.of_result_bind h
+    obtain ⟨rest, state, hrest, h⟩ := Step.of_result_bind h
+    rw [Step.result_pure, Except.ok.injEq, Prod.mk.injEq] at h
+    rw [← h.1, List.length_cons, ih hrest]
+
 /-- A prime that was sampled is none of the earlier ones, passes the test, and is an integer of
 64 bits with its top bit set. -/
 theorem of_prime {O : blake3.Tables} {earlier : List ℕ} {attempts : ℕ} {e last : Exchange}
