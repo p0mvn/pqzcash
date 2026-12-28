@@ -25,8 +25,9 @@ exhibits what the build can check of that.
 
 Neither key has the Recovery key's numbers (`Recovery.hasCounts`), which a key of 292 MB has:
 `PQZcash/Hinoki/Fixtures/KeyCheck.lean` computes that check, and the others, for the Recovery
-key itself. `Bitz.TakesOnlyPrimes` is not proved. No number is given for the queries of the
-verifier, which the bound on the queries counts with the adversary's.
+key itself. `Bitz.TakesOnlyPrimes` is not proved. The queries that the bound counts are the
+game's, the adversary's with the verifier's own, which are counted from the key
+(`Key.ownQueries`, in `PQZcash/Hinoki/Soundness/Composition/Verifier/OwnQueries.lean`).
 -/
 
 namespace PQZcash.Oracle.MultiOracleComp

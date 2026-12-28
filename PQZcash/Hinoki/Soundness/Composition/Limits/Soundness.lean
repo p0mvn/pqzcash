@@ -39,8 +39,9 @@ policy (`limitMet_prob_le`).
 
 ## What is still assumed
 
-The hypotheses of `verify_soundness_tied_prob_le`, and no other. The term of a prime takes no hypothesis: the test of primality takes one candidate in 49 at
-least (`Bitz.takesManyCandidates`).
+The hypotheses of `verify_soundness_tied_prob_le`, and no other. The term of a prime takes no
+hypothesis: the test of primality takes one candidate in 49 at least
+(`Bitz.takesManyCandidates`).
 
 ## What the theorems about larger limits leave out
 
