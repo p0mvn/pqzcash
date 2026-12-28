@@ -222,6 +222,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Extract
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Instance
 import PQZcash.Hinoki.Soundness.Composition.Verifier.LeavesReplay
+import PQZcash.Hinoki.Soundness.Composition.Verifier.MixRoundReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Binding
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.BindingTest
@@ -6623,6 +6624,19 @@ assert_axioms PQZcash.Hinoki.Composition.leaves?_sound
 assert_axioms PQZcash.Hinoki.Composition.exists_pallasStart
 assert_axioms PQZcash.Hinoki.Composition.leaves?_complete
 assert_axioms PQZcash.Hinoki.Composition.leaves?_eq_some_iff
+
+-- The data of the bit sumcheck's mixes (and rounds), by the replay
+-- (`Composition/Verifier/MixRoundReplay.lean`).
+assert_computable PQZcash.Hinoki.Composition.allSampled
+assert_computable PQZcash.Hinoki.Composition.sampledBytes
+assert_computable PQZcash.Hinoki.Composition.mixAt? +choice
+assert_axioms PQZcash.Hinoki.Composition.exists_mem_pallasOutputs
+assert_axioms PQZcash.Hinoki.Composition.eq_of_allSampled
+assert_axioms PQZcash.Hinoki.Composition.allSampled_map
+assert_axioms PQZcash.Hinoki.Composition.filterMap_absorbed?_sampled
+assert_axioms PQZcash.Hinoki.Composition.mixAt?_sound
+assert_axioms PQZcash.Hinoki.Composition.mixAt?_complete
+assert_axioms PQZcash.Hinoki.Composition.mixAt?_eq_some_iff
 assert_axioms PQZcash.Hinoki.Composition.AbsorbsMsgs.pure
 assert_axioms PQZcash.Hinoki.Composition.AbsorbsMsgs.refuse
 assert_axioms PQZcash.Hinoki.Composition.AbsorbsMsgs.bind
