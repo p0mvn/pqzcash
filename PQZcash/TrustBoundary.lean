@@ -4977,6 +4977,10 @@ assert_axioms PQZcash.Hinoki.Complete.RingSwitch.terminal_switchOutput
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.value_switch
 assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.ringSwitch +choice
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.run_accepts
+-- The same for the stage that the verifier runs for a key (`Key.ringSwitch`, with `F128.mulFast`),
+-- with the claim and context of the BitZ reduction: the setup of a key fits and its circuit is
+-- well formed.
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.Key.ringSwitch_accepts
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's

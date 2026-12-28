@@ -616,4 +616,44 @@ theorem run_accepts {O : blake3.Tables} {nonce : Transcript → ℕ → UInt64} 
   rw [← hrounds] at h
   exact h
 
+/-- **The ring switch of a key accepts an honest prover's stream.** For a key with a setup for the
+stage, the stage that the verifier runs (`Key.ringSwitch`, with `F128.mulFast` and the verifier's
+answers for the binary circuit) accepts what `run_accepts` accepts, with the claim and the context
+that the BitZ reduction left, the key's frame and its rule for nonces. The setup fits and its
+circuit is well formed, as the key's setup is. -/
+theorem Key.ringSwitch_accepts {O : blake3.Tables} {nonce : Transcript → ℕ → UInt64} {key : Key}
+    {setup : Setup} (hsetup : key.ringSwitchSetup? = some setup)
+    (hstop : ∀ c, setup.circuit = some c → c.stop ≤ 2 ^ setup.grid.logBits)
+    (hlayout : setup.masks.circuit
+      = setup.circuit.map fun c => MaskLayout.forCircuit (arity c.products))
+    {reduction : Bitz.Reduction}
+    (harithmetic : reduction.claim.maskWeights.size = setup.masks.gkr.words)
+    {message : List F128}
+    (hclaim : ClaimHolds setup (Claim.ofArithmetic reduction.claim)
+      (bitsOf setup.masks.witnessWords (wordOf message))
+      (masksOf setup.masks.witnessWords (wordOf message)))
+    (hbinary : RingSwitch.Join.BinaryHolds setup.circuit setup.masks.witnessWords message)
+    (htriples : ∀ c, setup.circuit = some c →
+      TriplesHold
+        (fun k => masksOf setup.masks.witnessWords (wordOf message) (setup.masks.gkr.words + k))
+        (1 + 2 * arity c.products))
+    (hsquare : BlindSquared setup message) {proof : Proof} {rest : List UInt8}
+    (hopening : proof.opening = (Prover.ringSwitch O key.relation.compactWork nonce setup
+      reduction.claim message (start reduction.exchange.context proof setup.grid key.frame
+        key.relation.compactWork).transcript).bytes ++ rest)
+    (hok : (Prover.ringSwitch O key.relation.compactWork nonce setup reduction.claim message
+      (start reduction.exchange.context proof setup.grid key.frame
+        key.relation.compactWork).transcript).ok) :
+    ∃ output, (key.ringSwitch reduction proof).runTables O = some (.ok output)
+      ∧ output.rest = rest
+      ∧ PackedHolds output.packed.weights output.packed.target message := by
+  obtain ⟨output, hrun, hrest, hpacked⟩ := run_accepts (fits_of_ringSwitchSetup? hsetup)
+    (fun c hc => wellFormed_of_ringSwitchSetup? hsetup hc) hstop hlayout harithmetic hclaim
+    hbinary htriples hsquare hopening hok
+  refine ⟨output, ?_, hrest, hpacked⟩
+  unfold PQZcash.Hinoki.Key.ringSwitch PQZcash.Hinoki.Key.ringSwitchUsing
+  rw [hsetup]
+  simp only [runTables_bind, runTables_pure]
+  rw [show (F128.mulFast : F128 → F128 → F128) = (· * ·) from F128.mulFast_eq_mul, hrun]
+
 end PQZcash.Hinoki.Complete.RingSwitch
