@@ -98,4 +98,28 @@ theorem productAcceptOf_eq (setup : Setup) (c : Circuit) (j : ℕ) (r : List F12
     productAcceptOf setup c j r s block = (productBlocks setup c j).accept r s block :=
   Blocks.acceptOfWork_eq _ (productReach?_iff c j) _ (productMemTest_iff setup c j) r s block
 
+/-! ## The join -/
+
+/-- The replay of the lead of the join: its data at a state, if a run leads there. -/
+def joinReach? (c : Circuit) (s : Transcript) :
+    Option (List F128 × F128 × List Bitz.Round × F128 × F128) :=
+  workReach? 1 (joinLead c ()) (joinEntries c) (joinConsume c) (joinSpell c) s
+
+/-- **The replay of the join finds the data of exactly the runs that lead to the state.** -/
+theorem joinReach?_iff (c : Circuit) (s : Transcript)
+    (d : List F128 × F128 × List Bitz.Round × F128 × F128) :
+    joinReach? c s = some d
+      ↔ ∃ i : Reach 1 (joinLead c), afterWork i.exchange.transcript i.nonce = s ∧ i.data = d :=
+  workReach?_iff (spells_joinLead c) (plays_joinLead c) s d
+
+/-- The computed blocks of the join at a state. -/
+def joinAcceptOf (setup : Setup) (c : Circuit) (r : List F128) (s : Transcript)
+    (block : List F128) : Bool :=
+  Blocks.acceptOfWork (joinReach? c) (joinMemTest setup c) r s block
+
+/-- **The computed blocks of the join are `Blocks.accept` of its family.** -/
+theorem joinAcceptOf_eq (setup : Setup) (c : Circuit) (r : List F128) (s : Transcript)
+    (block : List F128) : joinAcceptOf setup c r s block = (joinBlocks setup c).accept r s block :=
+  Blocks.acceptOfWork_eq _ (joinReach?_iff c) _ (joinMemTest_iff setup c) r s block
+
 end PQZcash.Hinoki.Composition.RingSwitchTie
