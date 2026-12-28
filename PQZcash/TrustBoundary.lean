@@ -4959,6 +4959,24 @@ assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.reduce +choice
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_reduce
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.fit_binary
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.value_reduce
+assert_axioms PQZcash.Hinoki.Complete.Stream.value_fieldList
+-- The second part of the ring switch on the stream, and the stage: an honest prover's rounds of
+-- the opening's sumcheck, trace packing and context, and the run of the stage on the proof's
+-- opening stream. If the claims that the stage takes hold of the message and the stream starts
+-- with what the honest prover writes, `RingSwitch.run` accepts and the packed claim holds, under
+-- the conditions of the run: each nonce passes at the transcript that the run reaches, and the
+-- sacrifice challenge sampled there is not zero.
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_traceValues
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.trace +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_trace
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.value_trace
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.switchOutput
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.switch +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.honest_switch
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.terminal_switchOutput
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.value_switch
+assert_computable PQZcash.Hinoki.Complete.RingSwitch.Prover.ringSwitch +choice
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.run_accepts
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's

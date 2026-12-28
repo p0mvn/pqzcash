@@ -373,4 +373,12 @@ def Prover.fieldList : List F128 → Prover (List F128)
   | x :: xs => (Prover.field x).bind fun x => (Prover.fieldList xs).bind fun xs =>
     Prover.pure (x :: xs)
 
+/-- An honest prover's field elements are what the verifier reads. -/
+theorem value_fieldList : ∀ (xs : List F128) (t : Transcript), (Prover.fieldList xs t).value = xs
+  | [], _ => rfl
+  | x :: xs, t => by
+    simp only [Prover.fieldList, Prover.bind, Prover.pure, Prover.field, List.cons.injEq,
+      true_and]
+    exact value_fieldList xs _
+
 end PQZcash.Hinoki.Complete.Stream
