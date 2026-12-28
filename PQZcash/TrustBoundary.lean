@@ -164,6 +164,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Walk
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Basic
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Bitz
+import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Opening
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Pallas
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
@@ -4754,3 +4755,13 @@ assert_computable PQZcash.Hinoki.OwnQueries.RingSwitch.reduceQueries
 assert_computable PQZcash.Hinoki.OwnQueries.RingSwitch.runQueries
 assert_computable PQZcash.Hinoki.OwnQueries.ringSwitchQueries
 assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_ringSwitchUsing
+
+-- The BEEP opening is within a count of the key's policy and of the limit on the samples of a
+-- level's positions, with the Merkle checks of its two levels, for every input
+-- (`OwnQueries/Opening.lean`).
+assert_axioms PQZcash.Hinoki.OwnQueries.Merkle.queryBound_verify
+assert_computable PQZcash.Hinoki.OwnQueries.Beep.levelQueries
+assert_computable PQZcash.Hinoki.OwnQueries.Beep.foldsQueries
+assert_computable PQZcash.Hinoki.OwnQueries.Beep.exchangeQueries
+assert_computable PQZcash.Hinoki.OwnQueries.openingQueries
+assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_beepOpeningWithin
