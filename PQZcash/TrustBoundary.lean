@@ -240,6 +240,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Opening
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Pallas
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasAtReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatched
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasEnds
@@ -6547,6 +6548,21 @@ assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_formsPrefix
 assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_batchPrefix
 assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_batchMix
 assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_batchRoundPart
+
+-- The datum of a state of the masked Pallas exchange, by the replay
+-- (`Composition/Verifier/PallasAtReplay.lean`).
+assert_computable PQZcash.Hinoki.Composition.proofWithPallas +choice
+assert_computable PQZcash.Hinoki.Composition.streamAfter
+assert_computable PQZcash.Hinoki.Composition.pallasRun? +choice
+assert_computable PQZcash.Hinoki.Composition.pallasStarts +choice
+assert_computable PQZcash.Hinoki.Composition.pallasAt? +choice
+assert_axioms PQZcash.Hinoki.Composition.start_withPallas
+assert_axioms PQZcash.Hinoki.Composition.pallasRun?_sound
+assert_axioms PQZcash.Hinoki.Composition.pallasAt?_sound
+assert_axioms PQZcash.Hinoki.Composition.length_header_eq
+assert_axioms PQZcash.Hinoki.Composition.start_eq_of_startState
+assert_axioms PQZcash.Hinoki.Composition.pallasAt?_complete
+assert_axioms PQZcash.Hinoki.Composition.pallasAt?_eq_some_iff
 assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.pure
 assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.refuse
 assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.bind
