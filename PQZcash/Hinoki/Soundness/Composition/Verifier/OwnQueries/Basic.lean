@@ -8,13 +8,15 @@ The verifier's stages are computations of `Blake3Comp`, and most of them run ste
 queries are built from.
 
 * `only i n` is the budget of `n` queries to the oracle `i` and none to the others.
-* `MultiOracleComp.Post A P`: every result of `A`, on every path, has the property `P`.
-  `QueryBound.bind_post` adds the budgets of two computations in sequence, where the second is
-  bounded only after a result with the property.
+* `Post A P`: every result of `A`, on every path, has the property `P`. `queryBound_bind_post`
+  adds the budgets of two computations in sequence, where the second is bounded only after a
+  result with the property.
 * `Within I s q P`: from every state with the invariant `I`, the step's computation is within
   `q`, and every result that it accepts has `P`, with a state that has `I` again.
   `within_bind` adds budgets in sequence, `within_lift` lifts a computation, and
   `within_forIn` bounds a loop over a list by its length times the budget of its body.
+* The tactics `budget`, which compares two budgets oracle by oracle, and `qzero`, which shows
+  that a computation of returns, sequences and loops makes no query.
 
 ## What is proved
 
@@ -54,16 +56,6 @@ theorem sum_map_only {γ : Type} (i : Blake3Oracle) (l : List γ) (g : γ → �
   | nil => exact (only_zero i).symm
   | cons c l ih => rw [List.map_cons, List.sum_cons, ih, only_add, List.map_cons, List.sum_cons]
 
-/-- Copies of a budget of one oracle add up to the budget of the product. -/
-theorem nsmul_only (i : Blake3Oracle) (m n : ℕ) : m • only i n = only i (m * n) := by
-  funext j
-  simp only [only, Pi.smul_apply, smul_eq_mul]
-  split <;> simp
-
-/-- The whole of a budget of one oracle is its number. -/
-theorem sum_only (i : Blake3Oracle) (n : ℕ) : ∑ j, only i n j = n := by
-  simp [only]
-
 /-! ## Computations -/
 
 variable {α β : Type}
@@ -96,7 +88,9 @@ theorem queryBound_hashInContext (input : Context × List UInt8) :
 
 /-- **Every result of a computation has a property**, on every path, whatever the answers. -/
 inductive Post : Blake3Comp α → (α → Prop) → Prop
+  /-- A computation that returns a value with the property. -/
   | pure {a : α} {P : α → Prop} (h : P a) : Post (.pure a) P
+  /-- A query after each answer to which every result has the property. -/
   | query {i : Blake3Oracle} {t : blake3.domain i} {k : blake3.range i → Blake3Comp α}
       {P : α → Prop} (h : ∀ r, Post (k r) P) : Post (.query i t k) P
 
@@ -264,11 +258,6 @@ theorem within_refuse_bind {I : σ → Prop} {f : α → Hinoki.Step σ β} {q :
     {P : β → Prop} : Within I (Hinoki.Step.refuse >>= f) q P := fun _ _ =>
   ⟨QueryBound.pure _ _, OwnQueries.Post.pure fun _ _ he => absurd he (by simp)⟩
 
-/-- A refusal at a given state followed by anything makes no query and accepts nothing. -/
-theorem within_throw_bind {I : σ → Prop} {s : σ} {f : α → Hinoki.Step σ β}
-    {q : Blake3Oracle → ℕ} {P : β → Prop} : Within I (throw s >>= f) q P := fun _ _ =>
-  ⟨QueryBound.pure _ _, OwnQueries.Post.pure fun _ _ he => absurd he (by simp)⟩
-
 /-- **Budgets of steps add in sequence**, where what follows is bounded only after a result of
 the first with its property. -/
 theorem within_bind {I : σ → Prop} {s : Hinoki.Step σ α} {f : α → Hinoki.Step σ β}
@@ -343,13 +332,6 @@ theorem within_forIn_zero {I : σ → Prop} {γ : Type} (l : List γ) (init : β
     Within I (forIn l init f) 0 fun _ => True :=
   (within_forIn l init f hf).weaken fun j => by simp
 
-/-- A loop over an array, as a step, whose body makes no query makes none. -/
-theorem within_forIn_array_zero {I : σ → Prop} {γ : Type} (l : Array γ) (init : β)
-    (f : γ → β → Hinoki.Step σ (ForInStep β)) (hf : ∀ c b, Within I (f c b) 0 fun _ => True) :
-    Within I (forIn l init f) 0 fun _ => True := by
-  rw [← Array.forIn_toList]
-  exact within_forIn_zero _ init f hf
-
 /-- **A loop over a range of numbers, as a step**, is within the size of the range times the
 budget of its body. -/
 theorem within_forIn_range {I : σ → Prop} (r : Std.Legacy.Range) (init : β)
@@ -374,23 +356,6 @@ theorem within_forIn_sum {I : σ → Prop} {γ : Type} (l : List γ) (init : β)
     cases r with
     | done b => exact (within_pure trivial).mono (fun _ => Nat.zero_le _) fun _ h => h
     | yield b => exact ih b
-
-/-- A choice of a step by a match on an option, where each choice is within the budget. -/
-theorem within_option {I : σ → Prop} {γ : Type} (o : Option γ) {a : Hinoki.Step σ α}
-    {b : γ → Hinoki.Step σ α} {q : Blake3Oracle → ℕ} {P : α → Prop} (ha : Within I a q P)
-    (hb : ∀ c, Within I (b c) q P) :
-    Within I (match o with | none => a | some c => b c) q P := by
-  cases o
-  · exact ha
-  · exact hb _
-
-/-- A choice between two steps within a budget is within it. -/
-theorem within_ite {I : σ → Prop} {c : Prop} [Decidable c] {a b : Hinoki.Step σ α}
-    {q : Blake3Oracle → ℕ} {P : α → Prop} (ha : Within I a q P) (hb : Within I b q P) :
-    Within I (if c then a else b) q P := by
-  split
-  · exact ha
-  · exact hb
 
 /-- The numbers from `m` below `n` are `n - m`. -/
 @[simp] theorem size_range (m n : ℕ) : [m:n].size = n - m := by
