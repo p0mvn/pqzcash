@@ -5123,6 +5123,12 @@ assert_axioms PQZcash.Hinoki.Complete.length_samplePoints
 assert_axioms PQZcash.Hinoki.Complete.evaluationsAt_bindingPoints
 assert_axioms PQZcash.Hinoki.Complete.honestProof_header
 assert_axioms PQZcash.Hinoki.Complete.honestProof_streams
+assert_axioms PQZcash.Hinoki.Complete.honestProof_eq
+assert_axioms PQZcash.Hinoki.Complete.reductionProof_header
+assert_axioms PQZcash.Hinoki.Complete.startTranscript_congr
+-- The verifier accepts the bytes of the honest proof, under the conditions of the honest prover's
+-- run and the fifth stage's hypothesis, for a message of which the key's relation holds.
+assert_axioms PQZcash.Hinoki.Complete.Key.verify_accepts_honest
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 

@@ -319,6 +319,261 @@ theorem honestProof_streams :
   simp only [honestProof, withOpening, withReduction, withBits, reductionProof, pallasProof,
     and_self]
 
+/-- The honest proof is the proof through the reduction stream with the honest opening stream. -/
+theorem honestProof_eq :
+    honestProof O key P publicInputs message c
+      = withOpening O key P publicInputs message c
+        (reductionProof O key P publicInputs message c) := by
+  unfold honestProof reductionProof pallasProof
+  rfl
+
+/-- The header of the proof through the reduction stream is the honest proof's. -/
+theorem reductionProof_header :
+    (reductionProof O key P publicInputs message c).root
+        = (honestProof O key P publicInputs message c).root
+      ∧ (reductionProof O key P publicInputs message c).mixerSeed
+        = (honestProof O key P publicInputs message c).mixerSeed
+      ∧ (reductionProof O key P publicInputs message c).bindingValues
+        = (honestProof O key P publicInputs message c).bindingValues := by
+  simp only [honestProof, withOpening, reductionProof, withReduction, withBits, pallasProof,
+    and_self]
+
 end Fields
+
+/-- **The start's transcript reads only the header and the nonce.** -/
+theorem startTranscript_congr (O : blake3.Tables) (key : Key)
+    (publicInputs : List (List CompElliptic.Fields.Pasta.Fp)) {p q : Proof}
+    (hroot : p.root = q.root) (hseed : p.mixerSeed = q.mixerSeed)
+    (hvalues : p.bindingValues = q.bindingValues) (hnonce : p.nonce = q.nonce) :
+    startTranscript O key publicInputs p = startTranscript O key publicInputs q := by
+  unfold startTranscript
+  rw [circuitTranscript_congr key.header publicInputs hroot hseed hvalues, hnonce]
+
+/-! ## The verifier accepts the honest proof -/
+
+/-- **Hinoki's verifier accepts the honest prover's proof.** Fix the oracles, a key with its parts,
+public inputs that the key takes, a committed message of which the key's relation holds
+(`Composition.relationOf`), and the honest prover's choices. Let the key meet what the stages take
+of it and the message have an honest prover's masks, as in `Key.verify_accepts`, and let the honest
+proof have the key's shape. Then, under the conditions of the honest prover's run, the verifier
+accepts the bytes of the honest proof (`honestProof`). The conditions are:
+
+* the start's nonce passes the first proof of work;
+* the honest provers of the third and the fourth stage are not stopped (no nonce passes a proof of
+  work, a sacrifice challenge of zero, a challenge of the bit sumcheck that meets its limit);
+* the fifth stage accepts the prover's reduction stream (`BitzStageAccepts`, a hypothesis until
+  that stage's completeness);
+* the weights of the ring switch's packed claim extend, and the conditions of the last two stages'
+  runs hold: each nonce passes, the sacrifice challenge of the ring switch and the first fold
+  challenge of the opening are not zero, and the positions of each level are found within the
+  limit on samples. -/
+theorem Key.verify_accepts_honest (O : blake3.Tables) {key : Key} (P : Composition.KeyParts key)
+    (c : Choices) (hlevels : P.policy.levelsCheck = true)
+    (hstop : ∀ circuit, P.setup.circuit = some circuit →
+      circuit.stop ≤ 2 ^ P.setup.grid.logBits)
+    (hlayout : P.setup.masks.circuit
+      = P.setup.circuit.map fun circuit => MaskLayout.forCircuit (arity circuit.products))
+    (hforms : Pallas.ProductsHaveForms key.relation) (hrange : key.relation.inRange = true)
+    (heven : ∀ selection ∈ key.relation.selections.toList,
+      Pallas.Lookup.EvenEquations selection)
+    (hslots : Bitz.Bridge.SlotsCounted key.relation P.layout.grid.logBits fun a =>
+      a < P.layout.firstBit ∧ a / P.layout.grid.rows < P.layout.activeColumns)
+    {publicInputs : List (List CompElliptic.Fields.Pasta.Fp)}
+    (htakes : key.relation.acceptsInstance publicInputs = true)
+    {message : List F128} (hrel : Composition.relationOf key P publicInputs message)
+    (hdata : message.length = P.policy.dataWords)
+    (hpads : PallasTriples key.relation.pallasLayout
+      (Bitz.Bridge.pallasPad P.layout (Composition.bitsOfMessage P message)))
+    (htriples : ∀ circuit, P.setup.circuit = some circuit →
+      Complete.RingSwitch.TriplesHold
+        (fun k => masksOf P.setup.masks.witnessWords (wordOf message) (P.setup.masks.gkr.words + k))
+        (1 + 2 * arity circuit.products))
+    (hsquare : Complete.RingSwitch.BlindSquared P.setup message) {shape : ProofShape}
+    (hshape : key.proofShape? = some shape)
+    (hhas : (honestProof O key P publicInputs message c).HasShape shape)
+    (hfits : (honestProof O key P publicInputs message c).Encodable)
+    (hwork : 10 ≤ Transcript.leadingZeros 4 (O .transcript (Transcript.circuitWorkQuery
+      (((Verifier.circuitTranscript key.header publicInputs
+        (headerProof O P.policy message c)).sample 32).runTables O).1
+      (c.startNonce (Verifier.circuitTranscript key.header publicInputs
+        (headerProof O P.policy message c))))))
+    (hpallasRun : ∃ result e', (honestPallasReduction O key publicInputs
+        (startTranscript O key publicInputs (startProof O key publicInputs P.policy message c))
+        (Bitz.Join.slotValues key.relation (Composition.bitsOfMessage P message))
+        (Bitz.Bridge.pallasPad P.layout (Composition.bitsOfMessage P message))).result O
+        (honestPallasStart key ((key.relation.batch publicInputs (startTranscript O key publicInputs
+          (startProof O key publicInputs P.policy message c))).runTables O).2)
+        = .ok (result, e'))
+    (hbitsRun : ∀ out : Pallas.Output,
+      (key.pallasReduction publicInputs (pallasProof O key P publicInputs message c)
+        (startTranscript O key publicInputs (pallasProof O key P publicInputs message c))).runTables
+        O = .ok out →
+      ∃ sent t', (honestBitSumcheck O key out.batch.words P.layout
+        (Composition.bitsOfMessage P message)).result O out.transcript = .ok (sent, t'))
+    (h5 : ∀ (through : BitSumcheck.Run) (bits : BitSumcheck.Output),
+      (key.bitSumcheckOfBytes publicInputs
+        (honestProof O key P publicInputs message c).encode).runTables O = some (.ok through) →
+      through.bits = .ok bits →
+      Bitz.Join.BitSumcheckClaim P.layout through.pallas.claim bits.terminal
+        (honestColumns key.relation through.pallas.batch.words P.layout
+          (Composition.bitsOfMessage P message)).toList (Composition.bitsOfMessage P message) →
+      BitzStageAccepts O key P.layout message through bits)
+    (hextend : ∀ reduction, reductionOf O key publicInputs
+        (reductionProof O key P publicInputs message c) = some reduction →
+      ∃ extended, Beep.Mask.extend (· * ·) P.policy.maskLayout (Beep.blake3Mixer c.seed)
+        Beep.bounds.scales (honestPacked O c.nonce key P.setup reduction message
+          (reductionProof O key P publicInputs message c)).weights = .ok extended)
+    (hlast : ∀ reduction, reductionOf O key publicInputs
+        (reductionProof O key P publicInputs message c) = some reduction →
+      ∀ extended, Beep.Mask.extend (· * ·) P.policy.maskLayout (Beep.blake3Mixer c.seed)
+        Beep.bounds.scales (honestPacked O c.nonce key P.setup reduction message
+          (reductionProof O key P publicInputs message c)).weights = .ok extended →
+      (ringSwitchSent O c.nonce key P.setup reduction message
+          (reductionProof O key P publicInputs message c)).ok
+        ∧ (openingSent O c.nonce P.policy (honestPacked O c.nonce key P.setup reduction message
+          (reductionProof O key P publicInputs message c)) extended
+          (Opening.honestMessage P.policy c.seed c.pad message) c.firstSalt c.secondSalt).ok) :
+    (key.verify publicInputs (honestProof O key P publicInputs message c).encode).runTables O
+      = true := by
+  -- The fields of the honest proof that the stages read.
+  obtain ⟨hroot, hseed, hvalues, hnonce⟩ := honestProof_header O key P publicInputs message c
+  obtain ⟨hpallasField, hbitsField, hreductionField, hpallasR⟩ :=
+    honestProof_streams O key P publicInputs message c
+  obtain ⟨hrootR, hseedR, hvaluesR⟩ := reductionProof_header O key P publicInputs message c
+  have hstartH : startTranscript O key publicInputs (honestProof O key P publicInputs message c)
+      = startTranscript O key publicInputs (startProof O key publicInputs P.policy message c) :=
+    startTranscript_honestProof O key P publicInputs message c
+  have hstartP1 : startTranscript O key publicInputs (pallasProof O key P publicInputs message c)
+      = startTranscript O key publicInputs (startProof O key publicInputs P.policy message c) :=
+    startTranscript_congr O key publicInputs rfl rfl rfl rfl
+  have hstartR : startTranscript O key publicInputs (reductionProof O key P publicInputs message c)
+      = startTranscript O key publicInputs (startProof O key publicInputs P.policy message c) :=
+    startTranscript_congr O key publicInputs rfl rfl rfl rfl
+  -- The start.
+  have hworkH : 10 ≤ Transcript.leadingZeros 4 (O .transcript (Transcript.circuitWorkQuery
+      (((Verifier.circuitTranscript key.header publicInputs
+        (honestProof O key P publicInputs message c)).sample 32).runTables O).1
+      (honestProof O key P publicInputs message c).nonce)) := by
+    rw [circuitTranscript_congr key.header publicInputs (q := headerProof O P.policy message c)
+      hroot hseed hvalues, hnonce]
+    exact hwork
+  -- The Pallas stream.
+  obtain ⟨result, e', hrun⟩ := hpallasRun
+  have hpallas : ∃ result e', (honestPallasReduction O key publicInputs
+        (startTranscript O key publicInputs (honestProof O key P publicInputs message c))
+        (Bitz.Join.slotValues key.relation (Composition.bitsOfMessage P message))
+        (Bitz.Bridge.pallasPad P.layout (Composition.bitsOfMessage P message))).result O
+        (honestPallasStart key ((key.relation.batch publicInputs (startTranscript O key publicInputs
+          (honestProof O key P publicInputs message c))).runTables O).2)
+        = .ok (result, e') ∧ (honestProof O key P publicInputs message c).pallas = e'.bytes := by
+    refine ⟨result, e', by rw [hstartH]; exact hrun, ?_⟩
+    rw [hpallasField]
+    simp only [pallasProof, withPallas, hrun]
+  -- The bit sumcheck.
+  have hbits : ∀ pallasOut : Pallas.Output,
+      (key.pallasReduction publicInputs (honestProof O key P publicInputs message c)
+        (startTranscript O key publicInputs (honestProof O key P publicInputs message c))).runTables
+        O = .ok pallasOut →
+      ∃ sent t', (honestBitSumcheck O key pallasOut.batch.words P.layout
+          (Composition.bitsOfMessage P message)).result O pallasOut.transcript = .ok (sent, t')
+        ∧ (honestProof O key P publicInputs message c).bits = honestBits key.relation
+          pallasOut.batch.words P.layout (Composition.bitsOfMessage P message) sent.2.1 := by
+    intro pallasOut hout
+    rw [pallasReduction_congr key publicInputs hpallasField, hstartH, ← hstartP1] at hout
+    obtain ⟨sent, t', hb⟩ := hbitsRun pallasOut hout
+    refine ⟨sent, t', hb, ?_⟩
+    rw [hbitsField]
+    simp only [reductionProof, withReduction, withBits, hout, hb]
+  -- The opening stream.
+  have hstart := Complete.Key.startOfBytes_complete hshape hhas hfits htakes hworkH
+  have hopening : ∀ (through : BitSumcheck.Run) (bits : BitSumcheck.Output),
+      (key.bitSumcheckOfBytes publicInputs
+        (honestProof O key P publicInputs message c).encode).runTables O = some (.ok through) →
+      through.bits = .ok bits → ∀ stage : BitzStageAccepts O key P.layout message through bits,
+      OpeningHonest O c.nonce key P.setup P.policy message c.pad through.proof stage.reduction := by
+    intro through bits hthrough hbitsEq stage
+    -- The run's proof is the honest proof.
+    rw [Key.runTables_bitSumcheckOfBytes, Key.runTables_pallasOfBytes] at hthrough
+    have hstart' : (key.startOfBytes publicInputs
+        (honestProof O key P publicInputs message c).encode).runTables O
+        = some (honestProof O key P publicInputs message c,
+          startTranscript O key publicInputs (honestProof O key P publicInputs message c)) := hstart
+    rw [hstart'] at hthrough
+    simp only [Option.map_some, Option.some.injEq] at hthrough
+    cases hp : (key.pallasReduction publicInputs (honestProof O key P publicInputs message c)
+      (startTranscript O key publicInputs (honestProof O key P publicInputs message c))).runTables
+      O with
+    | error _ =>
+      rw [hp] at hthrough
+      exact absurd hthrough (by simp [Except.map])
+    | ok out =>
+      rw [hp] at hthrough
+      simp only [Except.map, Except.ok.injEq] at hthrough
+      subst hthrough
+      simp only at hbitsEq stage ⊢
+      -- What the fifth stage left is what it leaves on the proof through the reduction stream.
+      have hpR : (key.pallasReduction publicInputs (reductionProof O key P publicInputs message c)
+          (startTranscript O key publicInputs (reductionProof O key P publicInputs message c))).runTables
+          O = .ok out := by
+        rw [← hp, pallasReduction_congr key publicInputs (hpallasField.trans hpallasR.symm), hstartR,
+          hstartH]
+      have hbR : (key.bitSumcheck out.batch.words (reductionProof O key P publicInputs message c)
+          out.transcript).runTables O = .ok bits := by
+        rw [bitSumcheck_congr key hbitsField.symm]
+        exact hbitsEq
+      have hzR : (key.bitzReduction out.claim bits.terminal
+          (reductionProof O key P publicInputs message c) bits.transcript).runTables O
+          = some (.ok stage.reduction) := by
+        rw [bitzReduction_congr key hrootR hseedR hvaluesR hbitsField.symm hreductionField.symm]
+        exact stage.accepts
+      have hred : reductionOf O key publicInputs (reductionProof O key P publicInputs message c)
+          = some stage.reduction := by
+        unfold reductionOf
+        rw [hpR]
+        dsimp only
+        rw [hbR]
+        dsimp only
+        rw [hzR]
+      have hext := Classical.choose_spec (hextend stage.reduction hred)
+      generalize Classical.choose (hextend stage.reduction hred) = extended at hext
+      have hpacked : honestPacked O c.nonce key P.setup stage.reduction message
+          (honestProof O key P publicInputs message c)
+          = honestPacked O c.nonce key P.setup stage.reduction message
+            (reductionProof O key P publicInputs message c) :=
+        honestPacked_congr O key message hrootR.symm hseedR.symm hvaluesR.symm hreductionField _ _ _
+      have hsent : ringSwitchSent O c.nonce key P.setup stage.reduction message
+          (honestProof O key P publicInputs message c)
+          = ringSwitchSent O c.nonce key P.setup stage.reduction message
+            (reductionProof O key P publicInputs message c) :=
+        ringSwitchSent_congr O key message hrootR.symm hseedR.symm hvaluesR.symm hreductionField
+          _ _ _
+      refine { extended := extended, firstSalt := c.firstSalt, secondSalt := c.secondSalt,
+               extend := ?_, binding := ?_, root := ?_, opening := ?_, ok := ?_ }
+      · rw [hpacked, hseed]
+        exact hext
+      · rw [bindingPoints_congr P.policy (claim' := bindingStub (honestRoot O P.policy message c)
+          c.seed) (by rw [(honestPacked_fields O c.nonce key P.setup stage.reduction message
+            (honestProof O key P publicInputs message c)).1, hroot]; rfl)
+          (by rw [(honestPacked_fields O c.nonce key P.setup stage.reduction message
+            (honestProof O key P publicInputs message c)).2.1, hseed]; rfl),
+          hvalues, hseed, honestBindingValues, Beep.bindingClaims_bindingBytes]
+        exact evaluationsAt_bindingPoints O P.policy _ _
+      · rw [hroot, hseed]
+        rfl
+      · rw [hpacked, hsent, hseed]
+        rw [show (honestProof O key P publicInputs message c).opening
+            = (withOpening O key P publicInputs message c
+              (reductionProof O key P publicInputs message c)).opening from
+          congrArg Proof.opening (honestProof_eq O key P publicInputs message c)]
+        unfold withOpening
+        dsimp only
+        rw [hred]
+        dsimp only
+        rw [hseedR, hseed, hext]
+      · rw [hpacked, hsent, hseed]
+        exact hlast stage.reduction hred extended hext
+  exact Key.verify_accepts O c.nonce P hlevels hstop hlayout hforms hrange heven hslots htakes hrel
+    hdata hpads htriples hsquare c.pad hshape hhas hfits hworkH hpallas hbits h5 hopening
+
 
 end PQZcash.Hinoki.Complete
