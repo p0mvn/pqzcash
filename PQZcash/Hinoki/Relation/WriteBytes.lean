@@ -11,10 +11,11 @@ import PQZcash.Hinoki.Relation.WriteReader
 `Relation.encode_eq` writes the bytes of a compiled circuit as the bytes of its parts, one after
 another. `Relation.readsAt_front` reads back the first parts: the eight numbers, the slots and
 the equations. `Relation.reads_afterEquations` reads back the next: the tag of factored gates,
-the products and the public cells, and `Relation.reads_afterPublic` the rule of the public
-inputs. Where a tag is not written, the reader looks at the next bytes, and
-`Relation.factoredTag_absent`, `Relation.readsAt_rowLimit` and `Relation.restAfterRule_ne` show
-that they are not the tag.
+the products and the public cells, `Relation.reads_afterPublic` the rule of the public inputs,
+and `Relation.reads_afterRule` the tag and the first bit of the binary circuit, the bit products
+and the point selections. Where a tag is not written, the reader looks at the next bytes, and
+`Relation.factoredTag_absent`, `Relation.readsAt_rowLimit`, `Relation.restAfterRule_ne`,
+`Relation.selections_ne` and `Relation.reads_afterRule` show that they are not the tag.
 Both are for numbers that fit in their bytes (`Relation.Fits`), which halo2's types give.
 `Relation.parse_encode` gives the round trip from them, from what the checks of
 `Relation.parse` ask of the circuit (`Relation.Compiled`), which halo2's compiler guarantees,
@@ -23,12 +24,15 @@ and from the reading of the parts that are left (`Relation.ReadsRest`).
 ## What is proved, and what is not
 
 Proved: `Relation.encode_eq`, `Relation.readsAt_front`, `Relation.factoredTag_absent`,
-`Relation.reads_afterEquations`, `Relation.reads_afterPublic`, `Relation.reads_relation` and
-`Relation.parse_encode`.
+`Relation.reads_afterEquations`, `Relation.reads_afterPublic`, `Relation.reads_afterRule`,
+`Relation.reads_relation` and `Relation.parse_encode`.
 
-Not proved: that the reader reads back the parts after the rule of the public inputs: the binary
-circuit, the bit products and the point selections. `Relation.ReadsRest`
-holds it, and `Relation.parse_encode` takes it as a hypothesis.
+Not proved: that `Relation.Reader.binaryCircuit` reads the binary section back from where its
+bytes are in the compiled circuit. `encode` copies the section's bytes, and they give the
+section back when they are read alone (`Relation.binaryCounted`); the reader looks at the bytes
+by their place in the whole array, and at its end it looks for the tag of a placement, which can
+reach past the section into the bytes after it. `Relation.ReadsRest` holds it, and
+`Relation.parse_encode` takes it as a hypothesis.
 -/
 
 namespace PQZcash.Hinoki
@@ -1082,6 +1086,371 @@ theorem reads_afterPublic (r : Relation) (h : r.InstanceFits)
   exact reads_bind hrule hrest
 
 
+
+namespace Reader
+
+/-- Read the rest of a compiled circuit after its binary circuit: the last lines of
+`Relation.Reader.relation`. -/
+def afterBinary (front : Front) (factored : Bool) (products : Array Product)
+    (publicCells : Array PublicCell) (instanceRule : InstanceRule)
+    (binary : Option BinarySection) : Reader Relation := do
+  let mut bitProducts := #[]
+  if ← tag? "batched Pallas bit products v1" then
+    let count ← u64
+    if count = 0 then throw "bit products are announced, and there are none"
+    bitProducts ← many count do
+      let equation ← u64
+      let output ← u32
+      let left ← u32
+      let right ← u32
+      return ({ equation := equation, output := output, left := left, right := right } : BitProduct)
+  let mut selections := #[]
+  if ← tag? "shared Pallas point selection v2" then
+    let count ← u64
+    if count = 0 then throw "point selections are announced, and there are none"
+    selections ← many count do
+      let rowCount ← u64
+      let coefficients ← many 2048 field
+      let rows ← many rowCount do
+        let equation ← u64
+        let low ← options 8
+        let middle ← options 8
+        let high ← options 16
+        return ({ equation := equation, low := low, middle := middle, high := high } : SelectionRow)
+      return ({ coefficients := coefficients.toList, rows := rows.toList } : Selection)
+  return {
+    bits := front.bits
+    rows := front.rows
+    adviceLength := front.adviceLength
+    slots := front.slots
+    equations := front.equations
+    factored := factored
+    products := products
+    publicCells := publicCells
+    instanceColumns := front.instanceColumns
+    instanceRule := instanceRule
+    binary := binary
+    bitProducts := bitProducts
+    selections := selections }
+/-- The reader of the parts after the rule of the public inputs reads the binary circuit if its
+tag is there, and then the rest. -/
+theorem afterRule_eq (front : Front) (factored : Bool) (products : Array Product)
+    (publicCells : Array PublicCell) (instanceRule : InstanceRule) :
+    afterRule front factored products publicCells instanceRule = (do
+      if ← tag? "binary circuit placement v1" then
+        afterBinary front factored products publicCells instanceRule (some (← binarySection))
+      else afterBinary front factored products publicCells instanceRule none) := rfl
+
+/-- The reader `m`, started where the bytes `x` start, after any bytes and with nothing after
+`x`, returns `value` and stops at the end. -/
+def ReadsEnd {α : Type} (m : Reader α) (x : ByteArray) (value : α) : Prop :=
+  ∀ before : ByteArray, Reads m (before ++ x) before.size value (before.size + x.size)
+
+/-- Reading to the end composes with reading a part before it. -/
+theorem readsEnd_bind {α β : Type} {m : Reader α} {f : α → Reader β} {x y : ByteArray} {a : α}
+    {b : β} (hm : ReadsAt m x a) (hf : ReadsEnd (f a) y b) : ReadsEnd (m >>= f) (x ++ y) b := by
+  intro before
+  have h1 := hm before y
+  have h2 := hf (before ++ x)
+  rw [ByteArray.size_append] at h2
+  rw [← ByteArray.append_assoc, ByteArray.size_append, ← Nat.add_assoc]
+  exact reads_bind h1 h2
+
+/-- A tag that is not there is read as not there, before bytes that do not start with it. -/
+theorem readsEnd_tag_absent {β : Type} (tag : String) {f : Bool → Reader β} {y : ByteArray}
+    {b : β} (hne : y.extract 0 tag.toUTF8.size ≠ tag.toUTF8) (hf : ReadsEnd (f false) y b) :
+    ReadsEnd (tag? tag >>= f) y b := fun before =>
+  reads_bind (reads_tag_absent tag before y hne) (hf before)
+
+/-- A reader that returns a value without reading reads it at the end. -/
+theorem readsEnd_pure {α : Type} (value : α) : ReadsEnd (pure value) .empty value := by
+  intro before
+  rw [ByteArray.append_empty, ByteArray.size_empty, Nat.add_zero]
+  rfl
+
+end Reader
+
+/-- The bytes of an optional slot: a byte 1 and the slot, or a byte 0. -/
+def optionBytes : Option ℕ → ByteArray
+  | none => leBytes 1 0
+  | some slot => leBytes 1 1 ++ leBytes 4 slot
+
+/-- The bytes of a list of optional slots are those of each, one after another. -/
+theorem optionsBytes_eq (slots : List (Option ℕ)) :
+    optionsBytes slots = catMap optionBytes slots := by
+  unfold optionsBytes putOptions catMap
+  refine foldl_congr_fun ?_ _ _
+  intro out slot
+  cases slot with
+  | none =>
+    show out.push 0 = out ++ leBytes 1 0
+    rw [leBytes_one, push_eq]
+    rfl
+  | some slot =>
+    show putLE (out.push 1) 4 slot = out ++ (leBytes 1 1 ++ leBytes 4 slot)
+    rw [putLE_eq_leBytes, leBytes_one, push_eq out, ByteArray.append_assoc]
+    rfl
+
+/-- **A list of optional slots reads back**, for slots below `2 ^ 32`. -/
+theorem readsAt_options (slots : List (Option ℕ))
+    (h : ∀ slot ∈ slots, ∀ s, slot = some s → s < 2 ^ 32) :
+    ReadsAt (options slots.length) (optionsBytes slots) slots := by
+  rw [optionsBytes_eq]
+  unfold options
+  refine readsAt_of_value_eq (readsAt_map (fun slots : Array (Option ℕ) => slots.toList)
+    (readsAt_many _ optionBytes slots ?_)) (by simp)
+  intro slot hslot
+  refine readsAt_get_bind fun start => ?_
+  cases slot with
+  | none =>
+    exact readsAt_of_eq (readsAt_bind (readsAt_number (n := 0) (by decide)) (readsAt_pure _))
+      ByteArray.append_empty
+  | some s =>
+    exact readsAt_bind (readsAt_number (n := 1) (by decide))
+      (readsAt_map _ (readsAt_number (lt_of_lt_of_eq (h _ hslot s rfl) (by decide))))
+
+/-- The parts of a compiled circuit after the rule of its public inputs fit in the bytes that
+they are written in. The paths are under `halo2_proofs/src/plonk/hinoki/`. -/
+structure TailFits (r : Relation) : Prop where
+  /-- The first bit of the binary circuit is a `usize` written `as u64`
+  (`proof/keygen.rs:211`). -/
+  binaryStart : ∀ binary, r.binary = some binary → binary.start < 2 ^ 64
+  /-- The number of bit products is a `usize` written `as u64` (`proof/keygen.rs:219`). -/
+  bitProductsSize : r.bitProducts.size < 2 ^ 64
+  /-- A bit product's equation is a `usize` written `as u64`, and its three slots are `Var`s,
+  which are `u32` (`proof/keygen.rs:221-224`, `circuit/relation/mod.rs:29`). -/
+  bitProducts : ∀ product ∈ r.bitProducts.toList, product.equation < 2 ^ 64
+    ∧ product.output < 2 ^ 32 ∧ product.left < 2 ^ 32 ∧ product.right < 2 ^ 32
+  /-- The number of point selections is a `usize` written `as u64` (`proof/keygen.rs:229`). -/
+  selectionsSize : r.selections.size < 2 ^ 64
+  /-- A point selection has 2048 coefficients, 16 for each of the two coordinates of each of
+  its 64 pairs, which `SplitSelection::absorb` writes all (`circuit/relation/split_lookup.rs:31-35`,
+  64 from `:158`); its number of queries and each query's equation are `usize`s written
+  `as u64` (`:30`, `:37`); a query has 8, 8 and 16 optional slots, its types
+  `[Option<Var>; 8]`, `[Option<Var>; 8]` and `[Option<Var>; 16]` (`:23-25`), and each slot is a
+  `Var`, which is `u32` (`:40`). -/
+  selections : ∀ selection ∈ r.selections.toList, selection.coefficients.length = 2048
+    ∧ selection.rows.length < 2 ^ 64
+    ∧ ∀ row ∈ selection.rows, row.equation < 2 ^ 64 ∧ row.low.length = 8
+      ∧ row.middle.length = 8 ∧ row.high.length = 16
+      ∧ ∀ slot ∈ row.low ++ row.middle ++ row.high, ∀ s, slot = some s → s < 2 ^ 32
+
+/-- **A bit product reads back**, for numbers that fit in their bytes. -/
+theorem readsAt_bitProduct (product : BitProduct) (h : product.equation < 2 ^ 64
+    ∧ product.output < 2 ^ 32 ∧ product.left < 2 ^ 32 ∧ product.right < 2 ^ 32) :
+    ReadsAt (do
+      let equation ← u64
+      let output ← u32
+      let left ← u32
+      let right ← u32
+      return (⟨equation, output, left, right⟩ : BitProduct))
+      (bitProductBytes product) product :=
+  readsAt_bind (readsAt_number (lt_of_lt_of_eq h.1 (by decide)))
+    (readsAt_bind (readsAt_number (lt_of_lt_of_eq h.2.1 (by decide)))
+      (readsAt_bind (readsAt_number (lt_of_lt_of_eq h.2.2.1 (by decide)))
+        (readsAt_map (fun right =>
+          (⟨product.equation, product.output, product.left, right⟩ : BitProduct))
+          (readsAt_number (lt_of_lt_of_eq h.2.2.2 (by decide))))))
+
+/-- **A query of a point selection reads back**, for lists of 8, 8 and 16 optional slots
+and numbers that fit in their bytes. -/
+theorem readsAt_selectionRow (row : SelectionRow) (h : row.equation < 2 ^ 64 ∧ row.low.length = 8
+      ∧ row.middle.length = 8 ∧ row.high.length = 16
+      ∧ ∀ slot ∈ row.low ++ row.middle ++ row.high, ∀ s, slot = some s → s < 2 ^ 32) :
+    ReadsAt (do
+      let equation ← u64
+      let low ← options 8
+      let middle ← options 8
+      let high ← options 16
+      return ({ equation := equation, low := low, middle := middle, high := high } : SelectionRow))
+      (selectionRowBytes row) row := by
+  obtain ⟨hequation, hlow, hmiddle, hhigh, hslots⟩ := h
+  have hl := readsAt_options row.low (fun slot hslot => hslots slot (by simp [hslot]))
+  have hm := readsAt_options row.middle (fun slot hslot => hslots slot (by simp [hslot]))
+  have hh := readsAt_options row.high (fun slot hslot => hslots slot (by simp [hslot]))
+  rw [hlow] at hl
+  rw [hmiddle] at hm
+  rw [hhigh] at hh
+  exact readsAt_bind (readsAt_number (lt_of_lt_of_eq hequation (by decide)))
+    (readsAt_bind hl (readsAt_bind hm (readsAt_map (fun high =>
+      (⟨row.equation, row.low, row.middle, high⟩ : SelectionRow)) hh)))
+
+/-- **A point selection reads back**, for 2048 coefficients and queries that fit. -/
+theorem readsAt_selection (selection : Selection) (h : selection.coefficients.length = 2048
+    ∧ selection.rows.length < 2 ^ 64
+    ∧ ∀ row ∈ selection.rows, row.equation < 2 ^ 64 ∧ row.low.length = 8
+      ∧ row.middle.length = 8 ∧ row.high.length = 16
+      ∧ ∀ slot ∈ row.low ++ row.middle ++ row.high, ∀ s, slot = some s → s < 2 ^ 32) :
+    ReadsAt (do
+      let rowCount ← u64
+      let coefficients ← many 2048 field
+      let rows ← many rowCount do
+        let equation ← u64
+        let low ← options 8
+        let middle ← options 8
+        let high ← options 16
+        return ({ equation := equation, low := low, middle := middle, high := high } : SelectionRow)
+      return ({ coefficients := coefficients.toList, rows := rows.toList } : Selection))
+      (selectionBytes selection) selection := by
+  obtain ⟨hcoefficients, hrows, hrow⟩ := h
+  have hc := readsAt_many field (fun x => leBytes 32 x.val) selection.coefficients
+    (fun x _ => readsAt_field x)
+  rw [hcoefficients] at hc
+  exact readsAt_bind (readsAt_number (lt_of_lt_of_eq hrows (by decide)))
+    (readsAt_bind hc (readsAt_map (fun rows : Array SelectionRow =>
+      (⟨selection.coefficients.toArray.toList, rows.toList⟩ : Selection))
+      (readsAt_many _ selectionRowBytes selection.rows fun row hmem =>
+        readsAt_selectionRow row (hrow row hmem))))
+
+/-- What is read to the end as a value is read as a value equal to it. -/
+theorem readsEnd_of_value_eq {α : Type} {m : Reader α} {x : ByteArray} {value value' : α}
+    (h : ReadsEnd m x value) (hvalue : value = value') : ReadsEnd m x value' := hvalue ▸ h
+
+/-- No bytes do not start with a tag. -/
+theorem extract_empty_ne (tag : String) (h : 0 < tag.toUTF8.size) :
+    ByteArray.empty.extract 0 tag.toUTF8.size ≠ tag.toUTF8 := by
+  intro heq
+  have := congrArg ByteArray.size heq
+  rw [ByteArray.size_extract, ByteArray.size_empty] at this
+  omega
+
+/-- The bytes of the point selections do not start with a tag whose first byte is not `s`. -/
+theorem selections_ne (r : Relation) (tag : String) (hsize : 0 < tag.toUTF8.size)
+    (h0 : tag.toUTF8[0]!.toNat ≠ 115) :
+    (selectionsBytes r).extract 0 tag.toUTF8.size ≠ tag.toUTF8 := by
+  by_cases hs : r.selections.isEmpty
+  · simp only [selectionsBytes, hs, ite_true]
+    exact extract_empty_ne tag hsize
+  · simp only [selectionsBytes, hs, Bool.false_eq_true, ite_false, ByteArray.append_assoc]
+    exact extract_ne_of_getElem!_ne (i := 0) (by decide) hsize
+      (fun heq => h0 (by rw [← heq]; decide))
+
+/-- **The bit products and the point selections read back**, to the end of the bytes, for a
+circuit whose parts fit (`Relation.TailFits`). Where a tag is not written, the bytes that
+follow are the other tag, whose first byte differs, or none. -/
+theorem readsEnd_afterBinary (r : Relation) (h : r.TailFits) :
+    ReadsEnd (afterBinary (Front.ofRelation r) r.factored r.products r.publicCells
+      r.instanceRule r.binary) (bitProductsBytes r ++ selectionsBytes r) r := by
+  unfold afterBinary
+  by_cases hbp : r.bitProducts.isEmpty
+  · have hbpEq : r.bitProducts = #[] := by simpa using hbp
+    rw [show bitProductsBytes r = .empty by simp only [bitProductsBytes, hbp, ite_true],
+      ByteArray.empty_append]
+    refine readsEnd_tag_absent _ (selections_ne r _ (by decide) (by decide)) ?_
+    simp only [Bool.false_eq_true, ite_false]
+    by_cases hs : r.selections.isEmpty
+    · have hsEq : r.selections = #[] := by simpa using hs
+      rw [show selectionsBytes r = .empty by simp only [selectionsBytes, hs, ite_true]]
+      refine readsEnd_tag_absent _ (extract_empty_ne _ (by decide)) ?_
+      simp only [Bool.false_eq_true, ite_false]
+      refine readsEnd_of_value_eq (readsEnd_pure _) ?_
+      rw [← hbpEq, ← hsEq]
+      rfl
+    · have hne : r.selections.size ≠ 0 := by simpa using hs
+      rw [show selectionsBytes r = "shared Pallas point selection v2".toUTF8
+        ++ (leBytes 8 r.selections.size ++ (catMap selectionBytes r.selections.toList
+          ++ ByteArray.empty)) by
+        simp only [selectionsBytes, hs, Bool.false_eq_true, ite_false, ByteArray.append_assoc,
+          ByteArray.append_empty]]
+      refine readsEnd_bind (readsAt_tag _) ?_
+      simp only [ite_true]
+      refine readsEnd_bind (readsAt_number (lt_of_lt_of_eq h.selectionsSize (by decide))) ?_
+      simp only [hne, ite_false]
+      refine readsEnd_bind (readsAt_many _ selectionBytes r.selections.toList
+        fun selection hmem => readsAt_selection selection (h.selections selection hmem)) ?_
+      refine readsEnd_of_value_eq (readsEnd_pure _) ?_
+      rw [← hbpEq]
+      rfl
+  · have hbpne : r.bitProducts.size ≠ 0 := by simpa using hbp
+    rw [show bitProductsBytes r = "batched Pallas bit products v1".toUTF8
+      ++ (leBytes 8 r.bitProducts.size ++ catMap bitProductBytes r.bitProducts.toList) by
+      simp only [bitProductsBytes, hbp, Bool.false_eq_true, ite_false, ByteArray.append_assoc]]
+    simp only [ByteArray.append_assoc]
+    refine readsEnd_bind (readsAt_tag _) ?_
+    simp only [ite_true]
+    refine readsEnd_bind (readsAt_number (lt_of_lt_of_eq h.bitProductsSize (by decide))) ?_
+    simp only [hbpne, ite_false]
+    refine readsEnd_bind (readsAt_many _ bitProductBytes r.bitProducts.toList
+      fun product hmem => readsAt_bitProduct product (h.bitProducts product hmem)) ?_
+    by_cases hs : r.selections.isEmpty
+    · have hsEq : r.selections = #[] := by simpa using hs
+      rw [show selectionsBytes r = .empty by simp only [selectionsBytes, hs, ite_true]]
+      refine readsEnd_tag_absent _ (extract_empty_ne _ (by decide)) ?_
+      simp only [Bool.false_eq_true, ite_false]
+      refine readsEnd_of_value_eq (readsEnd_pure _) ?_
+      rw [← hsEq]
+      rfl
+    · have hne : r.selections.size ≠ 0 := by simpa using hs
+      rw [show selectionsBytes r = "shared Pallas point selection v2".toUTF8
+        ++ (leBytes 8 r.selections.size ++ (catMap selectionBytes r.selections.toList
+          ++ ByteArray.empty)) by
+        simp only [selectionsBytes, hs, Bool.false_eq_true, ite_false, ByteArray.append_assoc,
+          ByteArray.append_empty]]
+      refine readsEnd_bind (readsAt_tag _) ?_
+      simp only [ite_true]
+      refine readsEnd_bind (readsAt_number (lt_of_lt_of_eq h.selectionsSize (by decide))) ?_
+      simp only [hne, ite_false]
+      refine readsEnd_bind (readsAt_many _ selectionBytes r.selections.toList
+        fun selection hmem => readsAt_selection selection (h.selections selection hmem)) ?_
+      exact readsEnd_pure _
+
+/-- **The parts after the rule of the public inputs read back**, for a circuit whose parts fit
+(`Relation.TailFits`), if the binary circuit reads back from where it is in the bytes of the
+compiled circuit (`hbinary`). Where the tag of the binary circuit is not written, the bytes
+that follow start with another tag: the second byte of the bit products' tag, and the first of
+the point selections', differ from it. -/
+theorem reads_afterRule (r : Relation) (h : r.TailFits)
+    (hbinary : ∀ binary, r.binary = some binary → Reads (binaryCircuit binary.start) r.encode
+      (ruleEnd r ++ "binary circuit placement v1".toUTF8 ++ leBytes 8 binary.start).size binary
+      (ruleEnd r ++ binaryBytes r.binary).size) :
+    Reads (Reader.afterRule (Front.ofRelation r) r.factored r.products r.publicCells
+      r.instanceRule) r.encode (ruleEnd r).size r r.encode.size := by
+  have henc : r.encode = ruleEnd r ++ binaryBytes r.binary
+      ++ (bitProductsBytes r ++ selectionsBytes r) := by
+    rw [encode_eq, ruleEnd, productsEnd, frontBytes]; simp only [ByteArray.append_assoc]
+  have hend := readsEnd_afterBinary r h (ruleEnd r ++ binaryBytes r.binary)
+  rw [← henc, ← ByteArray.size_append, ← henc] at hend
+  rw [Reader.afterRule_eq]
+  cases hb : r.binary with
+  | none =>
+    rw [hb] at hend henc
+    have hne : (bitProductsBytes r ++ selectionsBytes r).extract 0
+        "binary circuit placement v1".toUTF8.size ≠ "binary circuit placement v1".toUTF8 := by
+      by_cases hbp : r.bitProducts.isEmpty
+      · rw [show bitProductsBytes r = .empty by simp only [bitProductsBytes, hbp, ite_true],
+          ByteArray.empty_append]
+        exact selections_ne r _ (by decide) (by decide)
+      · simp only [bitProductsBytes, hbp, Bool.false_eq_true, ite_false, ByteArray.append_assoc]
+        exact extract_ne_of_getElem!_ne (i := 1) (by decide) (by decide) (by decide)
+    have habsent := reads_tag_absent _ (ruleEnd r) _ hne
+    simp only [binaryBytes, ByteArray.append_empty] at henc hend
+    rw [← henc] at habsent
+    exact reads_bind habsent hend
+  | some binary =>
+    rw [hb] at hend henc hbinary
+    have hstart := h.binaryStart binary hb
+    simp only [binaryBytes] at henc hend hbinary
+    have htag := readsAt_tag "binary circuit placement v1" (ruleEnd r)
+      (leBytes 8 binary.start ++ binary.bytes ++ (bitProductsBytes r ++ selectionsBytes r))
+    have hnumber := readsAt_number (width := 8) (n := binary.start)
+      (lt_of_lt_of_eq hstart (by decide)) (ruleEnd r ++ "binary circuit placement v1".toUTF8)
+      (binary.bytes ++ (bitProductsBytes r ++ selectionsBytes r))
+    have hencTag : r.encode = ruleEnd r ++ "binary circuit placement v1".toUTF8
+        ++ (leBytes 8 binary.start ++ binary.bytes
+          ++ (bitProductsBytes r ++ selectionsBytes r)) := by
+      rw [henc]; simp only [ByteArray.append_assoc]
+    have hencNumber : r.encode = ruleEnd r ++ "binary circuit placement v1".toUTF8
+        ++ putLE .empty 8 binary.start
+          ++ (binary.bytes ++ (bitProductsBytes r ++ selectionsBytes r)) := by
+      rw [henc]; simp only [ByteArray.append_assoc]; rfl
+    rw [← hencTag, ← ByteArray.size_append] at htag
+    rw [← hencNumber, ← ByteArray.size_append] at hnumber
+    refine reads_bind htag ?_
+    show Reads ((u64 >>= binaryCircuit) >>= fun binary => afterBinary _ _ _ _ _ (some binary))
+      _ _ _ _
+    exact reads_bind (reads_bind hnumber (hbinary binary rfl)) hend
+
+
 end
 
 end Relation
@@ -1113,7 +1482,8 @@ structure Relation.Compiled (r : Relation) : Prop where
 
 /-- The numbers of a compiled circuit fit in the bytes that they are written in, as far as the
 round trip is proved: its front (`Relation.FrontFits`), its products and public cells
-(`Relation.ProductsFit`), and the rule of its public inputs (`Relation.InstanceFits`). -/
+(`Relation.ProductsFit`), the rule of its public inputs (`Relation.InstanceFits`), and the parts
+after it (`Relation.TailFits`). -/
 structure Relation.Fits (r : Relation) : Prop where
   /-- The front fits. -/
   front : r.FrontFits
@@ -1121,19 +1491,25 @@ structure Relation.Fits (r : Relation) : Prop where
   products : r.ProductsFit
   /-- The rule of the public inputs fits. -/
   instanceRule : r.InstanceFits
+  /-- The parts after the rule fit. -/
+  tail : r.TailFits
 
-/-- What is left open of the reader's round trip: the reader of the parts after the rule of
-the public inputs, started where they start in the bytes of the compiled circuit, reads the
-circuit and stops at the last byte. Those parts are the binary circuit, the bit products and
-the point selections. -/
+/-- What is left open of the reader's round trip: the reader of the binary circuit, started
+where its bytes start in the bytes of the compiled circuit, after its tag and its first bit,
+reads the circuit's binary section and stops where the section's bytes end. `encode` copies the
+section's bytes (`Relation.binaryBytes`), and the reader walks them; read alone they give the
+section back (`Relation.binaryCounted`, in `Relation.Compiled`), and what is open is that they
+give the same where they are, with the bytes of the compiled circuit after them. -/
 structure Relation.ReadsRest (r : Relation) : Prop where
-  /-- The parts after the rule of the public inputs read back. -/
-  afterRule : Relation.Reader.Reads
-    (Relation.Reader.afterRule (Relation.Front.ofRelation r) r.factored r.products
-      r.publicCells r.instanceRule) r.encode (Relation.ruleEnd r).size r r.encode.size
+  /-- The binary section reads back from where it is. -/
+  binary : ∀ binary, r.binary = some binary → Relation.Reader.Reads
+    (Relation.Reader.binaryCircuit binary.start) r.encode
+    (Relation.ruleEnd r ++ "binary circuit placement v1".toUTF8
+      ++ Relation.leBytes 8 binary.start).size binary
+    (Relation.ruleEnd r ++ Relation.binaryBytes r.binary).size
 
 /-- **The reader reads a compiled circuit from its bytes**, to the last byte, if its numbers
-fit in their bytes and the parts after the rule of the public inputs read back. -/
+fit in their bytes and its binary circuit reads back from where it is. -/
 theorem Relation.reads_relation {r : Relation} (hfits : r.Fits) (hrest : r.ReadsRest) :
     Relation.Reader.Reads Relation.Reader.relation r.encode 0 r r.encode.size := by
   obtain ⟨suffix, hsuffix⟩ : ∃ suffix, r.encode = Relation.frontBytes r ++ suffix :=
@@ -1148,11 +1524,12 @@ theorem Relation.reads_relation {r : Relation} (hfits : r.Fits) (hrest : r.Reads
   rw [Relation.Reader.relation_eq]
   exact Relation.Reader.reads_bind hfront
     (Relation.reads_afterEquations r hfits.products
-      (Relation.reads_afterPublic r hfits.instanceRule hrest.afterRule))
+      (Relation.reads_afterPublic r hfits.instanceRule
+        (Relation.reads_afterRule r hfits.tail hrest.binary)))
 
 /-- **A compiled circuit reads back from its bytes**, if it has what `Relation.parse` checks
-(`Relation.Compiled`), its numbers fit in their bytes (`Relation.Fits`), and the parts after
-the rule of the public inputs read back (`Relation.ReadsRest`, which is not proved). -/
+(`Relation.Compiled`), its numbers fit in their bytes (`Relation.Fits`), and its binary
+circuit reads back from where it is (`Relation.ReadsRest`, which is not proved). -/
 theorem Relation.parse_encode {r : Relation} (hr : r.Compiled) (hfits : r.Fits)
     (hrest : r.ReadsRest) : Relation.parse r.encode = .ok r := by
   have hread : (Relation.Reader.relation.run r.encode).run 0 = .ok (r, r.encode.size) :=
