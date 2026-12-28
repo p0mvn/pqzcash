@@ -222,6 +222,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasNamed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasOwn
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPoint
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSacrificeTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSacrificed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSplit
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStage
@@ -6072,3 +6073,14 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.primeAcceptTest_eq
 assert_computable PQZcash.Polynomial.agreeTest
 assert_axioms PQZcash.Polynomial.eq_iff_eval_points
 assert_axioms PQZcash.Polynomial.agreeTest_iff
+
+-- The tests of the sets of the third stage's sacrifices
+-- (`Composition/Verifier/PallasSacrificeTest.lean`). `+choice`: every operation of the Pallas
+-- base field reaches the proof fields of its `Field` instance, which use `Classical.choice`
+-- (`a - b` alone does); nothing that is computed uses it.
+assert_computable PQZcash.Hinoki.Composition.sacrificeQuotient +choice
+assert_axioms PQZcash.Hinoki.Composition.mem_sacrificeSet_iff
+assert_computable PQZcash.Hinoki.Composition.ownSetsTest +choice
+assert_axioms PQZcash.Hinoki.Composition.ownSetsTest_iff
+assert_computable PQZcash.Hinoki.Composition.batchSacrificeSetsTest +choice
+assert_axioms PQZcash.Hinoki.Composition.batchSacrificeSetsTest_iff
