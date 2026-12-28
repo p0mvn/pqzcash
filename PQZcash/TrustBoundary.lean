@@ -95,6 +95,7 @@ import PQZcash.Hinoki.RingSwitch.WriteCircuit
 import PQZcash.Hinoki.Soundness.Beep
 import PQZcash.Hinoki.Soundness.Beep.Analysis
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Computed
+import PQZcash.Hinoki.Soundness.Beep.Analysis.DeepTest
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Tests
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Deep
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Encoder
@@ -6585,3 +6586,14 @@ assert_computable PQZcash.Hinoki.Composition.Limits.PrimeLimit.decidable +choice
 assert_computable PQZcash.Hinoki.Composition.Limits.PositionsLimit.decidable +choice
 assert_computable PQZcash.Hinoki.Composition.Limits.LimitMet.decidable +choice
 assert_computable PQZcash.Hinoki.Composition.limitMetTest +choice
+
+/-! ## The opening's remaining sets, tested (piece find-c, round 3) -/
+
+-- A pretender and the challenges with one, decided by searches through every message and every
+-- set of positions (`Soundness/Beep/Analysis/DeepTest.lean`).
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.correlatedTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.correlatedTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.pretenderTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.pretenderTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.deepSetTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.deepSetTest_iff
