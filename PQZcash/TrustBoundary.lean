@@ -7284,10 +7284,9 @@ assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_seven
 assert_computable PQZcash.Hinoki.Composition.pairsFinder +choice
 
 -- The break of a log (`Soundness/Composition/Find/Break.lean`): the finders of the classes of
--- the five stages and of the events joined in the order of `classesOf` and `pairsOf`, with the
--- finders of the sixth stage as a parameter for now (those of the other four stages and of the
--- events are in); its scan returns the witness of the class or event, with its place. And the reduction with the break returned
--- (`Soundness/Bound/BreakFound.lean`).
+-- the five stages and of the events joined in the order of `classesOf` and `pairsOf`; its scan
+-- returns the witness of the class or event, with its place. And the reduction with the break
+-- returned (`Soundness/Bound/BreakFound.lean`).
 assert_computable PQZcash.Hinoki.Composition.breakFinder +choice
 assert_computable PQZcash.Hinoki.Composition.breakOf +choice
 assert_axioms PQZcash.Hinoki.Composition.isSome_breakOf_iff
