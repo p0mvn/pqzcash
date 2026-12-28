@@ -202,6 +202,7 @@ import PQZcash.Hinoki.Soundness.KeyConditions.Parse
 import PQZcash.Hinoki.Soundness.KeyConditions.Read
 import PQZcash.Hinoki.Soundness.Lookup
 import PQZcash.Hinoki.Soundness.Lookup.Equations
+import PQZcash.Hinoki.Soundness.Lookup.Evaluate
 import PQZcash.Hinoki.Soundness.Lookup.Projection
 import PQZcash.Hinoki.Soundness.Pallas
 import PQZcash.Hinoki.Soundness.Pallas.Batch
@@ -4440,3 +4441,10 @@ assert_axioms PQZcash.Hinoki.Bitz.card_primes_ge
 assert_axioms PQZcash.Hinoki.Bitz.two_mul_two_pow_lt
 assert_axioms PQZcash.Hinoki.Bitz.centralBinom_le_mul_pow
 assert_axioms PQZcash.Hinoki.Bitz.prod_small_primes_le
+
+/-! ## What the lookups' equations mean -/
+
+-- halo2's evaluation of a point selection (`SplitSelection::evaluate`), transcribed loop for loop
+-- (`PQZcash/Hinoki/Soundness/Lookup/Evaluate.lean`), adds to each equation in the array what the
+-- model's reading of the selection (`Lookup.added`) adds to it.
+assert_axioms PQZcash.Hinoki.Pallas.Lookup.getD_evaluate
