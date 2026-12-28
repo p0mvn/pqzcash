@@ -146,8 +146,12 @@ import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.CircuitWork
 import PQZcash.Hinoki.Soundness.Composition.Consumes
 import PQZcash.Hinoki.Soundness.Composition.Counted
+import PQZcash.Hinoki.Soundness.Composition.Find.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
+import PQZcash.Hinoki.Soundness.Composition.Find.Search
+import PQZcash.Hinoki.Soundness.Composition.Find.Sets
 import PQZcash.Hinoki.Soundness.Composition.Find.States
+import PQZcash.Hinoki.Soundness.Composition.Find.Work
 import PQZcash.Hinoki.Soundness.Composition.Limits.Agree
 import PQZcash.Hinoki.Soundness.Composition.Limits.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Limits.Bitz
@@ -6395,3 +6399,72 @@ assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.get_bind
 assert_computable PQZcash.Hinoki.Composition.BitzTie.circuitOfEntry
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.circuitOfEntry_eq_some_iff
 assert_computable PQZcash.Hinoki.Composition.BitzTie.circuitAt
+-- The search behind a test (`Composition/Find/Search.lean`, `Blocks.lean`, `Work.lean`,
+-- `Sets.lean`). A class behind a proof of work or a test names a transcript, functions that
+-- give the answers of the log, and an entry of the log. The functions are the answers of the
+-- log (`answersOf`), the entry one of its splits (`splitsOf`), and the transcript one that is
+-- read from its queries, so the property is a search that is computed (`Finder.ofSplits`), with
+-- the scan for two digests that agree in their first 32 bytes (`Finder.withoutHalfCollision`).
+-- The pins with `+choice` take it only through proofs, which are erased: the lemma that a
+-- decision is given with (`decidable_of_iff` with `inBlock_iff`, `touchesWork_iff`,
+-- `exists_split_iff_mem`) and the lemmas in the fields of a finder (`exists_split_iff`). What
+-- they run (`stepsOf?`, `splitsOf`, `answersOf`, `Finder.ofSearch`, the lists of candidates)
+-- is pinned without it.
+assert_axioms PQZcash.Hinoki.Transcript.encode_append
+assert_axioms PQZcash.Hinoki.Transcript.stepsAfter?_eq_some_iff
+assert_axioms PQZcash.Hinoki.Composition.answersOf_of_mem
+assert_axioms PQZcash.Hinoki.Composition.agrees_answersOf
+assert_axioms PQZcash.Hinoki.Composition.run_eq_of_agree
+assert_axioms PQZcash.Hinoki.Composition.run_answersOf
+assert_axioms PQZcash.Hinoki.Composition.mem_splitsOf
+assert_axioms PQZcash.Hinoki.Composition.exists_split_iff_mem
+assert_axioms PQZcash.Hinoki.Composition.exists_split_iff
+assert_axioms PQZcash.Hinoki.Composition.mem_transcriptInputs
+assert_axioms PQZcash.Hinoki.Composition.mem_transcriptAnswers
+assert_axioms PQZcash.Hinoki.Composition.mem_digestStates
+assert_axioms PQZcash.Hinoki.Composition.mem_sampledStates
+assert_axioms PQZcash.Hinoki.Composition.mem_prefixesOf
+assert_axioms PQZcash.Hinoki.Composition.mem_prefixStates
+assert_axioms PQZcash.Hinoki.Composition.mem_workNonces
+assert_axioms PQZcash.Hinoki.Composition.mem_circuitNonces
+assert_axioms PQZcash.Hinoki.Composition.stepsOf?_eq_some_iff
+assert_axioms PQZcash.Hinoki.Composition.toList_firstBytes_blockOfBytes
+assert_axioms PQZcash.Hinoki.Composition.afterSamples_eq
+assert_axioms PQZcash.Hinoki.Composition.inBlock_iff
+assert_axioms PQZcash.Hinoki.Composition.block_answersOf
+assert_axioms PQZcash.Hinoki.Composition.touchesWork_iff
+assert_computable PQZcash.Hinoki.Transcript.stepsAfter?
+assert_computable PQZcash.Hinoki.Composition.zeroAnswer
+assert_computable PQZcash.Hinoki.Composition.answersOf
+assert_computable PQZcash.Hinoki.Composition.Agrees.decidable
+assert_computable PQZcash.Hinoki.Composition.splitsOf
+assert_computable PQZcash.Hinoki.Composition.Finder.ofSearch
+assert_computable PQZcash.Hinoki.Composition.Finder.ofSplits +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofIff
+assert_computable PQZcash.Hinoki.Composition.decidableExistsSome
+assert_computable PQZcash.Hinoki.Composition.Finder.andNot
+assert_computable PQZcash.Hinoki.Composition.decidableHalfCollision
+assert_computable PQZcash.Hinoki.Composition.Finder.withoutHalfCollision
+assert_computable PQZcash.Hinoki.Composition.transcriptInputs
+assert_computable PQZcash.Hinoki.Composition.answerIf
+assert_computable PQZcash.Hinoki.Composition.transcriptAnswers
+assert_computable PQZcash.Hinoki.Composition.digestStates
+assert_computable PQZcash.Hinoki.Composition.sampledStates
+assert_computable PQZcash.Hinoki.Composition.prefixesOf
+assert_computable PQZcash.Hinoki.Composition.prefixStates
+assert_computable PQZcash.Hinoki.Composition.workNonces
+assert_computable PQZcash.Hinoki.Composition.circuitNonces
+assert_computable PQZcash.Hinoki.Composition.stepsOf?
+assert_computable PQZcash.Hinoki.Composition.isBlockStep
+assert_computable PQZcash.Hinoki.Composition.blockOfBytes
+assert_computable PQZcash.Hinoki.Composition.InBlock.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.StartsBlock.decidable
+assert_computable PQZcash.Hinoki.Composition.BlockHitAt.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.blockFinder +choice
+assert_computable PQZcash.Hinoki.Composition.TouchesWork.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.TouchedWork.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.WorkHitAt.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.workFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofWorkBlocks +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofBlockSets +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofWorkSets +choice

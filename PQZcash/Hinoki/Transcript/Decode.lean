@@ -14,7 +14,8 @@ of a log and need not be given by existence.
   (`digestState?_eq_some_iff`), and `sampleState? len input` the valid state that it samples
   `len` bytes from (`sampleState?_eq_some_iff`). `sampledState? input` gives the state with the
   number of bytes, for a query of a sample of fewer than `2 ^ 64` bytes
-  (`sampledState?_eq_some_iff`).
+  (`sampledState?_eq_some_iff`), and `stepsAfter? context history input` the steps that the
+  state has after a given history (`stepsAfter?_eq_some_iff`).
 * `workParts? input` reads the query of a proof of work: the first 32 bytes of the digest, the
   number of bits and the nonce (`workParts?_eq_some_iff`). `circuitWorkParts? input` reads the
   query of a proof of work of the circuit transcript: the seed and the nonce
@@ -290,6 +291,59 @@ theorem sampledState?_eq_some_iff {input : Context × List UInt8} {s : Transcrip
       exact ofListLE_toListLE_of_lt (lt_of_lt_of_eq hlen (by norm_num))
     rw [hlast]
     exact ⟨s, sampleState?_eq_some_iff.mpr ⟨hvalid, hquery⟩, rfl⟩
+
+/-- The steps of two histories, one after the other, encode to the bytes of the one and then of
+the other. -/
+theorem encode_append (a b : List Entry) : encode (a ++ b) = encode a ++ encode b :=
+  List.flatMap_append
+
+/-- **The steps that the state of a query has after a given history**, with the number of bytes
+that the query samples: the query is read as a sample from a state with the given context whose
+history begins with the given one. -/
+def stepsAfter? (context : Context) (history : List Entry) :
+    Context × List UInt8 → Option (List Entry × ℕ)
+  | (c, bytes) =>
+    if c = context ∧ bytes.take (encode history).length = encode history then
+      (sampledState? (c, bytes.drop (encode history).length)).map fun p => (p.fst.history, p.snd)
+    else none
+
+/-- The reader gives steps and a number exactly when the steps have payloads shorter than
+`2 ^ 64` bytes, the number is less than `2 ^ 64`, and the query samples that many bytes from the
+state with the given context and the given history followed by the steps. The given history
+need not be valid. -/
+theorem stepsAfter?_eq_some_iff {context : Context} {history : List Entry}
+    {input : Context × List UInt8} {more : List Entry} {len : ℕ} :
+    stepsAfter? context history input = some (more, len)
+      ↔ (∀ e ∈ more, e.payload.length < 2 ^ 64) ∧ len < 2 ^ 64
+        ∧ input = (⟨context, history ++ more⟩ : Transcript).sampleQuery len := by
+  constructor
+  · obtain ⟨c, bytes⟩ := input
+    intro h
+    rw [stepsAfter?] at h
+    split at h
+    · next hshape =>
+      obtain ⟨rfl, htake⟩ := hshape
+      obtain ⟨⟨s, len'⟩, hs, heq⟩ := Option.map_eq_some_iff.mp h
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
+      obtain ⟨hvalid, hlen, hquery⟩ := sampledState?_eq_some_iff.mp hs
+      have hrest : encode s.history ++ samplePrefix len'
+          = bytes.drop (encode history).length := congrArg Prod.snd hquery
+      have hsplit : encode history ++ bytes.drop (encode history).length = bytes := by
+        have := List.take_append_drop (encode history).length bytes
+        rwa [htake] at this
+      refine ⟨hvalid, hlen, ?_⟩
+      change (c, bytes) = (c, encode (history ++ s.history) ++ samplePrefix len')
+      rw [encode_append, List.append_assoc, hrest, hsplit]
+    · exact absurd h (by simp)
+  · rintro ⟨hvalid, hlen, rfl⟩
+    have hbytes : (⟨context, history ++ more⟩ : Transcript).sampleQuery len
+        = (context, encode history ++ (encode more ++ samplePrefix len)) := by
+      change (context, encode (history ++ more) ++ samplePrefix len) = _
+      rw [encode_append, List.append_assoc]
+    have hstate : sampledState? ((⟨context, more⟩ : Transcript).sampleQuery len)
+        = some (⟨context, more⟩, len) := sampledState?_eq_some_iff.mpr ⟨hvalid, hlen, rfl⟩
+    rw [hbytes, stepsAfter?, List.take_left, List.drop_left, ite_eq_left ⟨rfl, rfl⟩]
+    exact congrArg (Option.map fun p : Transcript × ℕ => (p.fst.history, p.snd)) hstate
 
 /-! ## The query of a proof of work -/
 
