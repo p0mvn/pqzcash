@@ -248,6 +248,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasNamed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasOwn
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPoint
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasPrefixReplay
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasReads
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSacrificeTest
@@ -6519,6 +6520,39 @@ assert_axioms PQZcash.Hinoki.Composition.queries_batch
 assert_axioms PQZcash.Hinoki.Composition.batch_state
 assert_axioms PQZcash.Hinoki.Composition.runTables_batch_canon
 assert_axioms PQZcash.Hinoki.Composition.runTables_start_canon
+
+-- What the masked Pallas exchange reads is what its transcript absorbs
+-- (`Composition/Verifier/PallasReads.lean`).
+assert_computable PQZcash.Hinoki.Composition.absorbedBytes
+assert_axioms PQZcash.Hinoki.Composition.absorbedBytes_append
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_read
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_challenge
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_constrain
+assert_axioms PQZcash.Hinoki.Composition.encodeU64_ofListLE
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_grind
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_maskAt
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_maskedProduct
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_message
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_sacrifice
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_mul
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_gateRounds
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_checkBatchedProducts
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_batchChecks
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_finish
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_finishPrefix
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_reduce
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_gatePrefix
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_projectionPrefix
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_formsPrefix
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_batchPrefix
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_batchMix
+assert_axioms PQZcash.Hinoki.Composition.readsAbsorbed_batchRoundPart
+assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.pure
+assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.refuse
+assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.bind
+assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.forIn
+assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.of_state
+assert_axioms PQZcash.Hinoki.Composition.ReadsAbsorbed.get_bind
 assert_axioms PQZcash.Hinoki.Composition.PallasReplays.pure
 assert_axioms PQZcash.Hinoki.Composition.PallasReplays.refuse
 assert_axioms PQZcash.Hinoki.Composition.PallasReplays.bind
