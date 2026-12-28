@@ -40,6 +40,7 @@ import PQZcash.Hinoki.Complete.BitzIntegers
 import PQZcash.Hinoki.Complete.BitzStage
 import PQZcash.Hinoki.Complete.BitzTree
 import PQZcash.Hinoki.Complete.HonestProof
+import PQZcash.Hinoki.Complete.KeySetup
 import PQZcash.Hinoki.Complete.LastStages
 import PQZcash.Hinoki.Complete.Mirror
 import PQZcash.Hinoki.Complete.Opening
@@ -62,6 +63,7 @@ import PQZcash.Hinoki.Complete.RingSwitchStream
 import PQZcash.Hinoki.Complete.SmallKey
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Complete.Stream
+import PQZcash.Hinoki.Complete.StreamLength
 import PQZcash.Hinoki.Complete.Verifier
 import PQZcash.Hinoki.Encoding
 import PQZcash.Hinoki.Encoding.Bitz
@@ -5266,6 +5268,27 @@ assert_computable PQZcash.Hinoki.RingSwitch.Setup.circuitCheck
 assert_axioms PQZcash.Hinoki.RingSwitch.Setup.circuitCheck_iff
 assert_axioms PQZcash.Hinoki.Complete.smallKey_circuitCheck
 assert_axioms PQZcash.Hinoki.Complete.smallKey_meets
+-- What a key's setup holds: a circuit that `read?` returns has the section's gates and products,
+-- so the masks of its sumcheck are a layer of its rounds and its gates are the key's.
+assert_axioms PQZcash.Hinoki.RingSwitch.Circuit.counts_of_read?
+assert_axioms PQZcash.Hinoki.Key.masks_of_ringSwitchSetup?
+-- How many bytes the honest prover of the ring switch writes: the start of the opening stream that
+-- the key fixes (`BinaryMasks.proofLengths … |>.openingPrefix`).
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.bytes_bind
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_field
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_challenge_bytes
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_scalar
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_round
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_rounds_bytes
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_layer
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_binary
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_binding
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_reduce
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_fieldList
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_trace
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_switch
+assert_axioms PQZcash.Hinoki.Complete.RingSwitch.length_ringSwitch
+assert_axioms PQZcash.Hinoki.Complete.length_ringSwitchSent
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
