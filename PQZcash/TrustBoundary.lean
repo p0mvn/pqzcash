@@ -146,12 +146,15 @@ import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.CircuitWork
 import PQZcash.Hinoki.Soundness.Composition.Consumes
 import PQZcash.Hinoki.Soundness.Composition.Counted
+import PQZcash.Hinoki.Soundness.Composition.Find.Asked
 import PQZcash.Hinoki.Soundness.Composition.Find.Blocks
+import PQZcash.Hinoki.Soundness.Composition.Find.CircuitWork
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
 import PQZcash.Hinoki.Soundness.Composition.Find.Search
 import PQZcash.Hinoki.Soundness.Composition.Find.Sets
 import PQZcash.Hinoki.Soundness.Composition.Find.States
 import PQZcash.Hinoki.Soundness.Composition.Find.Work
+import PQZcash.Hinoki.Soundness.Composition.Find.WorkTest
 import PQZcash.Hinoki.Soundness.Composition.Limits.Agree
 import PQZcash.Hinoki.Soundness.Composition.Limits.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Limits.Bitz
@@ -6468,3 +6471,31 @@ assert_computable PQZcash.Hinoki.Composition.workFinder +choice
 assert_computable PQZcash.Hinoki.Composition.Finder.ofWorkBlocks +choice
 assert_computable PQZcash.Hinoki.Composition.Finder.ofBlockSets +choice
 assert_computable PQZcash.Hinoki.Composition.Finder.ofWorkSets +choice
+
+-- The other classes behind a test (`Composition/Find/Asked.lean`, `WorkTest.lean`,
+-- `CircuitWork.lean`): a block whose set a computation gives, with and without a proof of
+-- work, a test behind a proof of work (the positions of a level's queries), and a test behind
+-- a proof of work of the circuit transcript (a challenge of the extension). The same search;
+-- the computations run the same against the answers of the log (`run_answersOf`). `+choice`
+-- as above: only through the lemmas that the decisions and the finders are given with.
+assert_axioms PQZcash.Hinoki.Composition.samplesAfterWork_iff
+assert_axioms PQZcash.Hinoki.Composition.touchesCircuitWork_iff
+assert_axioms PQZcash.Hinoki.Composition.circuitWorkHit_of_eq
+assert_axioms PQZcash.Hinoki.Composition.fq2Test_congr
+assert_axioms PQZcash.Hinoki.Composition.circuitWorkFq2_iff
+assert_computable PQZcash.Hinoki.Composition.isSampleStep
+assert_computable PQZcash.Hinoki.Composition.circuitSteps
+assert_computable PQZcash.Hinoki.Composition.AskedHitAt.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.askedFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofAskedBlocks +choice
+assert_computable PQZcash.Hinoki.Composition.AskedWorkHitAt.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.askedWorkFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofAskedWorkBlocks +choice
+assert_computable PQZcash.Hinoki.Composition.WorkTestHitAt.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.workTestFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofWorkPositions +choice
+assert_computable PQZcash.Hinoki.Composition.TouchesCircuitWork.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.TouchedCircuitWork.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.CircuitWorkHitAt.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.circuitWorkFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofCircuitWorkFq2 +choice
