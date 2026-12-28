@@ -69,7 +69,9 @@ public check could never pass there.
   excess `R − 16` in bits 3–6 of byte 2. Also absorb the occupied words `E` into the key digest
   and into the policy that the two BEEP transcripts absorb, for S′ keys (`bind_policy` upstream,
   the key-generation head at `316c2238`, §1; needed if D2(b) adds a floor; harmless otherwise).
-  The digest's `data_words` does **not** separate S′ from seeded keys (§3).
+  The digest's `data_words` does **not** separate S′ from seeded keys (§3). The local branch
+  (`e4f2aa4c`) also absorbs `E` after the frame in the circuit transcript and the exchanges, and
+  gives S′ a layout version of its own in the head and the key digest (§1).
 * **D4. S′ selectable or default.** As the old S: selectable by ladder prefix, no production
   profile changed, no pinned digest moved. Switching production is a separate decision.
 * **D5–D8** carried over from the old S (R1c as a refusal, pin solve, check cost, Lean
@@ -145,9 +147,13 @@ transcript and the opening transcript, absorb the policy.
   `compact_mask.rs:27`), `PAD_WORDS` and `data_words` (each `u64`, little-endian). Each proof
   clones the head and absorbs the root and then the mixer seed (`PolicyTranscripts::begin`,
   `:142-147`). That branch has no `bind_policy`.
-* For S′ keys the local commit `03ca7b02` (on `316c2238`) takes the head
-  `frame ‖ version ‖ 128 R ‖ data_words ‖ E`, and per proof the root alone, since an S′ key has
-  no mixer seed ([`rust-placement-s-tz.md`](rust-placement-s-tz.md), §1).
+* For S′ keys the local commit `e4f2aa4c` (on `316c2238`) takes the head
+  `frame ‖ version ‖ 128 R ‖ data_words ‖ E`, where the version is S′'s own
+  (`placement_s::LAYOUT_VERSION`, provisional value 1) and not the seeded mixer's, and per proof
+  the root alone, since an S′ key has no mixer seed. The circuit transcript and the exchanges
+  absorb an S′ key's `E` after the frame, and a seeded key's frame alone; the S′ key digest
+  absorbs `E` and then S′'s version after `data_words`
+  ([`rust-placement-s-tz.md`](rust-placement-s-tz.md), §1).
 
 **At the five keys** [computed, probe]:
 
@@ -377,16 +383,22 @@ digest, and the circuit transcript and the exchanges, which absorb the frame (`p
 under S′: 72 bytes where the seeded header has 104, `rust-placement-s.md` §1), which is a
 parsing difference, not a domain separation. So the flag is needed for "each verifier rejects
 the other's proofs" to be a property of the transcripts. At 3,072 pads the `E` differ, but
-`update_key_digest` (`mod.rs:267-277` at `9193b6fe`) reads neither `E` nor `PAD_WORDS`, and the
-circuit transcript and the exchanges absorb nothing that tells the placements apart besides the
-frame ([`s-3072.md`](s-3072.md), §7), so the flag is still needed for them.
+upstream's `update_key_digest` (`mod.rs:267-277` at `9193b6fe`) reads neither `E` nor
+`PAD_WORDS`, and there the circuit transcript and the exchanges absorb nothing that tells the
+placements apart besides the frame ([`s-3072.md`](s-3072.md), §7). On the local branch at
+`e4f2aa4c` an S′ key also absorbs `E` in its key digest, in its BEEP heads and after the frame
+in its circuit transcript and exchanges, and a seeded key does not; the flag stays, and with an
+`-s/3072` key, whose `E` and pad item equal the seeded key's, the frame byte still differs in
+every transcript.
 
 **The occupied words.** Under rule (A) `E` is a function of the frame (via `R`) and
 `data_words`; under a floor (D2(b)) it is not. Proposal: for S′ only, absorb `E` as a `u64`
 after `data_words`, in `update_key_digest` and in the policy of the BEEP transcripts (after
 `data_words` in `bind_policy` upstream; last in the key-generation head at `316c2238`, §1). It
 costs nothing, and it binds exactly what upstream's `75fe3f35` meant to bind ("the occupied words
-fix each level's code dimension").
+fix each level's code dimension"). The local branch takes it (`e4f2aa4c`), and absorbs `E` after
+the frame in the circuit transcript and the exchanges too, so that two S′ keys that differ only
+in their floor draw different challenges there.
 
 ## 4. The public check
 
@@ -543,7 +555,8 @@ and it must be re-run.
   `into_device` on an S key. Keeping the key switch seeded leaves the one device key without a
   hiding theorem, as today.
 * **D3** (frame bits): byte 2 bit 7 and bits 3–6, plus `E` in the digest and in the policy of
-  the BEEP transcripts (§1).
+  the BEEP transcripts (§1); on the local branch also after the frame in the circuit transcript
+  and the exchanges.
 * **D4** (selectable or default), **D5** (R1c as a refusal at key generation: it is what refuses
   floor 49 at the key switch), **D6** (pin solve or "draw and compute"), **D7** (check cost),
   carried from `rust-placement-s.md` §10.

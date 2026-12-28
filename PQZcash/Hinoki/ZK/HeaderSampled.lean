@@ -25,9 +25,9 @@ the order of upstream `main`), and returns `challenger.fields(BINDING_SAMPLES)`:
 (proposed, on a local branch of the Rust) the transcript starts from a state computed at keygen
 after the items that the key fixes (for a seeded key the frame, a mask layout version, the pad
 count and the number of data words), and absorbs the root and then the seed. For placement S′
-(also on a local branch) the pad item is the region, `128 R` words, the occupied words follow
-the number of data words, and a proof absorbs the root alone, since an S′ key has no mixer
-seed.
+(also on a local branch) the layout version is that of S′'s own rule, the pad item is the
+region, `128 R` words, the occupied words follow the number of data words, and a proof absorbs
+the root alone, since an S′ key has no mixer seed.
 
 ## The model
 

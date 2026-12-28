@@ -24,13 +24,15 @@ The first tree is committed before any chain exists (`proof/prover.rs:59`, `pcs/
    `main`. In the precomputed order (proposed, on a local branch of the Rust) the state after
    the items that the key fixes is computed at keygen, and a proof absorbs the root and then the
    seed into a copy of it. For a seeded key these items are the frame, a mask layout version,
-   the pad count and the number of data words. For placement S′ the pad item is the region,
-   `128 R` words, the occupied words follow the number of data words, and a proof absorbs the
-   root alone, since an S′ key has no mixer seed.
+   the pad count and the number of data words. For placement S′ the layout version is that of
+   S′'s own rule, the pad item is the region, `128 R` words, the occupied words follow the
+   number of data words, and a proof absorbs the root alone, since an S′ key has no mixer seed.
 2. circuit, "Halo2 BitZ circuit proof v1" (`transcript/mod.rs:32`, built at
    `proof/mod.rs:196-211`): absorbs the statement (`:198-206`), the first root (`:207`), the
-   frame and a tag (`:208-209`) and the binding values (`:210`). It ends by sampling a context
-   of 32 bytes (`proof/prover.rs:99-100`).
+   frame and a tag (`:208-209`) and the binding values (`:210`). On that local branch an S′ key
+   absorbs its occupied words, as 8 bytes, right after the frame, here and in the exchange of
+   chains 3 and 4; a seeded key absorbs the frame alone. It ends by sampling a context of 32
+   bytes (`proof/prover.rs:99-100`).
 3. reduction, "Halo2 BitZ Akita reduction v1" (`pcs/mod.rs:33`, `:360`), through `exchange`
    (`pcs/mod.rs:333-345`): absorbs that context (`:335`), the first root (`:336`), the binding
    (`:337`), frames and tags (`:338-344`).

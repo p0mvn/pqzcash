@@ -643,10 +643,12 @@ are in `post` and `postO₁`. In the precomputed order (proposed, on a local bra
 the transcript state of each of the two chains after the items that the key fixes is computed
 at keygen, and a proof absorbs the root, and for a seeded key then the seed, into a copy of it.
 For a seeded key these items are the frame, a mask layout version, the pad count and the number
-of data words; for placement S′ the pad item is the region, `128 R` words, and the occupied
-words follow the number of data words. Hashing a copy of a state is hashing the concatenation,
-so that order is `head` of these items, with the seed in `post` and `postO₁` for a seeded key;
-an S′ key has no seed.
+of data words; for placement S′ the layout version is that of S′'s own rule, the pad item is the
+region, `128 R` words, and the occupied words follow the number of data words. Hashing a copy of
+a state is hashing the concatenation, so that order is `head` of these items, with the seed in
+`post` and `postO₁` for a seeded key; an S′ key has no seed. On that branch the circuit chain,
+and the reduction and ring-switch chains through their exchange, absorb an S′ key's occupied
+words right after the frame. Both come after the root, so they are in `post`.
 
 The reduction chain and the ring-switch chain absorb the context that the last round of the circuit
 chain sampled (`pcs/mod.rs:335`, from `proof/prover.rs:99-100`): the 32 bytes of the last
