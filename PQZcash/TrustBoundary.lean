@@ -35,6 +35,7 @@ import PQZcash.Hinoki.Capture.WriteKey
 import PQZcash.Hinoki.Capture.WriteKeyWitness
 import PQZcash.Hinoki.Complete.BeepStream
 import PQZcash.Hinoki.Complete.BitSumcheck
+import PQZcash.Hinoki.Complete.HonestProof
 import PQZcash.Hinoki.Complete.LastStages
 import PQZcash.Hinoki.Complete.Opening
 import PQZcash.Hinoki.Complete.OpeningConditions
@@ -5100,6 +5101,28 @@ assert_axioms PQZcash.Hinoki.Complete.Key.verify_accepts_of_start
 -- with the key's shape whose nonce passes.
 assert_computable PQZcash.Hinoki.Complete.startTranscript +choice
 assert_axioms PQZcash.Hinoki.Complete.Key.verify_accepts
+-- The honest prover's proof as one value: the header, and the four streams in the verifier's order,
+-- each from what the stages before it leave. A stage reads only its own stream and the fields
+-- before it, so the stages before a stream return the same on the whole proof.
+assert_computable PQZcash.Hinoki.Complete.bindingStub
+assert_computable PQZcash.Hinoki.Complete.honestRoot +choice
+assert_computable PQZcash.Hinoki.Complete.honestBindingValues +choice
+assert_computable PQZcash.Hinoki.Complete.headerProof +choice
+assert_computable PQZcash.Hinoki.Complete.startProof +choice
+assert_computable PQZcash.Hinoki.Complete.withReduction +choice
+assert_computable PQZcash.Hinoki.Complete.reductionOf +choice
+assert_axioms PQZcash.Hinoki.Complete.startTranscript_honestProof
+assert_axioms PQZcash.Hinoki.Complete.pallasReduction_congr
+assert_axioms PQZcash.Hinoki.Complete.bitSumcheck_congr
+assert_axioms PQZcash.Hinoki.Complete.bitzReduction_congr
+assert_axioms PQZcash.Hinoki.Complete.ringSwitchSent_congr
+assert_axioms PQZcash.Hinoki.Complete.honestPacked_congr
+assert_axioms PQZcash.Hinoki.Complete.circuitTranscript_congr
+assert_axioms PQZcash.Hinoki.Complete.bindingPoints_congr
+assert_axioms PQZcash.Hinoki.Complete.length_samplePoints
+assert_axioms PQZcash.Hinoki.Complete.evaluationsAt_bindingPoints
+assert_axioms PQZcash.Hinoki.Complete.honestProof_header
+assert_axioms PQZcash.Hinoki.Complete.honestProof_streams
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
