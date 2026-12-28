@@ -254,6 +254,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSacrificeTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSacrificed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasSplit
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStage
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStartReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStates
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasTies
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
@@ -6501,6 +6502,23 @@ assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchRoundsBefore
 assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchRoundPrefix
 assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchRoundPart
 assert_axioms PQZcash.Hinoki.Composition.pallasReplays_batchPrefix
+
+-- The start of the verifier and the batch of the equations replay from their history
+-- (`Composition/Verifier/PallasStartReplay.lean`).
+assert_axioms PQZcash.Hinoki.Composition.padBlock_toList
+assert_axioms PQZcash.Hinoki.Composition.challengeBlocks_canon
+assert_axioms PQZcash.Hinoki.Composition.sampleLoop_canon
+assert_axioms PQZcash.Hinoki.Composition.runTables_congr
+assert_axioms PQZcash.Hinoki.Composition.NoQuery.pure
+assert_axioms PQZcash.Hinoki.Composition.NoQuery.bind
+assert_axioms PQZcash.Hinoki.Composition.NoQuery.forIn
+assert_axioms PQZcash.Hinoki.Composition.queries_bind_of_noQuery
+assert_axioms PQZcash.Hinoki.Composition.NoQuery.forIn_array
+assert_axioms PQZcash.Hinoki.Composition.canon_challengeQueries
+assert_axioms PQZcash.Hinoki.Composition.queries_batch
+assert_axioms PQZcash.Hinoki.Composition.batch_state
+assert_axioms PQZcash.Hinoki.Composition.runTables_batch_canon
+assert_axioms PQZcash.Hinoki.Composition.runTables_start_canon
 assert_axioms PQZcash.Hinoki.Composition.PallasReplays.pure
 assert_axioms PQZcash.Hinoki.Composition.PallasReplays.refuse
 assert_axioms PQZcash.Hinoki.Composition.PallasReplays.bind
