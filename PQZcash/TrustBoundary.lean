@@ -55,6 +55,7 @@ import PQZcash.Hinoki.Complete.RingSwitchStage
 import PQZcash.Hinoki.Complete.RingSwitchStream
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Complete.Stream
+import PQZcash.Hinoki.Complete.Verifier
 import PQZcash.Hinoki.Encoding
 import PQZcash.Hinoki.Encoding.Bitz
 import PQZcash.Hinoki.Encoding.Opening
@@ -5078,6 +5079,12 @@ assert_computable PQZcash.Hinoki.Complete.honestPacked +choice
 assert_axioms PQZcash.Hinoki.Complete.honestPacked_fields
 assert_computable PQZcash.Hinoki.Complete.openingSent +choice
 assert_axioms PQZcash.Hinoki.Complete.Key.lastStages_accept
+-- The verifier, from its fifth stage on: it accepts if its stages do; and for bytes on which its
+-- run through the bit sumcheck accepts, if the fifth stage accepts with a claim that holds of the
+-- committed message (`BitzStageAccepts`, a named hypothesis until the fifth stage's completeness)
+-- and the opening stream is the honest prover's, `Key.verify` accepts.
+assert_axioms PQZcash.Hinoki.Complete.Key.verify_of_stages
+assert_axioms PQZcash.Hinoki.Complete.Key.verify_accepts_of_bitSumcheck
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
