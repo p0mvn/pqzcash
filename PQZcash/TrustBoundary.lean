@@ -248,6 +248,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasAtReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatched
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasEnds
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasEndsTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasGate
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasGateTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasNamed
@@ -7047,3 +7048,10 @@ assert_computable PQZcash.Hinoki.Composition.pallasSetsTest
 assert_axioms PQZcash.Hinoki.Composition.pallasSetsTest_iff
 assert_computable PQZcash.Hinoki.Composition.gateSetsTest +choice
 assert_axioms PQZcash.Hinoki.Composition.gateSetsTest_iff
+
+-- The tests of the sets of the challenge of the projection and of the batch of the forms, for
+-- a datum (`Composition/Verifier/PallasEndsTest.lean`). `+choice`: the Pallas field's instance.
+assert_computable PQZcash.Hinoki.Composition.projectionSetsTest +choice
+assert_axioms PQZcash.Hinoki.Composition.projectionSetsTest_iff
+assert_computable PQZcash.Hinoki.Composition.formsSetsTest +choice
+assert_axioms PQZcash.Hinoki.Composition.formsSetsTest_iff
