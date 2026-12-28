@@ -38,6 +38,8 @@ import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.OpeningStage
 import PQZcash.Hinoki.Complete.Pallas
+import PQZcash.Hinoki.Complete.PallasGate
+import PQZcash.Hinoki.Complete.PallasProver
 import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
@@ -4676,6 +4678,68 @@ assert_computable PQZcash.Hinoki.Complete.afterProduct +choice
 assert_axioms PQZcash.Hinoki.Complete.result_then_pure
 assert_axioms PQZcash.Hinoki.Complete.mul_complete
 
+-- The honest prover of the masked Pallas reduction is a step over the same exchange that writes
+-- where the verifier reads; the verifier follows it (`Mirror`), and its steps either accept with
+-- honest forms or stop at a proof of work with no nonce or a zero sacrifice challenge
+-- (`Complete/PallasProver.lean`). The gate sumcheck accepts the honest prover's messages and
+-- leaves the values at the point and honest forms (`Complete/PallasGate.lean`).
+assert_axioms PQZcash.Hinoki.Complete.Mirror.pure
+assert_axioms PQZcash.Hinoki.Complete.Mirror.refuse
+assert_axioms PQZcash.Hinoki.Complete.Mirror.bind
+assert_axioms PQZcash.Hinoki.Complete.Mirror.ite
+assert_axioms PQZcash.Hinoki.Complete.Mirror.forIn
+assert_axioms PQZcash.Hinoki.Complete.Mirror.forIn_range
+assert_axioms PQZcash.Hinoki.Complete.Mirror.constrain
+assert_axioms PQZcash.Hinoki.Complete.Mirror.challenge
+assert_axioms PQZcash.Hinoki.Complete.Outcome.of_ok
+assert_axioms PQZcash.Hinoki.Complete.Outcome.mono
+assert_axioms PQZcash.Hinoki.Complete.Outcome.bind
+assert_axioms PQZcash.Hinoki.Complete.Outcome.forIn
+assert_axioms PQZcash.Hinoki.Complete.Outcome.forIn_range
+assert_computable PQZcash.Hinoki.Complete.honestRead +choice
+assert_axioms PQZcash.Hinoki.Complete.result_honestRead
+assert_axioms PQZcash.Hinoki.Complete.Mirror.read
+assert_computable PQZcash.Hinoki.Complete.honestMaskAt +choice
+assert_axioms PQZcash.Hinoki.Complete.Mirror.maskAt
+assert_computable PQZcash.Hinoki.Complete.honestMessage +choice
+assert_axioms PQZcash.Hinoki.Complete.result_honestMessage
+assert_axioms PQZcash.Hinoki.Complete.result_honestMessage_of_eq
+assert_axioms PQZcash.Hinoki.Complete.Mirror.message
+assert_computable PQZcash.Hinoki.Complete.workedTranscript
+assert_axioms PQZcash.Hinoki.Complete.result_honestGrind
+assert_axioms PQZcash.Hinoki.Complete.result_honestGrind_of_noNonce
+assert_axioms PQZcash.Hinoki.Complete.Mirror.grind
+assert_computable PQZcash.Hinoki.Complete.honestMaskedProduct +choice
+assert_axioms PQZcash.Hinoki.Complete.Mirror.maskedProduct
+assert_computable PQZcash.Hinoki.Complete.honestSacrifice +choice
+assert_axioms PQZcash.Hinoki.Complete.Mirror.sacrifice
+assert_computable PQZcash.Hinoki.Complete.honestMul +choice
+assert_axioms PQZcash.Hinoki.Complete.Mirror.mul
+assert_axioms PQZcash.Hinoki.Complete.padsBelow_public
+assert_axioms PQZcash.Hinoki.Complete.padsBelow_masked
+assert_axioms PQZcash.Hinoki.Complete.PadsBelow.scale
+assert_axioms PQZcash.Hinoki.Complete.PadsBelow.addScaled
+assert_axioms PQZcash.Hinoki.Complete.Good.append
+assert_axioms PQZcash.Hinoki.Complete.Good.push
+assert_axioms PQZcash.Hinoki.Complete.Good.of_eq
+assert_axioms PQZcash.Hinoki.Complete.Outcome.message
+assert_axioms PQZcash.Hinoki.Complete.Outcome.grind
+assert_axioms PQZcash.Hinoki.Complete.result_honestMaskedProduct
+assert_axioms PQZcash.Hinoki.Complete.result_honestSacrifice
+assert_axioms PQZcash.Hinoki.Complete.result_honestSacrifice_of_zero
+assert_axioms PQZcash.Hinoki.Complete.Outcome.mul
+assert_axioms PQZcash.Hinoki.Complete.Outcome.forIn_rangeFrom
+assert_axioms PQZcash.Hinoki.Complete.Outcome.mirror
+assert_axioms PQZcash.Hinoki.Complete.eval_higherTerms_coeff
+assert_axioms PQZcash.Hinoki.Complete.eval_sentPolynomial_honest
+assert_axioms PQZcash.Hinoki.Complete.padsBelow_roundClaim
+assert_axioms PQZcash.Hinoki.Complete.Mirror.gateRounds
+assert_axioms PQZcash.Hinoki.Complete.Outcome.gateSumcheckRounds
+assert_computable PQZcash.Hinoki.Complete.groupProducts +choice
+assert_axioms PQZcash.Hinoki.Complete.groupProducts_append_singleton
+assert_axioms PQZcash.Hinoki.Complete.Outcome.gateProducts
+assert_axioms PQZcash.Hinoki.Complete.Outcome.gateRounds
+assert_axioms PQZcash.Hinoki.Complete.gateRounds_complete
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
 -- The Pallas stream: every byte that the third stage's exchange consumes is absorbed by the
