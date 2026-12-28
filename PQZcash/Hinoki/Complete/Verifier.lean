@@ -362,7 +362,8 @@ theorem Key.verify_accepts (O : blake3.Tables) (nonce : Transcript → ℕ → U
     subst hlayout'
     rw [hmasks]
     rfl
-  have hbinary : RingSwitch.Join.BinaryHolds P.setup.circuit P.setup.masks.witnessWords message := by
+  have hbinary :
+      RingSwitch.Join.BinaryHolds P.setup.circuit P.setup.masks.witnessWords message := by
     rw [hwitness]
     exact hrel.2
   exact Key.verify_accepts_of_start O nonce P.layout_eq P.setup_eq P.policy_eq hlevels hstop

@@ -38,7 +38,8 @@ def ringSwitchSent (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (
     (setup : Setup) (reduction : Bitz.Reduction) (message : List F128) (proof : Proof) :
     Stream.Sent (Reduced × Switched) :=
   RingSwitch.Prover.ringSwitch O key.relation.compactWork nonce setup reduction.claim message
-    (start reduction.exchange.context proof setup.grid key.frame key.relation.compactWork).transcript
+    (start reduction.exchange.context proof setup.grid key.frame
+      key.relation.compactWork).transcript
 
 /-- **The packed claim of the honest prover's run of the ring switch**: the proof's root, seed and
 binding values, and what the run computed. -/
@@ -106,7 +107,8 @@ theorem Key.lastStages_accept (O : blake3.Tables) (nonce : Transcript → ℕ �
       = .ok extended)
     (hbinding : Beep.evaluationsAt p ((Beep.bindingPoints p
         (honestPacked O nonce key setup reduction message proof)).runTables O).points
-      (Opening.honestMessage p proof.mixerSeed pad message) = Beep.bindingClaims proof.bindingValues)
+      (Opening.honestMessage p proof.mixerSeed pad message)
+      = Beep.bindingClaims proof.bindingValues)
     {firstSalt secondSalt : ℕ → Digest}
     (hroot : proof.root = Opening.tree O (Opening.rowLeaf O firstSalt
       (Opening.firstRow p (Opening.honestMessage p proof.mixerSeed pad message)))

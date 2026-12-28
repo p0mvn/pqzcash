@@ -12,7 +12,8 @@ gives them.
 
 * **The levels of the policy** (`Policy.levelsCheck`, with `levelsCheck_iff`, in
   `OpeningExchange.lean`): each of the two levels has a power of two of positions and asks for
-  one position at least. It is a computed check. The two small keys of the soundness side pass it (`smallKey_levelsCheck`,
+  one position at least. It is a computed check. The two small keys of the soundness side pass
+  it (`smallKey_levelsCheck`,
   `falseKey_levelsCheck`), and so does every key that passes the comparison with the Recovery
   key's numbers (`levelsCheck_of_hasCounts`).
 * **The claim's weights extend** (`Mask.extend … = .ok extended`). Besides the scales of the mask

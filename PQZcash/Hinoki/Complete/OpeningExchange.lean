@@ -116,7 +116,8 @@ def pinsOf (p : Policy) (bindingPoints : List F128) : List (List F128) :=
 level's folds for the weights that the batch between the levels leaves, the final message, and
 the queries of the second level with the lanes that the rows do not leave out. -/
 def Prover.secondPart (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (attempts : ℕ)
-    (p : Policy) (second : Security) (claim : PackedClaim) (extended bindingPoints message : List F128)
+    (p : Policy) (second : Security) (claim : PackedClaim)
+    (extended bindingPoints message : List F128)
     (salt : ℕ → Digest) (batch : List F128) (firstFolds : List Fold) (root : Digest)
     (pinPoints pinClaims : List F128) (firstOpening : Merkle.Opening) (join : List F128) :
     BeepStream.Prover Messages :=
@@ -124,7 +125,8 @@ def Prover.secondPart (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64
       (foldSamples second p.secondLog p.second.lanesLog) false p.secondLog none
       (joinWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.secondLog
         (foldsWeights (· * ·) (NovelBasis.new (· * ·) p.packedLog) p.packedLog
-          (some (p.first.lanesLog - 1)) (batchWeights (· * ·) extended batch (pinsOf p bindingPoints))
+          (some (p.first.lanesLog - 1))
+          (batchWeights (· * ·) extended batch (pinsOf p bindingPoints))
           firstFolds)
         join pinPoints (firstOpening.rows.map (·.position)))
       (bindAll (· * ·) (foldPoint firstFolds) message)).bind fun secondFolds =>
@@ -147,7 +149,8 @@ def Prover.secondPart (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64
               (indices.map fun position => dot (· * ·) final
                 ((NovelBasis.new (· * ·) p.packedLog).weights (· * ·) p.finalLog
                   (fieldOfNat position)))
-              (indices.map fun position => (rowsAfter p firstFolds message position).eraseIdx omitted))
+              (indices.map fun position =>
+                (rowsAfter p firstFolds message position).eraseIdx omitted))
             (rowsAfter p firstFolds message) salt).bind fun secondOpening =>
           BeepStream.Prover.pure
             { folded := { batch := batch, first := firstFolds, root := root, pinPoints := pinPoints
@@ -167,7 +170,8 @@ def Prover.exchange (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) 
     (BeepStream.Prover.points O (bindingPoints.length + 1)).bind fun batch =>
       (Prover.folds O nonce first.foldWork first.batchWork (NovelBasis.new (· * ·) p.packedLog)
           (foldSamples first p.packedLog p.first.lanesLog) true p.packedLog
-          (some (p.first.lanesLog - 1)) (batchWeights (· * ·) extended batch (pinsOf p bindingPoints))
+          (some (p.first.lanesLog - 1))
+          (batchWeights (· * ·) extended batch (pinsOf p bindingPoints))
           message).bind fun firstFolds =>
         (BeepStream.Prover.hashes [tree O (rowLeaf O secondSalt (rowsAfter p firstFolds message))
             second.positions.log2 0]).bind fun roots =>

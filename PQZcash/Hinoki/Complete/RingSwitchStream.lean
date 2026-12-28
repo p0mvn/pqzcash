@@ -251,7 +251,8 @@ def Prover.reduce (O : blake3.Tables) (cw : Bool) (nonce : Transcript → ℕ �
       (Prover.binding O c).bind fun weights =>
         (Prover.batchScalar O arithmetic.target
           (binaryClaim (· * ·) c setup.masks.gkr.words m
-            (setup.answers Circuit.answer (.constant (projectionOf (· * ·) m))) weights).target).bind
+            (setup.answers Circuit.answer (.constant (projectionOf (· * ·) m)))
+            weights).target).bind
           fun beta =>
             Prover.pure
               { binary := some (binaryClaim (· * ·) c setup.masks.gkr.words m
@@ -379,7 +380,8 @@ def Prover.trace (O : blake3.Tables) (cw : Bool) (nonce : Transcript → ℕ →
   (Prover.fieldList ((List.range 128).map
       (honestValue dual witnessWords terminal maskWeights word))).bind fun values =>
     (Prover.challenge O cw nonce 128).bind fun delta =>
-      (Prover.field (honestBlinded witnessWords terminal maskWeights delta word)).bind fun blinded =>
+      (Prover.field (honestBlinded witnessWords terminal maskWeights delta word)).bind
+        fun blinded =>
         (Prover.scalar O cw nonce).bind fun eta =>
           Prover.pure { values := values, delta := delta, blinded := blinded, eta := eta }
 
@@ -390,7 +392,8 @@ theorem honest_trace (O : blake3.Tables) (cw : Bool) (nonce : Transcript → ℕ
     (word : ℕ → F128)
     (htrace : ∀ t < 128,
       trace (honestValue dual witnessWords terminal maskWeights word t) = 0) :
-    Honest O cw traceExchange (Prover.trace O cw nonce dual witnessWords terminal maskWeights word) := by
+    Honest O cw traceExchange
+      (Prover.trace O cw nonce dual witnessWords terminal maskWeights word) := by
   have hzero : ∀ value ∈ (List.range 128).map
       (honestValue dual witnessWords terminal maskWeights word), traceZero value = true := by
     intro value hvalue
@@ -587,7 +590,8 @@ theorem run_accepts {O : blake3.Tables} {nonce : Transcript → ℕ → UInt64} 
   -- The decoded lemma of the stage, at every point and every batch.
   have hdecoded := fun (point : List F128) (hpoint : point.length = setup.grid.logBits)
       (delta : List F128) (hdelta : delta.length = 128) (eta : F128) =>
-    packed_of_holds hfits PQZcash.Hinoki.RingSwitch.Dual.isDual_dualBasis hwell hstop hlayout harithmetic hclaim
+    packed_of_holds hfits PQZcash.Hinoki.RingSwitch.Dual.isDual_dualBasis hwell hstop hlayout
+      harithmetic hclaim
       hbinary htriples hsquare hx hpoint hdelta eta
   have hmasks : R.value.batched.maskWeights.size = setup.masks.affineWords := by
     rw [hbatched]
