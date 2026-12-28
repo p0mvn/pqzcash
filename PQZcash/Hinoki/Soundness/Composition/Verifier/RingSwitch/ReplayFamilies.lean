@@ -70,4 +70,32 @@ theorem gatesAcceptOf_eq (setup : Setup) (c : Circuit) (r : List F128) (s : Tran
     gatesAcceptOf setup c r s block = (gatesBlocks setup c).accept r s block :=
   Blocks.acceptOfWork_eq _ (gatesReach?_iff c) _ (gatesMemTest_iff setup c) r s block
 
+/-! ## A round over the products -/
+
+/-- The replay of the lead of round `j` over the products: its data at a state, if a run leads
+there. -/
+def productReach? (c : Circuit) (j : ℕ) (s : Transcript) :
+    Option (List F128 × F128 × List Bitz.Round × F128 × F128) :=
+  workReach? 1 (productLead c j ()) (productEntries c j) (productConsume c j) (productSpell c j) s
+
+/-- **The replay of a round over the products finds the data of exactly the runs that lead to
+the state.** -/
+theorem productReach?_iff (c : Circuit) (j : ℕ) (s : Transcript)
+    (d : List F128 × F128 × List Bitz.Round × F128 × F128) :
+    productReach? c j s = some d
+      ↔ ∃ i : Reach 1 (productLead c j),
+        afterWork i.exchange.transcript i.nonce = s ∧ i.data = d :=
+  workReach?_iff (spells_productLead c j) (plays_productLead c j) s d
+
+/-- The computed blocks of round `j` over the products at a state. -/
+def productAcceptOf (setup : Setup) (c : Circuit) (j : ℕ) (r : List F128) (s : Transcript)
+    (block : List F128) : Bool :=
+  Blocks.acceptOfWork (productReach? c j) (productMemTest setup c j) r s block
+
+/-- **The computed blocks of a round over the products are `Blocks.accept` of its family.** -/
+theorem productAcceptOf_eq (setup : Setup) (c : Circuit) (j : ℕ) (r : List F128)
+    (s : Transcript) (block : List F128) :
+    productAcceptOf setup c j r s block = (productBlocks setup c j).accept r s block :=
+  Blocks.acceptOfWork_eq _ (productReach?_iff c j) _ (productMemTest_iff setup c j) r s block
+
 end PQZcash.Hinoki.Composition.RingSwitchTie
