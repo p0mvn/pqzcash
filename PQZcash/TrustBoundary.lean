@@ -106,6 +106,7 @@ import PQZcash.Hinoki.Soundness.Beep.Binding
 import PQZcash.Hinoki.Soundness.Beep.Committed
 import PQZcash.Hinoki.Soundness.Beep.Rounds
 import PQZcash.Hinoki.Soundness.Beep.Search
+import PQZcash.Hinoki.Soundness.Beep.Tests
 import PQZcash.Hinoki.Soundness.BinaryGates
 import PQZcash.Hinoki.Soundness.BinaryGates.Bindings
 import PQZcash.Hinoki.Soundness.BinaryGates.Circuit
@@ -183,6 +184,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Instance
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Binding
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.BindingTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Final
@@ -5957,3 +5959,24 @@ assert_computable PQZcash.Hinoki.Composition.nodeFinder +choice
 -- (`Beep.Join.setsOf` is `Beep.Analysis.sets`), so they can be tested; the lemmas that bound them
 -- take that the key's policy is within the ranges.
 assert_axioms PQZcash.Hinoki.Beep.Analysis.ranges_of_policy?
+
+-- Tests that are computed for the sets of the opening whose list is that of the first level's
+-- word (`Soundness/Beep/Tests.lean`): membership in the list, in the binding set (a search for
+-- two messages of the list with the same evaluations) and in the set of a batch (a search for a
+-- message that the batch lets through). Each is a search through every message: a program, not
+-- a decoder that one could run. The class of the binding points has its test computed, equal to
+-- `bindingAccept` at every argument (`Opening/BindingTest.lean`).
+assert_computable PQZcash.Hinoki.Beep.inListOf
+assert_axioms PQZcash.Hinoki.Beep.inListOf_iff
+assert_computable PQZcash.Hinoki.Beep.bindingSetTest
+assert_axioms PQZcash.Hinoki.Beep.bindingSetTest_iff
+assert_computable PQZcash.Hinoki.Beep.batchSetTest
+assert_axioms PQZcash.Hinoki.Beep.batchSetTest_iff
+assert_computable PQZcash.Hinoki.Beep.listBatchSetTest
+assert_axioms PQZcash.Hinoki.Beep.listBatchSetTest_iff
+assert_computable PQZcash.Hinoki.Composition.Opening.digestOf?
+assert_axioms PQZcash.Hinoki.Composition.Opening.digestOf?_toList
+assert_computable PQZcash.Hinoki.Composition.Opening.bindingRootSeed?
+assert_axioms PQZcash.Hinoki.Composition.Opening.bindingRootSeed?_bindingState
+assert_computable PQZcash.Hinoki.Composition.Opening.bindingAcceptTest
+assert_axioms PQZcash.Hinoki.Composition.Opening.bindingAcceptTest_eq
