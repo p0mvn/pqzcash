@@ -5204,6 +5204,17 @@ assert_axioms PQZcash.Hinoki.Relation.Binary.ofBytes_write
 assert_axioms PQZcash.Hinoki.Relation.WrittenCompiled.compiled
 assert_axioms PQZcash.Hinoki.Relation.parse_encode_of_written
 assert_axioms PQZcash.Hinoki.Capture.key_of_exportKey_of_written
+-- The small key's binary circuit, and one with a word addition, a binding and a placement, as
+-- halo2 holds them (`PQZcash/Hinoki/Capture/WriteKeyWitness.lean`): their sections are the
+-- writer's bytes, and the small key meets `Relation.WrittenCompiled`.
+assert_computable PQZcash.Hinoki.Composition.Witness.smallBinary
+assert_computable PQZcash.Hinoki.Composition.Witness.placedBinary
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallBinary_section
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallBinary_fits
+assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinary_section
+assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinary_fits
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_written
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_exportKey_written
 /-! ## A proof of work of the circuit transcript in front of a challenge -/
 
 -- The proof of work of the circuit transcript (`Transcript.checkCircuitWork`), in front of a

@@ -248,8 +248,8 @@ def Gate.need (needs : WireNeeds) (gate : Gate) : WireNeeds :=
 /-- Whether a gate fits: its forms do. The reader passes over its output and its number of
 derived wires. -/
 def Gate.fits (hasDerived : Bool) (gate : Gate) : Prop :=
-  gate.linear.fits hasDerived ∧ ∀ factors, gate.factors = some factors →
-      factors.left.fits hasDerived ∧ factors.right.fits hasDerived
+  gate.linear.fits hasDerived
+    ∧ ∀ factors ∈ gate.factors, factors.left.fits hasDerived ∧ factors.right.fits hasDerived
 
 /-- The state of the loop over the gates after a gate: what the forms need, and the number of
 products. -/
@@ -355,7 +355,13 @@ theorem readsAt_addition (addition : Addition) (h : addition.fits) :
 
 /-- Whether a binding of a placed witness fits: constant bytes are 32. -/
 def Equality.fits (equality : Equality) : Prop :=
-  ∀ bytes, equality.bits = .constant bytes → bytes.length = 32
+  match equality.bits with
+  | .constant bytes => bytes.length = 32
+  | .cell _ _ => True
+
+instance (equality : Equality) : Decidable equality.fits := by
+  unfold Equality.fits
+  cases equality.bits <;> infer_instance
 
 /-- **A binding of a placed witness reads back.** -/
 theorem readsAt_equality (equality : Equality) (h : equality.fits) :
@@ -375,7 +381,12 @@ theorem readsAt_equality (equality : Equality) (h : equality.fits) :
     exact readsAt_bind (readsAt_number (n := 0) (by decide))
       (readsAt_bind (hsize ▸ readsAt_skip _) (readsAt_pure _))
   | constant bytes =>
-    have hsize : bytes.toByteArray.size = 32 := by rw [List.size_toByteArray, h bytes hbits]
+    have hlength : bytes.length = 32 := by
+      have h' := h
+      unfold Equality.fits at h'
+      rw [hbits] at h'
+      exact h'
+    have hsize : bytes.toByteArray.size = 32 := by rw [List.size_toByteArray, hlength]
     rw [show (BoundBits.constant bytes).bytes = byte 1 ++ (bytes.toByteArray ++ .empty) by
       rw [ByteArray.append_empty]; rfl]
     exact readsAt_bind (readsAt_number (n := 1) (by decide))
@@ -571,7 +582,7 @@ def Affine.within (bits derived : ℕ) (form : Affine) : Prop :=
 /-- Whether every wire of a gate's forms is within `bits` bits and `derived` derived wires. -/
 def Gate.within (bits derived : ℕ) (gate : Gate) : Prop :=
   gate.linear.within bits derived
-    ∧ ∀ factors, gate.factors = some factors →
+    ∧ ∀ factors ∈ gate.factors,
       factors.left.within bits derived ∧ factors.right.within bits derived
 
 /-- Wires within the bounds need no more than them. -/
@@ -645,6 +656,44 @@ theorem foldl_affineNeed_within {bits derived : ℕ} (forms : List Affine)
     exact ih (fun f hf => h f (List.mem_cons_of_mem _ hf))
       (Affine.need_within (h form (List.mem_cons_self ..)) hneeds)
 
+/-! ## Deciding the conditions -/
+
+/-- Whether a wire fits is decided. -/
+instance (hasDerived : Bool) (wire : Wire) : Decidable (wire.fits hasDerived) := by
+  cases wire <;> unfold Wire.fits <;> infer_instance
+
+/-- Whether a wire is within bounds is decided. -/
+instance (bits derived : ℕ) (wire : Wire) : Decidable (wire.within bits derived) := by
+  cases wire <;> unfold Wire.within <;> infer_instance
+
+/-- Whether a form fits is decided. -/
+instance (hasDerived : Bool) (form : Affine) : Decidable (form.fits hasDerived) := by
+  unfold Affine.fits; infer_instance
+
+/-- Whether a form is within bounds is decided. -/
+instance (bits derived : ℕ) (form : Affine) : Decidable (form.within bits derived) := by
+  unfold Affine.within; infer_instance
+
+/-- Whether a gate fits is decided. -/
+instance (hasDerived : Bool) (gate : Gate) : Decidable (gate.fits hasDerived) := by
+  unfold Gate.fits; infer_instance
+
+/-- Whether a gate is within bounds is decided. -/
+instance (bits derived : ℕ) (gate : Gate) : Decidable (gate.within bits derived) := by
+  unfold Gate.within; infer_instance
+
+/-- Whether a bit of a word addition fits is decided. -/
+instance (bit : AdditionBit) : Decidable bit.fits := by
+  cases bit <;> unfold AdditionBit.fits <;> infer_instance
+
+/-- Whether a word addition fits is decided. -/
+instance (addition : Addition) : Decidable addition.fits := by
+  unfold Addition.fits; infer_instance
+
+/-- Whether a placement fits is decided. -/
+instance (placement : Placement) : Decidable placement.fits := by
+  unfold Placement.fits; infer_instance
+
 /-! ## The round trip -/
 
 /-- **What halo2 guarantees of a binary circuit that it writes**, which the reader needs. The
@@ -673,7 +722,7 @@ structure Circuit.Fits (c : Circuit) : Prop where
   additions : ∀ addition ∈ c.additions, addition.fits
   /-- The placement's numbers are `usize`s written `as u64`, and constant bytes are a
   `[u8; 32]` (`circuit/relation/separated_binary.rs:14-17`, `:179-206`). -/
-  placement : ∀ p, c.placement = some p → p.fits
+  placement : ∀ p ∈ c.placement, p.fits
 
 /-- The bytes of a binary circuit from its number of bits on. -/
 def Circuit.tailBytes (c : Circuit) : ByteArray :=
