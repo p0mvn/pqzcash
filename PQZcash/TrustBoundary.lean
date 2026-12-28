@@ -5089,6 +5089,11 @@ assert_axioms PQZcash.Hinoki.Complete.Key.verify_accepts_of_bitSumcheck
 -- fifth as the named hypothesis, the last two by `Key.lastStages_accept`, with the conditions of the
 -- last two in one structure (`OpeningHonest`).
 assert_axioms PQZcash.Hinoki.Complete.Key.verify_accepts_of_start
+-- The whole verifier on the bytes of the honest proof, for a message of which the key's relation
+-- holds (`Composition.relationOf`): the first two stages by `complete-front`'s start, for a proof
+-- with the key's shape whose nonce passes.
+assert_computable PQZcash.Hinoki.Complete.startTranscript +choice
+assert_axioms PQZcash.Hinoki.Complete.Key.verify_accepts
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 

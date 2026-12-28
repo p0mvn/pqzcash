@@ -1,6 +1,8 @@
 import PQZcash.Hinoki.Complete.BitSumcheck
 import PQZcash.Hinoki.Complete.LastStages
 import PQZcash.Hinoki.Complete.PallasStage
+import PQZcash.Hinoki.Complete.Start
+import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bitz
 
 /-!
@@ -24,6 +26,11 @@ committed message (`RingSwitch.Join.BitzHolds`).
   `Complete.bitSumcheck_complete`): if the proof's Pallas stream and bit sumcheck are what their
   honest provers send and those provers are not stopped, the verifier's run through the bit
   sumcheck accepts, with the claim that the fifth stage takes (`Bitz.Join.BitSumcheckClaim`).
+* `Key.verify_accepts`: the whole verifier, on the bytes of the honest proof (`Proof.encode`), for
+  a committed message of which the key's relation holds (`Composition.relationOf`, the relation of
+  the soundness theorems). The first two stages are `complete-front`'s
+  (`Complete.Key.startOfBytes_complete`): the proof decodes from its bytes if it has the key's
+  shape, and the start accepts if the key takes the public inputs and the nonce passes.
 
 ## The conditions of the run
 
@@ -39,11 +46,9 @@ not is a condition of its run.
 ## What is not proved here
 
 * The fifth stage: `BitzStageAccepts` is a hypothesis, for what the fourth stage leaves.
-* The first two stages: `Key.verify_accepts_of_start` takes that the verifier's start accepts the
-  bytes, with the decoded proof and the transcript. `Complete.Key.startOfBytes_complete` gives it
-  for the encoding of a proof that has the key's shape (`Proof.HasShape`: the lengths of the
-  Pallas and reduction streams, and the range of the opening stream's) and whose nonce passes.
-  That the honest streams have the key's lengths is not proved here.
+* That the honest streams have the key's lengths (`Proof.HasShape`, `Proof.Encodable`): a
+  hypothesis of `Key.verify_accepts`, which counting the bytes that each honest prover writes would
+  discharge.
 * That bytes exist on which all the hypotheses hold at once: the proof's streams are defined from
   the transcripts of the stages before them, which do not read those streams, but that the
   verifier's stages do not read the later streams is not proved here.
@@ -279,5 +284,89 @@ theorem Key.verify_accepts_of_start (O : blake3.Tables) (nonce : Transcript → 
   have stage := h5 _ bitsOut hthrough rfl hbitsClaim
   exact Key.verify_accepts_of_bitSumcheck O nonce hlayoutKey hsetup hpolicy hlevels hstop hlayout
     hdata hbinary htriples hsquare pad hthrough rfl stage (hopening _ _ stage)
+
+/-- **The transcript that the verifier's start leaves** for a proof, against the oracles: the
+circuit transcript after its header, the seed that it samples, and the proof's nonce. -/
+def startTranscript (O : blake3.Tables) (key : Key)
+    (publicInputs : List (List CompElliptic.Fields.Pasta.Fp)) (proof : Proof) : Transcript :=
+  (((Verifier.circuitTranscript key.header publicInputs proof).sample 32).runTables O).2.absorb
+    (CompPoly.DelimitedCodec.encodeU64 proof.nonce.toNat)
+
+/-- **Hinoki's verifier accepts an honest prover's proof.** Fix the oracles, the honest prover's
+nonces, a key with its parts (`Composition.KeyParts`: its layout, setup and policy), public inputs
+that the key takes, and a committed message of which the key's relation holds
+(`Composition.relationOf`, the relation of the soundness theorems). Let the key meet what the
+stages take of it (the third stage's conditions on the relation, the fourth's on the slots, the
+policy's levels, the circuit's bits in the grid and its masks), and the committed message have an
+honest prover's masks (the Pallas reduction's triples, the binary circuit's triples, the blinds of
+the trace packing) and the policy's number of data words. Let `proof` be the honest proof: it has
+the key's shape and its streams fit their lengths, its nonce passes the first proof of work, its
+Pallas stream and bit sumcheck are what the honest provers of those stages send and those provers
+are not stopped, the fifth stage accepts it (`BitzStageAccepts`, a hypothesis), and its opening
+stream is the honest prover's (`OpeningHonest`). Then the verifier accepts the proof's bytes. -/
+theorem Key.verify_accepts (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) {key : Key}
+    (P : Composition.KeyParts key) (hlevels : P.policy.levelsCheck = true)
+    (hstop : ∀ c, P.setup.circuit = some c → c.stop ≤ 2 ^ P.setup.grid.logBits)
+    (hlayout : P.setup.masks.circuit
+      = P.setup.circuit.map fun c => MaskLayout.forCircuit (arity c.products))
+    (hforms : Pallas.ProductsHaveForms key.relation) (hrange : key.relation.inRange = true)
+    (heven : ∀ selection ∈ key.relation.selections.toList,
+      Pallas.Lookup.EvenEquations selection)
+    (hslots : Bitz.Bridge.SlotsCounted key.relation P.layout.grid.logBits fun a =>
+      a < P.layout.firstBit ∧ a / P.layout.grid.rows < P.layout.activeColumns)
+    {publicInputs : List (List CompElliptic.Fields.Pasta.Fp)}
+    (htakes : key.relation.acceptsInstance publicInputs = true)
+    {message : List F128} (hrel : Composition.relationOf key P publicInputs message)
+    (hdata : message.length = P.policy.dataWords)
+    (hpads : PallasTriples key.relation.pallasLayout
+      (Bitz.Bridge.pallasPad P.layout (Composition.bitsOfMessage P message)))
+    (htriples : ∀ c, P.setup.circuit = some c →
+      Complete.RingSwitch.TriplesHold
+        (fun k => masksOf P.setup.masks.witnessWords (wordOf message) (P.setup.masks.gkr.words + k))
+        (1 + 2 * arity c.products))
+    (hsquare : Complete.RingSwitch.BlindSquared P.setup message) (pad : ℕ → F128)
+    {proof : Proof} {shape : ProofShape} (hshape : key.proofShape? = some shape)
+    (hhas : proof.HasShape shape) (hfits : proof.Encodable)
+    (hwork : 10 ≤ Transcript.leadingZeros 4 (O .transcript (Transcript.circuitWorkQuery
+      (((Verifier.circuitTranscript key.header publicInputs proof).sample 32).runTables O).1
+      proof.nonce)))
+    (hpallas : ∃ result e', (honestPallasReduction O key publicInputs
+        (startTranscript O key publicInputs proof)
+        (Bitz.Join.slotValues key.relation (Composition.bitsOfMessage P message))
+        (Bitz.Bridge.pallasPad P.layout (Composition.bitsOfMessage P message))).result O
+        (honestPallasStart key ((key.relation.batch publicInputs
+          (startTranscript O key publicInputs proof)).runTables O).2)
+        = .ok (result, e') ∧ proof.pallas = e'.bytes)
+    (hbitsStream : ∀ pallasOut : Pallas.Output,
+      (key.pallasReduction publicInputs proof (startTranscript O key publicInputs proof)).runTables
+        O = .ok pallasOut →
+      ∃ sent t', (honestBitSumcheck O key pallasOut.batch.words P.layout
+          (Composition.bitsOfMessage P message)).result O pallasOut.transcript = .ok (sent, t')
+        ∧ proof.bits = honestBits key.relation pallasOut.batch.words P.layout
+          (Composition.bitsOfMessage P message) sent.2.1)
+    (h5 : ∀ (through : BitSumcheck.Run) (bits : BitSumcheck.Output),
+      (key.bitSumcheckOfBytes publicInputs proof.encode).runTables O = some (.ok through) →
+      through.bits = .ok bits →
+      Bitz.Join.BitSumcheckClaim P.layout through.pallas.claim bits.terminal
+        (honestColumns key.relation through.pallas.batch.words P.layout
+          (Composition.bitsOfMessage P message)).toList (Composition.bitsOfMessage P message) →
+      BitzStageAccepts O key P.layout message through bits)
+    (hopening : ∀ (through : BitSumcheck.Run) (bits : BitSumcheck.Output)
+      (stage : BitzStageAccepts O key P.layout message through bits),
+      OpeningHonest O nonce key P.setup P.policy message pad through.proof stage.reduction) :
+    (key.verify publicInputs proof.encode).runTables O = true := by
+  have hstart := Complete.Key.startOfBytes_complete hshape hhas hfits htakes hwork
+  have hwitness : P.setup.masks.witnessWords = P.layout.endWord := by
+    obtain ⟨layout', hlayout', -, hmasks⟩ := Key.of_ringSwitchSetup? P.setup_eq
+    rw [P.layout_eq, Option.some.injEq] at hlayout'
+    subst hlayout'
+    rw [hmasks]
+    rfl
+  have hbinary : RingSwitch.Join.BinaryHolds P.setup.circuit P.setup.masks.witnessWords message := by
+    rw [hwitness]
+    exact hrel.2
+  exact Key.verify_accepts_of_start O nonce P.layout_eq P.setup_eq P.policy_eq hlevels hstop
+    hlayout hstart hforms hrange heven hrel.1 hpads hpallas hslots hbitsStream hdata hbinary
+    htriples hsquare pad h5 hopening
 
 end PQZcash.Hinoki.Complete
