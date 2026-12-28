@@ -5099,6 +5099,14 @@ assert_axioms PQZcash.Hinoki.Complete.ensures_finish
 assert_axioms PQZcash.Hinoki.Complete.length_honestReduce
 assert_axioms PQZcash.Hinoki.Complete.length_honestPallasReduction
 
+-- The honest proof has the key's shape, and its streams fit their lengths where the key's shape
+-- does (`Complete/HonestProof.lean`, `Complete/SmallKey.lean`).
+assert_axioms PQZcash.Hinoki.Complete.Key.proofShape_of_parts
+assert_axioms PQZcash.Hinoki.Complete.honestProof_hasShape
+assert_computable PQZcash.Hinoki.Complete.shapeFits
+assert_axioms PQZcash.Hinoki.Complete.encodable_of_shape
+assert_axioms PQZcash.Hinoki.Complete.smallKey_shapeFits
+
 /-! ## An honest prover on the stream (`PQZcash/Hinoki/Complete/*Stream.lean`) -/
 
 -- A prover is a function of the transcript: the bytes that it writes, the transcript after them,
