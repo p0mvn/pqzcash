@@ -229,6 +229,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasStates
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasTies
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PointTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.ReadKey
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
@@ -6084,3 +6085,35 @@ assert_computable PQZcash.Hinoki.Composition.ownSetsTest +choice
 assert_axioms PQZcash.Hinoki.Composition.ownSetsTest_iff
 assert_computable PQZcash.Hinoki.Composition.batchSacrificeSetsTest +choice
 assert_axioms PQZcash.Hinoki.Composition.batchSacrificeSetsTest_iff
+
+-- The test of the sets of a coordinate of the point that batches the equations, through the
+-- data that the state's history gives back (`Composition/Verifier/PointTest.lean`); `equationsAt`
+-- is computed now. `+choice` as for the sacrifices: the Pallas field's instance; for
+-- `headerOnly`, the type `Fp64.Fq2` of a bit sumcheck's rounds (`[] : List BitRound` alone has it).
+assert_computable PQZcash.Hinoki.Composition.equationsAt +choice
+assert_computable PQZcash.Hinoki.Composition.cellOf? +choice
+assert_axioms PQZcash.Hinoki.Composition.cellOf?_cellBytes
+assert_axioms PQZcash.Hinoki.Composition.mapM_cellOf?_cellBytes
+assert_computable PQZcash.Hinoki.Composition.inputsMessages +choice
+assert_computable PQZcash.Hinoki.Composition.inputsParses +choice
+assert_axioms PQZcash.Hinoki.Composition.mem_inputsParses
+assert_computable PQZcash.Hinoki.Composition.sampledBlock?
+assert_axioms PQZcash.Hinoki.Composition.sampledBlock?_firstBytes
+assert_axioms PQZcash.Hinoki.Composition.mapM_sampledBlock?
+assert_computable PQZcash.Hinoki.Composition.absorbed?
+assert_axioms PQZcash.Hinoki.Composition.mapM_absorbed?
+assert_computable PQZcash.Hinoki.Composition.vec32?
+assert_axioms PQZcash.Hinoki.Composition.vec32?_toList
+assert_computable PQZcash.Hinoki.Composition.headerOnly +choice
+assert_computable PQZcash.Hinoki.Composition.pointCandidates +choice
+assert_axioms PQZcash.Hinoki.Composition.of_mem_pointCandidates
+assert_axioms PQZcash.Hinoki.Composition.length_le_inputsMessages
+assert_axioms PQZcash.Hinoki.Composition.startState_headerOnly
+assert_axioms PQZcash.Hinoki.Composition.getD_six
+assert_axioms PQZcash.Hinoki.Composition.exists_pointCandidates
+assert_computable PQZcash.Hinoki.Composition.zeroBelowTest +choice
+assert_axioms PQZcash.Hinoki.Composition.zeroBelowTest_iff
+assert_computable PQZcash.Hinoki.Composition.foldTest +choice
+assert_axioms PQZcash.Hinoki.Composition.foldTest_iff
+assert_computable PQZcash.Hinoki.Composition.pointSetsTest +choice
+assert_axioms PQZcash.Hinoki.Composition.pointSetsTest_iff
