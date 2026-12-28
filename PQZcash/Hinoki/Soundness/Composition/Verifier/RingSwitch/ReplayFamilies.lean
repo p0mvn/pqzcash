@@ -43,4 +43,31 @@ theorem tauAcceptOf_eq (setup : Setup) (c : Circuit) (r : List F128) (s : Transc
     (block : List F128) : tauAcceptOf setup c r s block = (tauBlocks setup c).accept r s block :=
   Blocks.acceptOfWork_eq _ (tauReach?_iff c) _ (tauMemTest_iff setup c) r s block
 
+/-! ## The point that batches the gates -/
+
+/-- The replay of the lead of the point that batches the gates: whether a run leads to a
+state. -/
+def gatesReach? (c : Circuit) (s : Transcript) : Option Unit :=
+  workReach? (arity c.gates) (gatesLead ()) 1 Consume.none (fun _ => ()) s
+
+/-- **The replay of the point that batches the gates finds exactly the runs that lead to the
+state.** -/
+theorem gatesReach?_iff (c : Circuit) (s : Transcript) (d : Unit) :
+    gatesReach? c s = some d
+      ↔ ∃ i : Reach (arity c.gates) gatesLead,
+        afterWork i.exchange.transcript i.nonce = s ∧ i.data = d :=
+  workReach?_iff spells_gatesLead plays_gatesLead s d
+
+/-- The computed blocks of the point that batches the gates at a state. -/
+def gatesAcceptOf (setup : Setup) (c : Circuit) (r : List F128) (s : Transcript)
+    (block : List F128) : Bool :=
+  Blocks.acceptOfWork (gatesReach? c) (gatesMemTest setup c) r s block
+
+/-- **The computed blocks of the point that batches the gates are `Blocks.accept` of its
+family.** -/
+theorem gatesAcceptOf_eq (setup : Setup) (c : Circuit) (r : List F128) (s : Transcript)
+    (block : List F128) :
+    gatesAcceptOf setup c r s block = (gatesBlocks setup c).accept r s block :=
+  Blocks.acceptOfWork_eq _ (gatesReach?_iff c) _ (gatesMemTest_iff setup c) r s block
+
 end PQZcash.Hinoki.Composition.RingSwitchTie
