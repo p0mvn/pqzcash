@@ -168,6 +168,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Density
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Exchange
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Inputs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Primes
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.PrimesTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.PrimesTie
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Reads
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Run
@@ -6051,3 +6052,14 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.roundAccept_eq
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.tauAccept_eq
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.joinAccept_eq
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.batchAccept_eq
+-- find-b2: the computed twin of the argument of the class of the primes (`primeAccept`). The
+-- `+choice` comes from Mathlib's `Nat.minFac`, under `Nat.Prime`'s decision and
+-- `Nat.primeFactorsList`: its well-founded recursion is justified with a proof that uses it.
+assert_computable PQZcash.Hinoki.Composition.BitzTie.primeSetTest +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.primeList +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.primeCount +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.primeAcceptTest +choice
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primeSetTest_iff
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.mem_primeList
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_primeSet_fin
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primeAcceptTest_eq
