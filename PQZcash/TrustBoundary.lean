@@ -5844,6 +5844,12 @@ assert_computable PQZcash.Hinoki.Beep.Join.messageOf +choice
 assert_computable PQZcash.Hinoki.Beep.Join.messageOfLog +choice
 assert_computable PQZcash.Hinoki.Beep.Join.messageOfBytes +choice
 
+-- The message and the bits that are read before a challenge, from the log before it and the
+-- state that the challenge is sampled from, are computed too (`Verifier/Reading.lean`,
+-- `Verifier/BitSumcheck.lean`): they call the extractor's message, and have its flag.
+assert_computable PQZcash.Hinoki.Composition.messageAt +choice
+assert_computable PQZcash.Hinoki.Composition.bitsAt +choice
+
 -- The extractor reads the same message from the log of the game and from the log of the game
 -- that asks for the binding points first, for an accepted run (`Verifier/Extract.lean`).
 assert_axioms PQZcash.Hinoki.Composition.answersOf_cons_of_ne
