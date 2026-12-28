@@ -163,6 +163,7 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Locators
 import PQZcash.Hinoki.Soundness.Composition.Find.Primes
 import PQZcash.Hinoki.Soundness.Composition.Find.Search
 import PQZcash.Hinoki.Soundness.Composition.Find.Sets
+import PQZcash.Hinoki.Soundness.Composition.Find.StageData
 import PQZcash.Hinoki.Soundness.Composition.Find.StageEvents
 import PQZcash.Hinoki.Soundness.Composition.Find.States
 import PQZcash.Hinoki.Soundness.Composition.Find.Weights
@@ -7107,3 +7108,17 @@ assert_computable PQZcash.Hinoki.Composition.roundDataTest +choice
 assert_axioms PQZcash.Hinoki.Composition.roundDataTest_iff
 assert_computable PQZcash.Hinoki.Composition.roundSetsTest +choice
 assert_axioms PQZcash.Hinoki.Composition.roundSetsTest_iff
+
+-- The finders of the seven classes of the third and the fourth stage that have a datum, from a
+-- function that gives the datum at every valid state (`Composition/Find/StageData.lean`).
+-- `+choice` as for the finders that they are built with (`Finder.ofPallasStates`,
+-- `Finder.ofFq2States`, `Finder.ofCircuitWorkFq2`: the lemmas in a finder's fields and the types
+-- of the two fields) and for the tests (the instances of the two fields).
+assert_computable PQZcash.Hinoki.Composition.Finder.ofPallasData +choice
+assert_computable PQZcash.Hinoki.Composition.gateFinder +choice
+assert_computable PQZcash.Hinoki.Composition.projectionFinder +choice
+assert_computable PQZcash.Hinoki.Composition.formsFinder +choice
+assert_computable PQZcash.Hinoki.Composition.batchMixFinder +choice
+assert_computable PQZcash.Hinoki.Composition.batchRoundFinder +choice
+assert_computable PQZcash.Hinoki.Composition.mixFinder +choice
+assert_computable PQZcash.Hinoki.Composition.roundFinder +choice
