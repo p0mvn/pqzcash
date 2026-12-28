@@ -46,6 +46,7 @@ import PQZcash.Hinoki.Complete.Mirror
 import PQZcash.Hinoki.Complete.Opening
 import PQZcash.Hinoki.Complete.OpeningConditions
 import PQZcash.Hinoki.Complete.OpeningExchange
+import PQZcash.Hinoki.Complete.OpeningLength
 import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.OpeningStage
@@ -5304,6 +5305,21 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.iterate_parentPositions
 assert_axioms PQZcash.Hinoki.Complete.Opening.length_iterate_bounds
 assert_axioms PQZcash.Hinoki.Complete.Opening.length_iterate_top
 assert_axioms PQZcash.Hinoki.Complete.Opening.siblingCount_mem_bounds
+-- How many bytes the honest prover of the opening writes: BEEP's fixed bytes and a salt and the
+-- siblings of each level's multiproof, so that the opening stream is one that the key takes.
+assert_axioms PQZcash.Hinoki.Complete.Opening.bytes_bind
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_fields
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_hashes
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_work
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_fold
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_folds_bytes
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_queries
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_firstRows
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_finalRows
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_secondPart
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_exchange
+assert_axioms PQZcash.Hinoki.Complete.Opening.sum_foldBytes
+assert_axioms PQZcash.Hinoki.Complete.Opening.takes_exchange
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
