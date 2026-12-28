@@ -143,6 +143,8 @@ import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.CircuitWork
 import PQZcash.Hinoki.Soundness.Composition.Counted
+import PQZcash.Hinoki.Soundness.Composition.Find.Locators
+import PQZcash.Hinoki.Soundness.Composition.Find.States
 import PQZcash.Hinoki.Soundness.Composition.Limits.Agree
 import PQZcash.Hinoki.Soundness.Composition.Limits.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Limits.Bitz
@@ -319,6 +321,7 @@ import PQZcash.Hinoki.Soundness.RingSwitch.Tests
 import PQZcash.Hinoki.Step
 import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
+import PQZcash.Hinoki.Transcript.Decode
 import PQZcash.Meta.AxiomCheck
 import PQZcash.Oracle.Breaks
 import PQZcash.Oracle.Charge
@@ -6179,3 +6182,45 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.etaMemTest_iff
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightsTarget +choice
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightsAcceptOf +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightsAcceptOf_eq
+-- The generic finders (`Hinoki/Transcript/Decode.lean`, `Composition/Find/`). The state of a
+-- query is read from its bytes by functions that are computed: the inverse of
+-- `Transcript.encode`, and from it the valid state whose digest a query asks for, the valid
+-- state that it samples from, and the parts of the query of a proof of work. The two states
+-- that `Composition/Verifier/Commitment.lean` names by existence are these. With the reader a
+-- class of single challenges has its finder from a `Bool` test of its sets, which has to decide
+-- the set of a state only if the state is valid. The finders take `+choice` only through the
+-- proofs in their fields (`stateTest_iff`) and through the types of the fields that the tests
+-- are about (`Fq2`, and the reading `pallasOfBlock`); the test that they scan with
+-- (`stateTest`) and the readers do not take it.
+assert_computable PQZcash.Hinoki.Transcript.Entry.read?
+assert_axioms PQZcash.Hinoki.Transcript.Entry.read?_bytes_append
+assert_axioms PQZcash.Hinoki.Transcript.Entry.of_read?
+assert_computable PQZcash.Hinoki.Transcript.decodeFuel
+assert_computable PQZcash.Hinoki.Transcript.decode?
+assert_axioms PQZcash.Hinoki.Transcript.decodeFuel_succ_of_read?
+assert_axioms PQZcash.Hinoki.Transcript.decodeFuel_encode
+assert_axioms PQZcash.Hinoki.Transcript.of_decodeFuel
+assert_axioms PQZcash.Hinoki.Transcript.length_le_length_encode
+assert_axioms PQZcash.Hinoki.Transcript.decode?_eq_some_iff
+assert_computable PQZcash.Hinoki.Transcript.digestState?
+assert_axioms PQZcash.Hinoki.Transcript.digestState?_eq_some_iff
+assert_computable PQZcash.Hinoki.Transcript.sampleState?
+assert_axioms PQZcash.Hinoki.Transcript.sampleState?_eq_some_iff
+assert_computable PQZcash.Hinoki.Transcript.sampledState?
+assert_axioms PQZcash.Hinoki.Transcript.sampledState?_eq_some_iff
+assert_computable PQZcash.Hinoki.Transcript.workParts?
+assert_axioms PQZcash.Hinoki.Transcript.toList_ofFn_getD
+assert_axioms PQZcash.Hinoki.Transcript.encodeU64_ofNat_ofListLE
+assert_axioms PQZcash.Hinoki.Transcript.workParts?_eq_some_iff
+assert_axioms PQZcash.Hinoki.Transcript.workParts?_workQuery
+assert_computable PQZcash.Hinoki.Transcript.circuitWorkParts?
+assert_axioms PQZcash.Hinoki.Transcript.circuitWorkParts?_eq_some_iff
+assert_axioms PQZcash.Hinoki.Composition.digestStateOf?_eq
+assert_axioms PQZcash.Hinoki.Composition.stateOf?_eq
+assert_computable PQZcash.Hinoki.Composition.stateTest
+assert_axioms PQZcash.Hinoki.Composition.stateTest_iff
+assert_computable PQZcash.Hinoki.Composition.Finder.ofStates +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofPallasStates +choice
+assert_computable PQZcash.Hinoki.Composition.fq2StateTest +choice
+assert_axioms PQZcash.Hinoki.Composition.fq2StateTest_iff
+assert_computable PQZcash.Hinoki.Composition.Finder.ofFq2States +choice
