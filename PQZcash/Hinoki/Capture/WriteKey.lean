@@ -22,8 +22,7 @@ Reading what they write gives it back:
 * `key_of_exportKey`: **the whole key file**. `KeyFile.key` of what `KeyFile.parse` reads of
   `exportKey key` is `key`, for a key that halo2 can export (`Exportable`) and whose compiled
   circuit has what `Relation.parse` checks (`Relation.Compiled`) and has numbers that fit in
-  their bytes (`Relation.Fits`), if the reader of a binary circuit does not depend on where its
-  bytes are.
+  their bytes (`Relation.Fits`).
 
 ## What is proved, and what is not
 
@@ -32,12 +31,10 @@ Rust or by its key generation, at the lines that its docstring gives, and so is 
 `Relation.Compiled` but two, which its docstrings say
 (`PQZcash/Hinoki/Relation/WriteBytes.lean`).
 
-Not proved: that `Relation.Reader.binaryCircuit` reads bytes the same from where they are as
-alone (`Relation.Reader.BinaryFrames`), which is about the reader and no circuit in particular.
-`key_of_exportKey` takes it as the hypothesis `hframes`; every part of the compiled circuit is
-read back from it, for numbers that fit in their bytes (`Relation.Fits`). That the Rust's writer
-is the function of this file is read by eye; `export_key` also asserts that each input hashes
-to the key's digest, which only says which keys have a file, and is not transcribed.
+Not proved: that a key of halo2 has these conditions, which are read from the Rust. That the
+Rust's writer is the function of this file is read by eye; `export_key` also asserts that each
+input hashes to the key's digest, which only says which keys have a file, and is not
+transcribed.
 -/
 
 namespace PQZcash.Hinoki.Capture
@@ -332,12 +329,9 @@ def exportKey (key : Key) : ByteArray := (KeyFile.ofKey key).write
 
 /-- **Reading a key's file gives the key back.** `KeyFile.parse` reads the file that
 `exportKey` writes of a key that halo2 can export, and `KeyFile.key` gives the key, if its
-compiled circuit has what `Relation.parse` checks, its numbers fit in their bytes, and the
-reader of a binary circuit does not depend on where its bytes are (`hframes`, which is not
-proved). -/
+compiled circuit has what `Relation.parse` checks and its numbers fit in their bytes. -/
 theorem key_of_exportKey {key : Key} (hkey : Exportable key) (hcompiled : key.relation.Compiled)
-    (hfits : key.relation.Fits)
-    (hframes : Relation.Reader.BinaryFrames) :
+    (hfits : key.relation.Fits) :
     ∃ file, KeyFile.parse (exportKey key) = some file ∧ file.key = .ok key := by
   refine ⟨KeyFile.ofKey key, KeyFile.parse_write _ ?_ ?_, ?_⟩
   · have h8 : (putU64 .empty key.domain.length).size = 8 := by
@@ -351,7 +345,7 @@ theorem key_of_exportKey {key : Key} (hkey : Exportable key) (hcompiled : key.re
     omega
   · have hinput := KeyInput.parse_keyInputBytes key (by have := hkey.domain_lt; omega)
       hkey.logRows_lt hkey.logBits_lt
-    simp only [KeyFile.key, KeyFile.ofKey, hinput, Relation.parse_encode hcompiled hfits hframes]
+    simp only [KeyFile.key, KeyFile.ofKey, hinput, Relation.parse_encode hcompiled hfits]
     show (match (KeyInput.ofKey key).key? key.relation with
       | some key => pure key
       | _ => throw "the circuit digest or the frame does not have its length") = Except.ok key

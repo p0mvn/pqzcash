@@ -1,4 +1,5 @@
 import PQZcash.Hinoki.Relation.WriteReader
+import PQZcash.Hinoki.Relation.WriteShift
 
 /-!
 # Reading back what `Relation.encode` writes
@@ -6,7 +7,8 @@ import PQZcash.Hinoki.Relation.WriteReader
 `Relation.parse` reads a compiled circuit, checks what it read, and writes it again
 (`PQZcash/Hinoki/Relation/Bytes.lean`). This file proves its round trip on the bytes that
 `Relation.encode` writes, part by part, in the reader's order, with the lemmas of
-`PQZcash/Hinoki/Relation/WriteReader.lean`.
+`PQZcash/Hinoki/Relation/WriteReader.lean` and, for the binary circuit, of
+`PQZcash/Hinoki/Relation/WriteShift.lean`.
 
 `Relation.encode_eq` writes the bytes of a compiled circuit as the bytes of its parts, one after
 another. `Relation.readsAt_front` reads back the first parts: the eight numbers, the slots and
@@ -16,24 +18,22 @@ and `Relation.reads_afterRule` the tag and the first bit of the binary circuit, 
 and the point selections. Where a tag is not written, the reader looks at the next bytes, and
 `Relation.factoredTag_absent`, `Relation.readsAt_rowLimit`, `Relation.restAfterRule_ne`,
 `Relation.selections_ne` and `Relation.reads_afterRule` show that they are not the tag.
-Both are for numbers that fit in their bytes (`Relation.Fits`), which halo2's types give.
-`Relation.parse_encode` gives the round trip from them, from what the checks of
-`Relation.parse` ask of the circuit (`Relation.Compiled`), which halo2's compiler guarantees,
-and from a property of the reader of the binary circuit alone (`Relation.Reader.BinaryFrames`).
+These are for numbers that fit in their bytes (`Relation.Fits`), which halo2's types give.
+`encode` copies the bytes of the binary circuit, which give its section back when they are read
+alone (`Relation.binaryCounted`), and `Relation.reads_binarySection` reads it back from where
+they are. `Relation.parse_encode` gives the round trip from all of them and from what the checks
+of `Relation.parse` ask of the circuit (`Relation.Compiled`), which halo2's compiler guarantees.
 
 ## What is proved, and what is not
 
-Proved: `Relation.encode_eq`, `Relation.readsAt_front`, `Relation.factoredTag_absent`,
-`Relation.reads_afterEquations`, `Relation.reads_afterPublic`, `Relation.reads_afterRule`,
-`Relation.readsRest_of_frames`, `Relation.reads_relation` and `Relation.parse_encode`.
+Proved: a compiled circuit with `Relation.Compiled` and `Relation.Fits` reads back from what
+`Relation.encode` writes of it (`Relation.parse_encode`), with no other hypothesis.
 
-Not proved: that `Relation.Reader.binaryCircuit` reads bytes the same from where they are as
-alone (`Relation.Reader.BinaryFrames`). `encode` copies the binary section's bytes, and they
-give the section back when they are read alone (`Relation.binaryCounted`); the reader looks at
-the bytes by their place in the whole array, and at its end it looks for the tag of a placement,
-which can reach past the section into the bytes after it. `Relation.readsRest_of_frames` derives
-the reading of the section in place from it, and `Relation.parse_encode` takes it as a
-hypothesis.
+Not proved: that every compiled circuit of halo2 has the two. Each clause is read from the Rust,
+at the lines that its docstring gives, and two clauses of `Relation.Compiled` have no such line,
+which their docstrings say. The binary circuit is held as its bytes, so nothing here says that
+halo2's writer of a binary circuit (`BinaryCircuit::absorb`) writes bytes that the reader takes:
+that is the clause `binaryCounted`.
 -/
 
 namespace PQZcash.Hinoki
@@ -1481,10 +1481,9 @@ structure Relation.Compiled (r : Relation) : Prop where
   (`BinaryCircuitBuilder::derive`, `circuit/binary_circuit/mod.rs:635-647`). -/
   derivedInOrder : (r.binary.all (·.derivedInOrder)) = true
 
-/-- The numbers of a compiled circuit fit in the bytes that they are written in, as far as the
-round trip is proved: its front (`Relation.FrontFits`), its products and public cells
-(`Relation.ProductsFit`), the rule of its public inputs (`Relation.InstanceFits`), and the parts
-after it (`Relation.TailFits`). -/
+/-- The numbers of a compiled circuit fit in the bytes that they are written in: its front
+(`Relation.FrontFits`), its products and public cells (`Relation.ProductsFit`), the rule of its
+public inputs (`Relation.InstanceFits`), and the parts after it (`Relation.TailFits`). -/
 structure Relation.Fits (r : Relation) : Prop where
   /-- The front fits. -/
   front : r.FrontFits
@@ -1494,37 +1493,6 @@ structure Relation.Fits (r : Relation) : Prop where
   instanceRule : r.InstanceFits
   /-- The parts after the rule fit. -/
   tail : r.TailFits
-
-/-- What is left open of the reader's round trip: the reader of the binary circuit, started
-where its bytes start in the bytes of the compiled circuit, after its tag and its first bit,
-reads the circuit's binary section and stops where the section's bytes end. `encode` copies the
-section's bytes (`Relation.binaryBytes`), and the reader walks them; read alone they give the
-section back (`Relation.binaryCounted`, in `Relation.Compiled`), and what is open is that they
-give the same where they are, with the bytes of the compiled circuit after them. -/
-structure Relation.ReadsRest (r : Relation) : Prop where
-  /-- The binary section reads back from where it is. -/
-  binary : ∀ binary, r.binary = some binary → Relation.Reader.Reads
-    (Relation.Reader.binaryCircuit binary.start) r.encode
-    (Relation.ruleEnd r ++ "binary circuit placement v1".toUTF8
-      ++ Relation.leBytes 8 binary.start).size binary
-    (Relation.ruleEnd r ++ Relation.binaryBytes r.binary).size
-
-/-- **The reader of a binary circuit does not depend on where its bytes are.** Bytes that
-`Relation.Reader.binaryCircuit` reads alone, from the first to the last, it reads the same from
-where they are among other bytes, if the bytes after them do not start with the tag of a
-placement of the binary witness. The reader looks at bytes by their place in the whole array,
-and it compares them with a tag at its end, where the tag of a placement can reach past the
-section; inside the section every comparison is settled by the section's own bytes. Not proved:
-this is the one hypothesis left of the reader's round trip of a compiled circuit, and it is about
-the reader alone, for no circuit in particular. -/
-structure Relation.Reader.BinaryFrames : Prop where
-  /-- Reading alone gives reading in place. -/
-  frames : ∀ (start : ℕ) (x before after : ByteArray) (binary : Relation.BinarySection),
-    Relation.Reader.Reads (Relation.Reader.binaryCircuit start) x 0 binary x.size →
-    after.extract 0 "separated binary witness v1".toUTF8.size
-      ≠ "separated binary witness v1".toUTF8 →
-    Relation.Reader.Reads (Relation.Reader.binaryCircuit start) (before ++ x ++ after)
-      before.size binary (before.size + x.size)
 
 /-- A binary section that `Relation.BinarySection.ofBytes` gives is what the reader reads from
 its bytes alone, from the first to the last. -/
@@ -1543,15 +1511,17 @@ theorem Relation.reads_of_ofBytes {start : ℕ} {bytes : ByteArray}
     · exact absurd h (by simp)
   · exact absurd h (by simp)
 
-/-- **The binary section of a compiled circuit reads back from where it is**, if the reader of
-a binary circuit does not depend on where its bytes are: the section's bytes give it back alone
-(`Relation.binaryCounted`, in `Relation.Compiled`), and the bytes after it in the compiled
-circuit start with the tag of the bit products or of the point selections, whose first or
-second byte differs from the tag of a placement, or there are none. -/
-theorem Relation.readsRest_of_frames {r : Relation} (hr : r.Compiled)
-    (hframes : Relation.Reader.BinaryFrames) : r.ReadsRest := by
-  constructor
-  intro binary hb
+/-- **The binary section of a compiled circuit reads back from where it is**, after its tag and
+its first bit. The section's bytes give it back alone (`Relation.binaryCounted`, in
+`Relation.Compiled`), and so they do among other bytes (`Relation.Reader.binaryFrames`): the
+bytes after them start with the tag of the bit products or of the point selections, whose first
+or second byte differs from the tag of a placement, or there are none. -/
+theorem Relation.reads_binarySection {r : Relation} (hr : r.Compiled)
+    (binary : Relation.BinarySection) (hb : r.binary = some binary) : Relation.Reader.Reads
+      (Relation.Reader.binaryCircuit binary.start) r.encode
+      (Relation.ruleEnd r ++ "binary circuit placement v1".toUTF8
+        ++ Relation.leBytes 8 binary.start).size binary
+      (Relation.ruleEnd r ++ Relation.binaryBytes r.binary).size := by
   have hcounted := hr.binaryCounted
   simp only [Relation.binaryCounted, hb, Option.all_some] at hcounted
   have hread := Relation.reads_of_ofBytes (eq_of_beq hcounted)
@@ -1569,10 +1539,9 @@ theorem Relation.readsRest_of_frames {r : Relation} (hr : r.Compiled)
     · simp only [Relation.bitProductsBytes, hbp, Bool.false_eq_true, ite_false,
         ByteArray.append_assoc]
       exact Relation.extract_ne_of_getElem!_ne (i := 0) (by decide) (by decide) (by decide)
-  have h := hframes.frames binary.start binary.bytes
-    (Relation.ruleEnd r ++ "binary circuit placement v1".toUTF8
-      ++ Relation.leBytes 8 binary.start)
-    (Relation.bitProductsBytes r ++ Relation.selectionsBytes r) binary hread hafter
+  have h := Relation.Reader.binaryFrames
+    (before := Relation.ruleEnd r ++ "binary circuit placement v1".toUTF8
+      ++ Relation.leBytes 8 binary.start) hread hafter
   have henc : r.encode = Relation.ruleEnd r ++ "binary circuit placement v1".toUTF8
       ++ Relation.leBytes 8 binary.start ++ binary.bytes
       ++ (Relation.bitProductsBytes r ++ Relation.selectionsBytes r) := by
@@ -1588,9 +1557,9 @@ theorem Relation.readsRest_of_frames {r : Relation} (hr : r.Compiled)
     simp only [ByteArray.append_assoc], ByteArray.size_append (b := binary.bytes)]
   exact h
 
-/-- **The reader reads a compiled circuit from its bytes**, to the last byte, if its numbers
-fit in their bytes and its binary circuit reads back from where it is. -/
-theorem Relation.reads_relation {r : Relation} (hfits : r.Fits) (hrest : r.ReadsRest) :
+/-- **The reader reads a compiled circuit from its bytes**, to the last byte, if it has what
+`Relation.parse` checks and its numbers fit in their bytes. -/
+theorem Relation.reads_relation {r : Relation} (hr : r.Compiled) (hfits : r.Fits) :
     Relation.Reader.Reads Relation.Reader.relation r.encode 0 r r.encode.size := by
   obtain ⟨suffix, hsuffix⟩ : ∃ suffix, r.encode = Relation.frontBytes r ++ suffix :=
     ⟨Relation.factoredBytes r
@@ -1605,16 +1574,15 @@ theorem Relation.reads_relation {r : Relation} (hfits : r.Fits) (hrest : r.Reads
   exact Relation.Reader.reads_bind hfront
     (Relation.reads_afterEquations r hfits.products
       (Relation.reads_afterPublic r hfits.instanceRule
-        (Relation.reads_afterRule r hfits.tail hrest.binary)))
+        (Relation.reads_afterRule r hfits.tail (Relation.reads_binarySection hr))))
 
 /-- **A compiled circuit reads back from its bytes**, if it has what `Relation.parse` checks
 (`Relation.Compiled`) and its numbers fit in their bytes (`Relation.Fits`), which halo2's
-compiler and types give, and if the reader of a binary circuit does not depend on where its
-bytes are (`Relation.Reader.BinaryFrames`, which is not proved). -/
-theorem Relation.parse_encode {r : Relation} (hr : r.Compiled) (hfits : r.Fits)
-    (hframes : Relation.Reader.BinaryFrames) : Relation.parse r.encode = .ok r := by
+compiler and types give. -/
+theorem Relation.parse_encode {r : Relation} (hr : r.Compiled) (hfits : r.Fits) :
+    Relation.parse r.encode = .ok r := by
   have hread : (Relation.Reader.relation.run r.encode).run 0 = .ok (r, r.encode.size) :=
-    Relation.reads_relation hfits (Relation.readsRest_of_frames hr hframes)
+    Relation.reads_relation hr hfits
   have hreadOk : Relation.read r.encode = .ok r := by
     simp [Relation.read, hread, bind, Except.bind, hr.productsHaveTwoForms, hr.evenEquations,
       hr.binaryCounted, hr.slotsWithinField, hr.derivedInOrder, pure, Except.pure]

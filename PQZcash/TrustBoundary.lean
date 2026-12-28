@@ -4491,8 +4491,7 @@ assert_axioms PQZcash.Hinoki.Pallas.Lookup.reads_table
 -- (`PQZcash/Hinoki/Capture/WriteKey.lean`): a transcription of the writer, and the round trips
 -- of the key file, of a length, and of the key digest's input. The whole file reads back to
 -- the key for a key that halo2 can export and whose compiled circuit has what `Relation.parse`
--- checks (`PQZcash/Hinoki/Relation/WriteBytes.lean`) and numbers that fit in their bytes, with
--- `Relation.Reader.BinaryFrames` as the hypothesis `hframes`.
+-- checks (`PQZcash/Hinoki/Relation/WriteBytes.lean`) and numbers that fit in their bytes.
 assert_axioms PQZcash.Hinoki.Capture.readU64_putU64
 assert_axioms PQZcash.Hinoki.Capture.KeyFile.parse_write
 assert_axioms PQZcash.Hinoki.Capture.KeyInput.parse_keyInputBytes
@@ -4511,9 +4510,8 @@ assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_many
 assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_form
 -- The reader's round trip of a compiled circuit, part by part
 -- (`PQZcash/Hinoki/Relation/WriteBytes.lean`): the bytes of a circuit as the bytes of its
--- parts, and every part but the binary circuit reads back, with no tag read where it is not
--- written; the binary circuit's reading in place follows from `Relation.Reader.BinaryFrames`,
--- a hypothesis about the reader alone.
+-- parts, and every part reads back, with no tag read where it is not written. The binary
+-- circuit is held as its bytes, and reads back from where they are.
 assert_axioms PQZcash.Hinoki.Relation.encode_eq
 assert_axioms PQZcash.Hinoki.Relation.readsAt_front
 assert_axioms PQZcash.Hinoki.Relation.reads_relation
@@ -4526,10 +4524,11 @@ assert_axioms PQZcash.Hinoki.Relation.reads_afterPublic
 assert_axioms PQZcash.Hinoki.Relation.readsAt_selection
 assert_axioms PQZcash.Hinoki.Relation.readsEnd_afterBinary
 assert_axioms PQZcash.Hinoki.Relation.reads_afterRule
-assert_axioms PQZcash.Hinoki.Relation.readsRest_of_frames
+assert_axioms PQZcash.Hinoki.Relation.reads_binarySection
 
 -- The steps of the reader of a binary circuit, on bytes among other bytes
--- (`PQZcash/Hinoki/Relation/WriteShift.lean`): each reads there what it reads of the bytes alone.
+-- (`PQZcash/Hinoki/Relation/WriteShift.lean`): each reads there what it reads of the bytes alone,
+-- and so does the whole reader (`binaryFrames`), if no tag of a placement follows the bytes.
 assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_bind
 assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_number
 assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_skip
@@ -4541,6 +4540,8 @@ assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_derived
 assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_gateStep
 assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_additionStep
 assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_placementStep
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_binaryCircuit
+assert_axioms PQZcash.Hinoki.Relation.Reader.binaryFrames
 /-! ## The completeness of the ring switch (`PQZcash/Hinoki/Complete/RingSwitch*.lean`) -/
 
 -- An honest prover's rounds of a sumcheck over the products of two tables, for any challenges.

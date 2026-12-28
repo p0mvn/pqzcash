@@ -26,6 +26,21 @@ A loop shifts if its body does (`Reader.shifts_forIn`), and the bodies of the lo
 `Reader.binaryCircuit` do: over the derived wires (`Reader.shifts_derived`), the gates
 (`Reader.shifts_gateStep`), the word additions (`Reader.shifts_additionStep`) and the bindings of
 a placement (`Reader.shifts_placementStep`).
+
+## What is proved, and what is not
+
+Proved: `Reader.binaryFrames`. Bytes that `Reader.binaryCircuit` reads alone, from the first to
+the last, it reads the same among other bytes, if the bytes after them do not start with the tag
+of a placement. Three places look for a tag that may not be there:
+
+* At the start, the tag of a circuit with derived wires. The other tag has as many bytes, and
+  one of the two is there (`Reader.shifts_binaryCircuit`).
+* After the gates, the tag of the word additions. If fewer bytes are left than it has, there is
+  no binding, and the first byte left is 0 (`Reader.shifts_afterGates`).
+* At the end, the tag of a placement. The bytes that are compared are all after the section, so
+  the condition is needed (`Reader.shifts_afterAdditions`).
+
+Nothing here says what the reader does among other bytes with bytes that it refuses alone.
 -/
 
 namespace PQZcash.Hinoki.Relation.Reader
@@ -86,6 +101,15 @@ theorem reads_bind_inv {α β : Type} {m : Reader α} {f : α → Reader β} {by
   | ok p =>
     rw [hm] at h
     exact ⟨p.1, p.2, rfl, h⟩
+
+/-- A reader that fails and would go on returns nothing. -/
+theorem not_reads_throw_bind {α β : Type} (message : String) (f : α → Reader β)
+    {bytes : ByteArray} {start stop : ℕ} {value : β} :
+    ¬Reads (throw message >>= f) bytes start value stop := by
+  intro h
+  obtain ⟨_, _, h, _⟩ := reads_bind_inv h
+  change Except.error message = Except.ok _ at h
+  injection h
 
 /-- A run that returns a value without reading returns that value where it started. -/
 theorem reads_pure_inv {α : Type} {value value' : α} {bytes : ByteArray} {start stop : ℕ}
@@ -204,11 +228,8 @@ theorem shifts_throw (message : String) (m' : Reader α) :
 
 /-- A reader that fails and would go on has no run to compare. -/
 theorem shifts_throw_bind (message : String) (f : α → Reader β) (m' : Reader β) :
-    Shifts x before after ends i (throw message >>= f) m' := by
-  intro _ _ _ h
-  obtain ⟨_, _, h, _⟩ := reads_bind_inv h
-  change Except.error message = Except.ok _ at h
-  injection h
+    Shifts x before after ends i (throw message >>= f) m' :=
+  fun _ _ _ h => absurd h (not_reads_throw_bind message f)
 
 /-- A reader that asks for its position goes on with the shifted one among other bytes. -/
 theorem shifts_get_bind {f f' : ℕ → Reader β}
@@ -454,6 +475,253 @@ theorem shifts_placementStep :
   | 0 => exact shifts_bind (shifts_skip _) fun _ _ hk _ => shifts_pure hk _
   | 1 => exact shifts_bind (shifts_skip _) fun _ _ hk _ => shifts_pure hk _
   | _ + 2 => exact shifts_throw_bind _ _ _
+
+end
+
+/-! ## The reader of a binary circuit -/
+
+/-- Bytes that are a tag start with its first byte. -/
+theorem getElem!_of_extract_eq {bytes tag : ByteArray} {start : ℕ} (htag : 0 < tag.size)
+    (h : bytes.extract start (start + tag.size) = tag) : bytes[start]! = tag[0]! := by
+  have hsize : 0 < (bytes.extract start (start + tag.size)).size := by rw [h]; exact htag
+  have hstart : start < bytes.size := by
+    rw [ByteArray.size_extract] at hsize
+    omega
+  have hbyte : (bytes.extract start (start + tag.size))[0]! = bytes[start]! := by
+    rw [getElem!_pos _ 0 hsize, ByteArray.getElem_extract, getElem!_pos bytes start hstart]
+    simp
+  rw [← hbyte, h]
+
+/-- The end of the reader of a binary circuit shifts: it returns what was counted and the bytes
+from its first position to its last, which are the same bytes. -/
+theorem shifts_last {x before after : ByteArray} {ends : ℕ → Prop} {i : ℕ} (hi : i ≤ x.size)
+    (sectionOf : ByteArray → BinarySection) :
+    Shifts x before after ends i
+      (get >>= fun last => MonadReader.read >>= fun bytes =>
+        pure (sectionOf (bytes.extract 0 last)))
+      (get >>= fun last => MonadReader.read >>= fun bytes =>
+        pure (sectionOf (bytes.extract (before.size + 0) last))) := by
+  refine shifts_get_bind (shifts_read_bind ?_)
+  have hextract : (before ++ x ++ after).extract (before.size + 0) (before.size + i)
+      = x.extract 0 i := by
+    rw [ByteArray.append_assoc, ByteArray.extract_append_size_add, ByteArray.extract_append,
+      show after.extract (0 - x.size) (i - x.size) = .empty from
+        ByteArray.extract_eq_empty_iff.mpr (by omega)]
+    exact ByteArray.append_empty
+  rw [hextract]
+  exact shifts_pure hi _
+
+/-- Read the bindings of a binary circuit and its placement, and return the section: the last
+lines of `Relation.Reader.binaryCircuit`. -/
+def afterAdditions (start first bits derived inputs gates products additions : ℕ) :
+    Reader BinarySection := do
+  let bindings ← u64
+  skip (32 * bindings)
+  let mut arithmeticBits := none
+  if ← tag? "separated binary witness v1" then
+    arithmeticBits := some (← u64)
+    skip 16
+    skip (4 * (← u64))
+    for _ in [0:← u64] do
+      skip 16
+      let position ← get
+      match ← u8 with
+      | 0 => skip 16
+      | 1 => skip 32
+      | _ => throw s!"the byte at {position} does not say what a binding is bound to"
+  let last ← get
+  return {
+    start := start
+    bytes := (← MonadReader.read).extract first last
+    bits := bits
+    derived := derived
+    inputs := inputs
+    gates := gates
+    products := products
+    additions := additions
+    bindings := bindings
+    arithmeticBits := arithmeticBits }
+
+/-- Read a binary circuit after its gates, from the word additions on: the last lines of
+`Relation.Reader.binaryCircuit`. -/
+def afterGates (start first bits derived inputs gates products : ℕ) : Reader BinarySection := do
+  let mut additions := 0
+  if ← tag? "bitz-word-additions-v1" then
+    additions ← u64
+    if additions = 0 then throw "word additions are announced, and there are none"
+    for _ in [0:additions] do
+      skip 32
+      for _ in [0:← u64] do
+        let position ← get
+        match ← u8 with
+        | 0 | 1 => pure ()
+        | 2 | 3 => skip 4
+        | _ => throw s!"the byte at {position} is no bit of a word addition"
+  afterAdditions start first bits derived inputs gates products additions
+
+/-- Read a binary circuit after its derived wires, from its bits on: the last lines of
+`Relation.Reader.binaryCircuit`. -/
+def afterDerived (start first : ℕ) (hasDerived : Bool) (derived : ℕ) (needs : WireNeeds) :
+    Reader BinarySection := do
+  let mut needs := needs
+  let bits ← u64
+  if bits = 0 then throw "a binary circuit without bits is written"
+  let inputs ← u64
+  skip (4 * inputs)
+  let gates ← u64
+  let mut products := 0
+  for _ in [0:gates] do
+    skip (if hasDerived then 12 else 4)
+    needs ← affine hasDerived needs
+    let position ← get
+    match ← u8 with
+    | 0 => pure ()
+    | 1 =>
+      needs ← affine hasDerived needs
+      needs ← affine hasDerived needs
+      products := products + 1
+    | _ => throw s!"the byte at {position} does not say whether a gate has a product"
+  if bits < needs.bits then
+    throw s!"a wire of the binary circuit names bit {needs.bits - 1}, and the circuit has \
+      {bits}"
+  if derived < needs.derived then
+    throw s!"a wire of the binary circuit names the derived wire {needs.derived - 1}, and the \
+      circuit has {derived}"
+  afterGates start first bits derived inputs gates products
+
+section
+
+variable {x before after : ByteArray} {i : ℕ}
+
+/-- **The bindings and the placement shift**, to the end of `x`. This is the one place where the
+reader looks past `x`: at the end of a section without a placement it looks for the tag of one,
+and there the bytes that it compares are those after `x`. -/
+theorem shifts_afterAdditions (start bits derived inputs gates products additions : ℕ)
+    (hafter : after.extract 0 "separated binary witness v1".toUTF8.size
+      ≠ "separated binary witness v1".toUTF8) :
+    Shifts x before after (fun j => j = x.size) i
+      (afterAdditions start 0 bits derived inputs gates products additions)
+      (afterAdditions start (before.size + 0) bits derived inputs gates products additions) := by
+  unfold afterAdditions
+  refine shifts_bind (shifts_number 8) fun bindings _ _ _ => ?_
+  refine shifts_bind (shifts_skip _) fun _ k hk _ => ?_
+  refine shifts_tag_bind hk ?_ (fun htag => ?_) ?_
+  · intro _ value j hj h
+    have hstop : j = k := (reads_pure_inv (bytes := x) (start := k) h).2
+    have hend : k = x.size := hstop.symm.trans hj
+    rw [hend, Nat.add_assoc, ByteArray.append_assoc, ByteArray.extract_append_size_add,
+      ← Nat.add_zero x.size, Nat.add_assoc, ByteArray.extract_append_size_add, Nat.zero_add]
+    exact hafter
+  · refine shifts_bind (shifts_number 8) fun arithmeticBits _ _ _ => ?_
+    refine shifts_bind (shifts_skip _) fun _ _ _ _ => ?_
+    refine shifts_bind (shifts_number 8) fun _ _ _ _ => ?_
+    refine shifts_bind (shifts_skip _) fun _ _ _ _ => ?_
+    refine shifts_bind (shifts_number 8) fun count _ hk _ => ?_
+    refine shifts_bind (shifts_forIn count _ hk fun _ _ _ _ => shifts_placementStep)
+      fun _ _ hk _ => ?_
+    exact shifts_last hk fun bytes => ⟨start, bytes, bits, derived, inputs, gates, products,
+      additions, bindings, some arithmeticBits⟩
+  · exact shifts_last hk fun bytes => ⟨start, bytes, bits, derived, inputs, gates, products,
+      additions, bindings, none⟩
+
+/-- **The word additions shift**, with what is read after them. Where fewer bytes are left than
+the tag of the additions has, there is no binding, so the first byte left is 0, the first of
+their number, and the tag's is not. -/
+theorem shifts_afterGates (start bits derived inputs gates products : ℕ) (hi : i ≤ x.size)
+    (hafter : after.extract 0 "separated binary witness v1".toUTF8.size
+      ≠ "separated binary witness v1".toUTF8) :
+    Shifts x before after (fun j => j = x.size) i
+      (afterGates start 0 bits derived inputs gates products)
+      (afterGates start (before.size + 0) bits derived inputs gates products) := by
+  unfold afterGates
+  refine shifts_tag_bind hi ?_ (fun _ => ?_) ?_
+  · intro hshort value j _ h htag
+    obtain ⟨bindings, k, hnumber, h⟩ := reads_bind_inv (m := u64) h
+    obtain ⟨_, k', hskip, _⟩ := reads_bind_inv (m := skip (32 * bindings)) h
+    obtain ⟨hnumberSize, hbindings, hk⟩ := reads_number_inv hnumber
+    have hskipSize := (reads_skip_inv hskip).1
+    have hsize : "bitz-word-additions-v1".toUTF8.size = 22 := by decide
+    have hzero : leAt x i 8 = 0 := by omega
+    rw [leAt] at hzero
+    have hfirst := getElem!_of_extract_eq (by decide) htag
+    rw [getElem!_shift before after (by omega)] at hfirst
+    rw [hfirst] at hzero
+    have htagFirst : "bitz-word-additions-v1".toUTF8[0]!.toNat = 98 := by decide
+    omega
+  · refine shifts_bind (shifts_number 8) fun additions _ hk _ => ?_
+    refine shifts_ite (fun _ => shifts_throw_bind _ _ _) fun _ => ?_
+    refine shifts_bind (shifts_forIn additions _ hk fun _ _ _ _ => shifts_additionStep)
+      fun _ _ _ _ => ?_
+    exact shifts_afterAdditions start bits derived inputs gates products additions hafter
+  · exact shifts_afterAdditions start bits derived inputs gates products 0 hafter
+
+/-- **The bits, the inputs and the gates shift**, with what is read after them. -/
+theorem shifts_afterDerived (start : ℕ) (hasDerived : Bool) (derived : ℕ) (needs : WireNeeds)
+    (hafter : after.extract 0 "separated binary witness v1".toUTF8.size
+      ≠ "separated binary witness v1".toUTF8) :
+    Shifts x before after (fun j => j = x.size) i (afterDerived start 0 hasDerived derived needs)
+      (afterDerived start (before.size + 0) hasDerived derived needs) := by
+  unfold afterDerived
+  refine shifts_bind (shifts_number 8) fun bits _ _ _ => ?_
+  refine shifts_ite (fun _ => shifts_throw_bind _ _ _) fun _ => ?_
+  refine shifts_bind (shifts_number 8) fun inputs _ _ _ => ?_
+  refine shifts_bind (shifts_skip _) fun _ _ _ _ => ?_
+  refine shifts_bind (shifts_number 8) fun gates _ hk _ => ?_
+  refine shifts_bind (shifts_forIn gates _ hk fun _ _ _ _ => shifts_gateStep hasDerived _ _)
+    fun state _ hk _ => ?_
+  refine shifts_ite (fun _ => shifts_throw_bind _ _ _) fun _ => ?_
+  refine shifts_ite (fun _ => shifts_throw_bind _ _ _) fun _ => ?_
+  exact shifts_afterGates start bits derived inputs gates _ hk hafter
+
+/-- **The reader of a binary circuit shifts**, for a run that reads `x` from its first byte to
+its last. The two tags that it can start with have 22 bytes each, so a run on fewer finds
+neither, and fails. -/
+theorem shifts_binaryCircuit (start : ℕ)
+    (hafter : after.extract 0 "separated binary witness v1".toUTF8.size
+      ≠ "separated binary witness v1".toUTF8) :
+    Shifts x before after (fun j => j = x.size) 0 (binaryCircuit start) (binaryCircuit start) := by
+  have hnone : x.size < 0 + 22 → ∀ {f : Bool → Reader BinarySection} {value : BinarySection}
+      {j : ℕ}, Reads (tag? "bitz-binary-circuit-v1" >>= f) x 0 value j →
+        ∃ k, Reads (f false) x k value j := by
+    intro hshort f value j h
+    obtain ⟨found, k, htag, h⟩ := reads_bind_inv h
+    have hsame := htag.symm.trans (reads_tag "bitz-binary-circuit-v1" x 0)
+    injection hsame with hsame
+    injection hsame with hfound _
+    cases found with
+    | false => exact ⟨k, h⟩
+    | true =>
+      have hsize := congrArg ByteArray.size ((beq_iff_eq _ _).mp hfound.symm)
+      have htagSize : "bitz-binary-circuit-v1".toUTF8.size = 22 := by decide
+      rw [ByteArray.size_extract, htagSize] at hsize
+      omega
+  unfold binaryCircuit
+  refine shifts_get_bind (shifts_tag_bind (Nat.zero_le _) ?_ (fun _ => ?_) ?_)
+  · intro hshort value j _ h
+    obtain ⟨k, h⟩ := hnone hshort h
+    exact absurd h (not_reads_throw_bind _ _)
+  · refine shifts_bind (shifts_number 8) fun derived _ hk _ => ?_
+    refine shifts_ite (fun _ => shifts_throw_bind _ _ _) fun _ => ?_
+    refine shifts_bind (shifts_derived true derived _ hk) fun needs _ _ _ => ?_
+    exact shifts_afterDerived start true derived needs hafter
+  · refine shifts_tag_bind (Nat.zero_le _) ?_ (fun _ => ?_) ?_
+    · intro _ value j _ h
+      exact absurd h (not_reads_throw_bind _ _)
+    · exact shifts_afterDerived start false 0 _ hafter
+    · exact shifts_throw_bind _ _ _
+
+/-- **The reader of a binary circuit does not depend on where its bytes are.** Bytes that
+`Relation.Reader.binaryCircuit` reads alone, from the first to the last, it reads the same from
+where they are among other bytes, if the bytes after them do not start with the tag of a
+placement of the binary witness. Without that condition a section without a placement would be
+read as one with the placement that follows it. -/
+theorem binaryFrames {start : ℕ} {binary : BinarySection}
+    (hread : Reads (binaryCircuit start) x 0 binary x.size)
+    (hafter : after.extract 0 "separated binary witness v1".toUTF8.size
+      ≠ "separated binary witness v1".toUTF8) :
+    Reads (binaryCircuit start) (before ++ x ++ after) before.size binary
+      (before.size + x.size) :=
+  (shifts_binaryCircuit start hafter binary x.size rfl hread).2
 
 end
 
