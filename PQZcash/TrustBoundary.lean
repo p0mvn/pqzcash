@@ -268,6 +268,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.DecodeSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Expansion
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Fixed
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Message
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Plays
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Start
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Switch
@@ -6246,6 +6247,52 @@ assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.betaData
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.seedData
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.betaData_lead
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.seedData_lead
+-- Runs of the six leads that replay, played back from the entries they added
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/Plays.lean`): the bytes each step read,
+-- as a function of the entries, and the lemmas that each step plays.
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.Consume.bind
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.Consume.none
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Plays.of_eq
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Plays.congr
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Plays.pure
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Plays.refuse_or
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Plays.or_refuse
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Plays.bind
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.Plays.replaysFrom
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.readConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_read
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.fieldConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_field
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_absorb
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.nonceConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_bitzNonce
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.block_canon
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_fields
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.challengeConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_challenge
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.scalarConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_scalar
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_round
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundsConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_rounds
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.layerConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_layer
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.binaryConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_binaryExchange
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundLeadConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_roundLead
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.productConsume
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.tauConsume
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.joinConsume
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.fourConsume
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.seedConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_gatesLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_productLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_tauLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_joinLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_fourLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_seedLead
 -- The generic finders (`Hinoki/Transcript/Decode.lean`, `Composition/Find/`). The state of a
 -- query is read from its bytes by functions that are computed: the inverse of
 -- `Transcript.encode`, and from it the valid state whose digest a query asks for, the valid
