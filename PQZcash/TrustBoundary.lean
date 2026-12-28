@@ -6393,6 +6393,15 @@ assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.get_bind
 assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.exists_iff
 assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.exists_prefix_iff
 
+-- A sample replays only from a transcript that is not of a proof of work: `ReplaysFrom`
+-- asks it of the state that the run starts from (`Composition/Replay.lean`).
+assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.replaysFrom
+assert_axioms PQZcash.Hinoki.Composition.Frame.ReplaysFrom.bind
+assert_axioms PQZcash.Hinoki.Composition.Frame.ReplaysFrom.forIn
+assert_axioms PQZcash.Hinoki.Composition.Frame.ReplaysFrom.of_state
+assert_axioms PQZcash.Hinoki.Composition.Frame.ReplaysFrom.get_bind
+assert_axioms PQZcash.Hinoki.Composition.Frame.ReplaysFrom.exists_prefix_iff
+
 -- A step that reads only a start of its stream is accepted alike on any stream with that start
 -- (`Composition/Consumes.lean`): what a replay needs of the bytes that were not read.
 assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.of_blind

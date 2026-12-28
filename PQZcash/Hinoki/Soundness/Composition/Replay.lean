@@ -340,4 +340,105 @@ theorem Replays.exists_prefix_iff {step : Step σ α} (hstep : F.Replays step) (
 
 end Frame
 
+
+/-! ## Steps that replay from a transcript that is not of a proof of work
+
+`canon` answers every query of the two contexts of the proofs of work with zeros, so a sample
+replays only from a transcript of another context (`runTables_sample_canon`). `Replays` asks
+nothing of the state, and a step that samples has it only if its transcript is never of such a
+context. `ReplaysFrom` asks it of the state that the run starts from; a step that only extends
+the history keeps the context (`Grows`), so it passes through `>>=` and loops the same way. -/
+
+/-- A context that is not of a proof of work: the contexts of the transcripts. -/
+def OrdinaryContext (c : Context) : Prop := c ≠ .circuitWork ∧ c ≠ .openingWork
+
+instance (c : Context) : Decidable (OrdinaryContext c) :=
+  inferInstanceAs (Decidable (c ≠ .circuitWork ∧ c ≠ .openingWork))
+
+namespace Frame
+
+variable {σ α β γ : Type} (F : Frame σ)
+
+/-- **A step replays from a transcript that is not of a proof of work**: every accepted run of
+it, from a state whose transcript has an ordinary context, is also its run against the oracles of
+any history that the transcript at the end is a start of. -/
+def ReplaysFrom (step : Step σ α) : Prop :=
+  ∀ (O : blake3.Tables) (s : σ) (a : α) (last : σ), OrdinaryContext (F.transcript s).context →
+    step.result O s = .ok (a, last) →
+      ∀ hist : List Transcript.Entry, (F.transcript last).history <+: hist →
+        step.result (canon hist) s = .ok (a, last)
+
+variable {F}
+
+/-- A step that replays from every state replays from an ordinary one. -/
+theorem Replays.replaysFrom {step : Step σ α} (h : F.Replays step) : F.ReplaysFrom step :=
+  fun O s a last _ hrun hist hprefix => h O s a last hrun hist hprefix
+
+/-- **Two steps in sequence replay from an ordinary transcript**, if each does and each only
+extends the history (which keeps the context). -/
+theorem ReplaysFrom.bind {step : Step σ α} {k : α → Step σ β} (hstep : F.ReplaysFrom step)
+    (hk : ∀ a, F.ReplaysFrom (k a)) (hgrows : F.Grows step) (hgrows' : ∀ a, F.Grows (k a)) :
+    F.ReplaysFrom (step >>= k) := by
+  intro O s b last hctx h hist hprefix
+  obtain ⟨a, mid, hrun, hrest⟩ := Step.of_result_bind h
+  have hmid := (hgrows' a O mid b last hrest).2
+  have hctxmid : OrdinaryContext (F.transcript mid).context := by
+    rw [(hgrows O s a mid hrun).1]
+    exact hctx
+  rw [Step.result_bind, hstep O s a mid hctx hrun hist (hmid.trans hprefix)]
+  exact hk a O mid b last hctxmid hrest hist hprefix
+
+/-- **A loop replays from an ordinary transcript**, if each turn does and only extends the
+history. -/
+theorem ReplaysFrom.forIn (l : List γ) {f : γ → β → Step σ (ForInStep β)}
+    (hf : ∀ c b, F.ReplaysFrom (f c b)) (hgrows : ∀ c b, F.Grows (f c b)) (init : β) :
+    F.ReplaysFrom (forIn l init f) := by
+  induction l generalizing init with
+  | nil =>
+    rw [List.forIn_nil]
+    exact (Replays.pure init).replaysFrom
+  | cons c l ih =>
+    rw [List.forIn_cons]
+    refine ReplaysFrom.bind (hf c init) (fun r => ?_) (hgrows c init) fun r => ?_
+    · cases r with
+      | done b => exact (Replays.pure b).replaysFrom
+      | yield b => exact ih b
+    · cases r with
+      | done b => exact Grows.pure b
+      | yield b => exact Grows.forIn l hgrows b
+
+/-- **A step that reads the state first replays from an ordinary transcript**, if what it then
+runs does, from a state with the same context. -/
+theorem ReplaysFrom.of_state {step : Step σ α} (prog : σ → Step σ α) (move : σ → σ)
+    (hstep : ∀ (O : blake3.Tables) (s : σ), step.result O s = (prog s).result O (move s))
+    (hmove : ∀ s, (F.transcript (move s)).context = (F.transcript s).context)
+    (hprog : ∀ s, F.ReplaysFrom (prog s)) : F.ReplaysFrom step := by
+  intro O s a last hctx h hist hprefix
+  rw [hstep] at h ⊢
+  exact hprog s O (move s) a last (by rw [hmove]; exact hctx) h hist hprefix
+
+/-- **A step that reads the state and goes on replays from an ordinary transcript**, if what it
+goes on with does. -/
+theorem ReplaysFrom.get_bind {k : σ → Step σ α} (hk : ∀ s, F.ReplaysFrom (k s)) :
+    F.ReplaysFrom (get >>= k) :=
+  ReplaysFrom.of_state k id (fun O s => by rw [Step.result_bind, Step.result_get]; rfl)
+    (fun _ => rfl) hk
+
+/-- **The use of the replay from an ordinary transcript.** From a state whose transcript has an
+ordinary context, there are oracles against which the step is accepted and leaves `a` and `last`
+with a transcript that `hist` extends exactly if the run against `canon hist` does. -/
+theorem ReplaysFrom.exists_prefix_iff {step : Step σ α} (hstep : F.ReplaysFrom step) {s : σ}
+    (hctx : OrdinaryContext (F.transcript s).context) (a : α) (last : σ)
+    (hist : List Transcript.Entry) :
+    (∃ O : blake3.Tables, step.result O s = .ok (a, last)
+        ∧ (F.transcript last).history <+: hist)
+      ↔ step.result (canon hist) s = .ok (a, last) ∧ (F.transcript last).history <+: hist := by
+  constructor
+  · rintro ⟨O, hrun, hprefix⟩
+    exact ⟨hstep O s a last hctx hrun hist hprefix, hprefix⟩
+  · rintro ⟨hrun, hprefix⟩
+    exact ⟨_, hrun, hprefix⟩
+
+end Frame
+
 end PQZcash.Hinoki.Composition
