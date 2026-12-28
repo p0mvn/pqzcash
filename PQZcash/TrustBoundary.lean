@@ -189,6 +189,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.BitAbsorbs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitMixTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitReplay
+import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRoundTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitStates
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz
@@ -379,6 +380,7 @@ import PQZcash.Oracle.Soundness
 import PQZcash.Polynomial.AgreeTest
 import PQZcash.Polynomial.Agreement
 import PQZcash.Polynomial.MultilinearFold
+import PQZcash.Polynomial.RoundTest
 import PQZcash.Polynomial.SchwartzZippel
 import PQZcash.Polynomial.Sumcheck
 
@@ -7077,3 +7079,31 @@ assert_computable PQZcash.Hinoki.Composition.mixDataTest +choice
 assert_axioms PQZcash.Hinoki.Composition.mixDataTest_iff
 assert_computable PQZcash.Hinoki.Composition.mixSetsTest +choice
 assert_axioms PQZcash.Hinoki.Composition.mixSetsTest_iff
+
+-- The test of the set of a round of the sumcheck of a polynomial in several variables, for
+-- rounds that send two coefficients, through values (`PQZcash/Polynomial/RoundTest.lean`). The
+-- true claim is a sum over the cube that is left, taken as the sum of a list.
+assert_computable PQZcash.Polynomial.cubeSum
+assert_axioms PQZcash.Polynomial.partialSum_eq_cubeSum
+assert_axioms PQZcash.Polynomial.roundPolynomial_of_le
+assert_computable PQZcash.Polynomial.quadraticAt
+assert_computable PQZcash.Polynomial.quadraticClaimAfter
+assert_axioms PQZcash.Polynomial.claimAfter_quadraticRound
+assert_computable PQZcash.Polynomial.quadraticRoundTest
+assert_axioms PQZcash.Polynomial.quadraticRoundTest_iff
+
+-- The test of the set of a round of the fourth stage: for any two tables, for the stage, for a
+-- datum, and of the sets of the class from the datum at a state
+-- (`Composition/Verifier/BitRoundTest.lean`). `+choice` as for the mixes: the type `Fp64.Fq2`
+-- and its field's instance. The honest values are sums over the whole cube that is left.
+assert_computable PQZcash.Hinoki.Composition.roundPoints +choice
+assert_axioms PQZcash.Hinoki.Composition.nodup_roundPoints
+assert_computable PQZcash.Hinoki.Composition.productClaimAt +choice
+assert_computable PQZcash.Hinoki.Composition.roundSetOfTest +choice
+assert_axioms PQZcash.Hinoki.Composition.roundSetOfTest_iff
+assert_computable PQZcash.Hinoki.Composition.roundSetTest +choice
+assert_axioms PQZcash.Hinoki.Composition.roundSetTest_iff
+assert_computable PQZcash.Hinoki.Composition.roundDataTest +choice
+assert_axioms PQZcash.Hinoki.Composition.roundDataTest_iff
+assert_computable PQZcash.Hinoki.Composition.roundSetsTest +choice
+assert_axioms PQZcash.Hinoki.Composition.roundSetsTest_iff
