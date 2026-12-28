@@ -163,7 +163,7 @@ theorem verify_soundness_or_limit_prob_le (P : KeyParts key)
     ((game key A).runRandom []).toOuterMeasure
         {y | (y.1.accepted = true ∧ ¬∃ message, relationOf key P y.1.statement message)
           ∨ LimitMet key y.2}
-      ≤ bound (epsilon ((∑ i, q i) + 2 * q .transcript) (terms key) (pairs + 3)
+      ≤ bound (verifierError key (∑ i, q i) ((∑ i, q i) + 2 * q .transcript) (pairs + 3)
         + ((∑ i, q i) + 2 * q .transcript : ℕ) * limitError key) := by
   have hsound := verify_soundness_tied_prob_le P hdomain hkey hrange htest hq
   have hlimit := (limitMet_prob_le key hq).trans
@@ -214,7 +214,7 @@ theorem verifyWithin_soundness_prob_le (P : KeyParts key) {limits : SamplingLimi
     ((soundnessGame A (key.verifyWithin limits)).runRandom []).toOuterMeasure
         {y | y.1.accepted = true ∧ key.FindsScalesOf y.1.proof
           ∧ ¬∃ message, relationOf key P y.1.statement message}
-      ≤ bound (epsilon ((∑ i, q i) + 2 * q .transcript) (terms key) (pairs + 3)
+      ≤ bound (verifierError key (∑ i, q i) ((∑ i, q i) + 2 * q .transcript) (pairs + 3)
         + ((∑ i, q i) + 2 * q .transcript : ℕ) * limitError key) := by
   refine (event_prob_le_of_tables (game key A) (soundnessGame A (key.verifyWithin limits))
     (E := {r | r.accepted = true ∧ key.FindsScalesOf r.proof

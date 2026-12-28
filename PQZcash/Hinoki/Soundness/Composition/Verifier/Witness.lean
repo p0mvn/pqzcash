@@ -113,7 +113,7 @@ theorem smallKey_soundness_prob_le (htest : Bitz.TakesOnlyPrimes) {A : Adversary
     ((game smallKey A).runRandom []).toOuterMeasure
         {y | y.1.accepted = true ∧ ¬(smallKey.relation.acceptsInstance y.1.statement = true
           ∧ ∃ message, relationOf smallKey smallParts y.1.statement message)}
-      ≤ bound (epsilon ((∑ i, q i) + 2 * q .transcript) (terms smallKey) (pairs + 3)) :=
+      ≤ bound (verifierError smallKey (∑ i, q i) ((∑ i, q i) + 2 * q .transcript) (pairs + 3)) :=
   verify_soundness_instance_prob_le smallParts smallKey_domain smallKey_conditions
     smallKey_inRange htest hq
 
@@ -178,7 +178,7 @@ the event is not one that cannot happen by its second part. -/
 theorem falseKey_accepts_prob_le (htest : Bitz.TakesOnlyPrimes) {A : Adversary}
     {q : Blake3Oracle → ℕ} (hq : (game falseKey A).QueryBound q) :
     ((game falseKey A).runRandom []).toOuterMeasure {y | y.1.accepted = true}
-      ≤ bound (epsilon ((∑ i, q i) + 2 * q .transcript) (terms falseKey) (pairs + 3)) := by
+      ≤ bound (verifierError falseKey (∑ i, q i) ((∑ i, q i) + 2 * q .transcript) (pairs + 3)) := by
   have h := verify_soundness_tied_prob_le falseParts falseKey_domain falseKey_conditions
     falseKey_inRange htest hq
   simpa only [falseKey_relation, not_false_eq_true, and_true] using h

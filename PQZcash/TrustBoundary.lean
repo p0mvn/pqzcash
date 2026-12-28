@@ -117,6 +117,7 @@ import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.CircuitWork
+import PQZcash.Hinoki.Soundness.Composition.Counted
 import PQZcash.Hinoki.Soundness.Composition.Limits.Agree
 import PQZcash.Hinoki.Soundness.Composition.Limits.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Limits.Bitz
@@ -281,6 +282,7 @@ import PQZcash.Hinoki.Verifier
 import PQZcash.Hinoki.Transcript
 import PQZcash.Meta.AxiomCheck
 import PQZcash.Oracle.Breaks
+import PQZcash.Oracle.Charge
 import PQZcash.Oracle.Compare
 import PQZcash.Oracle.Guess
 import PQZcash.Oracle.Intercept
@@ -1911,7 +1913,6 @@ assert_computable PQZcash.Hinoki.Composition.epsilon +choice
 assert_axioms PQZcash.Hinoki.Composition.bound_mono
 assert_axioms PQZcash.Hinoki.Composition.bound_div_natCast
 assert_axioms PQZcash.Hinoki.Composition.bound_error
-assert_axioms PQZcash.Hinoki.Composition.bound_epsilon
 assert_axioms PQZcash.Hinoki.Composition.toOuterMeasure_exists_mem_le
 assert_axioms PQZcash.Hinoki.Composition.Way.ofTargets_le
 assert_axioms PQZcash.Hinoki.Composition.uniform_onTranscript_le
@@ -2551,7 +2552,9 @@ assert_axioms PQZcash.Hinoki.Composition.commitmentOfQuery?_digestQuery
 -- asked. The game with those queries has the result of the game, at most three times its
 -- queries to the transcript oracle, and in its log the binding points come before the sample.
 -- `ReductionsAsking` is what the composition takes from the lemmas of the reductions, with the
--- log and the chances of a game that asks more, and its bound is for the game itself.
+-- log and the chances of a game that asks more, and its bound is for the game itself: the
+-- chance of the classes, which is a parameter, and `pairError` of the budget for each event of
+-- two answers.
 -- `bindingPre` and `pointsFirst` are not computable: they choose the state of a query.
 assert_axioms PQZcash.Hinoki.Composition.queryBound_sample
 assert_axioms PQZcash.Hinoki.Composition.queryBound_samplePoints
@@ -2684,10 +2687,12 @@ assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
 
 -- The composition for Hinoki's verifier (`PQZcash/Hinoki/Soundness/Composition/Verifier.lean`):
 -- one bound for `Key.verify`, under named hypotheses. The chance that an adversary gets a
--- statement accepted that holds of no message is at most the formula at the terms of the key,
--- the eight events of two queries and those that the ties add, with the budget of the game and
--- two more queries for each of its queries to the transcript oracle. Hypotheses of the theorem: the
--- ties of the challenges to the log, one structure for each of the five stages (`StageTies`), which
+-- statement accepted that holds of no message is at most the verifier's error for the key
+-- (`verifierError`): the classes of the fifth stage count the queries of the game, and the other
+-- classes, the eight events of two queries and those that the ties add count the budget, which has
+-- two more queries for each of the game's queries to the transcript oracle. Hypotheses of the
+-- theorem: the ties of the challenges to the log, one structure for each of the five stages
+-- (`StageTies`) and the count of the fifth stage's ways (`StageTies.Own`), which
 -- the sections below build and `verify_soundness_tied_prob_le` puts in, and that the test of
 -- primality takes only primes, which is not proved. The conditions on the key are a check that is
 -- computed for a key. That the dual basis is dual and the round-by-round soundness of the opening
@@ -2695,7 +2700,6 @@ assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
 assert_computable PQZcash.Hinoki.Composition.KeyParts.counts
 assert_computable PQZcash.Hinoki.Composition.sixthClasses
 assert_axioms PQZcash.Hinoki.Composition.KeyParts.ofKey?_eq
-assert_axioms PQZcash.Hinoki.Composition.KeyParts.terms_eq
 assert_axioms PQZcash.Hinoki.Composition.Breaks.mono
 assert_axioms PQZcash.Hinoki.Composition.Tied.length_extra_ofStages
 assert_axioms PQZcash.Hinoki.Composition.soundness_of_tied_prob_le
@@ -3079,7 +3083,9 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.batchValues_first
 -- The classes of the product tree's challenges (`Ways.lean`): the root point, each round,
 -- sacrifice challenge and join of a layer, and the last block, each a block behind its proof
 -- of work with the term `Term.block` that `Verifier/Terms.lean` has for it. The chance of each
--- is at most the number of queries times its term, for a grid that key generation takes.
+-- is at most the number of counted queries times its term, for a grid that key generation
+-- takes: a query in the context of the witness binding is not counted, and a state in that
+-- context has no block in a class.
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockWay_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.blockWay_bad
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.ncard_rootTargets_le
@@ -3150,7 +3156,8 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.primesWay_le
 -- run of the test of the primes, so three primes of a run that are all accepted, for the log
 -- before the first query after the state that they start from, make the log bad in the class
 -- of the primes. The class accepts the primes of the residual of the bridge, for the reading
--- and the quotient that the state holds, if at most four integers of 64 bits are among them.
+-- and the quotient that the state holds, if at most four integers of 64 bits are among them,
+-- and none for a state in the context of the witness binding.
 -- An accepted exchange ran the primes from a valid state that ends with that quotient.
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.prime_test
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_test
@@ -3165,9 +3172,9 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_of_exchange
 -- The classes of the fifth stage for a run, and the tie of the primes
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Bitz.lean`): for an accepted BitZ reduction of a
 -- key, if each of the three primes is in the set of the residual of the bridge, the log is bad in
--- the class of the primes. The chance of each class of `bitzWays` is at most the number of queries
--- times its term. The reading of the log before the primes are first touched (`ReadsPrimesAt`) is a
--- hypothesis.
+-- the class of the primes. The chance of each class of `bitzWays` is at most the number of
+-- counted queries times its term. The reading of the log before the primes are first touched
+-- (`ReadsPrimesAt`) is a hypothesis.
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.primes_bad_of_bitzReduction
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzWays_le
 
@@ -3833,9 +3840,11 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.totalError_between
 -- most `budget / 2 ^ 120`, with any number of pair events up to `2 ^ 10`. With a budget of at
 -- most `2 ^ q`, for `q` up to 120, it is at most `1 / 2 ^ (120 - q)`: `1 / 2 ^ 56` with a
 -- budget of `2 ^ 64`, and `1 / 2 ^ 40` with `2 ^ 80`. The budget is not the number of queries:
--- the verifier's counts a query to the transcript oracle three times. With a budget of at most
--- three times `2 ^ q`, for `q` up to 118, the formula is at most `1 / 2 ^ (118 - q)`. The same
--- holds of every key whose counts are these. These are values of the formula.
+-- the verifier's counts a query to the transcript oracle three times. With at most `2 ^ q`
+-- queries, for `q` up to 119, and a budget of at most three times the queries, the verifier's
+-- error (`Counts.error`, in which the fifth stage counts the queries) is at most
+-- `1 / 2 ^ (119 - q)`. The same holds of every key whose counts are these. These are values of
+-- the formula.
 assert_axioms PQZcash.Hinoki.Composition.bound_one_div_two_pow
 assert_axioms PQZcash.Hinoki.Composition.Recovery.query_error_bound_of_pairs
 assert_axioms PQZcash.Hinoki.Composition.Recovery.level_error_bound_of_pairs
@@ -3851,7 +3860,7 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.terms_eq
 -- statement that holds of no message with probability at most `1 / 2 ^ (120 - bits)`. The
 -- budget is the number of queries with each query to the transcript counted three times, so
 -- 120 is the level for a unit of the budget: with at most `2 ^ bits` queries in all, for
--- `bits` up to 118, the probability is at most `1 / 2 ^ (118 - bits)`
+-- `bits` up to 119, the probability is at most `1 / 2 ^ (119 - bits)`
 -- (`verify_soundness_prob_le_of_queries`). The hypotheses are those of
 -- `verify_soundness_tied_prob_le` and the comparison: none is about a challenge.
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_prob_le_of_check
@@ -4436,8 +4445,9 @@ assert_axioms PQZcash.Hinoki.Composition.verify_soundness_instance_prob_le
 -- (`PQZcash/Hinoki/Soundness/Bound/Queries.lean`): for a key that is read from its bytes and
 -- passes the check, with at most `2 ^ bits` queries in all, the event with a limit met and the
 -- verifier within larger limits accepting a false statement, on a proof whose seed finds every
--- scale, each have probability at most `1 / 2 ^ (118 - bits)`. A unit of the budget costs at
--- most `220 / 2 ^ 128` and `1 / 2 ^ 130` for the limits, and a query at most three units.
+-- scale, each have probability at most `1 / 2 ^ (119 - bits)`. A query costs at most
+-- `359 / 2 ^ 128`, and a unit of the budget `1 / 2 ^ 130` for the limits, of at most three
+-- units for a query.
 assert_axioms PQZcash.Hinoki.Composition.Recovery.queries_error_bound_with_limits
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_read_prob_le_of_queries
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_prob_le_of_queries
@@ -5185,3 +5195,57 @@ assert_axioms PQZcash.Hinoki.Composition.checkWork_state
 assert_axioms PQZcash.Hinoki.Composition.context_of_pallas
 assert_axioms PQZcash.Hinoki.Composition.holdsProof_of_bitSumcheck
 assert_axioms PQZcash.Hinoki.Composition.message_or_pair_of_touchesCircuitWork
+
+-- The queries that a class counts (`PQZcash/Oracle/Charge.lean`,
+-- `PQZcash/Hinoki/Soundness/Composition/Counted.lean`). `ChargeBound P A n` says that a
+-- computation asks at most `n` queries with a property on every path. The potential method and
+-- the bound for a family of tests hold with that count, when a query without the property does
+-- not raise the potential, or starts only tests of chance 0. A computation that asks more
+-- before each query has the count of its own queries, if what it asks first is without the
+-- property. For the verifier the property is `Counted`: not a query to the transcript oracle
+-- in the context of the witness binding, where the binding points are sampled. The product for
+-- a proof of work has the form with a count (`workHit_charge_prob_le`), and the form with a
+-- budget follows from it.
+assert_axioms PQZcash.Oracle.MultiOracleComp.ChargeBound.mono
+assert_axioms PQZcash.Oracle.MultiOracleComp.ChargeBound.bind
+assert_axioms PQZcash.Oracle.MultiOracleComp.sum_update_add_one
+assert_axioms PQZcash.Oracle.MultiOracleComp.QueryBound.chargeBound
+assert_axioms PQZcash.Oracle.MultiOracleComp.ChargeBound.intercept
+assert_axioms PQZcash.Oracle.MultiOracleComp.potential_charge_prob_le
+assert_axioms PQZcash.Oracle.MultiOracleComp.tests_charge_prob_le
+assert_axioms PQZcash.Hinoki.Composition.context_of_not_counted
+assert_axioms PQZcash.Hinoki.Composition.not_counted_sampleQuery
+assert_axioms PQZcash.Hinoki.Composition.context_of_touchesWork
+assert_axioms PQZcash.Hinoki.Composition.workHit_charge_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Way.ofWorkBlocks_charge_le
+
+-- The fifth stage counts only the game's own queries. The game that asks for the binding
+-- points first has at most as many counted queries as the game has queries
+-- (`chargeBound_pointsFirst`), and the classes of the fifth stage have no block and no prime
+-- for a state in the context of the witness binding, so the chance of each is at most the
+-- number of the game's queries times its term (`bitzTies_own`). The verifier's error
+-- (`verifierError`, `Counts.error`) has that count for the terms of the fifth stage and the
+-- budget, with two more queries for each query to the transcript oracle, for the other terms
+-- and the events of two queries. It is at most the formula at the budget and all the terms.
+-- At the Recovery key's numbers the other terms sum to between `63 / 2 ^ 128` and
+-- `64 / 2 ^ 128`, a query costs at most `359 / 2 ^ 128`, and more than `1 / 2 ^ 120` when
+-- every query is to the transcript oracle: the level for a query is 119.
+assert_axioms PQZcash.Hinoki.Composition.chargeBound_sample
+assert_axioms PQZcash.Hinoki.Composition.chargeBound_samplePoints
+assert_axioms PQZcash.Hinoki.Composition.chargeBound_bindingPre
+assert_axioms PQZcash.Hinoki.Composition.chargeBound_pointsFirst
+assert_computable PQZcash.Hinoki.Composition.Counts.thrice
+assert_computable PQZcash.Hinoki.Composition.Counts.error +choice
+assert_computable PQZcash.Hinoki.Composition.verifierError +choice
+assert_axioms PQZcash.Hinoki.Composition.Counts.error_zero_add
+assert_axioms PQZcash.Hinoki.Composition.Counts.error_le_epsilon
+assert_axioms PQZcash.Hinoki.Composition.verifierError_eq
+assert_axioms PQZcash.Hinoki.Composition.verifierError_zero_add
+assert_axioms PQZcash.Hinoki.Composition.verifierError_le_epsilon
+assert_axioms PQZcash.Hinoki.Composition.sum_bound_ways
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.primeAccept_eq_false
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzTies_own
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies_own
+assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_thrice
+assert_axioms PQZcash.Hinoki.Composition.Recovery.error_le_of_pairs
+assert_axioms PQZcash.Hinoki.Composition.Recovery.lt_error

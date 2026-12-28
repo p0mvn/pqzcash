@@ -171,7 +171,9 @@ theorem verify_soundness_or_limit_prob_le_of_check {key : Key} {A : Adversary}
       ≤ 1 / 2 ^ (120 - bits) := by
   rw [← bound_one_div_two_pow]
   exact (Limits.verify_soundness_or_limit_prob_le P hdomain hkey hrange htest
-    hq).trans (bound_mono (level_error_bound_with_limits hcheck hbits hbudget))
+    hq).trans (bound_mono ((add_le_add_left
+      (verifierError_le_epsilon key (Nat.le_add_right _ _) _) _).trans
+      (level_error_bound_with_limits hcheck hbits hbudget)))
 
 /-- **Soundness of the verifier within any larger limits, for a key with the Recovery key's
 numbers.** Take limits that are at least the model's, and the game in which the verifier within
@@ -199,6 +201,8 @@ theorem verifyWithin_soundness_prob_le_of_check {key : Key} {A : Adversary}
       ≤ 1 / 2 ^ (120 - bits) := by
   rw [← bound_one_div_two_pow]
   exact (Limits.verifyWithin_soundness_prob_le P hle hdomain hkey hrange htest
-    hq).trans (bound_mono (level_error_bound_with_limits hcheck hbits hbudget))
+    hq).trans (bound_mono ((add_le_add_left
+      (verifierError_le_epsilon key (Nat.le_add_right _ _) _) _).trans
+      (level_error_bound_with_limits hcheck hbits hbudget)))
 
 end PQZcash.Hinoki.Composition.Recovery

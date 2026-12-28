@@ -311,6 +311,18 @@ theorem sum_opening :
   exact ⟨Class.lt_sumError (classes := counts.opening) (a := 13) (k := 128) h.1 h.2.1,
     Class.sumError_lt (classes := counts.opening) (a := 14) (k := 128) h.1 h.2.2⟩
 
+/-- **The classes that count the queries of the binding points**, all but those of the fifth
+stage: their 165 terms sum to between `63 / 2 ^ 128` and `64 / 2 ^ 128`. -/
+theorem sum_thrice :
+    63 / 2 ^ 128 < Class.sumError counts.thrice
+      ∧ Class.sumError counts.thrice < 64 / 2 ^ 128 := by
+  have h : Class.Proper counts.thrice
+      ∧ 63 * (Class.quotient counts.thrice).2 < (Class.quotient counts.thrice).1 * 2 ^ 128
+      ∧ (Class.quotient counts.thrice).1 * 2 ^ 128 < 64 * (Class.quotient counts.thrice).2 := by
+    decide +kernel
+  exact ⟨Class.lt_sumError (classes := counts.thrice) (a := 63) (k := 128) h.1 h.2.1,
+    Class.sumError_lt (classes := counts.thrice) (a := 64) (k := 128) h.1 h.2.2⟩
+
 /-! ## The largest term -/
 
 /-- **The largest term**: every term has an error of `1 / 2 ^ 128` at most. -/

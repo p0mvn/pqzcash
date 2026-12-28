@@ -129,27 +129,10 @@ theorem bound_div_natCast (a : ℕ) {b : ℕ} (hb : b ≠ 0) :
   rw [NNRat.cast_div, NNRat.cast_natCast, NNRat.cast_natCast,
     ENNReal.coe_div (by exact_mod_cast hb), ENNReal.coe_natCast, ENNReal.coe_natCast]
 
-/-- The bound of the sum of a list is the sum of the bounds. -/
-theorem bound_list_sum (l : List ℚ≥0) : bound l.sum = (l.map bound).sum := by
-  induction l with
-  | nil => simp [bound]
-  | cons a l ih => rw [List.sum_cons, bound_add, ih, List.map_cons, List.sum_cons]
-
 /-- The value of a term as a probability, if its `space` is not 0. -/
 theorem bound_error (t : Term) (h : t.space ≠ 0) :
     bound t.error = (t.set : ℝ≥0∞) / ((t.space * 2 ^ t.work : ℕ) : ℝ≥0∞) :=
   bound_div_natCast t.set (Nat.mul_ne_zero h (by positivity))
-
-/-- **The formula as a probability**: the sum, over the terms, of `budget` times the term, and
-the chance of two answers that agree for each of `pairs` events. -/
-theorem bound_epsilon (budget : ℕ) (terms : List Term) (pairs : ℕ) :
-    bound (epsilon budget terms pairs)
-      = (terms.map fun t => bound (budget * t.error)).sum + pairs * bound (pairError budget) := by
-  rw [epsilon, bound_add, bound_mul, bound_mul, bound_natCast, bound_natCast, bound_list_sum,
-    List.map_map, ← List.sum_map_mul_left]
-  congr 2
-  refine List.map_congr_left fun t _ => ?_
-  rw [Function.comp_apply, bound_mul, bound_natCast]
 
 /-! ## The game and the ways for a run to go wrong -/
 

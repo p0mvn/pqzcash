@@ -11,6 +11,13 @@ This file gives both for Hinoki's verifier: `terms key`, a function of the key, 
 lists every class of challenges of every stage whose set has a bound below this file, with the
 numbers of the key that the class is counted by.
 
+`verifierError key queries budget pairs` is the bound of the verifier's theorem. The game of the
+composition asks for the two binding points before each query to the transcript oracle, so its
+budget has three queries for each such query of the game. The classes of the fifth stage count
+only the game's own `queries`, and the other classes and the pair events count the `budget`
+(`Counts.error`). It is at most `epsilon budget (terms key) pairs`
+(`verifierError_le_epsilon`).
+
 ## The classes
 
 `Counts` is what the terms take from a key, `Counts.ofKey?` reads it, and `Counts.classes`
@@ -339,6 +346,41 @@ def classes (c : Counts) : List Class :=
 /-- The terms of the classes. -/
 def terms (c : Counts) : List Term := Class.terms c.classes
 
+/-- **The classes whose chance counts the queries of the binding points**: all but those of the
+fifth stage, in the order of the transcript. -/
+def thrice (c : Counts) : List Class :=
+  c.pallas ++ c.bitSumcheck ++ (c.binary.map BinaryCounts.classes).getD [] ++ c.ringSwitch
+    ++ c.opening
+
+/-- **The verifier's error for the counts of a key**, for `queries` queries of the game and a
+`budget` that has two more for each of its queries to the transcript oracle, the queries of
+the binding points. The classes of the fifth stage count the queries of the game: a challenge
+of that stage is sampled in the context of the fp64 reduction, and no answer to a query of the
+binding points is one. The other classes and the events of two answers count the budget, in the
+formula for ε. -/
+def error (c : Counts) (queries budget pairs : ℕ) : ℚ≥0 :=
+  queries * ((Class.terms c.bitz).map Term.error).sum
+    + epsilon budget (Class.terms c.thrice) pairs
+
+/-- The error with the events of two answers is the error without them and `pairError budget`
+for each. -/
+theorem error_zero_add (c : Counts) (queries budget pairs : ℕ) :
+    c.error queries budget 0 + pairs * pairError budget = c.error queries budget pairs := by
+  simp only [error, epsilon, Nat.cast_zero, zero_mul, add_zero, add_assoc]
+
+/-- **Counting every class with the budget is no less.** The error is at most the formula for
+ε at the budget and all the terms, when the queries are at most the budget. -/
+theorem error_le_epsilon (c : Counts) {queries budget : ℕ} (h : queries ≤ budget) (pairs : ℕ) :
+    c.error queries budget pairs ≤ epsilon budget c.terms pairs := by
+  have hsum : (c.terms.map Term.error).sum
+      = ((Class.terms c.bitz).map Term.error).sum
+        + ((Class.terms c.thrice).map Term.error).sum := by
+    simp only [terms, classes, thrice, Class.terms_append, List.map_append, List.sum_append]
+    ring
+  have hle : (queries : ℚ≥0) ≤ budget := Nat.cast_le.mpr h
+  simp only [error, epsilon, hsum, mul_add, ← add_assoc]
+  gcongr
+
 end Counts
 
 /-! ## The counts of the third stage are those of its lemma -/
@@ -367,6 +409,38 @@ theorem Counts.forms_eq_formCount {key : Key} {c : Counts} (h : Counts.ofKey? ke
 /-- **The terms of the verifier's error for a key**: the terms of the classes of its counts,
 and none for a key without counts, for which the verifier accepts nothing. -/
 def terms (key : Key) : List Term := ((Counts.ofKey? key).map Counts.terms).getD []
+
+/-- **The verifier's error for a key**: `Counts.error` of its counts, and the formula for ε
+with no term for a key without counts, for which the verifier accepts nothing. -/
+def verifierError (key : Key) (queries budget pairs : ℕ) : ℚ≥0 :=
+  ((Counts.ofKey? key).map fun c => c.error queries budget pairs).getD (epsilon budget [] pairs)
+
+/-- The verifier's error for a key with counts is the error for the counts. -/
+theorem verifierError_eq {key : Key} {c : Counts} (h : Counts.ofKey? key = some c)
+    (queries budget pairs : ℕ) :
+    verifierError key queries budget pairs = c.error queries budget pairs := by
+  rw [verifierError, h]
+  rfl
+
+/-- The verifier's error with the events of two answers is the error without them and
+`pairError budget` for each. -/
+theorem verifierError_zero_add (key : Key) (queries budget pairs : ℕ) :
+    verifierError key queries budget 0 + pairs * pairError budget
+      = verifierError key queries budget pairs := by
+  unfold verifierError
+  cases Counts.ofKey? key with
+  | none => simp [epsilon]
+  | some c => exact c.error_zero_add queries budget pairs
+
+/-- **Counting every class with the budget is no less.** The verifier's error is at most the
+formula for ε at the budget and the terms of the key, when the queries are at most the
+budget. -/
+theorem verifierError_le_epsilon (key : Key) {queries budget : ℕ} (h : queries ≤ budget)
+    (pairs : ℕ) : verifierError key queries budget pairs ≤ epsilon budget (terms key) pairs := by
+  unfold verifierError terms
+  cases Counts.ofKey? key with
+  | none => exact le_rfl
+  | some c => exact c.error_le_epsilon h pairs
 
 /-- **The number of pair events of the verifier's error.** Each is an event of two queries, of
 chance `pairError budget` at most:

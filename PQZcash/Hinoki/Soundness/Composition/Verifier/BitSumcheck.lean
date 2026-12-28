@@ -507,22 +507,22 @@ noncomputable def bitSumcheckTies (P : KeyParts key)
 /-- **Soundness of Hinoki's verifier, with the fourth stage's ties proved.** As
 `verify_soundness_prob_le`, for a key whose domain is shorter than `2 ^ 64` bytes, with the
 ties of the fourth stage from `bitSumcheckTies`. The ties of the other four stages stay
-hypotheses. -/
+hypotheses, with the count of the fifth stage's ways. -/
 theorem verify_soundness_tied_bits_prob_le (P : KeyParts key)
     (hdomain : key.header.domain.length < 2 ^ 64)
     (pallas : StageTies key A P.counts.pallas (pallasWrongOf key A P))
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
-    (opening : StageTies key A P.counts.opening (openingWrongOf key A))
+    (opening : StageTies key A P.counts.opening (openingWrongOf key A)) (hbitz : bitz.Own)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes) {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
     ((game key A).runRandom []).toOuterMeasure
         {y | y.1.accepted = true ∧ ¬∃ message, relationOf key P y.1.statement message}
-      ≤ bound (epsilon ((∑ i, q i) + 2 * q .transcript) (terms key)
+      ≤ bound (verifierError key (∑ i, q i) ((∑ i, q i) + 2 * q .transcript)
         (pairs + (pallas.extra.length + bitz.extra.length + ringSwitch.extra.length
           + opening.extra.length))) := by
   have h := verify_soundness_prob_le P pallas (bitSumcheckTies P hdomain) bitz ringSwitch
-    opening hkey hrange htest hq
+    opening hbitz hkey hrange htest hq
   have hextra : (bitSumcheckTies (A := A) P hdomain).extra.length = 0 := rfl
   rwa [hextra, Nat.add_zero] at h
 

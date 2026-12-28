@@ -1,4 +1,5 @@
 import PQZcash.Hinoki.Soundness.Composition.Blocks
+import PQZcash.Hinoki.Soundness.Composition.Counted
 
 /-!
 # A block of challenges behind a proof of work
@@ -21,6 +22,10 @@ the same messages has to find another nonce that passes, and each try is a query
 * `workHit_prob_le`: **the product**. A computation ends with such a log, in which no two
   digests agree in their first 32 bytes, with probability at most `2 ^ -bits * m / 2 ^ 128` for
   each of its queries, when the sets have density at most `m / 2 ^ 128`.
+  `workHit_charge_prob_le` is the form that it follows from: the bound for each query with a
+  property `P`, when the set of a block is empty wherever a query without `P` touches the
+  block. A query that is not counted (`Counted`) touches only blocks of a transcript in the
+  context of the witness binding (`context_of_touchesWork`).
 * `halfCollision_prob_le`: two digests agree in their first 32 bytes with probability at most
   `C(q, 2) / 2 ^ 256`.
 * `WorkGuess log`: a digest came out with the 32 bytes that a work query, asked before it, has.
@@ -30,7 +35,8 @@ the same messages has to find another nonce that passes, and each try is a query
   `C(q, 2) / 2 ^ 256`.
 * `workHit_logFrom`: a run that asks the digest, a work that passes and the block, with the
   block in its set, has `WorkHit` in its log, *or* `WorkGuess`.
-* `Way.ofWorkBlocks_le`: the class of the formula, with the term `m / (2 ^ 128 * 2 ^ bits)`.
+* `Way.ofWorkBlocks_le`: the class of the formula, with the term `m / (2 ^ 128 * 2 ^ bits)`,
+  and `Way.ofWorkBlocks_charge_le` for the queries with a property.
   `choose_div_le_pairError` puts the two bounds `C(q, 2) / 2 ^ 256` under the formula's term for
   two answers that agree.
 
@@ -313,6 +319,22 @@ def TouchesWork (bits count : ℕ) (before : blake3.Log) (p : Transcript × UInt
 def TouchedWork (bits count : ℕ) (log : blake3.Log) (p : Transcript × UInt64) : Prop :=
   ∃ after e before, log = after ++ e :: before ∧ TouchesWork bits count before p e.1
 
+/-- **A query that is not counted touches only blocks in the context of the witness binding.**
+Such a query is a sample from a state of the block: the work is asked in the context of the
+proofs of work, and is counted. -/
+theorem context_of_touchesWork {bits count : ℕ} {before : blake3.Log} {t : Transcript}
+    {nonce : UInt64} {x : blake3.Query} (hx : TouchesWork bits count before (t, nonce) x)
+    (hfree : ¬Counted x) : t.context = .witnessBinding := by
+  rcases hx with ⟨blocks, -, rfl⟩ | ⟨digest, -, rfl⟩
+  · have h := context_of_not_counted hfree
+    rwa [context_afterSamples] at h
+  · obtain ⟨input, hinput, hcontext⟩ := not_not.mp hfree
+    have hquery : Transcript.workQuery digest bits nonce = input :=
+      eq_of_heq (Sigma.mk.inj hinput).2
+    rw [← hquery] at hcontext
+    have hne : Context.openingWork ≠ Context.witnessBinding := by decide
+    exact absurd hcontext hne
+
 /-- **A query touches the block of one proof of work.** Two transcripts with nonces whose blocks
 one query touches are the same, with the same nonce, or two digests in the log agree in their
 first 32 bytes. -/
@@ -390,29 +412,33 @@ def WorkHit (accept : blake3.Log → Transcript → List F128 → Bool) (bits co
         (O .transcript (Transcript.workQuery (O .transcript t.digestQuery) bits nonce))
       ∧ accept before (afterWork t nonce) (blockOf O (afterWork t nonce) count) = true
 
-/-- **The product for a proof of work.** Suppose that the sets of blocks of `count` elements
-have density at most `m / 2 ^ 128`, and that the work has at most 64 bits. Then a computation
-ends with a block behind a passed proof of work in its set, and no two digests that agree in
-their first 32 bytes, with probability at most `2 ^ -bits * m / 2 ^ 128` for each of its
-queries. -/
-theorem workHit_prob_le {α : Type} {accept : blake3.Log → Transcript → List F128 → Bool}
-    {bits count m : ℕ} (hbits : bits ≤ 64)
+/-- **The product for a proof of work, for the queries that count.** Suppose that the sets of
+blocks of `count` elements have density at most `m / 2 ^ 128`, and that the work has at most 64
+bits. Take a property `P` of queries such that the set of a block is empty wherever a query
+without `P` touches the block. Then a computation ends with a block behind a passed proof of
+work in its set, and no two digests that agree in their first 32 bytes, with probability at
+most `2 ^ -bits * m / 2 ^ 128` for each of its queries with `P`. -/
+theorem workHit_charge_prob_le {α : Type}
+    {accept : blake3.Log → Transcript → List F128 → Bool} {bits count m : ℕ} (hbits : bits ≤ 64)
     (hdensity : ∀ before s,
       {p : Fin count → F128 | accept before s (List.ofFn p) = true}.ncard * 2 ^ 128
         ≤ m * (2 ^ 128) ^ count)
-    {A : Blake3Comp α} {q : Blake3Oracle → ℕ} (hq : A.QueryBound q) :
+    {P : blake3.Query → Prop}
+    (hfree : ∀ before t nonce x, TouchesWork bits count before (t, nonce) x → ¬P x →
+      ∀ block, accept before (afterWork t nonce) block = false)
+    {A : Blake3Comp α} {n : ℕ} (hn : A.ChargeBound P n) :
     (A.runRandom []).toOuterMeasure
         {y | WorkHit accept bits count y.2
           ∧ ¬y.2.HasProjCollision .transcript Transcript.half}
-      ≤ ((∑ i, q i : ℕ) : ℝ≥0∞) * ((2 ^ bits : ℝ≥0∞)⁻¹ * ((m : ℝ≥0∞) / (2 ^ 128 : ℕ))) := by
+      ≤ (n : ℝ≥0∞) * ((2 ^ bits : ℝ≥0∞)⁻¹ * ((m : ℝ≥0∞) / (2 ^ 128 : ℕ))) := by
   refine (MeasureTheory.measure_mono ?_).trans
-    ((tests_prob_le
+    (tests_charge_prob_le
       (fun p : blake3.Log × Transcript × UInt64 =>
         workTest (accept p.1 (afterWork p.2.1 p.2.2)) p.1.keys bits count p.2.1 p.2.2)
       (workStarts bits count)
-      (δ := fun _ => (2 ^ bits : ℝ≥0∞)⁻¹ * ((m : ℝ≥0∞) / (2 ^ 128 : ℕ)))
+      (δ := (2 ^ bits : ℝ≥0∞)⁻¹ * ((m : ℝ≥0∞) / (2 ^ 128 : ℕ)))
       (Excl := fun log => log.HasProjCollision .transcript Transcript.half)
-      ?_ ?_ hq).trans_eq ?_)
+      ?_ ?_ ?_ hn)
   · rintro y ⟨⟨t, nonce, O, after, e, before, ht, hcontext, hlog, htouches, huntouched, hagrees,
       hdigest, hwork, hasked, hblock, hpass, hacc⟩, hcollision⟩
     have hqueries : ∀ x ∈ (workTest (accept before (afterWork t nonce)) before.keys bits count t
@@ -436,7 +462,7 @@ theorem workHit_prob_le {α : Type} {accept : blake3.Log → Transcript → List
       rfl
   · rintro log e ⟨x, x', r, r', hne, hf, hx, hx'⟩
     exact ⟨x, x', r, r', hne, hf, List.mem_cons_of_mem _ hx, List.mem_cons_of_mem _ hx'⟩
-  · intro log x _ _ _
+  · intro log x _ _ _ _
     unfold workStarts
     split
     · next h =>
@@ -446,7 +472,41 @@ theorem workHit_prob_le {α : Type} {accept : blake3.Log → Transcript → List
       obtain ⟨after, before, hsplit⟩ := List.append_of_mem he
       exact ⟨after, e, before, hsplit, Or.inl hin⟩
     · exact zero_le
-  · rw [Nat.cast_sum, Finset.sum_mul]
+  · intro log x _ _ _ hP
+    unfold workStarts
+    split
+    · next h =>
+      obtain ⟨hp, hcontext, htouch, huntouched⟩ := Classical.choose_spec h
+      rw [List.map_singleton, List.sum_singleton]
+      -- The set of the block is empty, so the test passes with density 0.
+      have hempty : {p : Fin count → F128 | accept log
+          (afterWork (Classical.choose h).1 (Classical.choose h).2) (List.ofFn p) = true}
+            = ∅ :=
+        Set.eq_empty_of_forall_notMem fun p hp =>
+          Bool.false_ne_true ((hfree log _ _ x htouch hP (List.ofFn p)).symm.trans hp)
+      refine le_antisymm ((chance_workTest_le hp hcontext hbits (m := 0) ?_
+        fun e he hin => huntouched ?_).trans_eq ?_) zero_le
+      · rw [hempty, Set.ncard_empty, Nat.zero_mul, Nat.zero_mul]
+      · obtain ⟨after, before, hsplit⟩ := List.append_of_mem he
+        exact ⟨after, e, before, hsplit, Or.inl hin⟩
+      · simp
+    · rfl
+
+/-- **The product for a proof of work.** As `workHit_charge_prob_le`, with every query
+counted: the probability is at most `2 ^ -bits * m / 2 ^ 128` for each query of a computation
+with `q i` queries to each oracle `i`. -/
+theorem workHit_prob_le {α : Type} {accept : blake3.Log → Transcript → List F128 → Bool}
+    {bits count m : ℕ} (hbits : bits ≤ 64)
+    (hdensity : ∀ before s,
+      {p : Fin count → F128 | accept before s (List.ofFn p) = true}.ncard * 2 ^ 128
+        ≤ m * (2 ^ 128) ^ count)
+    {A : Blake3Comp α} {q : Blake3Oracle → ℕ} (hq : A.QueryBound q) :
+    (A.runRandom []).toOuterMeasure
+        {y | WorkHit accept bits count y.2
+          ∧ ¬y.2.HasProjCollision .transcript Transcript.half}
+      ≤ ((∑ i, q i : ℕ) : ℝ≥0∞) * ((2 ^ bits : ℝ≥0∞)⁻¹ * ((m : ℝ≥0∞) / (2 ^ 128 : ℕ))) :=
+  workHit_charge_prob_le hbits hdensity (P := fun _ => True)
+    (fun _ _ _ _ _ h => absurd trivial h) (hq.chargeBound _)
 
 /-- Two digests agree in their first 32 bytes with probability at most `C(q, 2) / 2 ^ 256`,
 for `q` queries to the transcript oracle. -/
@@ -687,6 +747,31 @@ def Way.ofWorkBlocks (accept : blake3.Log → Transcript → List F128 → Bool)
   ⟨fun log => WorkHit accept bits count log
     ∧ ¬log.HasProjCollision .transcript Transcript.half, Term.bytes16 m bits⟩
 
+/-- **The chance of a class of blocks behind a proof of work, for the queries that count.**
+Take a property `P` of queries such that the set of a block is empty wherever a query without
+`P` touches the block. A computation with at most `n` queries with `P` ends with a passed work
+and the block behind it in its set with probability at most `n` times the term of the class,
+`m / (2 ^ 128 * 2 ^ bits)`. -/
+theorem Way.ofWorkBlocks_charge_le {α : Type}
+    {accept : blake3.Log → Transcript → List F128 → Bool} {bits count m : ℕ} (hbits : bits ≤ 64)
+    (hdensity : ∀ before s,
+      {p : Fin count → F128 | accept before s (List.ofFn p) = true}.ncard * 2 ^ 128
+        ≤ m * (2 ^ 128) ^ count)
+    {P : blake3.Query → Prop}
+    (hfree : ∀ before t nonce x, TouchesWork bits count before (t, nonce) x → ¬P x →
+      ∀ block, accept before (afterWork t nonce) block = false)
+    {G : Blake3Comp α} {n : ℕ} (hn : G.ChargeBound P n) :
+    (G.runRandom []).toOuterMeasure {y | (Way.ofWorkBlocks accept bits count m).Bad y.2}
+      ≤ bound (n * (Term.bytes16 m bits).error) := by
+  refine (workHit_charge_prob_le hbits hdensity hfree hn).trans_eq ?_
+  rw [bound_mul, bound_natCast, bound_error _ (by norm_num [Term.bytes16])]
+  change _ = _ * ((m : ℝ≥0∞) / ((2 ^ 128 * 2 ^ bits : ℕ) : ℝ≥0∞))
+  have hne : ((2 ^ 128 : ℕ) : ℝ≥0∞) ≠ 0 := by norm_num
+  have htop : ((2 ^ 128 : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+  rw [Nat.cast_mul, Nat.cast_pow 2 bits, Nat.cast_ofNat, div_eq_mul_inv, div_eq_mul_inv,
+    ENNReal.mul_inv (Or.inl hne) (Or.inl htop)]
+  ring
+
 /-- **The chance of a class of blocks behind a proof of work.** A computation with `q i` queries
 to each oracle `i` ends with a passed work and the block behind it in its set with probability
 at most the number of its queries times the term of the class, `m / (2 ^ 128 * 2 ^ bits)`. -/
@@ -697,15 +782,9 @@ theorem Way.ofWorkBlocks_le {α : Type} {accept : blake3.Log → Transcript → 
         ≤ m * (2 ^ 128) ^ count)
     {G : Blake3Comp α} {q : Blake3Oracle → ℕ} (hq : G.QueryBound q) :
     (G.runRandom []).toOuterMeasure {y | (Way.ofWorkBlocks accept bits count m).Bad y.2}
-      ≤ bound ((∑ i, q i : ℕ) * (Term.bytes16 m bits).error) := by
-  refine (workHit_prob_le hbits hdensity hq).trans_eq ?_
-  rw [bound_mul, bound_natCast, bound_error _ (by norm_num [Term.bytes16])]
-  change _ = _ * ((m : ℝ≥0∞) / ((2 ^ 128 * 2 ^ bits : ℕ) : ℝ≥0∞))
-  have hne : ((2 ^ 128 : ℕ) : ℝ≥0∞) ≠ 0 := by norm_num
-  have htop : ((2 ^ 128 : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
-  rw [Nat.cast_mul, Nat.cast_pow 2 bits, Nat.cast_ofNat, div_eq_mul_inv, div_eq_mul_inv,
-    ENNReal.mul_inv (Or.inl hne) (Or.inl htop)]
-  ring
+      ≤ bound ((∑ i, q i : ℕ) * (Term.bytes16 m bits).error) :=
+  Way.ofWorkBlocks_charge_le hbits hdensity (P := fun _ => True)
+    (fun _ _ _ _ _ h => absurd trivial h) (hq.chargeBound _)
 
 /-- `C(n, 2) / 2 ^ 256` is at most the term of the formula for two answers that agree, for a
 budget of at least `n`. -/
