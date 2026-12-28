@@ -380,11 +380,20 @@ a statement about the Rust, or **literal**, if only numbers change.
 5. **The key digest binds `data_words`.** `75fe3f35`; `beep/mod.rs:255-265` (`update_key_digest`,
    the new `data_words as u64` after the frame), called at `proof/mod.rs:167`.
    * `bind_policy` (`:267-272`) absorbs root, frame, `data_words` and seed. This order is
-     unchanged: `8fd5d966` absorbed `data_words` there already.
+     unchanged: `8fd5d966` absorbed `data_words` there already. Upstream `main` at `9193b6fe`
+     keeps it (`mod.rs:279-284` there).
+   * The local branch at `316c2238` puts the static part first: both BEEP transcripts absorb,
+     once at key generation, the frame, the layout version (`u64`, provisional value 1),
+     `PAD_WORDS` and `data_words` (`PolicyTranscripts::new`, `mod.rs:126-139` there), and each
+     proof absorbs the root and then the seed into a copy (`:142-147`). See
+     `s-trailing-zero.md`, §1.
    * The domain `"zcash/halo2-hinoki/key/v2"` (`proof/mod.rs:162`) is unchanged.
 
-   **Literal**: the Lean models neither the key digest bytes nor `bind_policy` in bytes. The order
-   of the binding transcript is unchanged.
+   **Literal**: the Lean models neither the key digest bytes nor the policy's bytes in the BEEP
+   transcripts. The order of the binding transcript is unchanged from `8fd5d966` to `9193b6fe`.
+   The Lean's five-chain layout (`rustWorkChains`, `WorkChainsShape.lean`) takes a key-fixed
+   `head` before the root: `[]` for the order of `9193b6fe`, the static items for that of
+   `316c2238`.
 6. **The ladder of the key switch.** `57aa8b76`; `orchard/key_switch/authorization.rs:54-60`:
    `4-7~12-11` → `4-7~12-10`, so the second Johnson slack is 2^-10.
 

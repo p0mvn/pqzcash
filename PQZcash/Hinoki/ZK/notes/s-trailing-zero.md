@@ -12,6 +12,14 @@ to be built. Lean read at `0ebda24` of `fv-hinoki-zk`.
 > and are in [`key-profiles-tz.md`](key-profiles-tz.md) and in the Lean (`KeyOpening.lean`,
 > `KeyOpeningRoom.lean`, `KeyOpeningComplete.lean`); where this note differs, they hold. The
 > tables below are given at the probe's data words, by the formulas of this note.
+>
+> On upstream `main` at `9193b6fe` the mask has 3,072 pads (`8fb68c5a`) and the data words are
+> unchanged. S′ keeps its region of 16 blocks (17 at N=5), so every S′ number of this note and of
+> the Lean stands there, but the seeded numbers move: the seeded `E` is 1,024 words more, and
+> "S′ and seeded keys share `E`" (§2.4) holds only at 2,048 pads
+> ([`s-3072.md`](s-3072.md), [`key-profiles-3072.md`](key-profiles-3072.md)). The order in which
+> the BEEP transcripts absorb the policy is that of §1: `bind_policy` per proof upstream, a head
+> absorbed at key generation on the local branch at `316c2238`.
 
 Marks used below:
 
@@ -59,8 +67,9 @@ public check could never pass there.
   unless the device path is in scope.
 * **D3. The frame.** Byte 0 is full. Put the S′ flag in bit 7 of byte 2, and the region
   excess `R − 16` in bits 3–6 of byte 2. Also absorb the occupied words `E` into the key digest
-  and `bind_policy` for S′ keys (needed if D2(b) adds a floor; harmless otherwise). The digest's
-  `data_words` does **not** separate S′ from seeded keys (§3).
+  and into the policy that the two BEEP transcripts absorb, for S′ keys (`bind_policy` upstream,
+  the key-generation head at `316c2238`, §1; needed if D2(b) adds a floor; harmless otherwise).
+  The digest's `data_words` does **not** separate S′ from seeded keys (§3).
 * **D4. S′ selectable or default.** As the old S: selectable by ladder prefix, no production
   profile changed, no pinned digest moved. Switching production is a separate decision.
 * **D5–D8** carried over from the old S (R1c as a refusal, pin solve, check cost, Lean
@@ -124,6 +133,21 @@ rate₁ | slack₁]` (`mod.rs:236-253`). The key digest absorbs the frame, then 
 the frame, `data_words` and the mixer seed (`mod.rs:267-272`). The frame is also absorbed by
 the circuit transcript (`crates/hinoki/src/proof/mod.rs:219`) and the transcript of the
 exchanges (`crates/hinoki/src/pcs/mod.rs:335-336`).
+
+**The order of the policy in the BEEP transcripts** [read]. Both BEEP transcripts, the binding
+transcript and the opening transcript, absorb the policy.
+* Upstream, at `9e958c4c` and at `main` `9193b6fe` (`mod.rs:279-284` there), `bind_policy`
+  absorbs, per proof, the root, then the frame, `data_words` (`u64`, little-endian) and the
+  mixer seed.
+* The local branch `hinoki-zk-3072` at `316c2238` puts the static part first, as a head that
+  both transcripts absorb once at key generation (`PolicyTranscripts::new`, `mod.rs:126-139`):
+  the frame, the layout version (`u64`, little-endian, provisional value 1,
+  `compact_mask.rs:27`), `PAD_WORDS` and `data_words` (each `u64`, little-endian). Each proof
+  clones the head and absorbs the root and then the mixer seed (`PolicyTranscripts::begin`,
+  `:142-147`). That branch has no `bind_policy`.
+* For S′ keys the port in progress takes the head
+  `frame ‖ version ‖ 128 R ‖ data_words ‖ E`, and per proof the root alone, since an S′ key has
+  no mixer seed ([`s-3072.md`](s-3072.md), §7).
 
 **At the five keys** [computed, probe]:
 
@@ -270,10 +294,13 @@ dependent family need not leak); a rank test at that key would say (§6, M5).
   where the old member had 944; 2,079 pads at N=5 where it had 2,544. [computed]
 * **A smaller region at `2^17`.** 2,176 words (17 blocks, `H = 9`) suffice, against 2,560.
   Rule (B) even keeps 2,048 by shortening the lane-pad band to 71 blocks. [computed]
-* **Region 2,048 makes S′ and seeded keys share `E`.** Then code dimensions, queries, DEEP
-  counts, views and proof lengths are equal for the two placements of one circuit (true at N=2,
-  Orchard, Sapling, key switch; off by one final word at N=5 under rule (A)). The probe's
-  numbers for the seeded keys are the S′ numbers. [computed]
+* **Region 2,048 makes S′ and seeded keys share `E` at 2,048 pads.** At `9e958c4c`, where
+  `PAD_WORDS` is 2,048, code dimensions, queries, DEEP counts, views and proof lengths are equal
+  for the two placements of one circuit (true at N=2, Orchard, Sapling, key switch; off by one
+  final word at N=5 under rule (A)), and the probe's numbers for the seeded keys are the S′
+  numbers. [computed] At `9193b6fe`, where `PAD_WORDS` is 3,072, the seeded `E` is 1,024 words
+  more, and the S′ key is the smaller: 8 final words fewer at N=2, Orchard and Sapling, 7 at
+  N=5, and one level-1 query fewer at Sapling (27, not 28) ([`s-3072.md`](s-3072.md), §0).
 * **Not worth taking:** a region below 2,048 (N=2 needs only `H_min = 6`, 14 blocks) saves 256
   words of `E` and no query; a lane-pad band below 80 saves `7` pads per block and spends the
   margins of (R1c) and of the Lean's `RoomL`. [computed]
@@ -342,20 +369,24 @@ moves from byte 0 to byte 2), bits 3–6 the region excess, `R ∈ [16, 31]` blo
 byte is unchanged. Examples: N=2 S′ `[0xF0, 0x12, 0x84, 0x76, 0x03, 0x38]`; N=5 with `R = 17`
 `[0xF1, 0x12, 0x8C, 0x76, 0x03, 0x38]`; key switch `[0xED, 0x0D, 0x84, 0x54, 0x03, 0x37]`.
 
-**Is `data_words` enough?** No [computed]. At `R = 16` an S′ key and the seeded key of the same
-circuit have the same `E`, so the same frame bytes, the same `data_words`, the same constants and
-slacks: without a flag, `update_key_digest` (`mod.rs:255-265`) gives the same digest, and the
-circuit transcript and the exchanges, which absorb the frame (`proof/mod.rs:219`,
+**Is `data_words` enough?** No [computed]. At `9e958c4c` and `R = 16` an S′ key and the seeded
+key of the same circuit have the same `E`, so the same frame bytes, the same `data_words`, the
+same constants and slacks: without a flag, `update_key_digest` (`mod.rs:255-265`) gives the same
+digest, and the circuit transcript and the exchanges, which absorb the frame (`proof/mod.rs:219`,
 `pcs/mod.rs:335-336`), are the same. The two proofs differ only in the header (no mixer seed
 under S′: 72 bytes where the seeded header has 104, `rust-placement-s.md` §1), which is a
 parsing difference, not a domain separation. So the flag is needed for "each verifier rejects
-the other's proofs" to be a property of the transcripts.
+the other's proofs" to be a property of the transcripts. At 3,072 pads the `E` differ, but
+`update_key_digest` (`mod.rs:267-277` at `9193b6fe`) reads neither `E` nor `PAD_WORDS`, and the
+circuit transcript and the exchanges absorb nothing that tells the placements apart besides the
+frame ([`s-3072.md`](s-3072.md), §7), so the flag is still needed for them.
 
 **The occupied words.** Under rule (A) `E` is a function of the frame (via `R`) and
 `data_words`; under a floor (D2(b)) it is not. Proposal: for S′ only, absorb `E` as a `u64`
-after `data_words`, in `update_key_digest` and in `bind_policy`. It costs nothing, and it binds
-exactly what upstream's `75fe3f35` meant to bind ("the occupied words fix each level's code
-dimension").
+after `data_words`, in `update_key_digest` and in the policy of the BEEP transcripts (after
+`data_words` in `bind_policy` upstream; last in the key-generation head at `316c2238`, §1). It
+costs nothing, and it binds exactly what upstream's `75fe3f35` meant to bind ("the occupied words
+fix each level's code dimension").
 
 ## 4. The public check
 
@@ -511,7 +542,8 @@ and it must be re-run.
   need the placement in the device key and the public check on the device; the old S refused
   `into_device` on an S key. Keeping the key switch seeded leaves the one device key without a
   hiding theorem, as today.
-* **D3** (frame bits): byte 2 bit 7 and bits 3–6, plus `E` in the digest and `bind_policy`.
+* **D3** (frame bits): byte 2 bit 7 and bits 3–6, plus `E` in the digest and in the policy of
+  the BEEP transcripts (§1).
 * **D4** (selectable or default), **D5** (R1c as a refusal at key generation: it is what refuses
   floor 49 at the key switch), **D6** (pin solve or "draw and compute"), **D7** (check cost),
   carried from `rust-placement-s.md` §10.
@@ -542,7 +574,8 @@ and it must be re-run.
    `serde(skip)`; `Policy::new_structured(…, region)` with the region rule and its one
    recomputation; an `occupied_words()` used by `final_message_words` (`mod.rs:206`) and
    `code_dimension` (`:211`), equal to `mask_layout().message_end()` for seeded keys;
-   `counts()`; the frame byte 2 (§3); `E` in `update_key_digest` and `bind_policy` for S′;
+   `counts()`; the frame byte 2 (§3); `E` in `update_key_digest` and in the policy of the BEEP
+   transcripts for S′ (`bind_policy` upstream, `PolicyTranscripts::new` at `316c2238`, §1);
    `prepare_message` and `physical_weights` with an optional seed; the tape in
    `Transcript::points`, `Transcript::coins` (new in commit 1, `mod.rs:819` at `51fd6c3e`),
    `positions`, and `record_weights` at level 1; the check in `beep::prove` returning
