@@ -7120,7 +7120,6 @@ assert_computable PQZcash.Hinoki.Composition.batchMixFinder +choice
 assert_computable PQZcash.Hinoki.Composition.batchRoundFinder +choice
 assert_computable PQZcash.Hinoki.Composition.mixFinder +choice
 assert_computable PQZcash.Hinoki.Composition.roundFinder +choice
-assert_computable PQZcash.Hinoki.Composition.Placed.ofList
 
 -- The opening's part (`Soundness/Composition/Find/Opening.lean`): a finder for the class of each
 -- round, from the finders of the hits and the computed twins of the classes' tests, and the
