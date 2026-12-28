@@ -65,7 +65,7 @@ open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
 open Limits (LimitMet limitError)
 open scoped ENNReal NNRat
 
-/-! ## The formula -/
+/-! ## The error for a query -/
 
 /-- **The level in queries, with the limits**: for a key that passes the check, at most
 `2 ^ bits` queries, for `bits` up to 119, and a budget of at most three times the queries, the

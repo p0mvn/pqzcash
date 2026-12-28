@@ -4,11 +4,12 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Tied
 /-!
 # The verifier's soundness error at the Recovery key's numbers
 
-`PQZcash/Hinoki/Soundness/Bound.lean` evaluates the composition's formula at the numbers of the
-Recovery key. `PQZcash/Hinoki/Soundness/Composition/Verifier/Tied.lean` bounds the chance that
-Hinoki's verifier accepts a false statement by that formula, with every stage's challenges tied
-to the queries of a run. This file puts the two together: one inequality about the verifier,
-with a number on the right.
+`PQZcash/Hinoki/Soundness/Bound.lean` evaluates the composition's formula and the verifier's
+error at the numbers of the Recovery key. `PQZcash/Hinoki/Soundness/Composition/Verifier/Tied.lean`
+bounds the chance that Hinoki's verifier accepts a false statement by the verifier's error
+(`verifierError`), which is at most the formula, with every stage's challenges tied to the
+queries of a run. This file puts the two together: one inequality about the verifier, with a
+number on the right.
 
 ## The statement
 

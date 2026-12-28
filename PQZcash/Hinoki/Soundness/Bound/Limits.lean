@@ -13,8 +13,9 @@ times.
 
 ## The numbers
 
-For each unit of the budget, the formula of the top theorem charges at most `220 / 2 ^ 128`
-(`epsilon_le_of_pairs`), of the `256 / 2 ^ 128` that the level allows. The limits add:
+For each unit of the budget, the formula charges at most `220 / 2 ^ 128`
+(`epsilon_le_of_pairs`), of the `256 / 2 ^ 128` that the level allows, and the error of the top
+theorem is at most the formula (`verifierError_le_epsilon`). The limits add:
 
 * a challenge of the bit sumcheck, 3 samples: `1 / 2 ^ 171` (`challengeError_eq`);
 * a prime, 4,500 candidates: at most `1 / 2 ^ 131` (`Limits.primeError_le`);
