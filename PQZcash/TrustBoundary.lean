@@ -37,6 +37,7 @@ import PQZcash.Hinoki.Complete.BeepStream
 import PQZcash.Hinoki.Complete.BitSumcheck
 import PQZcash.Hinoki.Complete.BitzExchange
 import PQZcash.Hinoki.Complete.BitzIntegers
+import PQZcash.Hinoki.Complete.BitzLength
 import PQZcash.Hinoki.Complete.BitzStage
 import PQZcash.Hinoki.Complete.BitzTree
 import PQZcash.Hinoki.Complete.HonestProof
@@ -5045,6 +5046,26 @@ assert_axioms PQZcash.Hinoki.Complete.Writes.get_bind
 assert_axioms PQZcash.Hinoki.Complete.Writes.forIn
 assert_axioms PQZcash.Hinoki.Complete.Writes.forIn_range
 assert_axioms PQZcash.Hinoki.Complete.Writes.length
+
+-- The honest prover of the BitZ reduction writes the key's reduction stream
+-- (`Complete/BitzLength.lean`).
+assert_computable PQZcash.Hinoki.Complete.BitzExchange.workWidth
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.fields_keeps
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.prime_keeps
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_primes
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_bytes
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_integer
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_integers
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_field
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_challenge
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_scalar
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_round
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_rounds
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_layer
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_layers
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.writes_exchange
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.honestStart_bytes
+assert_axioms PQZcash.Hinoki.Complete.BitzExchange.length_honestExchange
 
 /-! ## An honest prover on the stream (`PQZcash/Hinoki/Complete/*Stream.lean`) -/
 
