@@ -228,4 +228,71 @@ theorem roundAcceptOf_eq (setup : Setup) (j : ℕ) (r : Reading) (s : Transcript
     roundAcceptOf setup j r s block = (roundBlocks setup j).accept r s block :=
   Blocks.acceptOfWork_eq _ (roundReach?_iff setup j) _ (roundMemTest_iff setup j) r s block
 
+/-! ## The 128 weights of the trace packing -/
+
+/-- The bytes of `count` values of the trace packing. -/
+def traceValuesConsume : ℕ → Bool → List Transcript.Entry → List UInt8
+  | 0 => Consume.none
+  | count + 1 =>
+    Consume.bind 1 fieldConsume (Consume.bind count (traceValuesConsume count) Consume.none)
+
+/-- The values of the trace packing play. -/
+theorem plays_traceValues (count : ℕ) :
+    Plays count (traceValuesConsume count) (traceValues count) := by
+  induction count with
+  | zero => exact Plays.pure _
+  | succ count ih =>
+    exact (Plays.bind plays_field fun value =>
+      Plays.or_refuse (traceZero value = true)
+        (Plays.bind ih fun _ => Plays.pure _)).of_eq (by omega)
+
+/-- The number of entries after the first part, for the block of 128 weights. -/
+abbrev deltaRest (setup : Setup) : ℕ := 4 * setup.grid.logBits + (128 + 0)
+
+/-- The bytes read after the first part, for the block of 128 weights. -/
+def deltaRestConsume (setup : Setup) : Bool → List Transcript.Entry → List UInt8 :=
+  Consume.bind (4 * setup.grid.logBits) (roundsConsume setup.grid.logBits)
+    (Consume.bind 128 (traceValuesConsume 128) Consume.none)
+
+/-- **The lead of the block of 128 weights replays.** -/
+theorem deltaReplay (setup : Setup) :
+    LeadReplay (deltaLead setup) (switchEntries setup (deltaRest setup))
+      (switchConsume setup (deltaRestConsume setup)) (deltaSpell setup)
+      (switchTables setup (deltaRest setup)) (switchParam setup (deltaRest setup)) :=
+  switchReplay setup (next := fun b => Bitz.rounds setup.grid.logBits >>= fun rounds =>
+      traceValues 128 >>= fun values => Pure.pure (b, rounds, values)) (fun _ => rfl)
+    (fun _ => Plays.bind (plays_rounds _) fun _ =>
+      Plays.bind (plays_traceValues 128) fun _ => Plays.pure _)
+    ((spells_deltaLead setup).of_eq (by
+      unfold deltaEntries firstEntries switchEntries bindingLeadEntries
+      cases setup.circuit
+      · simp [deltaRest]
+      · simp [binaryOf, deltaRest]; omega))
+
+/-- The replay of the lead of the block of 128 weights: its data at a state, if a run leads
+there. -/
+def deltaReach? (setup : Setup) (s : Transcript) :
+    Option (Option (BinaryMessages × F128) × List Bitz.Round × List F128) :=
+  workReach? 128 (deltaLead setup) (switchEntries setup (deltaRest setup))
+    (switchConsume setup (deltaRestConsume setup)) (deltaSpell setup)
+    (switchTables setup (deltaRest setup)) (switchParam setup (deltaRest setup)) s
+
+/-- **The replay of the block of 128 weights finds the data of exactly the runs that lead to the
+state.** -/
+theorem deltaReach?_iff (setup : Setup) (s : Transcript)
+    (d : Option (BinaryMessages × F128) × List Bitz.Round × List F128) :
+    deltaReach? setup s = some d
+      ↔ ∃ i : Reach 128 (deltaLead setup),
+        afterWork i.exchange.transcript i.nonce = s ∧ i.data = d :=
+  workReach?_iff (deltaReplay setup) s d
+
+/-- The computed blocks of the 128 weights at a state. -/
+def deltaAcceptOf (setup : Setup) (r : Reading) (s : Transcript) (block : List F128) : Bool :=
+  Blocks.acceptOfWork (deltaReach? setup) (deltaMemTest setup) r s block
+
+/-- **The computed blocks of the 128 weights are `Blocks.accept` of their family.** -/
+theorem deltaAcceptOf_eq (setup : Setup) (r : Reading) (s : Transcript) (block : List F128) :
+    deltaAcceptOf setup r s block = (deltaBlocks setup).accept r s block :=
+  Blocks.acceptOfWork_eq _ (deltaReach?_iff setup) _ (deltaMemTest_iff setup) r s block
+
 end PQZcash.Hinoki.Composition.RingSwitchTie

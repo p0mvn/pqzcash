@@ -6435,6 +6435,15 @@ assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundReach? +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.roundReach?_iff
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.roundAcceptOf +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.roundAcceptOf_eq
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.traceValuesConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_traceValues
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.deltaRest
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.deltaRestConsume
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.deltaReplay
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.deltaReach? +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.deltaReach?_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.deltaAcceptOf +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.deltaAcceptOf_eq
 -- The generic finders (`Hinoki/Transcript/Decode.lean`, `Composition/Find/`). The state of a
 -- query is read from its bytes by functions that are computed: the inverse of
 -- `Transcript.encode`, and from it the valid state whose digest a query asks for, the valid
