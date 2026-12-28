@@ -1,4 +1,5 @@
 import PQZcash.Hinoki.Complete.Verifier
+import PQZcash.Hinoki.Soundness.KeyConditions
 
 /-!
 # The honest prover's proof
@@ -20,8 +21,27 @@ verifier's order, from the transcript that the stages before it leave.
 Each stream is put into the proof after the ones before it (`withPallas`, `withBits`,
 `withReduction`, `withOpening`), and a stage of the verifier reads only its own stream and the
 fields before it, so the stages before a stream return on the whole proof what they return on the
-proof without it (`startTranscript_honestProof`, `pallasReduction_honestProof`, …). That is what
-makes the streams one proof.
+proof without it (`pallasReduction_congr`, `bitSumcheck_congr`, `bitzReduction_congr`,
+`ringSwitchSent_congr`, `startTranscript_congr`). That is what makes the streams one proof.
+
+## The theorem
+
+`Key.verify_accepts_honest`: for a key that passes the checks of what the stages take of it
+(`Key.soundnessConditions`, `Relation.inRange`, `Policy.levelsCheck`, `Setup.circuitCheck`),
+public inputs that it takes and a message of which its relation holds (`Composition.relationOf`),
+the verifier accepts the bytes of the honest proof, under the conditions of the honest prover's
+run and the fifth stage's hypothesis (`BitzStageAccepts`).
+
+## What is not proved here
+
+* That the honest proof has the key's shape (`Proof.HasShape`, `Proof.Encodable`): a hypothesis.
+  It asks for the length of the Pallas stream that `complete-front`'s prover writes, the number of
+  rounds of its bit sumcheck, the length of the reduction stream, and the length of the opening
+  stream, whose Merkle siblings are as many as the queried positions need, within the bounds that
+  the key computes (`Beep.siblingBounds`): no lemma here bounds that number.
+* The fifth stage, and in its hypothesis that its claim has a weight for each mask of its
+  transcript (`BitzStageAccepts.masks`), which the size of the mask weights of `Bitz.claim` gives.
+* That the conditions of the run hold for some tables.
 -/
 
 namespace PQZcash.Hinoki.Complete
@@ -349,13 +369,34 @@ theorem startTranscript_congr (O : blake3.Tables) (key : Key)
   unfold startTranscript
   rw [circuitTranscript_congr key.header publicInputs hroot hseed hvalues, hnonce]
 
+/-! ## The checks of a key -/
+
+/-- **The binary circuit of a setup fits the stage**: its bits are in the witness grid, and the
+masks of its sumcheck are those of a layer of its rounds. -/
+def _root_.PQZcash.Hinoki.RingSwitch.Setup.circuitCheck (setup : Setup) : Bool :=
+  setup.circuit.all (fun circuit => decide (circuit.stop ≤ 2 ^ setup.grid.logBits))
+    && setup.masks.circuit
+      == setup.circuit.map fun circuit => MaskLayout.forCircuit (arity circuit.products)
+
+/-- **What the check of a setup's circuit says.** -/
+theorem _root_.PQZcash.Hinoki.RingSwitch.Setup.circuitCheck_iff (setup : Setup) :
+    setup.circuitCheck = true ↔
+      (∀ circuit, setup.circuit = some circuit → circuit.stop ≤ 2 ^ setup.grid.logBits)
+        ∧ setup.masks.circuit
+          = setup.circuit.map fun circuit => MaskLayout.forCircuit (arity circuit.products) := by
+  unfold Setup.circuitCheck
+  cases setup.circuit with
+  | none => simp
+  | some circuit => simp
+
 /-! ## The verifier accepts the honest proof -/
 
 /-- **Hinoki's verifier accepts the honest prover's proof.** Fix the oracles, a key with its parts,
 public inputs that the key takes, a committed message of which the key's relation holds
-(`Composition.relationOf`), and the honest prover's choices. Let the key meet what the stages take
-of it and the message have an honest prover's masks, as in `Key.verify_accepts`, and let the honest
-proof have the key's shape. Then, under the conditions of the honest prover's run, the verifier
+(`Composition.relationOf`), and the honest prover's choices. Let the key pass the checks of what
+the stages take of it (`Key.soundnessConditions`, `Relation.inRange`, `Policy.levelsCheck`,
+`Setup.circuitCheck`), the message have an honest prover's masks, as in `Key.verify_accepts`, and
+the honest proof have the key's shape. Then, under the conditions of the honest prover's run, the verifier
 accepts the bytes of the honest proof (`honestProof`). The conditions are:
 
 * the start's nonce passes the first proof of work;
@@ -368,16 +409,9 @@ accepts the bytes of the honest proof (`honestProof`). The conditions are:
   challenge of the opening are not zero, and the positions of each level are found within the
   limit on samples. -/
 theorem Key.verify_accepts_honest (O : blake3.Tables) {key : Key} (P : Composition.KeyParts key)
-    (c : Choices) (hlevels : P.policy.levelsCheck = true)
-    (hstop : ∀ circuit, P.setup.circuit = some circuit →
-      circuit.stop ≤ 2 ^ P.setup.grid.logBits)
-    (hlayout : P.setup.masks.circuit
-      = P.setup.circuit.map fun circuit => MaskLayout.forCircuit (arity circuit.products))
-    (hforms : Pallas.ProductsHaveForms key.relation) (hrange : key.relation.inRange = true)
-    (heven : ∀ selection ∈ key.relation.selections.toList,
-      Pallas.Lookup.EvenEquations selection)
-    (hslots : Bitz.Bridge.SlotsCounted key.relation P.layout.grid.logBits fun a =>
-      a < P.layout.firstBit ∧ a / P.layout.grid.rows < P.layout.activeColumns)
+    (c : Choices) (hconditions : key.soundnessConditions = true)
+    (hrange : key.relation.inRange = true) (hlevels : P.policy.levelsCheck = true)
+    (hcircuit : P.setup.circuitCheck = true)
     {publicInputs : List (List CompElliptic.Fields.Pasta.Fp)}
     (htakes : key.relation.acceptsInstance publicInputs = true)
     {message : List F128} (hrel : Composition.relationOf key P publicInputs message)
@@ -435,6 +469,9 @@ theorem Key.verify_accepts_honest (O : blake3.Tables) {key : Key} (P : Compositi
           (Opening.honestMessage P.policy c.seed c.pad message) c.firstSalt c.secondSalt).ok) :
     (key.verify publicInputs (honestProof O key P publicInputs message c).encode).runTables O
       = true := by
+  obtain ⟨hforms, heven, hslotsKey⟩ := Key.of_soundnessConditions hconditions
+  have hslots := hslotsKey P.layout P.layout_eq
+  obtain ⟨hstop, hlayout⟩ := (Setup.circuitCheck_iff P.setup).mp hcircuit
   -- The fields of the honest proof that the stages read.
   obtain ⟨hroot, hseed, hvalues, hnonce⟩ := honestProof_header O key P publicInputs message c
   obtain ⟨hpallasField, hbitsField, hreductionField, hpallasR⟩ :=

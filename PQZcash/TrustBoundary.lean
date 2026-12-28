@@ -54,6 +54,7 @@ import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
 import PQZcash.Hinoki.Complete.RingSwitchStage
 import PQZcash.Hinoki.Complete.RingSwitchStream
+import PQZcash.Hinoki.Complete.SmallKey
 import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Complete.Stream
 import PQZcash.Hinoki.Complete.Verifier
@@ -5129,6 +5130,12 @@ assert_axioms PQZcash.Hinoki.Complete.startTranscript_congr
 -- The verifier accepts the bytes of the honest proof, under the conditions of the honest prover's
 -- run and the fifth stage's hypothesis, for a message of which the key's relation holds.
 assert_axioms PQZcash.Hinoki.Complete.Key.verify_accepts_honest
+-- The checks of a key that the theorem takes: the fit of a setup's binary circuit, and at the small
+-- key of the soundness side all four checks, by evaluation in the kernel.
+assert_computable PQZcash.Hinoki.RingSwitch.Setup.circuitCheck
+assert_axioms PQZcash.Hinoki.RingSwitch.Setup.circuitCheck_iff
+assert_axioms PQZcash.Hinoki.Complete.smallKey_circuitCheck
+assert_axioms PQZcash.Hinoki.Complete.smallKey_meets
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
