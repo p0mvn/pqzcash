@@ -21,11 +21,7 @@ def Finder.ofBlockSets (accept : blake3.Log → Transcript → List F128 → Boo
     (accept' : blake3.Log → Transcript → List F128 → Bool)
     (haccept : ∀ before s block, accept' before s block = accept before s block) :
     Finder (Opening.Way.ofBlockSets accept count n).Bad :=
-  (blockFinder accept' count).ofIff fun log => by
-    have h : accept' = accept :=
-      funext fun before => funext fun s => funext fun block => haccept before s block
-    rw [h]
-    exact Iff.rfl
+  Finder.ofBlockHit accept count accept' haccept
 
 /-- **The finder of a class of blocks behind a proof of work, by the size of its sets**, from a
 function `accept'` that computes `accept`: the search for the block, in a log where no two

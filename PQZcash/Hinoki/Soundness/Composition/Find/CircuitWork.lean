@@ -150,7 +150,7 @@ instance TouchedCircuitWork.decidable (log : blake3.Log) (t : Transcript) (nonce
 the log: what the definition says after the entry and the functions are named. -/
 def CircuitWorkHitAt (C : blake3.Log → Transcript → Blake3Comp Bool) (log : blake3.Log)
     (p : Transcript × UInt64) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) : Prop :=
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) : Prop :=
   p.fst.Valid ∧ p.fst.context ≠ .circuitWork
     ∧ TouchesCircuitWork split.before p.fst p.snd split.entry.fst
     ∧ ¬TouchedCircuitWork split.before p.fst p.snd
@@ -168,7 +168,7 @@ def CircuitWorkHitAt (C : blake3.Log → Transcript → Blake3Comp Bool) (log : 
 /-- The condition of `CircuitWorkHit` is decided, part by part. -/
 instance CircuitWorkHitAt.decidable (C : blake3.Log → Transcript → Blake3Comp Bool)
     (log : blake3.Log) (p : Transcript × UInt64) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) :
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) :
     Decidable (CircuitWorkHitAt C log p O split) := by
   unfold CircuitWorkHitAt
   exact inferInstance

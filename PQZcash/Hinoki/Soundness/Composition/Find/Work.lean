@@ -54,7 +54,7 @@ instance TouchedWork.decidable (bits count : ℕ) (log : blake3.Log) (p : Transc
 what the definition says after the entry and the functions are named. -/
 def WorkHitAt (accept : blake3.Log → Transcript → List F128 → Bool) (bits count : ℕ)
     (log : blake3.Log) (p : Transcript × UInt64) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) : Prop :=
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) : Prop :=
   p.fst.Valid ∧ p.fst.context ≠ .openingWork
     ∧ TouchesWork bits count split.before p split.entry.fst
     ∧ ¬TouchedWork bits count split.before p
@@ -72,7 +72,7 @@ def WorkHitAt (accept : blake3.Log → Transcript → List F128 → Bool) (bits 
 /-- The condition of `WorkHit` is decided, part by part. -/
 instance WorkHitAt.decidable (accept : blake3.Log → Transcript → List F128 → Bool)
     (bits count : ℕ) (log : blake3.Log) (p : Transcript × UInt64) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) :
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) :
     Decidable (WorkHitAt accept bits count log p O split) := by
   unfold WorkHitAt
   exact inferInstance

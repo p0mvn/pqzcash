@@ -53,7 +53,7 @@ instance StartsPrimes.decidable (t : Transcript) : Decidable (StartsPrimes t) :=
 definition says after the entry and the functions are named. -/
 def PrimesHitAt (accept : blake3.Log → Transcript → ℕ → Bool) (attempts : ℕ)
     (log : blake3.Log) (t : Transcript) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) : Prop :=
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) : Prop :=
   t.Valid ∧ StartsPrimes t ∧ Later t split.entry.fst
     ∧ (∀ e' ∈ split.before, ¬Later t e'.fst)
     ∧ (∀ x ∈ (primesTest (accept split.before t) attempts 3 [] t).queries O, x ∈ log.keys)
@@ -62,7 +62,7 @@ def PrimesHitAt (accept : blake3.Log → Transcript → ℕ → Bool) (attempts 
 /-- The condition of `PrimesHit` is decided, part by part. -/
 instance PrimesHitAt.decidable (accept : blake3.Log → Transcript → ℕ → Bool) (attempts : ℕ)
     (log : blake3.Log) (t : Transcript) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) :
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) :
     Decidable (PrimesHitAt accept attempts log t O split) := by
   unfold PrimesHitAt
   exact inferInstance

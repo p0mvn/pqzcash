@@ -57,7 +57,7 @@ theorem answersOf_of_mem {log : blake3.Log} {O : blake3.Tables} (hO : Agrees O l
     {x : blake3.Query} (hx : x ∈ log.keys) : answersOf log x.fst x.snd = O x.fst x.snd := by
   obtain ⟨i, t⟩ := x
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp (List.dlookup_isSome.mpr hx)
-  have hmem : (⟨⟨i, t⟩, r⟩ : Σ x : blake3.Query, blake3.range x.1) ∈ log := List.of_mem_dlookup hr
+  have hmem : (⟨⟨i, t⟩, r⟩ : Σ x : blake3.Query, blake3.range x.fst) ∈ log := List.of_mem_dlookup hr
   change (log.dlookup (⟨i, t⟩ : blake3.Query)).getD _ = O i t
   rw [hr, Option.getD_some]
   exact (hO _ hmem).symm
@@ -156,7 +156,7 @@ log when it holds for functions that give them. Then there are a candidate, func
 the answers of the log, and an entry of the log with the property, exactly when a candidate of
 the list and a split of the log have it for the answers of the log, which give themselves. -/
 theorem exists_split_iff {γ : Type}
-    {S : γ → blake3.Tables → Split (Σ x : blake3.Query, blake3.range x.1) → Prop}
+    {S : γ → blake3.Tables → Split (Σ x : blake3.Query, blake3.range x.fst) → Prop}
     {cands : List γ} {log : blake3.Log}
     (hcand : ∀ c O s, log = s.after ++ s.entry :: s.before → Agrees O log → S c O s → c ∈ cands)
     (hS : ∀ c O s, log = s.after ++ s.entry :: s.before → Agrees O log → S c O s →
@@ -179,7 +179,7 @@ with a condition `S`. The candidate is always in a list that is computed from th
 condition passes to the answers of the log, and there it is decided. The witness is the
 candidate with the entry, between the entries after and before it. -/
 def Finder.ofSplits {Bad : blake3.Log → Prop} {γ : Type}
-    (S : blake3.Log → γ → blake3.Tables → Split (Σ x : blake3.Query, blake3.range x.1) → Prop)
+    (S : blake3.Log → γ → blake3.Tables → Split (Σ x : blake3.Query, blake3.range x.fst) → Prop)
     (cands : blake3.Log → List γ) [∀ log c s, Decidable (S log c (answersOf log) s)]
     (hBad : ∀ log, Bad log ↔ ∃ c O after e before,
       log = after ++ e :: before ∧ Agrees O log ∧ S log c O ⟨after, e, before⟩)
@@ -275,7 +275,7 @@ def transcriptAnswers (log : blake3.Log) (input : Context × List UInt8) : List 
 /-- The answers are those of the entries of the log with the query. -/
 theorem mem_transcriptAnswers {log : blake3.Log} {input : Context × List UInt8} {answer : Block} :
     answer ∈ transcriptAnswers log input
-      ↔ (⟨⟨.transcript, input⟩, answer⟩ : Σ x : blake3.Query, blake3.range x.1) ∈ log := by
+      ↔ (⟨⟨.transcript, input⟩, answer⟩ : Σ x : blake3.Query, blake3.range x.fst) ∈ log := by
   rw [transcriptAnswers, List.mem_filterMap]
   constructor
   · rintro ⟨⟨⟨i, t⟩, r⟩, hmem, h⟩
@@ -297,7 +297,7 @@ theorem mem_transcriptAnswers {log : blake3.Log} {input : Context × List UInt8}
 /-- The answer of an entry of a log, if the entry is the query to the transcript oracle with the
 given input. -/
 def answerAt? (input : Context × List UInt8) :
-    (Σ x : blake3.Query, blake3.range x.1) → Option Block
+    (Σ x : blake3.Query, blake3.range x.fst) → Option Block
   | ⟨⟨.transcript, input'⟩, answer⟩ => answerIf input input' answer
   | ⟨⟨.merkleLeaf, _⟩, _⟩ => none
   | ⟨⟨.merkleSaltedLeaf, _⟩, _⟩ => none
@@ -306,7 +306,7 @@ def answerAt? (input : Context × List UInt8) :
 
 /-- The reader gives an answer exactly when the entry is the query with that answer. -/
 theorem answerAt?_eq_some_iff {input : Context × List UInt8}
-    {e : Σ x : blake3.Query, blake3.range x.1} {answer : Block} :
+    {e : Σ x : blake3.Query, blake3.range x.fst} {answer : Block} :
     answerAt? input e = some answer ↔ e = ⟨⟨.transcript, input⟩, answer⟩ := by
   constructor
   · obtain ⟨⟨i, t⟩, r⟩ := e

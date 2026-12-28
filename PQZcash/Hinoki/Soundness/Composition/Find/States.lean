@@ -28,7 +28,7 @@ open PQZcash.Oracle PQZcash.Oracle.OracleSpec
 that samples `len` bytes from a valid state, the test of that state's set, for the log before
 the query. No answer to another query passes. -/
 def stateTest (len : ℕ) (test : blake3.Log → Transcript → Block → Bool) (log : blake3.Log) :
-    (x : blake3.Query) → blake3.range x.1 → Bool
+    (x : blake3.Query) → blake3.range x.fst → Bool
   | ⟨.transcript, input⟩, b =>
     match Transcript.sampleState? len input with
     | some s => test log s b
@@ -43,7 +43,7 @@ decides the set of every valid state. -/
 theorem stateTest_iff {len : ℕ} {sets : blake3.Log → Transcript → Set Block}
     {test : blake3.Log → Transcript → Block → Bool}
     (htest : ∀ log s b, s.Valid → (test log s b = true ↔ b ∈ sets log s)) (log : blake3.Log)
-    (x : blake3.Query) (r : blake3.range x.1) :
+    (x : blake3.Query) (r : blake3.range x.fst) :
     stateTest len test log x r = true ↔ r ∈ onTranscript (stateTargets len sets) log x := by
   obtain ⟨i, input⟩ := x
   cases i

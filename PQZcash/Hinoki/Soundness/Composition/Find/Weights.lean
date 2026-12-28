@@ -39,7 +39,7 @@ instance SeedAsked.decidable (log : blake3.Log) (seed : Digest) :
 the sample of 32 bytes from the state, and the definition's conditions hold of its answer. -/
 def WeightsHitAt (accept : blake3.Log → Transcript → Array F128 → Bool) (count : ℕ)
     (log : blake3.Log) (u : Transcript) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) : Prop :=
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) : Prop :=
   u.Valid ∧ ∃ block, answerAt? (u.sampleQuery 32) split.entry = some block
     ∧ (¬SeedAsked split.before (Transcript.half block)
       ∧ (∀ x ∈ (weightsFrom (Transcript.half block) count 0 (Array.mkEmpty count)).queries O,
@@ -51,7 +51,7 @@ def WeightsHitAt (accept : blake3.Log → Transcript → Array F128 → Bool) (c
 /-- The condition of `WeightsHit` is decided, part by part. -/
 instance WeightsHitAt.decidable (accept : blake3.Log → Transcript → Array F128 → Bool)
     (count : ℕ) (log : blake3.Log) (u : Transcript) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) :
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) :
     Decidable (WeightsHitAt accept count log u O split) := by
   unfold WeightsHitAt
   exact inferInstance

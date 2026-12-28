@@ -6469,6 +6469,7 @@ assert_computable PQZcash.Hinoki.Composition.InBlock.decidable +choice
 assert_computable PQZcash.Hinoki.Composition.StartsBlock.decidable
 assert_computable PQZcash.Hinoki.Composition.BlockHitAt.decidable +choice
 assert_computable PQZcash.Hinoki.Composition.blockFinder +choice
+assert_computable PQZcash.Hinoki.Composition.Finder.ofBlockHit +choice
 assert_computable PQZcash.Hinoki.Composition.TouchesWork.decidable +choice
 assert_computable PQZcash.Hinoki.Composition.TouchedWork.decidable +choice
 assert_computable PQZcash.Hinoki.Composition.WorkHitAt.decidable +choice

@@ -26,7 +26,7 @@ open PQZcash.Oracle PQZcash.Oracle.OracleSpec PQZcash.Oracle.MultiOracleComp
 /-! ## A digest that a proof of work was asked for -/
 
 /-- The answer of an entry of a log, if the entry is a query to the transcript oracle. -/
-def transcriptAnswer? : (Σ x : blake3.Query, blake3.range x.1) → Option Block
+def transcriptAnswer? : (Σ x : blake3.Query, blake3.range x.fst) → Option Block
   | ⟨⟨.transcript, _⟩, answer⟩ => some answer
   | ⟨⟨.merkleLeaf, _⟩, _⟩ => none
   | ⟨⟨.merkleSaltedLeaf, _⟩, _⟩ => none
@@ -35,7 +35,7 @@ def transcriptAnswer? : (Σ x : blake3.Query, blake3.range x.1) → Option Block
 
 /-- The reader gives an answer exactly when the entry is a query to the transcript oracle with
 that answer. -/
-theorem transcriptAnswer?_eq_some_iff {e : Σ x : blake3.Query, blake3.range x.1}
+theorem transcriptAnswer?_eq_some_iff {e : Σ x : blake3.Query, blake3.range x.fst}
     {answer : Block} :
     transcriptAnswer? e = some answer ↔ ∃ input, e = ⟨⟨.transcript, input⟩, answer⟩ := by
   constructor
@@ -127,7 +127,7 @@ theorem inDigests_iff {digests : List Digest} {digest : Digest} :
 
 /-- **The test of the targets of a hit on a Merkle tree**: whether an answer to a query of the
 salted leaf oracle or the node oracle is one of the given digests. -/
-def digestTargetsTest (digests : List Digest) : (x : blake3.Query) → blake3.range x.1 → Bool
+def digestTargetsTest (digests : List Digest) : (x : blake3.Query) → blake3.range x.fst → Bool
   | ⟨.merkleSaltedLeaf, _⟩, r => inDigests digests r
   | ⟨.merkleNode, _⟩, r => inDigests digests r
   | ⟨.transcript, _⟩, _ => false
@@ -136,7 +136,7 @@ def digestTargetsTest (digests : List Digest) : (x : blake3.Query) → blake3.ra
 
 /-- The test takes exactly the answers of `Beep.digestTargets`. -/
 theorem digestTargetsTest_iff (digests : List Digest) (x : blake3.Query)
-    (r : blake3.range x.1) :
+    (r : blake3.range x.fst) :
     digestTargetsTest digests x r = true ↔ r ∈ Beep.digestTargets digests x := by
   obtain ⟨i, t⟩ := x
   cases i

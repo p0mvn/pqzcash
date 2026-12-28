@@ -23,7 +23,7 @@ open PQZcash.Oracle PQZcash.Oracle.OracleSpec PQZcash.Oracle.MultiOracleComp
 log: what the definition says after the entry and the functions are named. -/
 def WorkTestHitAt (C : blake3.Log → Transcript → Blake3Comp Bool) (bits count : ℕ)
     (log : blake3.Log) (p : Transcript × UInt64) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) : Prop :=
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) : Prop :=
   p.fst.Valid ∧ p.fst.context ≠ .openingWork
     ∧ TouchesWork bits count split.before p split.entry.fst
     ∧ ¬TouchedWork bits count split.before p
@@ -40,7 +40,7 @@ def WorkTestHitAt (C : blake3.Log → Transcript → Blake3Comp Bool) (bits coun
 /-- The condition of `WorkTestHit` is decided, part by part. -/
 instance WorkTestHitAt.decidable (C : blake3.Log → Transcript → Blake3Comp Bool)
     (bits count : ℕ) (log : blake3.Log) (p : Transcript × UInt64) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) :
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) :
     Decidable (WorkTestHitAt C bits count log p O split) := by
   unfold WorkTestHitAt
   exact inferInstance

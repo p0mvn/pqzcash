@@ -31,7 +31,7 @@ definition says after the entry and the functions are named. -/
 def AskedHitAt (ask : blake3.Log → Transcript → Blake3Comp ρ)
     (accept : ρ → Transcript → List F128 → Bool) (count : ℕ) (log : blake3.Log)
     (s : Transcript) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) : Prop :=
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) : Prop :=
   s.Valid ∧ StartsBlock s ∧ InBlock count s split.entry.fst
     ∧ (∀ e' ∈ split.before, ¬InBlock count s e'.fst)
     ∧ (∀ x ∈ (ask split.before s).queries O, x ∈ log.keys)
@@ -41,7 +41,7 @@ def AskedHitAt (ask : blake3.Log → Transcript → Blake3Comp ρ)
 /-- The condition of `AskedHit` is decided, part by part. -/
 instance AskedHitAt.decidable (ask : blake3.Log → Transcript → Blake3Comp ρ)
     (accept : ρ → Transcript → List F128 → Bool) (count : ℕ) (log : blake3.Log)
-    (s : Transcript) (O : blake3.Tables) (split : Split (Σ x : blake3.Query, blake3.range x.1)) :
+    (s : Transcript) (O : blake3.Tables) (split : Split (Σ x : blake3.Query, blake3.range x.fst)) :
     Decidable (AskedHitAt ask accept count log s O split) := by
   unfold AskedHitAt
   exact inferInstance
@@ -103,7 +103,7 @@ log: what the definition says after the entry and the functions are named. -/
 def AskedWorkHitAt (ask : blake3.Log → Transcript → Blake3Comp ρ)
     (accept : ρ → Transcript → List F128 → Bool) (bits count : ℕ) (log : blake3.Log)
     (p : Transcript × UInt64) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) : Prop :=
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) : Prop :=
   p.fst.Valid ∧ p.fst.context ≠ .openingWork
     ∧ TouchesWork bits count split.before p split.entry.fst
     ∧ ¬TouchedWork bits count split.before p
@@ -123,7 +123,7 @@ def AskedWorkHitAt (ask : blake3.Log → Transcript → Blake3Comp ρ)
 instance AskedWorkHitAt.decidable (ask : blake3.Log → Transcript → Blake3Comp ρ)
     (accept : ρ → Transcript → List F128 → Bool) (bits count : ℕ) (log : blake3.Log)
     (p : Transcript × UInt64) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) :
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) :
     Decidable (AskedWorkHitAt ask accept bits count log p O split) := by
   unfold AskedWorkHitAt
   exact inferInstance

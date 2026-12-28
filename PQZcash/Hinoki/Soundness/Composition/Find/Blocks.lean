@@ -13,7 +13,8 @@ block that the functions give is accepted. This file makes it a search.
   (`inBlock_iff`). The state need not be valid.
 * The state is one of those that the states which the log samples from went through
   (`prefixStates`), and the functions are the answers of the log.
-* `blockFinder accept count` is the finder of `BlockHit accept count`.
+* `blockFinder accept count` is the finder of `BlockHit accept count`, and `Finder.ofBlockHit`
+  the same from a function that computes `accept`.
 -/
 
 namespace PQZcash.Hinoki.Composition
@@ -143,7 +144,7 @@ instance StartsBlock.decidable (s : Transcript) : Decidable (StartsBlock s) :=
 definition says after the entry and the functions are named. -/
 def BlockHitAt (accept : blake3.Log → Transcript → List F128 → Bool) (count : ℕ)
     (log : blake3.Log) (s : Transcript) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) : Prop :=
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) : Prop :=
   s.Valid ∧ StartsBlock s ∧ InBlock count s split.entry.fst
     ∧ (∀ e' ∈ split.before, ¬InBlock count s e'.fst)
     ∧ (∀ x ∈ blockQueries O s count, x ∈ log.keys)
@@ -152,7 +153,7 @@ def BlockHitAt (accept : blake3.Log → Transcript → List F128 → Bool) (coun
 /-- The condition of `BlockHit` is decided, part by part. -/
 instance BlockHitAt.decidable (accept : blake3.Log → Transcript → List F128 → Bool) (count : ℕ)
     (log : blake3.Log) (s : Transcript) (O : blake3.Tables)
-    (split : Split (Σ x : blake3.Query, blake3.range x.1)) :
+    (split : Split (Σ x : blake3.Query, blake3.range x.fst)) :
     Decidable (BlockHitAt accept count log s O split) := by
   unfold BlockHitAt
   exact inferInstance
@@ -194,5 +195,17 @@ def blockFinder (accept : blake3.Log → Transcript → List F128 → Bool) (cou
       obtain ⟨hs, hstart, hin, hfirst, hq, hacc⟩ := h
       obtain ⟨hsame, hrun⟩ := block_answersOf hO hq (accept split.before s)
       exact ⟨hs, hstart, hin, hfirst, by rw [hsame]; exact hq, by rw [hrun]; exact hacc⟩)
+
+/-- **The finder of a block in its set, from a function `accept'` that computes `accept`**:
+the search for the block. It is the finder of every class whose property is
+`BlockHit accept count`, whatever its term. -/
+def Finder.ofBlockHit (accept : blake3.Log → Transcript → List F128 → Bool) (count : ℕ)
+    (accept' : blake3.Log → Transcript → List F128 → Bool)
+    (haccept : ∀ before s block, accept' before s block = accept before s block) :
+    Finder (BlockHit accept count) :=
+  (blockFinder accept' count).ofIff fun log => by
+    have h : accept' = accept :=
+      funext fun before => funext fun s => funext fun block => haccept before s block
+    rw [h]
 
 end PQZcash.Hinoki.Composition
