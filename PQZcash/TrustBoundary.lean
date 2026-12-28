@@ -176,6 +176,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ties
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Trace
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Bitz.Ways
+import PQZcash.Hinoki.Soundness.Composition.Verifier.BreakData
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Commitment
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Extract
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Game
@@ -317,6 +318,7 @@ import PQZcash.Oracle.Logged
 import PQZcash.Oracle.Potential
 import PQZcash.Oracle.Preamble
 import PQZcash.Oracle.Preimage
+import PQZcash.Oracle.Scan
 import PQZcash.Oracle.Soundness
 import PQZcash.Polynomial.Agreement
 import PQZcash.Polynomial.MultilinearFold
@@ -5904,3 +5906,41 @@ assert_axioms PQZcash.Hinoki.Composition.Tied.breaks_or_limit_prob_le
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_reduction_capstone
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_breaks_prob_le_of_adversary
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_reduction
+
+-- A break as data (`Composition/Verifier/BreakData.lean`, `Oracle/Scan.lean`): which class or
+-- event, with its proof, inhabited exactly when the log breaks. A finder gives a property of a
+-- log its witnesses and a computed scan; the scans of a bad answer by a `Bool` test, of a list
+-- of such classes, and of two answers that agree are computed, and find one exactly when the
+-- property holds. Three of the eight events of `pairEvents` are two answers that agree, and
+-- have their finders; no class has one yet. The three finders take `+choice` only through
+-- their type, which names `pairEvents`: its guess of a root reads a state by choice
+-- (`stateOf?`). The scans that they run take none (`Log.findProjCollision`).
+assert_axioms PQZcash.Oracle.OracleSpec.Log.HitAt.hits
+assert_computable PQZcash.Oracle.OracleSpec.Log.findHit
+assert_axioms PQZcash.Oracle.OracleSpec.Log.isSome_findHit_iff
+assert_axioms PQZcash.Oracle.OracleSpec.Log.hits_iff_nonempty_hitAt
+assert_computable PQZcash.Oracle.OracleSpec.Log.findClassHit
+assert_axioms PQZcash.Oracle.OracleSpec.Log.isSome_findClassHit_iff
+assert_computable PQZcash.Oracle.OracleSpec.Log.entriesOf
+assert_axioms PQZcash.Oracle.OracleSpec.Log.mem_entriesOf
+assert_axioms PQZcash.Oracle.OracleSpec.Log.CollisionAt.hasProjCollision
+assert_computable PQZcash.Oracle.OracleSpec.Log.findProjCollision
+assert_axioms PQZcash.Oracle.OracleSpec.Log.isSome_findProjCollision_iff
+assert_axioms PQZcash.Oracle.OracleSpec.Log.hasCollision_iff_hasProjCollision
+assert_computable PQZcash.Oracle.OracleSpec.Log.findCollision
+assert_axioms PQZcash.Oracle.OracleSpec.Log.isSome_findCollision_iff
+assert_axioms PQZcash.Hinoki.Composition.Break.breaks
+assert_axioms PQZcash.Hinoki.Composition.breaks_iff_nonempty_break
+assert_axioms PQZcash.Hinoki.Composition.Finder.isSome_find_iff
+assert_computable PQZcash.Hinoki.Composition.Finder.ofHits
+assert_computable PQZcash.Hinoki.Composition.Finder.ofProjCollision
+assert_computable PQZcash.Hinoki.Composition.Finder.ofCollision
+assert_computable PQZcash.Hinoki.Composition.BreakWith.toBreak
+assert_computable PQZcash.Hinoki.Composition.findBreak
+assert_axioms PQZcash.Hinoki.Composition.isSome_findBreak_iff
+assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_zero
+assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_two
+assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_three
+assert_computable PQZcash.Hinoki.Composition.transcriptHalfFinder +choice
+assert_computable PQZcash.Hinoki.Composition.saltedLeafFinder +choice
+assert_computable PQZcash.Hinoki.Composition.nodeFinder +choice
