@@ -161,6 +161,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Stage
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Ties
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Untied
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Walk
+import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Basic
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.Bitz
@@ -4765,3 +4766,11 @@ assert_computable PQZcash.Hinoki.OwnQueries.Beep.foldsQueries
 assert_computable PQZcash.Hinoki.OwnQueries.Beep.exchangeQueries
 assert_computable PQZcash.Hinoki.OwnQueries.openingQueries
 assert_axioms PQZcash.Hinoki.OwnQueries.queryBound_beepOpeningWithin
+
+-- The verifier's own count, the sum of those of its stages, bounds its queries for every input,
+-- and an adversary's budget with it bounds the game's (`Verifier/OwnQueries.lean`).
+assert_computable PQZcash.Hinoki.Key.ownQueriesWithin
+assert_computable PQZcash.Hinoki.Key.ownQueries
+assert_axioms PQZcash.Hinoki.Key.queryBound_verifyWithin
+assert_axioms PQZcash.Hinoki.Key.queryBound_verify
+assert_axioms PQZcash.Hinoki.Composition.queryBound_game
