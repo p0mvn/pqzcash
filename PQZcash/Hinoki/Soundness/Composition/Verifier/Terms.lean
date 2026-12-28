@@ -286,6 +286,18 @@ def bitz (c : Counts) : List Class :=
     -- The last block: four challenges for each layer.
     ⟨1, Term.block (4 * (c.grid.logRows + 1)) (2 * (4 * (c.grid.logRows + 1)))⟩ ]
 
+/-- **What the classes of the fifth stage charge a query of the stage together.** The terms of
+the primes, of the root point and of the sacrifice challenge of each layer are summed. A round
+and a join of a layer and the last block are sampled from states at different places of the
+transcript, so a query is charged for one of them: the larger of the term of a round or a join
+and the term of the last block. -/
+def bitzError (c : Counts) : ℚ≥0 :=
+  Term.primes.error
+    + (Term.block (c.grid.logColumns + 2) (2 * (c.grid.logColumns + 2))).error
+    + (Bitz.layerRounds c.grid).length * (Term.block 1 2).error
+    + max (Term.block 1 2).error
+      (Term.block (4 * (c.grid.logRows + 1)) (2 * (4 * (c.grid.logRows + 1)))).error
+
 end Counts
 
 /-- **The classes of the binary circuit**, in the sixth stage: the sumcheck over the products
