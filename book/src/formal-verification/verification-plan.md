@@ -804,6 +804,33 @@ of that order, or concurrently, where it makes sense.
   (`Opening.reads_parse`). These are programs in Lean's sense and not ones to run at the key's
   sizes: several tests search through every message or every element of the field, as the
   extractor's does, and the replays search for where a stage starts in the history.
+  The log that the function scans is computed as well. The game that asks for the binding points
+  first (`Composition.pointsFirst`), its log (`Composition.logOf`) and the extractor's message
+  (`Composition.messageOfRun`) are plain definitions that the census pins as computed. Before each
+  query the game reads, from the bytes of the query, the state that the query samples from or asks
+  the digest of (`Transcript.sampledState?`, `Transcript.digestState?`), and from the state the
+  commitment whose binding points it asks for (`Composition.commitmentOfQuery?`,
+  `Composition.bindingPre`). So the break of `Recovery.verifyWithin_soundness_read_break_capstone`
+  is computed from the adversary and the functions of the oracles, with no step that is only known
+  to exist.
+  142 definitions are not programs and carry Lean's mark for that (`noncomputable`). Each was tried
+  without the mark, and the compiler refused it. 34 are the honest prover and its proof
+  (`PQZcash/Hinoki/Complete/`): its round messages are Mathlib's polynomials, and its nonce is
+  chosen where one exists (`Complete.honestNonce`). 29 are the polynomials of the analysis and the
+  encodings made of them, which are Mathlib's too (`Polynomial.roundPolynomial`, `Coding.encode`,
+  `Pallas.batchPolynomial`). 23 are the sets of answers that the classes fix, given by a property or
+  by the roots of a polynomial and not by a list (`Polynomial.Sumcheck.roundSet`,
+  `RingSwitch.Gates.gateSet`, `Beep.Join.setsOf`). 46 are the classes and the ties that the
+  reduction is stated with: they are built from those sets, and the state that a class starts from
+  is chosen where one exists (`Composition.classesOf`, `Composition.tiedOf`, `BitzTie.treeWays`,
+  `RingSwitchTie.sixthTies`, `Composition.blockStarts`). 9 are chances and charges, which are real
+  numbers or distributions (`Oracle.uniform`, `Composition.stageCharge`). One is the instance that
+  counts the elements of the field of `2 ^ 128` elements. They are specifications: they stand in the
+  statements and in the properties that a finder is proved to have, and nothing that is computed
+  runs one. The compiler holds that, since it refuses a definition that runs a marked one, and the
+  verifier, the extractor, the game, its log and the function that returns the break are each pinned
+  as computed. Where a finder needs a marked set, it uses a test that is computed and proved to
+  decide it.
 - [ ] Rust-to-Lean fingerprint fixtures on captured proofs, both honest and negative. These also
   have to cover what no proof can check in the transcripts and Merkle trees: the context strings
   and the order of the bytes.
