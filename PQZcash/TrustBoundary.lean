@@ -248,6 +248,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Switch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Tests
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Weights
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.WeightsTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Stages
 import PQZcash.Hinoki.Soundness.Composition.Verifier.States
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Steps
@@ -6172,3 +6173,9 @@ assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.deltaMemTest +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.deltaMemTest_iff
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.etaMemTest +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.etaMemTest_iff
+-- The computed twin of `weightsAccept` from a replay of the seed's lead
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/WeightsTest.lean`), and the target
+-- of its hyperplane, whose `noncomputable` mark is dropped.
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightsTarget +choice
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightsAcceptOf +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightsAcceptOf_eq
