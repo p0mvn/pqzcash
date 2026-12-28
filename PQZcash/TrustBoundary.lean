@@ -36,6 +36,7 @@ import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.RingSwitchBinary
 import PQZcash.Hinoki.Complete.RingSwitchPacking
 import PQZcash.Hinoki.Complete.RingSwitchRounds
+import PQZcash.Hinoki.Complete.Start
 import PQZcash.Hinoki.Key
 import PQZcash.Hinoki.Merkle
 import PQZcash.Hinoki.Pallas
@@ -4554,3 +4555,12 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.pairwise_parentsOf
 assert_axioms PQZcash.Hinoki.Complete.Opening.climb_honest
 assert_axioms PQZcash.Hinoki.Complete.Opening.verify_honest
 assert_axioms PQZcash.Hinoki.Complete.Opening.verify_honestOpening
+
+/-! ## Completeness of the stages before the ring switch (`PQZcash/Hinoki/Complete/`) -/
+
+-- The start accepts an honest statement, an honest proof's bytes, and a nonce that passes the
+-- proof of work; that such a nonce exists for the oracles is the one hypothesis
+-- (`Complete/Start.lean`).
+assert_axioms PQZcash.Hinoki.Complete.start_complete
+assert_axioms PQZcash.Hinoki.Complete.Key.start_complete
+assert_axioms PQZcash.Hinoki.Complete.Key.startOfBytes_complete
