@@ -32,9 +32,11 @@ messages of the list with those evaluations at those points, and `bindingSet p w
 pairs of points at which two messages of the list have the same evaluations. The set is small
 (`encard_bindingSet_le` in `PQZcash/Hinoki/Soundness/Beep/Binding.lean`). For points outside
 it there is one candidate at most (`subsingleton_candidates`), and `committed` is that
-message. So the committed message is fixed when the word, the points and the evaluations are:
-by the prover's queries before the root is hashed, the root, and the header of the proof. The
-circuit's challenges come after all three.
+message. It is computed, by a search through every message of the length that returns the first
+candidate it meets (`PQZcash/Hinoki/Soundness/Beep/Search.lean`): a function, but not a decoder
+that one could run at a policy's sizes. So the committed message is fixed when the word, the
+points and the evaluations are: by the prover's queries before the root is hashed, the root, and
+the header of the proof. The circuit's challenges come after all three.
 
 `HoldsOf extended target message` says that the packed claim holds of a message: the sum of the
 extended weights times the words of the message is the target. With `Mask.dot_extend` that is

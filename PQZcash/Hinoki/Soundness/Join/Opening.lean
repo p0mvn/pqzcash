@@ -19,7 +19,8 @@ log of queries with their answers and of four things that the proof's bytes and 
 of the witness binding fix: the root, the seed of the mixer, the two binding points and the two
 binding evaluations. The log gives the word that the root commits to (`Beep.committedWord`).
 The committed message is the one message near that word with those evaluations at those points
-(`Beep.committed`), of `2 ^ packedLog` words. The message is its data words, with the mask
+(`Beep.committed`), of `2 ^ packedLog` words, found by a search through every message of that
+length. The message is its data words, with the mask
 taken off (`dataOf`, in `PQZcash/Hinoki/Soundness/Join/Opening/Data.lean`). It is the empty
 list if no message is near the word with those evaluations.
 

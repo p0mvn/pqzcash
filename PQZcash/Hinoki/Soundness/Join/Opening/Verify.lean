@@ -9,7 +9,9 @@ name: it is a function of the key, of a log and of the proof's bytes.
 
 `messageOfBytes key log bytes` is the message of the proof that the bytes decode to, for the
 key's policy: `messageOfLog` at the proof's root, seed and binding evaluations
-(`messageOfBytes_eq`).
+(`messageOfBytes_eq`). Every step of it is computed: the committed message too, by a search
+through every message of the length (`Beep.committed`), which is not a decoder that one could
+run at a policy's sizes.
 
 ## What is proved, and what is not
 
