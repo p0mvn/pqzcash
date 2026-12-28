@@ -1,6 +1,7 @@
 import PQZcash.Hinoki.Beep.Opening
 import PQZcash.Hinoki.Soundness.Beep.Committed
 import PQZcash.Hinoki.Soundness.Beep.Rounds
+import PQZcash.Hinoki.Soundness.Beep.Search
 
 /-!
 # The soundness of the BEEP opening, with the paper's theorem as a hypothesis
@@ -214,21 +215,68 @@ theorem subsingleton_candidates {p : Policy}
   by_contra hne
   exact hset ⟨hpoints, message, hmessage.1, other, hother.1, hne, hmessage.2.trans hother.2.symm⟩
 
-open Classical in
+/-- **The agreement of two words, counted**: the positions at which they agree, counted along
+the list of the positions. `agreement` counts a `Finset`, whose proofs take `Classical.choice`;
+this is the same number (`countAgreement_eq`), with none. -/
+def countAgreement {n : ℕ} {α : Type} [DecidableEq α] (u v : Fin n → α) : ℕ :=
+  (List.finRange n).countP fun i => u i = v i
+
+/-- The counted agreement is the agreement. -/
+theorem countAgreement_eq {n : ℕ} {α : Type} [DecidableEq α] (u v : Fin n → α) :
+    countAgreement u v = agreement u v := by
+  simp [countAgreement, agreement, Fin.univ_def, Finset.card, List.countP_eq_length_filter]
+
+/-- **Whether a message is a candidate**, computed: it has `2 ^ packedLog` words, its codeword
+agrees with the word at enough positions, and its evaluations at the points are the values
+(`isCandidate_iff`). -/
+def isCandidate (p : Policy) (word : Fin (Johnson.firstCode p).positions → List F128)
+    (points values message : List F128) : Bool :=
+  decide (message.length = 2 ^ p.packedLog
+    ∧ (Johnson.firstCode p).positions
+        - (Johnson.threshold (Johnson.firstCode p) (Johnson.firstSlack p)).outside
+      ≤ countAgreement
+          (Johnson.codeword (NovelBasis.new (· * ·) p.packedLog) (Johnson.firstCode p) message)
+          word
+    ∧ evaluationsAt p points message = values)
+
+/-- The computed test is membership in the candidates. -/
+theorem isCandidate_iff {p : Policy} {word : Fin (Johnson.firstCode p).positions → List F128}
+    {points values message : List F128} :
+    isCandidate p word points values message = true
+      ↔ message ∈ candidates p word points values := by
+  simp only [isCandidate, decide_eq_true_eq, countAgreement_eq, candidates, listOf,
+    Set.mem_ofPred_eq, and_assoc]
+
 /-- **The committed message**: a message of the word's list that has the given evaluations at
 the given points, if there is one. For points outside the set of the binding points it is the
 only one (`committed_eq_some`). It is a function of the word, the points and the evaluations,
 and of nothing that is sampled after them.
 
-It is the one step of the extractor (`Join.messageOfBytes`) that is not computed: it is chosen
-among the candidates, which the argument shows to be at most one, by existence. A decoder would
-have to list decode the word at the first level's threshold, and keep the message of the list
-with the binding evaluations at the points. The word itself, the points and the data words are
-read from the log by functions (`committedWord`, `Join.pointsOf`, `Join.dataOf`). -/
-noncomputable def committed (p : Policy)
+It is computed, by a search through every message of `2 ^ packedLog` words (`findMessage` in
+`PQZcash/Hinoki/Soundness/Beep/Search.lean`), which returns the first candidate that it meets
+(`isCandidate`), and has no choice in what it returns. It is not a decoder that one could run at
+the sizes of a policy: an efficient extractor would list decode the word at the first level's
+threshold, and keep the message of the list with the binding evaluations at the points, which
+is not formalized. The word itself, the points and the data words are read from the log by
+functions (`committedWord`, `Join.pointsOf`, `Join.dataAt`). -/
+def committed (p : Policy)
     (word : Fin (Johnson.firstCode p).positions → List F128) (points values : List F128) :
     Option (List F128) :=
-  if h : (candidates p word points values).Nonempty then some h.some else none
+  findMessage (isCandidate p word points values) (2 ^ p.packedLog)
+
+/-- What the search returns as the committed message is a candidate. -/
+theorem mem_candidates_of_committed {p : Policy}
+    {word : Fin (Johnson.firstCode p).positions → List F128} {points values message : List F128}
+    (h : committed p word points values = some message) :
+    message ∈ candidates p word points values :=
+  isCandidate_iff.1 (findMessage_spec h).2
+
+/-- If there is a candidate, the search returns one as the committed message. -/
+theorem isSome_committed {p : Policy}
+    {word : Fin (Johnson.firstCode p).positions → List F128} {points values message : List F128}
+    (hmessage : message ∈ candidates p word points values) :
+    (committed p word points values).isSome :=
+  isSome_findMessage hmessage.1.1 (isCandidate_iff.2 hmessage)
 
 /-- For two points outside the set of the binding points, a candidate is the committed
 message. -/
@@ -237,9 +285,10 @@ theorem committed_eq_some {p : Policy}
     (hpoints : points.length = 2) (hset : points ∉ bindingSet p word)
     (hmessage : message ∈ candidates p word points values) :
     committed p word points values = some message := by
-  have hsome : (candidates p word points values).Nonempty := ⟨message, hmessage⟩
-  simp only [committed, hsome, ↓reduceDIte]
-  exact congrArg some (subsingleton_candidates hpoints hset values hsome.some_mem hmessage)
+  obtain ⟨found, hfound⟩ := Option.isSome_iff_exists.1 (isSome_committed hmessage)
+  rw [hfound]
+  exact congrArg some
+    (subsingleton_candidates hpoints hset values (mem_candidates_of_committed hfound) hmessage)
 
 /-- **The packed claim holds of a message**: the sum of the extended weights times the words of
 the message is the target. The weights are the claim's, extended to the committed message

@@ -183,7 +183,7 @@ within `scales` reads for a scale, for a log of queries with their answers, the 
 the proof, the two binding points and the proof's two binding evaluations. The committed message is
 the message near the word that the root commits to, by the log, with those evaluations at those
 points (`Beep.committed`). The list is empty if there is none. -/
-noncomputable def messageOf (scales : ℕ) (p : Policy) (log : blake3.Log) (root seed : Digest)
+def messageOf (scales : ℕ) (p : Policy) (log : blake3.Log) (root seed : Digest)
     (points : List F128) (values : Vector UInt8 32) : List F128 :=
   match committed p (committedWord log root (Johnson.firstCode p)) points
       (bindingClaims values) with
