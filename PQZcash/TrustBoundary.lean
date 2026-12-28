@@ -3426,7 +3426,9 @@ assert_axioms PQZcash.Hinoki.ZK.PallasNvMini.pm_sqSimView₃_none_prob
 -- Rust, the 32-byte context after the trace, has no step. 58 searches carry model caps. A squeeze
 -- is the step `coin 2` (digest, root, block 0), each of the 41 Pallas challenges one squeeze of 64
 -- bytes with block 1 of its stream as a further step (`pallas`, `closedSites_streams`), and the
--- seed of a search of the circuit transcript a squeeze of 32 bytes (`work 2`).
+-- seed of a search of the circuit transcript a squeeze of 32 bytes (`work 2`). Every statement
+-- holds for every `head`, so in both orders of the transcript (`KeyOpeningRom.lean`, "Both orders
+-- of the transcript").
 -- `recovery_sites_error_bound_le` bounds the error by a quotient of naturals in the budgets and the
 -- number of blocks; its seed term counts every block of a stage as a possible seed. The
 -- completeness bounds are conditional on `CoinFreeIndepPruned`. The facts about the compiled
@@ -3652,22 +3654,24 @@ assert_axioms PQZcash.Hinoki.ZK.Prune.recovery_goodCheckPruned_fail_pins_indep_p
 -- schedule of the Rust, with the model cap of a search fixed at 128 and the bit widths of the
 -- opening searches evaluated from a transcription of the Rust's policy. The numeric form gives an
 -- error of at most 1/2^150 at 2^10 attempts, 2^64 queries per oracle and at most 2^16 header
--- samples. Scope: the success-only view, a non-adaptive statement, one published proof, a classical
--- random oracle, the designed prover with placement S and the pruned public check
--- `goodCheckPruned`, not the pinned Rust's, which has no such check. Hypotheses that remain: three
--- facts about the compiled circuit (it reads no pad bit, it holds on the data bits, and the Pallas
--- gate sums agree on the slot values), the packing and limb facts, the base header reading, and
--- byte lengths. None is shown for the compiled relation of Recovery. The schedule table, the policy
--- and the profile are readings of the Rust; the profile rests on a guessed split of the terminal
--- factors and a column width inferred from a fixture. The docstring lists the differences from the
--- Rust's transcript that remain. One of them is the hash: the oracles are those of the BLAKE2s
--- suite that the Rust calls at `8fd5d966`, independent random functions for each personalization
--- and each use of the tree parameters; a sample is the squeeze of the Rust, of three kinds of
--- calls; a block of the stream of the salts is a random function of the seed and the index; and
--- the compression function is not modelled. The instance at the real geometry is a consistency
--- check with an artificial key and one witness; in its real game the observer reports no proof with
--- probability at most `7 / 10 ^ 4 + 1 / 2 ^ 197` for one attempt and no queries
--- (`RecoveryAtInstancePublish.lean`). The publishing bounds with searches are for the miniatures.
+-- samples. It holds for every `head`, so in both orders of the transcript (`KeyOpeningRom.lean`,
+-- "Both orders of the transcript"); the instance takes `head = []`. Scope: the success-only view, a
+-- non-adaptive statement, one published proof, a classical random oracle, the designed prover with
+-- placement S and the pruned public check `goodCheckPruned`, not the pinned Rust's, which has no
+-- such check. Hypotheses that remain: three facts about the compiled circuit (it reads no pad bit,
+-- it holds on the data bits, and the Pallas gate sums agree on the slot values), the packing and
+-- limb facts, the base header reading, and byte lengths. None is shown for the compiled relation of
+-- Recovery. The schedule table, the policy and the profile are readings of the Rust; the profile
+-- rests on a guessed split of the terminal factors and a column width inferred from a fixture. The
+-- docstring lists the differences from the Rust's transcript that remain. One of them is the hash:
+-- the oracles are those of the BLAKE2s suite that the Rust calls at `8fd5d966`, independent random
+-- functions for each personalization and each use of the tree parameters; a sample is the squeeze
+-- of the Rust, of three kinds of calls; a block of the stream of the salts is a random function of
+-- the seed and the index; and the compression function is not modelled. The instance at the real
+-- geometry is a consistency check with an artificial key and one witness; in its real game the
+-- observer reports no proof with probability at most `7 / 10 ^ 4 + 1 / 2 ^ 197` for one attempt and
+-- no queries (`RecoveryAtInstancePublish.lean`). The publishing bounds with searches are for the
+-- miniatures.
 -- Completeness is separate: `recovery_final_rom_exhaustion_prob_le`, about 8.3e-10 per attempt, is
 -- conditional on `CoinFreeIndepPruned`; `recovery_final_rom_exhaustion_tier2_numeral_prob_le`
 -- (`RecoveryFinalCompleteTier2.lean`) has no mathematical hypothesis and a weaker number, at most
@@ -3737,7 +3741,8 @@ assert_axioms PQZcash.Hinoki.ZK.PallasNvMini.exists_pm_rom_full_work_plain_rust_
 -- corollary an attempt fails with probability at most `7 / 10 ^ 4`. This is the unconditional
 -- bound; the conditional bound of about 8.3e-10 rests on `CoinFreeIndepPruned`, which stays
 -- unproved. This is completeness of the retry policy, apart from hiding given the check and
--- from zero knowledge.
+-- from zero knowledge. Every statement with a head holds for every `head`, so in both orders of
+-- the transcript (`KeyOpeningRom.lean`, "Both orders of the transcript").
 assert_axioms PQZcash.Hinoki.ZK.CoinFreeBound.sum_add_smul
 assert_axioms PQZcash.Hinoki.ZK.CoinFreeBound.mem_span_of_sum_mem
 assert_axioms PQZcash.Hinoki.ZK.CoinFreeBound.exists_pair_mem_span_of_relations
@@ -4182,13 +4187,18 @@ assert_axioms PQZcash.Hinoki.ZK.Prune.joinSplit5_extraWide_prob_le
 -- full-message geometry of `8fd5d966`. THE PROFILE IS A PARAMETER: `TF` (the facts
 -- on the steps of the clear prover) and `hT` (the sizes of the search sites of the step list) are
 -- hypotheses, and a per-key statement fixes the data length and the search counts, not a profile or
--- a circuit. The Pallas-form corollaries at these openings are in `KeyOpeningRomPallas.lean` and
--- the instances in `KeyOpeningInstance.lean` (the circuit-fact block, below); the forms at the
--- measured profile of each production key are in `KeyProfilesRom.lean` (the key-profiles block),
--- at the same openings. The schedule (`keyWorkChains`,
--- `KeyOpeningSites.lean`) is given by sizes; it is NOT a site-by-site reading of the Rust at these
--- sizes. The caps of the searches (128) and of the loops (64; 128 at the key switch) are of the
--- model.
+-- a circuit. THE HEAD IS A PARAMETER: every statement here, and in the blocks below that point
+-- here, holds for every `head` (`hhead`), the items that the witness-binding and opening chains
+-- absorb before the first root, so in both orders of the transcript: `[]` is the order of upstream
+-- `main` (`rustWorkChains_head_nil`), and the items that the key fixes are the order of the
+-- transcripts precomputed at key generation, proposed on a local branch of the Rust
+-- (`KeyOpeningRom.lean`, "Both orders of the transcript"). The Pallas-form corollaries at these
+-- openings are in `KeyOpeningRomPallas.lean` and the instances in `KeyOpeningInstance.lean` (the
+-- circuit-fact block, below); the forms at the measured profile of each production key are in
+-- `KeyProfilesRom.lean` (the key-profiles block), at the same openings. The schedule
+-- (`keyWorkChains`, `KeyOpeningSites.lean`) is given by sizes; it is NOT a site-by-site reading of
+-- the Rust at these sizes. The caps of the searches (128) and of the loops (64; 128 at the key
+-- switch) are of the model.
 -- (2) Completeness of the retry policy, `KeyOpeningRomComplete.lean`, at the four Recovery keys,
 -- for the check of the designed prover (the pruned check AND the zero-coin rule: the terms
 -- `81/2^128`, `82/2^128`, `85/2^128`, `84/2^128`): `joinSplit2_rom_exhaustion_tier2_prob_le` and
@@ -4448,6 +4458,7 @@ assert_axioms PQZcash.Hinoki.ZK.search_overflow_prob_le
 -- switch; kind (2) per Recovery key (`_tier2_` unconditional, `_indep_` CONDITIONAL on
 -- `CoinFreeIndepPruned`). The profile stays a parameter and `hT` (sizes of the search sites) stays
 -- a hypothesis; the key-profiles block fixes the profile and proves `hT`, at the same openings.
+-- Every statement holds for every `head`, so in both orders (the statement-layer block).
 -- The circuit-fact block, part 2 (`KeyOpeningInstance.lean`): non-vacuity at the four Recovery
 -- keys. `exists_joinSplit2_instance` and its siblings in `KeyInstance`: for one artificial key
 -- every hypothesis of the `_pallas_rom_numeric_` endpoint (kind 3) and of the
@@ -4456,7 +4467,8 @@ assert_axioms PQZcash.Hinoki.ZK.search_overflow_prob_le
 -- `9e958c4c` (30916, 34525, 51931, 69332). THE RELATION IS A MINIATURE: the profile, the step
 -- sites (`hT` with 356 and 40 searches) and the pad addresses are those of the old single relation
 -- at `aebabca8`, NOT of a production relation; the circuit is empty, the Pallas gate is zero, the
--- statement and the witness are `Unit`. A consistency check only. The instances at the measured
+-- statement and the witness are `Unit`. A consistency check only. The head is empty, the order
+-- of upstream `main`; `hhead` is the only hypothesis on it. The instances at the measured
 -- profiles of the production keys are in the key-profiles block.
 -- `joinSplit2_sim_attempt_fail_tier2_prob_le` and its siblings: one attempt of the simulator
 -- fails with probability at most `101/10^6`, `115/10^6`, `154/10^6`, `30/10^6`, for every profile
@@ -4467,19 +4479,19 @@ assert_axioms PQZcash.Hinoki.ZK.search_overflow_prob_le
 -- key switch; none for the `_indep_` forms.
 -- The circuit-fact block, part 3 (`GoodProbLevelHalf.lean`, `KeyOpeningSwitch.lean`,
 -- `KeyOpeningSwitchRom.lean`): completeness at the key switch, UP TO THE POSITIONS. Kind (2) only,
--- and CONDITIONAL. `keySwitch_goodCheckPruned_fail_pins_struct_prob_le`: the pruned check fails
--- with probability at most `Pr[Struct] + (69 + 50 * 2^13 + 39076)/2^128` for every `Struct` that
--- contains `coinFreeBadPruned`; the room condition of level 1 that failed there (`RoomL`, 136 >
--- 128) is replaced by `RoomH`, which counts the carried singles by halves and holds (204/256,
--- 107/128, 59/64). `keySwitch_attempt_fail_struct_prob_le` and
--- `keySwitch_rom_exhaustion_prob_le_of`: `pS + rest` for one attempt and `(pS + 2/10^30)^c +
--- 1/2^152` for `c` attempts, where `pS` bounds the probability of the positions. NO VALUE OF `pS`
--- IS PROVED IN THESE FILES: the bounds on `coinFreeBadPruned` at the other sizes need `queries₀ +
--- queries₁ <= finalWords`, which is `91 <= 64` there (`keySwitch_not_queries_low`). A value,
--- `7/25`, is proved by another count in the degree-count block below, which has the completeness
--- statement at the key switch with no hypothesis on the positions (the facts on the compiled
--- circuit are still assumed there) and a weak constant; the measured rate (0 rejections in 60,000)
--- is in no statement.
+-- and CONDITIONAL. For every `head`, so in both orders (the statement-layer block).
+-- `keySwitch_goodCheckPruned_fail_pins_struct_prob_le`: the pruned check fails with probability at
+-- most `Pr[Struct] + (69 + 50 * 2^13 + 39076)/2^128` for every `Struct` that contains
+-- `coinFreeBadPruned`; the room condition of level 1 that failed there (`RoomL`, 136 > 128) is
+-- replaced by `RoomH`, which counts the carried singles by halves and holds (204/256, 107/128,
+-- 59/64). `keySwitch_attempt_fail_struct_prob_le` and `keySwitch_rom_exhaustion_prob_le_of`: `pS +
+-- rest` for one attempt and `(pS + 2/10^30)^c + 1/2^152` for `c` attempts, where `pS` bounds the
+-- probability of the positions. NO VALUE OF `pS` IS PROVED IN THESE FILES: the bounds on
+-- `coinFreeBadPruned` at the other sizes need `queries₀ + queries₁ <= finalWords`, which is `91 <=
+-- 64` there (`keySwitch_not_queries_low`). A value, `7/25`, is proved by another count in the
+-- degree-count block below, which has the completeness statement at the key switch with no
+-- hypothesis on the positions (the facts on the compiled circuit are still assumed there) and a
+-- weak constant; the measured rate (0 rejections in 60,000) is in no statement.
 -- `capBound_keySwitch₀`, `capBound_keySwitch₁`: the loops of the positions at the cap `128` of
 -- the model stop early with probability at most `2^-430` and `2^-725` (unconditional).
 -- BEGIN Hinoki ZK: circuit-fact forms, non-vacuity, the key switch
@@ -4659,13 +4671,14 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_rom_exhaustion_prob_le_of
 -- NOTHING PINS THE DIGEST of the OrchardRecovery and SaplingRecovery keys (the source: the
 -- specification "still has placeholders in the domains of its hashes"): their numbers can move.
 -- The key-profiles block, part 2 (`KeyProfilesRom.lean`): kinds (2) and (3) at the five production
--- keys, WITH THE PROFILE FIXED. Kind (3): `joinSplit2_profile_rom_finite_security`,
--- `orchardRecovery_profile_rom_finite_security`, `saplingRecovery_profile_rom_finite_security`
--- and `joinSplit5_profile_rom_finite_security`, at the opening of each key with the placement S'
--- (the data words of the profile fill 242, 270, 406, 542 blocks, `joinSplit2_dataBlocks` and its
--- siblings): the real and the simulated game are within `1/2^149`, in the PREFIX MODEL (NOT
--- restated on the Rust's message of `2^n` words, whose disclosures on extended words are the
--- model's; the interactive-layer block);
+-- keys, WITH THE PROFILE FIXED. For every `head`, so in both orders (the statement-layer block),
+-- except the artificial instances, which take `head = []`, the order of upstream `main`. Kind (3):
+-- `joinSplit2_profile_rom_finite_security`, `orchardRecovery_profile_rom_finite_security`,
+-- `saplingRecovery_profile_rom_finite_security` and `joinSplit5_profile_rom_finite_security`, at
+-- the opening of each key with the placement S' (the data words of the profile fill 242, 270, 406,
+-- 542 blocks, `joinSplit2_dataBlocks` and its siblings): the real and the simulated game are within
+-- `1/2^149`, in the PREFIX MODEL (NOT restated on the Rust's message of `2^n` words, whose
+-- disclosures on extended words are the model's; the interactive-layer block);
 -- `keySwitchKey_profile_rom_finite_security` (`2^13` words, the full-message opening): within
 -- `1/2^152`.
 -- Kind (2): `joinSplit2_profile_exhaustion_prob_le`, `orchardRecovery_profile_exhaustion_prob_le`,
@@ -4680,8 +4693,8 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitch_rom_exhaustion_prob_le_of
 -- `hnc`, `hcbits`, `hsp`, `hsf` proved. The step sites are `StepSites.ofProfile` of the measured
 -- profile (the table `labelSites`, a reading at `aebabca8`); their counts and bits equal one
 -- measured honest proof at `8fd5d966`. At `9e958c4c` only the counts and the bits were measured
--- again, and they are the same. THE ORDER OF THE SITES IS NOT A THEOREM: review 9 transcribed
--- `labelSites` over the step lists and compared it, site by site and in order, with one measured
+-- again, and they are the same. THE ORDER OF THE SITES IS NOT A THEOREM: a transcription of
+-- `labelSites` over the step lists was compared, site by site and in order, with one measured
 -- honest proof of the Rust at `8fd5d966` for each of the five keys, by a script outside the Lean;
 -- the order was compared at `8fd5d966` only. The three transcripts agree after the two
 -- differences that `RecoverySites.lean` lists (the rejection loop of the primes and the context
@@ -4855,7 +4868,9 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_keySwitchKey_profile_instance
 -- END Hinoki ZK: the production key profiles
 
 -- Hinoki ZK, the pad-order block (`PallasOrder.lean`, `KeyOpeningRomOrder.lean`,
--- `KeyProfilesOrder.lean`): THE ORDER OF THE PALLAS PAD WORDS IS A PARAMETER. `PadOrder n`: `slot`
+-- `KeyProfilesOrder.lean`): THE ORDER OF THE PALLAS PAD WORDS IS A PARAMETER, and so is the head:
+-- every statement holds for every `head`, so in both orders of the transcript (the statement-layer
+-- block). `PadOrder n`: `slot`
 -- maps the pad words `0..n-1` of the draws into the `n` slots of the pad region and `word` undoes
 -- it, so an order is a rearrangement of the region (`PadOrder.exists_slot`); `PadOrder.draws` is
 -- the order of the circuit-fact and key-profiles blocks. `PadAddresses.pallasAt`, `pallasSourceAt`,
@@ -4885,7 +4900,7 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_keySwitchKey_profile_instance
 -- THE ORDER OF THE RUST: `rustSlots p`, the word index that the Rust gives each pad word, listed
 -- in draw order, by the index arithmetic of `masked_pallas.rs` at `8fd5d966` (`private` `:203-210`,
 -- `product_start` `:58-60`, `check_batched_products` `:304-366`). A READING, NOT A THEOREM ABOUT
--- THE RUST (review 10 compared it with an independent transcription at every word of the five
+-- THE RUST (it was compared with an independent transcription at every word of the five
 -- profiles). `rustSlots` counts the rounds of the product sumcheck by `p.batchRounds`; the Rust
 -- has `arity(products)` (transcribed by `rustArity`, `sumcheck.rs:16-18`), the same number when
 -- `p.batchRounds = rustArity p.products` (`joinSplit2_batchRounds` and siblings: `4` at the three
@@ -4896,10 +4911,10 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_keySwitchKey_profile_instance
 -- 143, 143, 153, 43, 31; theorems about the transcription). `rustOrder`: `rustSlots` as a
 -- `PadOrder`. `rustSlots_of_single`, `rustOrder_of_single`: with `groups = [2]` the LIST
 -- `rustSlots` is draw order. This is a theorem about the Lean list;
--- it reduces review 9's reading at SaplingRecovery and the key switch to the reading of
--- `rustSlots` (`saplingRecovery_rustOrder`, `keySwitchKey_rustOrder`; no game is restated at
--- these two keys, a key-profiles endpoint is at `rustOrder` by a rewrite with these and
--- `..._draws`).
+-- it reduces the per-key reading that the Rust's order is draw order at SaplingRecovery and the key
+-- switch to the reading of `rustSlots` (`saplingRecovery_rustOrder`, `keySwitchKey_rustOrder`; no
+-- game is restated at these two keys, a key-profiles endpoint is at `rustOrder` by a rewrite with
+-- these and `..._draws`).
 -- Kinds (3) and (2) for every order, per Recovery key at its opening with the placement S'
 -- (`KeyOpeningRomOrder.lean`): `joinSplit2_order_rom_numeric_successOnly_finite_security` and its
 -- siblings (`1/2^149`), `joinSplit2_order_rom_exhaustion_tier2_prob_le` and its siblings
@@ -4918,8 +4933,8 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.exists_keySwitchKey_profile_instance
 -- NOT SHOWN: that the Rust prover is the model at `rustOrder`. At the batched keys the `_rust_`
 -- endpoints are about a prover with the Rust's word indices and the Rust's leaf order ON THREE
 -- READINGS of the Rust at `8fd5d966`, none a theorem: (a) `rustSlots` is the Rust's index
--- arithmetic, and `rustArity` and `rustLayoutWords` are its `arity` and `Layout::words` (review 10
--- compared these two with the Rust at the five keys and on synthetic profiles, outside the Lean);
+-- arithmetic, and `rustArity` and `rustLayoutWords` are its `arity` and `Layout::words` (these two
+-- were compared with the Rust at the five keys and on synthetic profiles, outside the Lean);
 -- (b) the Rust's weight `pallas_weights[r]` is the model's weight of the draw word at slot `r`;
 -- (c) `pallas_bridge` lists the terms by word index, skipping words of weight zero as
 -- `Canon.terms` drops zero terms, and leaf `k` of a tree is factor `k` (`pcs/bitz/mod.rs:325-358`,
@@ -5073,7 +5088,8 @@ assert_axioms PQZcash.Hinoki.ZK.Recovery.keySwitchKey_rustLayoutWords
 -- degrees for the positions, and with it COMPLETENESS OF THE RETRY POLICY AT THE KEY SWITCH. Kind
 -- (2) only; nothing here is hiding, and nothing is about the Rust. NO HYPOTHESIS ON THE POSITIONS,
 -- AND A WEAK CONSTANT; the other hypotheses of the endpoints stay (the facts on the compiled
--- circuit are assumed).
+-- circuit are assumed). For every `head`, so in both orders (the statement-layer block), except
+-- the artificial instance, which takes `head = []`.
 -- `DegreeCount.coinFreeBad_degree_prob_le`, `coinFreeBadPruned_degree_prob_le`: for every geometry
 -- and placement and EVERY `d` with `d + queries₁` low coordinates in `lowFinal` and `queries₀ * 2
 -- <= d * 2^lanes₁`, the part of level 1 without a coin fails with probability at most `E *

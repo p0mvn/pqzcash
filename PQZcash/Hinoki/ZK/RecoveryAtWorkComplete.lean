@@ -13,7 +13,8 @@ public import PQZcash.Hinoki.ZK.SearchTapeOverflow
 Recovery for any layout of the searches. `RecoverySites.lean` defines the layout
 `recoveryWorkChains`, whose searches are the 414 searches of a Recovery proof of the Rust.
 This file states the endpoint at that layout and bounds the probability that an attempt
-fails there.
+fails there. Every statement here holds for every head `head`, so in both orders of the
+transcript ("Both orders of the transcript", `KeyOpeningRom.lean`).
 
 ## The parameters
 

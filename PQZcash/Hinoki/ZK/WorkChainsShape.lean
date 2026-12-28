@@ -53,6 +53,8 @@ A search is a step `work lead ok cap` of the schedule. Its rounds are:
   opening chain absorb a head `head` fixed by the key before the first root: `[]` in the order
   of upstream `main`, which absorbs the root first, and the items of the policy that the key
   fixes in the precomputed order (proposed, on a local branch of the Rust).
+  `rustWorkChains_head_nil`: at `head = []` the two chains have no header before the root, and
+  the root is at offset `0`.
 
 ## What is not covered
 
@@ -695,6 +697,21 @@ def rustWorkChains (sW sC sR sS sO : List (WStep Block)) (stmt head : List (List
   st₁ := ⟨sW ++ sC ++ sR ++ sS ++ sO, len₁, bits₁, blk₁⟩
   st₂ := st₂
   st₃ := st₃
+
+/-- With the empty head, the witness-binding chain and the opening chain of `rustWorkChains`
+absorb nothing before the first root: their headers `pre` are `[]` and the root is at byte
+`off = 0`. This is the order of upstream `main`, which absorbs the root first
+(`pcs/beep/mod.rs:244-247`). The statements take `head` as a parameter; this theorem pins that
+`head = []` is that order. -/
+theorem rustWorkChains_head_nil (sW sC sR sS sO : List (WStep Block))
+    (stmt : List (List UInt8))
+    (post : Context → List (List UInt8) → List Block → List (List UInt8))
+    (postO₁ postO₂ : List (List UInt8) → List Block → List (List UInt8))
+    (frame : List UInt8 → List (List UInt8)) (len₁ bits₁ blk₁ : ℕ → ℕ) (st₂ st₃ : WStage) :
+    let L := rustWorkChains sW sC sR sS sO stmt [] post postO₁ postO₂ frame len₁ bits₁ blk₁ st₂ st₃
+    (∀ ms bs, L.pre .witnessBinding ms bs = [] ∧ L.pre .opening ms bs = []) ∧
+      L.off .witnessBinding = 0 ∧ L.off .opening = 0 :=
+  ⟨fun _ _ => ⟨rfl, rfl⟩, rfl, rfl⟩
 
 /-- **The layout of the five chains with searches is valid** if the statement, the head, the
 headers and the framed messages are shorter than `2 ^ 64` bytes and the stages are valid. The

@@ -13,7 +13,9 @@ public import Mathlib.Tactic.NormNum
 The distance of `recovery_sites_pallas_rom_full_work_plain_rust_run_successOnly_finite_security`
 (`RecoveryAtWorkComplete.lean`) is
 `blake2sSaltSeedBound 17 16 c q₁ q₃ + blake2sOpenWorkBound 17 16 N₁ N₂ N₃ c q₁ q₃ 0`, a sum of
-about twenty terms. This file bounds it by one fraction and evaluates it.
+about twenty terms. This file bounds it by one fraction and evaluates it. Every statement here
+holds for every head `head`, so in both orders of the transcript ("Both orders of the
+transcript", `KeyOpeningRom.lean`).
 
 ## Results
 

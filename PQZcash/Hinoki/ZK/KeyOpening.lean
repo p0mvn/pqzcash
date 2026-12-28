@@ -20,13 +20,13 @@ places `n` committed words on the last `n` words of the model, under one inequal
 
 The Rust at `9e958c4c` and at `9193b6fe` lays the message of `2 ^ n` words out in three parts
 (`notes/s-trailing-zero.md`, section 1): a region of `PAD_WORDS` pads (2048 at `9e958c4c`, 3072
-at `9193b6fe`), then the data rounded up to whole
-blocks of 128 words, then zeros. The first two parts are the *occupied prefix*, of `E` words;
-`E / 128` is the number of occupied blocks. The prover refuses a message that is not zero after
-`E`, sends the first `E / 128` words of the final message, and the verifier pads them with
-zeros.
+at `9193b6fe`), then the data rounded up to whole blocks of 128 words, then zeros. The first two
+parts are the *occupied prefix*, of `E` words; `E / 128` is the number of occupied blocks. The
+prover refuses a message that is not zero after `E`, sends the first `E / 128` words of the final
+message, and the verifier pads them with zeros.
 
-The openings below model the occupied prefix only (the *prefix model*, note section 5.1):
+The openings below model the occupied prefix only (the *prefix model*,
+`notes/s-trailing-zero.md`, section 5.1):
 
 * `finalWords` is `E / 128`. It is both the length of the final message of the model and the
   number of final words the Rust sends. It is not the domain `2 ^ (n - 7)` of the Rust's final

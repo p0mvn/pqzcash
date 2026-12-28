@@ -33,7 +33,9 @@ other at these openings, the real game publishes, and the simulator returns a vi
   are the counts of the key (`357` and `40` at the least).
 * Artificial, as in `RecoveryAtInstance.lean`: the statement and the witness are `Unit`, the
   relation is `True`, the binary circuit has no gate, the Pallas gate is zero, there is no
-  limb, the header is the binding points alone, and every encoding is empty.
+  limb, the header is the binding points alone, and every encoding is empty. The head is empty
+  too, the order of upstream `main`. The other order needs nothing new: `hhead` is the only
+  hypothesis on the head ("Both orders of the transcript", `KeyOpeningRom.lean`).
 
 It is a consistency check only. With one witness there is nothing to hide. `hread`, `hcirc`
 and `hrel` hold because the circuit constrains nothing; nothing follows for a circuit that

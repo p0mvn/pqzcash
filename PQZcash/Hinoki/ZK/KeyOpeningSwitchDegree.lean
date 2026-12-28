@@ -12,7 +12,9 @@ public import PQZcash.Hinoki.ZK.KeyOpeningSwitchRom
 switch, given a bound `pS` on the positions at which the part of level 1 without a coin fails.
 This file proves a value of `pS` and states the bounds without that hypothesis. It is
 statement 2 of three that are kept apart: completeness of the retry policy of the designed
-prover, with the caps of the model. It is not hiding and not a statement about the Rust.
+prover, with the caps of the model. It is not hiding and not a statement about the Rust. Every
+statement here holds for every head `head`, so in both orders of the transcript ("Both orders of
+the transcript", `KeyOpeningRom.lean`).
 
 **The value is `7 / 25`. It has no hypothesis, and it is weak.** It comes from a degree count
 (`CoinFreeDegree.lean`) that uses of the basis only its linear independence over `ZMod 2`. That

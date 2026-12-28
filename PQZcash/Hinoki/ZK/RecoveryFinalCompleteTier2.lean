@@ -14,7 +14,8 @@ under the hypothesis `Prune.CoinFreeIndepPruned` on the positions. This file pro
 `(7 / 10 ^ 4) ^ c` plus the distance of the zero-knowledge corollary for the same game, with
 no hypothesis on the positions. The prover is the designed one: its public check is
 `Prune.goodCheckPruned` with the reject of zero coins. It is completeness of the retry
-policy, apart from hiding and zero knowledge.
+policy, apart from hiding and zero knowledge. Every statement here holds for every head `head`,
+so in both orders of the transcript ("Both orders of the transcript", `KeyOpeningRom.lean`).
 
 ## Results
 

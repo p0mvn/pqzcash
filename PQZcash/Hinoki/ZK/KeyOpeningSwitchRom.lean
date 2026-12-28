@@ -14,7 +14,8 @@ proved: the loops of the positions, the field coins of the check and the searche
 term of the positions is a hypothesis here.** So this file has no completeness statement
 without a hypothesis on the positions. `KeyOpeningSwitchDegree.lean` proves a bound on that
 term, `7 / 25`, and states the bounds of this file without the hypothesis on the positions,
-with a weak constant.
+with a weak constant. Every statement here holds for every head `head`, so in both orders of
+the transcript ("Both orders of the transcript", `KeyOpeningRom.lean`).
 
 This is statement 2 of three that are kept apart: completeness of the retry policy of the
 designed prover, with the caps of the model. It is not hiding

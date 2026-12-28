@@ -12,8 +12,9 @@ public import PQZcash.Hinoki.ZK.KeyOpeningHiding
 `RecoveryFinal.lean` states zero knowledge of the designed prover in the random-oracle model
 at one opening, that of `2 ^ 15` words, for the step list of one key. This file states it for
 every geometry, placement and data layout, at the openings of the four Recovery keys of
-`KeyOpening.lean` with the placement S′ (the trailing-zero layout of the Rust at `9e958c4c`), and
-at the opening of the key switch of `KeyOpeningFull.lean`.
+`KeyOpening.lean` with the placement S′ on the trailing-zero layout of the Rust at `9e958c4c` (a
+design; see the last item of "What is not shown"), and at the opening of the key switch of
+`KeyOpeningFull.lean`.
 
 Three statements are kept apart for the proof system. This file has the third only.
 
@@ -43,6 +44,17 @@ of this file for the four Recovery keys and at the key switch of `KeyOpeningFull
 proved there for the sites `StepSites.ofProfile` of each profile, and `TF` from facts on the
 compiled circuit, which stay hypotheses. No theorem says that a production relation
 has such a profile, or that its circuit has those facts.
+
+## Both orders of the transcript
+
+The games take the head `head`: the items that the witness-binding chain and the opening chain
+absorb before the first root (`rustWorkChains`, `WorkChainsShape.lean`). Every statement here,
+and in every file that points to this section, holds for every `head` whose items are shorter
+than `2 ^ 64` bytes (`hhead`), so in both orders. With `head = []` the two chains absorb the
+root first: the order of upstream `main` (`rustWorkChains_head_nil`). With `head` the items of
+the policy that the key fixes, it is the order of the transcripts precomputed at key generation,
+proposed on a local branch of the Rust. The artificial instances (`KeyOpeningInstance.lean`,
+`KeyProfilesRom.lean`) take `head = []`.
 
 ## Results
 

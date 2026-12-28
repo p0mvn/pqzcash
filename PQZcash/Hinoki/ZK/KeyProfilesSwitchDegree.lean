@@ -16,7 +16,9 @@ the simulator and the artificial instance. So this key has the statements of com
 the four other production keys have in `KeyProfilesRom.lean`: the exhaustion bound at the
 profile, a view of the simulator for some randomness, and an instance at which the hypotheses
 hold together. It is completeness of the retry policy of the designed prover, statement 2 of
-three. It is not hiding and not a statement about the Rust.
+three. It is not hiding and not a statement about the Rust. Every statement here holds for
+every head `head`, so in both orders of the transcript, except the artificial instance, which
+takes `head = []` ("Both orders of the transcript", `KeyOpeningRom.lean`).
 
 **The key switch is at the revision `8fd5d966`.** Every statement here is at the opening
 `Geometry.keySwitch` of the full-message layout of that revision (`KeyOpeningFull.lean`: 64

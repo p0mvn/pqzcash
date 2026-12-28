@@ -77,7 +77,8 @@ byte for byte with those of `9e958c4c`, except that `POLICY` now prints the poli
 as `PolicyTranscripts { .. }`.
 
 The digests changed (`8d4e72c6`, which halves what a key digest hashes, and with it the circuit
-digest). The pinned files in `orchard/../../circuit_data/` changed with them in that commit.
+digest). The pinned files in `crates/orchard/src/circuit_data/` changed with them in that
+commit.
 
 | key | circuit digest (first 4 bytes) | key digest (first 4 bytes) |
 |---|---|---|

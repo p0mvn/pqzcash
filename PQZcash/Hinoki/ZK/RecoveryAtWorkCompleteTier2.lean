@@ -12,7 +12,8 @@ public import PQZcash.Hinoki.ZK.RecoveryCompleteTier2
 Recovery proof by `recoveryAttemptBound + 2 / 2 ^ 184 + 58 / 2 ^ cap`, under the hypothesis
 `Prune.CoinFreeIndepPruned` on the positions. This file states its two completeness theorems
 with the number `recoveryAttemptBoundTier2 + 2 / 2 ^ 184 + 58 / 2 ^ cap`, with no hypothesis
-on the positions.
+on the positions. Every statement here holds for every head `head`, so in both orders of the
+transcript ("Both orders of the transcript", `KeyOpeningRom.lean`).
 
 * `recoveryAttemptBoundTier2 ≤ 69 / 10 ^ 5`, about `6.87 / 10 ^ 4` for one attempt, is a proved
   upper bound (`RecoveryCompleteTier2.lean`, `Prune.recovery_coinFreeBadPruned_tier2_prob_le`).

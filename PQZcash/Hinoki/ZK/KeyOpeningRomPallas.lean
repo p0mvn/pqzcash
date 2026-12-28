@@ -11,7 +11,9 @@ The theorems of `KeyOpeningRom.lean` and `KeyOpeningRomComplete.lean` take
 `TF : TableFacts …`, the facts on the steps of the clear prover with tables, as a hypothesis.
 The headline of `2 ^ 15` words (`recovery_final_rom_successOnly_finite_security`) does not: its
 hypotheses are numbers of the key and facts on the compiled circuit, and `TableFacts` is
-proved from them. This file does the same at every opening and for every profile.
+proved from them. This file does the same at every opening and for every profile. Every
+statement here holds for every head `head`, so in both orders of the transcript ("Both orders of
+the transcript", `KeyOpeningRom.lean`).
 
 ## The derivation does not depend on the opening
 

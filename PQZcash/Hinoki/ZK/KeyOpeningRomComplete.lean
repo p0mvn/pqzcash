@@ -13,7 +13,8 @@ public import PQZcash.Hinoki.ZK.RecoveryAtWorkComplete
 `KeyOpeningRom.lean` proves that the real game and the simulated game at a key opening are
 close. That statement holds also for a prover that never publishes. This file bounds the
 probability that the real game publishes nothing, at the openings of the four Recovery keys of
-`KeyOpening.lean` with the placement S′.
+`KeyOpening.lean` with the placement S′. Every statement here holds for every head `head`, so in
+both orders of the transcript ("Both orders of the transcript", `KeyOpeningRom.lean`).
 
 This is statement 2 of three that are kept apart: completeness of the retry policy. It is not
 hiding given the check (`KeyOpeningHiding.lean`), and the zero-knowledge statement

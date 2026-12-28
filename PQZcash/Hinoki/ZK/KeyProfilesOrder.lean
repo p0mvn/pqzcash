@@ -13,7 +13,9 @@ for the prover built at pad addresses with the pad words of the Pallas reduction
 of the draws. The Rust places them in another order: the masked messages first, then the
 words of the products (`rustSlots`, `PallasOrder.lean`, read at `8fd5d966`; `masked_pallas.rs`
 is the same at `9e958c4c`, `notes/key-profiles-tz.md`, section 4). This file has the
-statements for every order of the pad words and at the order of the Rust.
+statements for every order of the pad words and at the order of the Rust. Every statement here
+holds for every head `head`, so in both orders of the transcript ("Both orders of the
+transcript", `KeyOpeningRom.lean`).
 
 ## Results
 

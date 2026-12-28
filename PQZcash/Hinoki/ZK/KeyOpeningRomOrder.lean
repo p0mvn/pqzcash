@@ -12,6 +12,8 @@ public import PQZcash.Hinoki.ZK.PallasOrder
 built at pad addresses with the pad words of the Pallas reduction in the order of the draws
 (`PadAddresses.pallas`). This file proves them for every order `O : PadOrder Ad.pallasWords`
 (`PadAddresses.pallasAt`, `PallasOrder.lean`), with the same hypotheses and the same numbers.
+Every statement here holds for every head `head`, so in both orders of the transcript ("Both
+orders of the transcript", `KeyOpeningRom.lean`).
 
 ## Results
 

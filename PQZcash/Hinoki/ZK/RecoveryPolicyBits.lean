@@ -101,8 +101,8 @@ def batchWork (posLog dimension slackLog : ℕ) : ℕ :=
 
 /-- `message_end` of the Rust (`compact_mask.rs:46-48`), for 128 final lanes and a pad region of
 `region` words: the region, then `dataWords` rounded up to whole blocks of 128 words. The Rust's
-region is `PAD_WORDS`, 2048 words at `9e958c4c` and 3072 at `9193b6fe`; the region of the
-placement S′ is 16 or 17 blocks of 128 words at every revision (`KeyOpening.lean`). -/
+region is `PAD_WORDS`, 2048 words at `9e958c4c` and 3072 at `9193b6fe`; the placement S′ takes
+its own region, 16 or 17 blocks of 128 words, whatever `PAD_WORDS` is (`KeyOpening.lean`). -/
 def occupiedWords (region dataWords : ℕ) : ℕ := region + 128 * ((dataWords + 127) / 128)
 
 /-- The bits of the searches of an opening, in the order of `prove_or_verify`, for a policy

@@ -10,7 +10,9 @@ public import PQZcash.Hinoki.ZK.RecoveryFinal
 `Recovery.recovery_final_rom_successOnly_finite_security` (`RecoveryFinal.lean`) compares a
 real game and a simulated game that both give `none` when every attempt fails. This file
 bounds the probability that the real game gives `none`, at the same parameters: the cap `128`
-of the model and the bits `recoveryBits` of the policy. So one cap serves both statements.
+of the model and the bits `recoveryBits` of the policy. So one cap serves both statements. Every
+statement here holds for every head `head`, so in both orders of the transcript ("Both orders of
+the transcript", `KeyOpeningRom.lean`).
 
 ## Result
 

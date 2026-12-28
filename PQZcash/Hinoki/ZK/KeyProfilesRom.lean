@@ -12,7 +12,10 @@ public import PQZcash.Hinoki.ZK.KeyOpeningInstance
 model, and completeness of its retry policy, for any profile that has the integers
 `KeyNumbers` and step sites of given sizes. `KeyProfiles.lean` defines the profiles of the
 production keys. This file puts the two together for the five keys: IronwoodJoinSplit with two
-inputs and with five, OrchardRecovery, SaplingRecovery and the key switch authorization.
+inputs and with five, OrchardRecovery, SaplingRecovery and the key switch authorization. Every
+statement here holds for every head `head`, so in both orders of the transcript, except the
+artificial instances, which take `head = []` ("Both orders of the transcript",
+`KeyOpeningRom.lean`).
 
 Three statements are kept apart for the proof system. This file has the second and the third.
 
