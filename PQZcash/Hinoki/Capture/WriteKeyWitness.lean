@@ -11,10 +11,11 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Witness
 shows that a key has all three, so the two theorems are not about no key.
 
 The key is `Composition.Witness.smallKey`
-(`PQZcash/Hinoki/Soundness/Composition/Verifier/Witness.lean`). Its compiled circuit has factored gates, two slots, two equations, a product of
-three forms, a public cell, a declared shape of the public inputs, a binary circuit of five gates
-with derived wires, a bit product, and a point selection of one query. It has no row limit,
-and its binary circuit has no word addition, no binding and no placement.
+(`PQZcash/Hinoki/Soundness/Composition/Verifier/Witness.lean`). Its compiled circuit has factored
+gates, two slots, two equations, a product of three forms, a public cell, a declared shape of the
+public inputs, a binary circuit of five gates and two derived wires, a bit product, and a point
+selection of one query. It has no row limit, and its binary circuit has no word addition, no
+binding and no placement.
 
 ## What is proved, and what is not
 
