@@ -6390,3 +6390,8 @@ assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.refuse
 assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.bind
 assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.forIn
 assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.get_bind
+-- find-b2, round 2: the circuit state of the fifth stage's reading, found by a scan of the log
+-- with the reader of a sample query (`Transcript.sampledState?`).
+assert_computable PQZcash.Hinoki.Composition.BitzTie.circuitOfEntry
+assert_axioms PQZcash.Hinoki.Composition.BitzTie.circuitOfEntry_eq_some_iff
+assert_computable PQZcash.Hinoki.Composition.BitzTie.circuitAt
