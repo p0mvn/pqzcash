@@ -133,6 +133,7 @@ import PQZcash.Hinoki.Soundness.Bound.Quotient
 import PQZcash.Hinoki.Soundness.Bound.ReadKey
 import PQZcash.Hinoki.Soundness.Bound.Recovery
 import PQZcash.Hinoki.Soundness.Bound.Reduction
+import PQZcash.Hinoki.Soundness.Bound.BreakFound
 import PQZcash.Hinoki.Soundness.Bound.Verifier
 import PQZcash.Hinoki.Soundness.Bridge
 import PQZcash.Hinoki.Soundness.Bridge.Columns
@@ -160,6 +161,7 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Join
 import PQZcash.Hinoki.Soundness.Composition.Find.JoinList
 import PQZcash.Hinoki.Soundness.Composition.Find.Opening
 import PQZcash.Hinoki.Soundness.Composition.Find.Pairs
+import PQZcash.Hinoki.Soundness.Composition.Find.Break
 import PQZcash.Hinoki.Soundness.Composition.Find.Limits
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
 import PQZcash.Hinoki.Soundness.Composition.Find.Primes
@@ -5926,12 +5928,11 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_re
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_breaks_prob_le_of_adversary
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_reduction
 
--- A break as data (`Composition/Verifier/BreakData.lean`, `Oracle/Scan.lean`): which class or
--- event, with its proof, inhabited exactly when the log breaks. A finder gives a property of a
--- log its witnesses and a computed scan; the scans of a bad answer by a `Bool` test, of a list
--- of such classes, and of two answers that agree are computed, and find one exactly when the
--- property holds. Three of the eight events of `pairEvents` are two answers that agree, and
--- have their finders; no class has one yet. The three finders take `+choice` only through
+-- Finders (`Composition/Verifier/BreakData.lean`, `Oracle/Scan.lean`): a finder gives a property
+-- of a log its witnesses and a computed scan; the scans of a bad answer by a `Bool` test, of a
+-- list of such classes, and of two answers that agree are computed, and find one exactly when
+-- the property holds. Three of the eight events of `pairEvents` are two answers that agree, and
+-- have their finders. The three finders take `+choice` only through
 -- their type, which names `pairEvents`: its guess of a root reads a state by choice
 -- (`stateOf?`). The scans that they run take none (`Log.findProjCollision`).
 assert_axioms PQZcash.Oracle.OracleSpec.Log.HitAt.hits
@@ -5948,15 +5949,10 @@ assert_axioms PQZcash.Oracle.OracleSpec.Log.isSome_findProjCollision_iff
 assert_axioms PQZcash.Oracle.OracleSpec.Log.hasCollision_iff_hasProjCollision
 assert_computable PQZcash.Oracle.OracleSpec.Log.findCollision
 assert_axioms PQZcash.Oracle.OracleSpec.Log.isSome_findCollision_iff
-assert_axioms PQZcash.Hinoki.Composition.Break.breaks
-assert_axioms PQZcash.Hinoki.Composition.breaks_iff_nonempty_break
 assert_axioms PQZcash.Hinoki.Composition.Finder.isSome_find_iff
 assert_computable PQZcash.Hinoki.Composition.Finder.ofHits
 assert_computable PQZcash.Hinoki.Composition.Finder.ofProjCollision
 assert_computable PQZcash.Hinoki.Composition.Finder.ofCollision
-assert_computable PQZcash.Hinoki.Composition.BreakWith.toBreak
-assert_computable PQZcash.Hinoki.Composition.findBreak
-assert_axioms PQZcash.Hinoki.Composition.isSome_findBreak_iff
 assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_zero
 assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_two
 assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_three
@@ -7152,3 +7148,13 @@ assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_five
 assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_six
 assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_seven
 assert_computable PQZcash.Hinoki.Composition.pairsFinder +choice
+
+-- The break of a log (`Soundness/Composition/Find/Break.lean`): the finders of the classes of
+-- the five stages and of the events joined in the order of `classesOf` and `pairsOf`, with the
+-- finders of the third to the sixth stage as parameters for now; its scan returns the witness of
+-- the class or event, with its place. And the reduction with the break returned
+-- (`Soundness/Bound/BreakFound.lean`).
+assert_computable PQZcash.Hinoki.Composition.breakFinder +choice
+assert_computable PQZcash.Hinoki.Composition.breakOf +choice
+assert_axioms PQZcash.Hinoki.Composition.isSome_breakOf_iff
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_break_capstone
