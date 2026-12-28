@@ -21,6 +21,11 @@ It holds of each step that the reader of a binary circuit is made of: a number
 that is not there is the one step that can look past `x`: near the end of `x` the bytes that it
 compares go on in `after`. So `Reader.shifts_tag_bind` asks, for that case alone, that they are
 not the tag.
+
+A loop shifts if its body does (`Reader.shifts_forIn`), and the bodies of the loops of
+`Reader.binaryCircuit` do: over the derived wires (`Reader.shifts_derived`), the gates
+(`Reader.shifts_gateStep`), the word additions (`Reader.shifts_additionStep`) and the bindings of
+a placement (`Reader.shifts_placementStep`).
 -/
 
 namespace PQZcash.Hinoki.Relation.Reader
@@ -316,6 +321,139 @@ theorem shifts_affine (hasDerived : Bool) (needs : WireNeeds) :
   cases wireNeeds x hasDerived count position needs with
   | some needs => exact shifts_pure hk needs
   | none => exact shifts_throw _ _
+
+/-! ## The loops of the reader of a binary circuit -/
+
+/-- **A loop shifts**, if its body does from every place inside `x` and in every state. The
+state of the loop is the same in the two runs: no loop of the reader keeps a position in it. -/
+theorem shifts_forIn {σ : Type} {body : ℕ → σ → Reader (ForInStep σ)} (count : ℕ) (state : σ)
+    (hi : i ≤ x.size) (hbody : ∀ index state k, k ≤ x.size →
+      Shifts x before after (fun _ => True) k (body index state) (body index state)) :
+    Shifts x before after (fun _ => True) i (forIn [0:count] state body)
+      (forIn [0:count] state body) := by
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range']
+  generalize List.range' _ _ _ = indices
+  induction indices generalizing i state with
+  | nil => exact shifts_pure hi state
+  | cons index indices ih =>
+    rw [List.forIn_cons]
+    refine shifts_bind (hbody index state i hi) fun step k hk _ => ?_
+    cases step with
+    | done state => exact shifts_pure hk state
+    | yield state => exact ih state hk
+
+/-- Read a derived wire: the body of the loop over them in `Relation.Reader.binaryCircuit`. -/
+def derivedStep (hasDerived : Bool) (needs : WireNeeds) : Reader (ForInStep WireNeeds) := do
+  let needs ← affine hasDerived needs
+  return .yield needs
+
+/-- **The loop over the derived wires shifts.** -/
+theorem shifts_derived (hasDerived : Bool) (count : ℕ) (needs : WireNeeds) (hi : i ≤ x.size) :
+    Shifts x before after (fun _ => True) i
+      (forIn [0:count] needs fun _ needs => derivedStep hasDerived needs)
+      (forIn [0:count] needs fun _ needs => derivedStep hasDerived needs) :=
+  shifts_forIn count needs hi fun _ needs _ _ =>
+    shifts_bind (shifts_affine hasDerived needs) fun _ _ hk _ => shifts_pure hk _
+
+/-- Read a gate, with what the wires before it need and the number of the products before it:
+the body of the loop over the gates in `Relation.Reader.binaryCircuit`. -/
+def gateStep (hasDerived : Bool) (needs : WireNeeds) (products : ℕ) :
+    Reader (ForInStep (WireNeeds × ℕ)) := do
+  skip (if hasDerived then 12 else 4)
+  let needs ← affine hasDerived needs
+  let position ← get
+  match ← u8 with
+  | 0 => return .yield (needs, products)
+  | 1 =>
+    let needs ← affine hasDerived needs
+    let needs ← affine hasDerived needs
+    return .yield (needs, products + 1)
+  | _ =>
+    throw s!"the byte at {position} does not say whether a gate has a product"
+    return .yield (needs, products)
+
+/-- **A gate shifts.** -/
+theorem shifts_gateStep (hasDerived : Bool) (needs : WireNeeds) (products : ℕ) :
+    Shifts x before after (fun _ => True) i (gateStep hasDerived needs products)
+      (gateStep hasDerived needs products) := by
+  unfold gateStep
+  refine shifts_bind (shifts_skip _) fun _ _ _ _ => ?_
+  refine shifts_bind (shifts_affine _ _) fun needs _ _ _ => ?_
+  refine shifts_get_bind (shifts_bind (shifts_number 1) fun kind _ hk _ => ?_)
+  match kind with
+  | 0 => exact shifts_pure hk _
+  | 1 =>
+    refine shifts_bind (shifts_affine _ _) fun needs _ _ _ => ?_
+    exact shifts_bind (shifts_affine _ _) fun _ _ hk _ => shifts_pure hk _
+  | _ + 2 => exact shifts_throw_bind _ _ _
+
+/-- Read a bit of a word addition: the body of the inner loop over the additions in
+`Relation.Reader.binaryCircuit`. -/
+def additionBitStep : Reader (ForInStep PUnit) := do
+  let position ← get
+  match ← u8 with
+  | 0 => return .yield PUnit.unit
+  | 1 => return .yield PUnit.unit
+  | 2 =>
+    skip 4
+    return .yield PUnit.unit
+  | 3 =>
+    skip 4
+    return .yield PUnit.unit
+  | _ =>
+    throw s!"the byte at {position} is no bit of a word addition"
+    return .yield PUnit.unit
+
+/-- Read a word addition: the body of the outer loop over the additions in
+`Relation.Reader.binaryCircuit`. -/
+def additionStep : Reader (ForInStep PUnit) := do
+  skip 32
+  let count ← u64
+  let _ ← forIn [0:count] PUnit.unit fun _ _ => additionBitStep
+  return .yield PUnit.unit
+
+/-- **A word addition shifts**, with the loop over its bits. -/
+theorem shifts_additionStep :
+    Shifts x before after (fun _ => True) i additionStep additionStep := by
+  unfold additionStep
+  refine shifts_bind (shifts_skip _) fun _ _ _ _ => ?_
+  refine shifts_bind (shifts_number 8) fun count _ hk _ => ?_
+  refine shifts_bind (shifts_forIn count _ hk fun _ _ _ _ => ?_) fun _ _ hk _ => shifts_pure hk _
+  unfold additionBitStep
+  refine shifts_get_bind (shifts_bind (shifts_number 1) fun kind _ hk _ => ?_)
+  match kind with
+  | 0 => exact shifts_pure hk _
+  | 1 => exact shifts_pure hk _
+  | 2 => exact shifts_bind (shifts_skip _) fun _ _ hk _ => shifts_pure hk _
+  | 3 => exact shifts_bind (shifts_skip _) fun _ _ hk _ => shifts_pure hk _
+  | _ + 4 => exact shifts_throw_bind _ _ _
+
+/-- Read a binding of a placement: the body of the loop over them in
+`Relation.Reader.binaryCircuit`. -/
+def placementStep : Reader (ForInStep PUnit) := do
+  skip 16
+  let position ← get
+  match ← u8 with
+  | 0 =>
+    skip 16
+    return .yield PUnit.unit
+  | 1 =>
+    skip 32
+    return .yield PUnit.unit
+  | _ =>
+    throw s!"the byte at {position} does not say what a binding is bound to"
+    return .yield PUnit.unit
+
+/-- **A binding of a placement shifts.** -/
+theorem shifts_placementStep :
+    Shifts x before after (fun _ => True) i placementStep placementStep := by
+  unfold placementStep
+  refine shifts_bind (shifts_skip _) fun _ _ _ _ => ?_
+  refine shifts_get_bind (shifts_bind (shifts_number 1) fun kind _ _ _ => ?_)
+  match kind with
+  | 0 => exact shifts_bind (shifts_skip _) fun _ _ hk _ => shifts_pure hk _
+  | 1 => exact shifts_bind (shifts_skip _) fun _ _ hk _ => shifts_pure hk _
+  | _ + 2 => exact shifts_throw_bind _ _ _
 
 end
 

@@ -4536,6 +4536,11 @@ assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_skip
 assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_tag_bind
 assert_axioms PQZcash.Hinoki.Relation.Reader.wireNeeds_shift
 assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_affine
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_forIn
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_derived
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_gateStep
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_additionStep
+assert_axioms PQZcash.Hinoki.Relation.Reader.shifts_placementStep
 /-! ## The completeness of the ring switch (`PQZcash/Hinoki/Complete/RingSwitch*.lean`) -/
 
 -- An honest prover's rounds of a sumcheck over the products of two tables, for any challenges.
