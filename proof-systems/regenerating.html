@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "rust";
             const default_dark_theme = "rust";
-            window.path_to_searchindex_js = "../searchindex-ba4009bf.js";
+            window.path_to_searchindex_js = "../searchindex-b4467051.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-c17c8261.js"></script>
@@ -587,6 +587,41 @@ profiles are the experiment’s variants, and the hybrid is run beside them:</p>
     hybrid tanuki-binary tanuki-words tanuki-inlined tanuki-compact
 scripts/hinoki-variants.sh table DIRECTORY &gt; estimates/tanuki-experiment.tsv
 </code></pre>
+<h3 id="the-trees-hash"><a class="header" href="#the-trees-hash">The tree’s hash</a></h3>
+<p><code>HINOKI_HASH_COUNTS</code> and <code>HINOKI_TREE_HASH_ROWS</code> compare two hashes for the prototype’s commitment
+tree. One is BLAKE3 keyed by level, which is the prototype’s own. The other is BLAKE2s-256 with a
+hash’s level and position in its personalization. They are at the revisions that
+<code>HINOKI_TREE_HASH_REVISIONS</code> names, which are later than the configurations’.</p>
+<ul>
+<li><strong>The counts</strong> are
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/estimates/hinoki-blake2s-counts.tsv"><code>estimates/hinoki-blake2s-counts.tsv</code></a>,
+written by <a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/hinoki-blake2s-count.sh"><code>scripts/hinoki-blake2s-count.sh</code></a>.
+The patch <a href="https://github.com/zcash/pqzcash/tree/main/ragu-pcs/scripts/patches/halo2"><code>scripts/patches/halo2/0009-*</code></a> adds a
+BLAKE2s gadget on the gadgets’ own mixing function, and the tests that count. A test checks the
+gadget against digests from Python’s <code>hashlib</code>. Nothing is proved or timed. The model asserts that
+the count of the prototype’s two BLAKE3 paths is the census’s.</li>
+<li><strong>The benchmark’s table</strong> is
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/estimates/hinoki-tree-hash.tsv"><code>estimates/hinoki-tree-hash.tsv</code></a>, written by
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/hinoki-tree-hash.sh"><code>scripts/hinoki-tree-hash.sh</code></a> through
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/hinoki-tree-hash.py"><code>scripts/hinoki-tree-hash.py</code></a>. The patch
+<a href="https://github.com/zcash/pqzcash/tree/main/ragu-pcs/scripts/patches/orchard"><code>scripts/patches/orchard/0009-*</code></a> chooses the tree’s
+hash at run time, and takes the three budgets of word additions from the environment. It builds
+against a halo2 clone beside the orchard one, named <code>halo2</code>, with the halo2 patch applied. With
+nothing set in the environment the circuit is the prototype’s own, and its key still matches the
+digest that the prototype pins.</li>
+</ul>
+<pre><code>scripts/hinoki-blake2s-count.sh HALO2_CLONE &gt; estimates/hinoki-blake2s-counts.tsv
+RUSTFLAGS='-C target-cpu=native' cargo +1.97.1 bench \
+    --features recovery-circuit --bench recovery --no-run
+scripts/hinoki-tree-hash.sh run DIRECTORY target/release/deps/recovery-* \
+    "0 3900 all" "0" "0 1400 all"
+scripts/hinoki-tree-hash.sh run REPEAT_DIRECTORY target/release/deps/recovery-* \
+    "0 3900 all" "0" "0 1400 all"
+scripts/hinoki-tree-hash.sh run DIRECTORY target/release/deps/recovery-* \
+    "3900 all" "all" "1400 all"
+scripts/hinoki-tree-hash.sh table DIRECTORY REPEAT_DIRECTORY &gt; estimates/hinoki-tree-hash.tsv
+</code></pre>
+<p>The first settings were run twice, and the table’s <code>repeat_ms</code> is the second run’s time.</p>
 <h3 id="the-earlier-measurement"><a class="header" href="#the-earlier-measurement">The earlier measurement</a></h3>
 <p><code>HINOKI_EARLIER</code> and <code>HINOKI_EARLIER_VERIFY_STAGE_MS</code> are typed from runs at the earlier revision,
 with the patches <a href="https://github.com/zcash/pqzcash/tree/main/ragu-pcs/scripts/patches/halo2"><code>scripts/patches/halo2/0001-*</code></a> to
