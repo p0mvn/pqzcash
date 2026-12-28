@@ -9,7 +9,8 @@ the verifier accepts, the statement holds of the extractor's message, or the log
 game that asks for the binding points first breaks, or has a limit met. This file says the same
 with the break returned by a function that is computed (`breakOf`), which names the class or the
 event by its place and holds the entry of the log or the two entries, and with the limit decided
-(`limitMetTest`).
+(`limitMetTest`). The log that it scans is computed from the adversary and the functions that
+answer its queries (`logOf`).
 -/
 
 namespace PQZcash.Hinoki.Composition.Recovery

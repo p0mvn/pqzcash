@@ -179,13 +179,12 @@ def pallasHolds (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key) (O
       ∧ RingSwitch.Join.BinaryHolds P.setup.circuit P.layout.endWord message
 
 /-- The log of the game that asks for the binding points first, against fixed oracles. -/
-noncomputable def logOf (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables) : blake3.Log :=
+def logOf (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables) : blake3.Log :=
   (pointsFirst scales key A).logFrom O []
 
 /-- The committed message of a run against fixed oracles: the message of the bytes that the
 adversary output, by the log of the game that asks for the binding points first. -/
-noncomputable def messageOfRun (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables) : List
-    F128 :=
+def messageOfRun (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables) : List F128 :=
   Beep.Join.messageOfBytes scales key (logOf scales key A O) (A.runTables O).2
 
 /-- **The reading before a sample is that of the committed message of the run, or an event

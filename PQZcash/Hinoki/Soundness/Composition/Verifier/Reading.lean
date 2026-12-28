@@ -62,13 +62,14 @@ commitment. -/
 def messageAt (scales : ℕ) (key : Key) (before : blake3.Log) (s : Transcript) : List
     F128 :=
   match key.policy?, commitment? s with
-  | some policy, some c => Beep.Join.messageOfLog scales policy before c.1 c.2.1 c.2.2
+  | some policy, some c =>
+    Beep.Join.messageOfLog scales policy before c.root c.mixerSeed c.bindingValues
   | _, _ => []
 
 /-- The state `s` holds the commitment of the proof: its root, its seed and its binding
 evaluations. -/
 def HoldsProof (proof : Proof) (s : Transcript) : Prop :=
-  commitment? s = some (proof.root, proof.mixerSeed, proof.bindingValues)
+  commitment? s = some ⟨proof.root, proof.mixerSeed, proof.bindingValues⟩
 
 /-- The reading at a state that holds the proof's commitment is the message of the proof by
 the log. -/
