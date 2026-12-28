@@ -97,6 +97,7 @@ import PQZcash.Hinoki.Soundness.Beep.Analysis
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Computed
 import PQZcash.Hinoki.Soundness.Beep.Analysis.DeepTest
 import PQZcash.Hinoki.Soundness.Beep.Analysis.PointsTest
+import PQZcash.Hinoki.Soundness.Beep.Analysis.SetsTest
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Tests
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Deep
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Encoder
@@ -210,6 +211,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Instance
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Binding
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.BindingTest
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.ClassTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Class
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Opening.Final
@@ -6654,3 +6656,38 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.ran_reads
 assert_axioms PQZcash.Hinoki.Composition.Opening.length_header_history
 assert_axioms PQZcash.Hinoki.Composition.Opening.parse_eq_of
 assert_axioms PQZcash.Hinoki.Composition.Opening.reads_parse
+
+-- The sets of the analysis and of `setsOf` decided, what a state of the opening's transcript
+-- fixes read back from its history, and the computed twins of the classes of the opening's rounds,
+-- tails and queries, each equal to its `decide` under `Classical` at every argument, for a parse
+-- that is a parameter (`Soundness/Beep/Analysis/SetsTest.lean`, `Opening/ClassTest.lean`). The
+-- start states of the levels are computed.
+assert_computable PQZcash.Hinoki.Beep.Analysis.firstEnd
+assert_computable PQZcash.Hinoki.Beep.Analysis.secondEnd
+assert_computable PQZcash.Hinoki.Beep.Analysis.startOf
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.Reached.decidable
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.partSetTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.partSetTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.elementsTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.elementsTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.positionsTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.positionsTest_iff
+assert_computable PQZcash.Hinoki.Composition.Opening.setsElementsTest
+assert_axioms PQZcash.Hinoki.Composition.Opening.setsElementsTest_iff
+assert_computable PQZcash.Hinoki.Composition.Opening.setsPositionsTest
+assert_axioms PQZcash.Hinoki.Composition.Opening.setsPositionsTest_iff
+assert_computable PQZcash.Hinoki.Composition.Opening.absorbedAt
+assert_axioms PQZcash.Hinoki.Composition.Opening.absorbedAt_append
+assert_computable PQZcash.Hinoki.Composition.Opening.fixedOfParts
+assert_computable PQZcash.Hinoki.Composition.Opening.fixedOf?
+assert_axioms PQZcash.Hinoki.Composition.Opening.fixedOf?_eq_some_iff
+assert_computable PQZcash.Hinoki.Composition.Opening.roundSetTest
+assert_axioms PQZcash.Hinoki.Composition.Opening.roundSetTest_iff
+assert_computable PQZcash.Hinoki.Composition.Opening.roundAcceptOf
+assert_axioms PQZcash.Hinoki.Composition.Opening.roundAcceptOf_eq
+assert_computable PQZcash.Hinoki.Composition.Opening.tailAcceptOf
+assert_axioms PQZcash.Hinoki.Composition.Opening.tailAcceptOf_eq
+assert_computable PQZcash.Hinoki.Composition.Opening.positionsSetTest
+assert_axioms PQZcash.Hinoki.Composition.Opening.positionsSetTest_iff
+assert_computable PQZcash.Hinoki.Composition.Opening.queriesAcceptOf
+assert_axioms PQZcash.Hinoki.Composition.Opening.queriesAcceptOf_eq
