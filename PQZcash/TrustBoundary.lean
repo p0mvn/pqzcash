@@ -4652,3 +4652,12 @@ assert_computable PQZcash.Hinoki.Complete.Opening.firstRow
 assert_computable PQZcash.Hinoki.Complete.Opening.firstRoot +choice
 assert_axioms PQZcash.Hinoki.Complete.Opening.opening_honest
 assert_axioms PQZcash.Hinoki.Complete.Opening.firstLevel_honest
+-- The second level of the opening: the fold weights have a lane to leave out, the rows that the
+-- verifier rebuilds from the final message (as `Beep.finalRows` does) from an honest prover's
+-- rows without that lane are the honest rows, and with the exchange's second root the root of
+-- the honest commitment, their Merkle check accepts.
+assert_axioms PQZcash.Hinoki.Complete.Opening.lane_eq_of_dot_eq
+assert_axioms PQZcash.Hinoki.Complete.Opening.reconstruct_eraseIdx
+assert_computable PQZcash.Hinoki.Complete.Opening.secondRow
+assert_computable PQZcash.Hinoki.Complete.Opening.secondRoot +choice
+assert_axioms PQZcash.Hinoki.Complete.Opening.secondLevel_honest
