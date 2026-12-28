@@ -246,6 +246,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.OwnQueries.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasAtReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatch
+import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatchTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasBatched
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasEnds
 import PQZcash.Hinoki.Soundness.Composition.Verifier.PallasEndsTest
@@ -7055,3 +7056,11 @@ assert_computable PQZcash.Hinoki.Composition.projectionSetsTest +choice
 assert_axioms PQZcash.Hinoki.Composition.projectionSetsTest_iff
 assert_computable PQZcash.Hinoki.Composition.formsSetsTest +choice
 assert_axioms PQZcash.Hinoki.Composition.formsSetsTest_iff
+
+-- The tests of the sets of a coordinate of the mix and of a round of the sumcheck of the batch
+-- of the products, for a datum (`Composition/Verifier/PallasBatchTest.lean`). `+choice`: the
+-- Pallas field's instance.
+assert_computable PQZcash.Hinoki.Composition.batchMixSetsTest +choice
+assert_axioms PQZcash.Hinoki.Composition.batchMixSetsTest_iff
+assert_computable PQZcash.Hinoki.Composition.batchRoundSetsTest +choice
+assert_axioms PQZcash.Hinoki.Composition.batchRoundSetsTest_iff
