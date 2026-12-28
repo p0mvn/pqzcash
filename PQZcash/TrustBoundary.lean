@@ -5950,3 +5950,10 @@ assert_axioms PQZcash.Hinoki.Composition.pairEvents_get_three
 assert_computable PQZcash.Hinoki.Composition.transcriptHalfFinder +choice
 assert_computable PQZcash.Hinoki.Composition.saltedLeafFinder +choice
 assert_computable PQZcash.Hinoki.Composition.nodeFinder +choice
+
+/-! ## The opening's sets made explicit, with tests that are computed (piece find-c) -/
+
+-- The sets of the opening's challenges are the explicit sets of the analysis
+-- (`Beep.Join.setsOf` is `Beep.Analysis.sets`), so they can be tested; the lemmas that bound them
+-- take that the key's policy is within the ranges.
+assert_axioms PQZcash.Hinoki.Beep.Analysis.ranges_of_policy?
