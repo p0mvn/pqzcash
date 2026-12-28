@@ -144,6 +144,7 @@ import PQZcash.Hinoki.Soundness.Composition
 import PQZcash.Hinoki.Soundness.Composition.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Challenges
 import PQZcash.Hinoki.Soundness.Composition.CircuitWork
+import PQZcash.Hinoki.Soundness.Composition.Consumes
 import PQZcash.Hinoki.Soundness.Composition.Counted
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
 import PQZcash.Hinoki.Soundness.Composition.Find.States
@@ -6287,3 +6288,13 @@ assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.of_state
 assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.get_bind
 assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.exists_iff
 assert_axioms PQZcash.Hinoki.Composition.Frame.Replays.exists_prefix_iff
+
+-- A step that reads only a start of its stream is accepted alike on any stream with that start
+-- (`Composition/Consumes.lean`): what a replay needs of the bytes that were not read.
+assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.of_blind
+assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.pure
+assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.of_never
+assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.refuse
+assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.bind
+assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.forIn
+assert_axioms PQZcash.Hinoki.Composition.StreamOf.Consumes.get_bind
