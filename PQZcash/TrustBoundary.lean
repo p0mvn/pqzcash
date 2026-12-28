@@ -285,6 +285,8 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reduction
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Binary
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.BindingLeads
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.BindingReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Claim
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Contexts
@@ -6375,6 +6377,33 @@ assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.seedLead? +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.seedLead?_iff
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightsAcceptReplay +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightsAcceptReplay_eq
+-- The replay through the weights of the bound bits, with answers that solve the target
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/BindingReplay.lean`, `BindingLeads.lean`).
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fieldOfBytes_fieldBytes'
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.length_fieldBytes'
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightBlock
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightTables +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightTables_transcript
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bindingWeight_weightTables
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightsFrom_weightTables
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.boundWeights
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.result_bindingExchange
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bindingStep_weightTables
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.firstConstant
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.solveWeights
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.constant_eq_zero_of_ne_one
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.boundConstant_of_none
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.boundConstant_solve
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.boundConstant_boundWeights
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.bindingLeadEntries
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.bindingLeadConsume
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.entryBytes
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.bindingTables +choice
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.bindingParam
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.of_bindingLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.getD_append_cons
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bindingLead_parts
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bindingLeadReplay
 -- The generic finders (`Hinoki/Transcript/Decode.lean`, `Composition/Find/`). The state of a
 -- query is read from its bytes by functions that are computed: the inverse of
 -- `Transcript.encode`, and from it the valid state whose digest a query asks for, the valid
