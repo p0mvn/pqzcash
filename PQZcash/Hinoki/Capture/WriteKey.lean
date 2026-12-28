@@ -22,7 +22,8 @@ Reading what they write gives it back:
 * `key_of_exportKey`: **the whole key file**. `KeyFile.key` of what `KeyFile.parse` reads of
   `exportKey key` is `key`, for a key that halo2 can export (`Exportable`) and whose compiled
   circuit has what `Relation.parse` checks (`Relation.Compiled`) and has numbers that fit in
-  their bytes (`Relation.Fits`), if the reader reads back the parts after the public cells.
+  their bytes (`Relation.Fits`), if the reader reads back the parts after the rule of the
+  public inputs.
 
 ## What is proved, and what is not
 
@@ -32,9 +33,9 @@ Rust or by its key generation, at the lines that its docstring gives, and so is 
 (`PQZcash/Hinoki/Relation/WriteBytes.lean`).
 
 Not proved: that `Relation.Reader.relation` reads back the parts of a compiled circuit after
-its public cells from the bytes that `Relation.encode` writes. `key_of_exportKey` takes it as
-the hypothesis `hrest` (`Relation.ReadsRest`), for the key's compiled circuit; the parts before
-are read back for numbers that fit in their bytes (`Relation.Fits`). That the Rust's writer
+the rule of its public inputs from the bytes that `Relation.encode` writes. `key_of_exportKey`
+takes it as the hypothesis `hrest` (`Relation.ReadsRest`), for the key's compiled circuit; the
+parts before are read back for numbers that fit in their bytes (`Relation.Fits`). That the Rust's writer
 is the function of this file is read by eye; `export_key` also asserts that each input hashes
 to the key's digest, which only says which keys have a file, and is not transcribed.
 -/
@@ -332,7 +333,7 @@ def exportKey (key : Key) : ByteArray := (KeyFile.ofKey key).write
 /-- **Reading a key's file gives the key back.** `KeyFile.parse` reads the file that
 `exportKey` writes of a key that halo2 can export, and `KeyFile.key` gives the key, if its
 compiled circuit has what `Relation.parse` checks, its numbers fit in their bytes, and the
-parts after its public cells read back (`hrest`, which is not proved). -/
+parts after the rule of its public inputs read back (`hrest`, which is not proved). -/
 theorem key_of_exportKey {key : Key} (hkey : Exportable key) (hcompiled : key.relation.Compiled)
     (hfits : key.relation.Fits) (hrest : key.relation.ReadsRest) :
     ∃ file, KeyFile.parse (exportKey key) = some file ∧ file.key = .ok key := by

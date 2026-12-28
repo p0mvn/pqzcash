@@ -11,8 +11,10 @@ import PQZcash.Hinoki.Relation.WriteReader
 `Relation.encode_eq` writes the bytes of a compiled circuit as the bytes of its parts, one after
 another. `Relation.readsAt_front` reads back the first parts: the eight numbers, the slots and
 the equations. `Relation.reads_afterEquations` reads back the next: the tag of factored gates,
-the products and the public cells. Where the tag of factored gates is not written, the reader
-looks at the next bytes, and `Relation.factoredTag_absent` shows that they are not the tag.
+the products and the public cells, and `Relation.reads_afterPublic` the rule of the public
+inputs. Where a tag is not written, the reader looks at the next bytes, and
+`Relation.factoredTag_absent`, `Relation.readsAt_rowLimit` and `Relation.restAfterRule_ne` show
+that they are not the tag.
 Both are for numbers that fit in their bytes (`Relation.Fits`), which halo2's types give.
 `Relation.parse_encode` gives the round trip from them, from what the checks of
 `Relation.parse` ask of the circuit (`Relation.Compiled`), which halo2's compiler guarantees,
@@ -21,10 +23,11 @@ and from the reading of the parts that are left (`Relation.ReadsRest`).
 ## What is proved, and what is not
 
 Proved: `Relation.encode_eq`, `Relation.readsAt_front`, `Relation.factoredTag_absent`,
-`Relation.reads_afterEquations`, `Relation.reads_relation` and `Relation.parse_encode`.
+`Relation.reads_afterEquations`, `Relation.reads_afterPublic`, `Relation.reads_relation` and
+`Relation.parse_encode`.
 
-Not proved: that the reader reads back the parts after the public cells: the rule of the public
-inputs, the binary circuit, the bit products and the point selections. `Relation.ReadsRest`
+Not proved: that the reader reads back the parts after the rule of the public inputs: the binary
+circuit, the bit products and the point selections. `Relation.ReadsRest`
 holds it, and `Relation.parse_encode` takes it as a hypothesis.
 -/
 
@@ -764,6 +767,321 @@ theorem reads_afterEquations (r : Relation) (h : r.ProductsFit)
   exact reads_bind htag (reads_bind hproducts (reads_bind hpublic hrest))
 
 
+
+/-- Two folds agree if their steps agree. -/
+theorem foldl_congr_fun {α : Type} {f g : ByteArray → α → ByteArray}
+    (h : ∀ out value, f out value = g out value) (values : List α) (init : ByteArray) :
+    values.foldl f init = values.foldl g init := by
+  rw [show f = g from funext fun out => funext (h out)]
+
+/-- A number in one byte is that byte. -/
+theorem leBytes_one (n : ℕ) : leBytes 1 n = ByteArray.empty.push (UInt8.ofNat n) := by
+  show ByteArray.empty.push (UInt8.ofNat (n % 256)) = _
+  congr 1
+  exact UInt8.toNat_inj.mp (by simp only [UInt8.toNat_ofNat']; omega)
+
+/-- The two bytes of the bound of a public input: its kind and its bits. -/
+def cellBytes : InstanceValue → ByteArray
+  | .field => leBytes 1 0 ++ leBytes 1 0
+  | .unsigned bits => leBytes 1 1 ++ leBytes 1 bits
+  | .signed bits => leBytes 1 2 ++ leBytes 1 bits
+
+/-- The bytes of a column of the shape of the public inputs: the number of its cells and
+their bounds. -/
+def columnBytes (column : List InstanceValue) : ByteArray :=
+  leBytes 8 column.length ++ catMap cellBytes column
+
+/-- The bytes of a shape of the public inputs: its tag, the number of its columns, and the
+columns. -/
+theorem instanceRuleBytes_shape_eq (columns : List (List InstanceValue)) :
+    instanceRuleBytes (.shape columns) = "BitZ instance shape v1".toUTF8
+      ++ (leBytes 8 columns.length ++ catMap columnBytes columns) := by
+  unfold instanceRuleBytes
+  simp only [putInstanceRule]
+  rw [foldl_congr_fun (g := fun out column => out ++ columnBytes column) ?hcolumn,
+    foldl_eq_catMap, putU64, putLE_eq_leBytes, ByteArray.empty_append, ByteArray.append_assoc]
+  intro out column
+  rw [foldl_congr_fun (g := fun out cell => out ++ cellBytes cell) ?hcell, foldl_eq_catMap,
+    putU64, putLE_eq_leBytes, columnBytes, ByteArray.append_assoc]
+  intro out cell
+  cases cell with
+  | field =>
+    show (out.push 0).push 0 = out ++ (leBytes 1 0 ++ leBytes 1 0)
+    rw [leBytes_one, push_eq (out.push 0), push_eq out, ByteArray.append_assoc]
+    rfl
+  | unsigned bits =>
+    show (out.push 1).push (UInt8.ofNat bits) = out ++ (leBytes 1 1 ++ leBytes 1 bits)
+    rw [leBytes_one, leBytes_one, push_eq (out.push 1), push_eq out, ByteArray.append_assoc]
+    rfl
+  | signed bits =>
+    show (out.push 2).push (UInt8.ofNat bits) = out ++ (leBytes 1 2 ++ leBytes 1 bits)
+    rw [leBytes_one, leBytes_one, push_eq (out.push 2), push_eq out, ByteArray.append_assoc]
+    rfl
+
+namespace Reader
+
+/-- Read the bound of a public input: the reader's loop body in `Relation.Reader.instanceRule`. -/
+def cellReader : Reader InstanceValue := do
+  let start ← get
+  let kind ← u8
+  let bits ← u8
+  match kind, bits with
+  | 0, 0 => return InstanceValue.field
+  | 1, bits => return InstanceValue.unsigned bits
+  | 2, bits => return InstanceValue.signed bits
+  | _, _ => throw s!"the two bytes at {start} are no bound of a public input"
+
+/-- Read a column of the shape of the public inputs, as `Relation.Reader.instanceRule` does. -/
+def columnReader : Reader (List InstanceValue) := do
+  let cells ← many (← u64) cellReader
+  return cells.toList
+
+/-- Read a shape of the public inputs after its tag, as `Relation.Reader.instanceRule` does. -/
+def shapeReader : Reader InstanceRule := do
+  let shape ← many (← u64) columnReader
+  return .shape shape.toList
+
+/-- Read what a key declares of its public inputs if it is not a shape, as
+`Relation.Reader.instanceRule` does. -/
+def noShapeReader (columns : ℕ) : Reader InstanceRule := do
+  if ← tag? "BitZ instance row limit v1" then
+    if columns = 0 then throw "a circuit without instance columns has a row limit"
+    return .rowLimit (← u64)
+  else
+    if columns ≠ 0 then throw "a circuit with instance columns declares nothing of them"
+    return .none
+
+/-- The reader of the rule of the public inputs reads a shape after its tag, and else the
+rest. -/
+theorem instanceRule_eq (columns : ℕ) : instanceRule columns = (do
+    if ← tag? "BitZ instance shape v1" then shapeReader else noShapeReader columns) := rfl
+
+/-- A reader that looks at its position first reads what it reads from every position. -/
+theorem readsAt_get_bind {α : Type} {f : ℕ → Reader α} {x : ByteArray} {value : α}
+    (h : ∀ start, ReadsAt (f start) x value) : ReadsAt (get >>= f) x value :=
+  fun before after => h before.size before after
+
+end Reader
+
+/-- **The bound of a public input reads back**, for bits below 256. -/
+theorem readsAt_cell (cell : InstanceValue)
+    (hbits : ∀ bits, (cell = .unsigned bits ∨ cell = .signed bits) → bits < 256) :
+    ReadsAt cellReader (cellBytes cell) cell := by
+  unfold cellReader
+  refine readsAt_get_bind fun start => ?_
+  cases cell with
+  | field =>
+    exact readsAt_of_eq (readsAt_bind (readsAt_number (n := 0) (by decide))
+      (readsAt_bind (readsAt_number (n := 0) (by decide)) (readsAt_pure _))) (by
+        rw [ByteArray.append_empty]; rfl)
+  | unsigned bits =>
+    exact readsAt_of_eq (readsAt_bind (readsAt_number (n := 1) (by decide))
+      (readsAt_bind (readsAt_number (n := bits) (by simpa using hbits bits (.inl rfl)))
+        (readsAt_pure _))) (by rw [ByteArray.append_empty]; rfl)
+  | signed bits =>
+    exact readsAt_of_eq (readsAt_bind (readsAt_number (n := 2) (by decide))
+      (readsAt_bind (readsAt_number (n := bits) (by simpa using hbits bits (.inr rfl)))
+        (readsAt_pure _))) (by rw [ByteArray.append_empty]; rfl)
+
+namespace Reader
+
+/-- Read the rest of a compiled circuit after the rule of its public inputs: the last lines
+of `Relation.Reader.relation`. -/
+def afterRule (front : Front) (factored : Bool) (products : Array Product)
+    (publicCells : Array PublicCell) (instanceRule : InstanceRule) : Reader Relation := do
+  let mut binary := none
+  if ← tag? "binary circuit placement v1" then
+    binary := some (← binarySection)
+  let mut bitProducts := #[]
+  if ← tag? "batched Pallas bit products v1" then
+    let count ← u64
+    if count = 0 then throw "bit products are announced, and there are none"
+    bitProducts ← many count do
+      let equation ← u64
+      let output ← u32
+      let left ← u32
+      let right ← u32
+      return ({ equation := equation, output := output, left := left, right := right } : BitProduct)
+  let mut selections := #[]
+  if ← tag? "shared Pallas point selection v2" then
+    let count ← u64
+    if count = 0 then throw "point selections are announced, and there are none"
+    selections ← many count do
+      let rowCount ← u64
+      let coefficients ← many 2048 field
+      let rows ← many rowCount do
+        let equation ← u64
+        let low ← options 8
+        let middle ← options 8
+        let high ← options 16
+        return ({ equation := equation, low := low, middle := middle, high := high } : SelectionRow)
+      return ({ coefficients := coefficients.toList, rows := rows.toList } : Selection)
+  return {
+    bits := front.bits
+    rows := front.rows
+    adviceLength := front.adviceLength
+    slots := front.slots
+    equations := front.equations
+    factored := factored
+    products := products
+    publicCells := publicCells
+    instanceColumns := front.instanceColumns
+    instanceRule := instanceRule
+    binary := binary
+    bitProducts := bitProducts
+    selections := selections }
+/-- The reader of the parts after the public cells reads the rule of the public inputs, and
+then the rest. -/
+theorem afterPublic_eq (front : Front) (factored : Bool) (products : Array Product)
+    (publicCells : Array PublicCell) : afterPublic front factored products publicCells
+      = (instanceRule front.instanceColumns >>= afterRule front factored products publicCells) :=
+  rfl
+
+end Reader
+
+/-- The rule of the public inputs of a compiled circuit fits in the bytes that it is written in,
+and agrees with the number of instance columns as halo2 writes it. The paths are under
+`halo2_proofs/src/plonk/hinoki/`. -/
+structure InstanceFits (r : Relation) : Prop where
+  /-- The numbers of columns and of cells fit, and the bits of each bound are below 256:
+  `InstanceShape::bind` writes the two lengths `as u64` (`instance.rs:57`, `:59`), and the
+  bits are a `u8` (`instance.rs:77`, `:84`). -/
+  shape : ∀ columns, r.instanceRule = .shape columns → columns.length < 2 ^ 64
+    ∧ ∀ column ∈ columns, column.length < 2 ^ 64
+      ∧ ∀ bits, (InstanceValue.unsigned bits ∈ column ∨ InstanceValue.signed bits ∈ column)
+        → bits < 256
+  /-- A row limit is written only for a circuit with instance columns, and the limit is a
+  `usize` written `as u64` (`proof/keygen.rs:203-207`). -/
+  rowLimit : ∀ rows, r.instanceRule = .rowLimit rows → r.instanceColumns ≠ 0 ∧ rows < 2 ^ 64
+  /-- Nothing is written only for a circuit without instance columns (`proof/keygen.rs:201-208`).
+  -/
+  none : r.instanceRule = .none → r.instanceColumns = 0
+
+/-- **A shape of the public inputs reads back**, for numbers that fit in their bytes. -/
+theorem readsAt_shape (columns : ℕ) (shape : List (List InstanceValue))
+    (h : shape.length < 2 ^ 64 ∧ ∀ column ∈ shape, column.length < 2 ^ 64
+      ∧ ∀ bits, (InstanceValue.unsigned bits ∈ column ∨ InstanceValue.signed bits ∈ column)
+        → bits < 256) :
+    ReadsAt (Reader.instanceRule columns) (instanceRuleBytes (.shape shape)) (.shape shape) := by
+  have h64 : ∀ n, n < 2 ^ 64 → n < 256 ^ 8 := fun n hn => lt_of_lt_of_eq hn (by decide)
+  rw [instanceRuleBytes_shape_eq, instanceRule_eq]
+  refine readsAt_bind (readsAt_tag _) ?_
+  show ReadsAt shapeReader _ _
+  unfold shapeReader
+  refine readsAt_of_value_eq (readsAt_bind (readsAt_number (h64 _ h.1))
+    (readsAt_map (fun s => InstanceRule.shape s.toList)
+      (readsAt_many columnReader columnBytes shape ?_))) (by simp)
+  intro column hcolumn
+  unfold columnReader
+  refine readsAt_of_value_eq (readsAt_bind (readsAt_number (h64 _ (h.2 column hcolumn).1))
+    (readsAt_map (fun cells => cells.toList)
+      (readsAt_many cellReader cellBytes column fun cell hcell => readsAt_cell cell ?_))) (by simp)
+  intro bits hbits
+  rcases hbits with hbits | hbits <;> subst hbits
+  · exact (h.2 column hcolumn).2 bits (.inl hcell)
+  · exact (h.2 column hcolumn).2 bits (.inr hcell)
+
+/-- A row limit reads back after the place of a shape, in a circuit with instance columns. -/
+theorem readsAt_noShape_rowLimit (columns rows : ℕ) (hcolumns : columns ≠ 0)
+    (hrows : rows < 2 ^ 64) :
+    ReadsAt (noShapeReader columns) ("BitZ instance row limit v1".toUTF8 ++ leBytes 8 rows)
+      (.rowLimit rows) := by
+  unfold noShapeReader
+  refine readsAt_bind (readsAt_tag _) ?_
+  simp only [ite_true, hcolumns, ite_false]
+  exact readsAt_map _ (readsAt_number (lt_of_lt_of_eq hrows (by decide)))
+
+/-- **A row limit reads back**, in a circuit with instance columns: the reader looks for the
+tag of a shape, and the 15th byte of the tag of a row limit is not that of a shape. -/
+theorem readsAt_rowLimit (columns rows : ℕ) (hcolumns : columns ≠ 0) (hrows : rows < 2 ^ 64) :
+    ReadsAt (Reader.instanceRule columns) (instanceRuleBytes (.rowLimit rows))
+      (.rowLimit rows) := by
+  rw [instanceRuleBytes_rowLimit]
+  intro before after
+  have hne : ("BitZ instance row limit v1".toUTF8 ++ (leBytes 8 rows ++ after)).extract 0
+      "BitZ instance shape v1".toUTF8.size ≠ "BitZ instance shape v1".toUTF8 :=
+    extract_ne_of_getElem!_ne (i := 14) (by decide) (by decide) (by decide)
+  have habsent := reads_tag_absent "BitZ instance shape v1" before
+    ("BitZ instance row limit v1".toUTF8 ++ (leBytes 8 rows ++ after)) hne
+  have hrest := readsAt_noShape_rowLimit columns rows hcolumns hrows before after
+  rw [instanceRule_eq]
+  simp only [ByteArray.append_assoc] at habsent hrest ⊢
+  exact reads_bind habsent hrest
+
+/-- **Nothing declared reads back as nothing**, in a circuit without instance columns, if the
+bytes that follow start with neither tag. -/
+theorem reads_instanceRule_none (columns : ℕ) (hcolumns : columns = 0) (before after : ByteArray)
+    (hshape : after.extract 0 "BitZ instance shape v1".toUTF8.size
+      ≠ "BitZ instance shape v1".toUTF8)
+    (hrow : after.extract 0 "BitZ instance row limit v1".toUTF8.size
+      ≠ "BitZ instance row limit v1".toUTF8) :
+    Reads (Reader.instanceRule columns) (before ++ after) before.size .none before.size := by
+  rw [instanceRule_eq]
+  refine reads_bind (reads_tag_absent _ before after hshape) ?_
+  show Reads (noShapeReader columns) _ _ _ _
+  unfold noShapeReader
+  refine reads_bind (reads_tag_absent _ before after hrow) ?_
+  simp only [Bool.false_eq_true, ite_false, hcolumns, ne_eq, not_true_eq_false]
+  rfl
+
+/-- The bytes after the rule of the public inputs do not start with a tag whose first byte is
+`B`: they start with another tag, or there are none. -/
+theorem restAfterRule_ne (r : Relation) (tag : ByteArray) (hsize : 0 < tag.size)
+    (h0 : tag[0]!.toNat = 66) :
+    (binaryBytes r.binary ++ (bitProductsBytes r ++ selectionsBytes r)).extract 0 tag.size
+      ≠ tag := by
+  have hfirst : ∀ (s : String) (rest : ByteArray), 0 < s.toUTF8.size →
+      s.toUTF8[0]!.toNat ≠ 66 → (s.toUTF8 ++ rest).extract 0 tag.size ≠ tag :=
+    fun s rest hs hne => extract_ne_of_getElem!_ne hs hsize (fun heq => hne (by rw [heq, h0]))
+  cases hb : r.binary with
+  | some binary =>
+    simp only [binaryBytes, ByteArray.append_assoc]
+    exact hfirst _ _ (by decide) (by decide)
+  | none =>
+    simp only [binaryBytes, ByteArray.empty_append]
+    by_cases hbp : r.bitProducts.isEmpty
+    · simp only [bitProductsBytes, hbp, ite_true, ByteArray.empty_append]
+      by_cases hs : r.selections.isEmpty
+      · simp only [selectionsBytes, hs, ite_true]
+        intro heq
+        have := congrArg ByteArray.size heq
+        rw [ByteArray.size_extract, ByteArray.size_empty] at this
+        omega
+      · simp only [selectionsBytes, hs, Bool.false_eq_true, ite_false, ByteArray.append_assoc]
+        exact hfirst _ _ (by decide) (by decide)
+    · simp only [bitProductsBytes, hbp, Bool.false_eq_true, ite_false, ByteArray.append_assoc]
+      exact hfirst _ _ (by decide) (by decide)
+
+/-- The bytes of a compiled circuit up to its binary circuit. -/
+def ruleEnd (r : Relation) : ByteArray := productsEnd r ++ instanceRuleBytes r.instanceRule
+
+/-- **The rule of the public inputs reads back**, for a circuit whose rule fits
+(`Relation.InstanceFits`), if the parts after it read back. -/
+theorem reads_afterPublic (r : Relation) (h : r.InstanceFits)
+    (hrest : Reads (Reader.afterRule (Front.ofRelation r) r.factored r.products r.publicCells
+      r.instanceRule) r.encode (ruleEnd r).size r r.encode.size) :
+    Reads (Reader.afterPublic (Front.ofRelation r) r.factored r.products r.publicCells) r.encode
+      (productsEnd r).size r r.encode.size := by
+  have henc : r.encode = productsEnd r ++ instanceRuleBytes r.instanceRule
+      ++ (binaryBytes r.binary ++ (bitProductsBytes r ++ selectionsBytes r)) := by
+    rw [encode_eq, productsEnd, frontBytes]; simp only [ByteArray.append_assoc]
+  have hrule : Reads (Reader.instanceRule r.instanceColumns) r.encode (productsEnd r).size
+      r.instanceRule (ruleEnd r).size := by
+    rw [ruleEnd, ByteArray.size_append, henc]
+    cases hr : r.instanceRule with
+    | shape shape =>
+      exact readsAt_shape _ shape (h.shape shape hr) _ _
+    | rowLimit rows =>
+      exact readsAt_rowLimit _ rows (h.rowLimit rows hr).1 (h.rowLimit rows hr).2 _ _
+    | none =>
+      rw [instanceRuleBytes_none, ByteArray.append_empty, ByteArray.size_empty, Nat.add_zero]
+      exact reads_instanceRule_none _ (h.none hr) _ _
+        (restAfterRule_ne r _ (by decide) (by decide))
+        (restAfterRule_ne r _ (by decide) (by decide))
+  rw [Reader.afterPublic_eq]
+  exact reads_bind hrule hrest
+
+
 end
 
 end Relation
@@ -794,26 +1112,28 @@ structure Relation.Compiled (r : Relation) : Prop where
   derivedInOrder : (r.binary.all (·.derivedInOrder)) = true
 
 /-- The numbers of a compiled circuit fit in the bytes that they are written in, as far as the
-round trip is proved: its front (`Relation.FrontFits`), and its products and public cells
-(`Relation.ProductsFit`). -/
+round trip is proved: its front (`Relation.FrontFits`), its products and public cells
+(`Relation.ProductsFit`), and the rule of its public inputs (`Relation.InstanceFits`). -/
 structure Relation.Fits (r : Relation) : Prop where
   /-- The front fits. -/
   front : r.FrontFits
   /-- The products and the public cells fit. -/
   products : r.ProductsFit
+  /-- The rule of the public inputs fits. -/
+  instanceRule : r.InstanceFits
 
-/-- What is left open of the reader's round trip: the reader of the parts after the public
-cells, started where they start in the bytes of the compiled circuit, reads the circuit and
-stops at the last byte. Those parts are the rule of the public inputs, the binary circuit, the
-bit products and the point selections. -/
+/-- What is left open of the reader's round trip: the reader of the parts after the rule of
+the public inputs, started where they start in the bytes of the compiled circuit, reads the
+circuit and stops at the last byte. Those parts are the binary circuit, the bit products and
+the point selections. -/
 structure Relation.ReadsRest (r : Relation) : Prop where
-  /-- The parts after the public cells read back. -/
-  afterPublic : Relation.Reader.Reads
-    (Relation.Reader.afterPublic (Relation.Front.ofRelation r) r.factored r.products
-      r.publicCells) r.encode (Relation.productsEnd r).size r r.encode.size
+  /-- The parts after the rule of the public inputs read back. -/
+  afterRule : Relation.Reader.Reads
+    (Relation.Reader.afterRule (Relation.Front.ofRelation r) r.factored r.products
+      r.publicCells r.instanceRule) r.encode (Relation.ruleEnd r).size r r.encode.size
 
 /-- **The reader reads a compiled circuit from its bytes**, to the last byte, if its numbers
-fit in their bytes and the parts after the public cells read back. -/
+fit in their bytes and the parts after the rule of the public inputs read back. -/
 theorem Relation.reads_relation {r : Relation} (hfits : r.Fits) (hrest : r.ReadsRest) :
     Relation.Reader.Reads Relation.Reader.relation r.encode 0 r r.encode.size := by
   obtain ⟨suffix, hsuffix⟩ : ∃ suffix, r.encode = Relation.frontBytes r ++ suffix :=
@@ -827,11 +1147,12 @@ theorem Relation.reads_relation {r : Relation} (hfits : r.Fits) (hrest : r.Reads
   rw [ByteArray.empty_append, ByteArray.size_empty, Nat.zero_add, ← hsuffix] at hfront
   rw [Relation.Reader.relation_eq]
   exact Relation.Reader.reads_bind hfront
-    (Relation.reads_afterEquations r hfits.products hrest.afterPublic)
+    (Relation.reads_afterEquations r hfits.products
+      (Relation.reads_afterPublic r hfits.instanceRule hrest.afterRule))
 
 /-- **A compiled circuit reads back from its bytes**, if it has what `Relation.parse` checks
 (`Relation.Compiled`), its numbers fit in their bytes (`Relation.Fits`), and the parts after
-the public cells read back (`Relation.ReadsRest`, which is not proved). -/
+the rule of the public inputs read back (`Relation.ReadsRest`, which is not proved). -/
 theorem Relation.parse_encode {r : Relation} (hr : r.Compiled) (hfits : r.Fits)
     (hrest : r.ReadsRest) : Relation.parse r.encode = .ok r := by
   have hread : (Relation.Reader.relation.run r.encode).run 0 = .ok (r, r.encode.size) :=
