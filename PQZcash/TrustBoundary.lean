@@ -7253,6 +7253,7 @@ assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.claimAsk +choice
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.sixthReading +choice
 assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzClassFinder +choice
 assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzStageWaysFinder +choice
+
 /-! ## find-a, round 3: the finders of the third and the fourth stage's classes, joined -/
 
 -- The finders of the third stage's classes
