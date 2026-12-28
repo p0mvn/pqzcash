@@ -5272,6 +5272,10 @@ assert_axioms PQZcash.Hinoki.Complete.smallKey_meets
 -- so the masks of its sumcheck are a layer of its rounds and its gates are the key's.
 assert_axioms PQZcash.Hinoki.RingSwitch.Circuit.counts_of_read?
 assert_axioms PQZcash.Hinoki.Key.masks_of_ringSwitchSetup?
+-- The claim that the fifth stage leaves has a weight for each mask of its transcript, from the
+-- size of the product tree's mask weights: `BitzStageAccepts` no longer asks for it.
+assert_axioms PQZcash.Hinoki.Bitz.size_maskWeights_claimOf
+assert_axioms PQZcash.Hinoki.Key.masks_of_bitzReduction
 -- How many bytes the honest prover of the ring switch writes: the start of the opening stream that
 -- the key fixes (`BinaryMasks.proofLengths … |>.openingPrefix`).
 assert_axioms PQZcash.Hinoki.Complete.RingSwitch.bytes_bind

@@ -27,8 +27,8 @@ proof without it (`pallasReduction_congr`, `bitSumcheck_congr`, `bitzReduction_c
 ## The theorem
 
 `Key.verify_accepts_honest`: for a key that passes the checks of what the stages take of it
-(`Key.soundnessConditions`, `Relation.inRange`, `Policy.levelsCheck`, `Setup.circuitCheck`),
-public inputs that it takes and a message of which its relation holds (`Composition.relationOf`),
+(`Key.soundnessConditions`, `Relation.inRange`, `Policy.levelsCheck`, and `Setup.circuitCheck`:
+the binary circuit's bits are in the grid), public inputs that it takes and a message of which its relation holds (`Composition.relationOf`),
 the verifier accepts the bytes of the honest proof, under the conditions of the honest prover's
 run and the fifth stage's hypothesis (`BitzStageAccepts`).
 
@@ -39,8 +39,7 @@ run and the fifth stage's hypothesis (`BitzStageAccepts`).
   rounds of its bit sumcheck, the length of the reduction stream, and the length of the opening
   stream, whose Merkle siblings are as many as the queried positions need, within the bounds that
   the key computes (`Beep.siblingBounds`): no lemma here bounds that number.
-* The fifth stage, and in its hypothesis that its claim has a weight for each mask of its
-  transcript (`BitzStageAccepts.masks`), which the size of the mask weights of `Bitz.claim` gives.
+* The fifth stage (`BitzStageAccepts`: it accepts, and its claim holds of the message).
 * That the conditions of the run hold for some tables.
 -/
 
@@ -371,19 +370,14 @@ theorem startTranscript_congr (O : blake3.Tables) (key : Key)
 
 /-! ## The checks of a key -/
 
-/-- **The binary circuit of a setup fits the stage**: its bits are in the witness grid, and the
-masks of its sumcheck are those of a layer of its rounds. -/
+/-- **The binary circuit of a setup fits the stage**: its bits are in the witness grid. -/
 def _root_.PQZcash.Hinoki.RingSwitch.Setup.circuitCheck (setup : Setup) : Bool :=
-  setup.circuit.all (fun circuit => decide (circuit.stop ≤ 2 ^ setup.grid.logBits))
-    && setup.masks.circuit
-      == setup.circuit.map fun circuit => MaskLayout.forCircuit (arity circuit.products)
+  setup.circuit.all fun circuit => decide (circuit.stop ≤ 2 ^ setup.grid.logBits)
 
 /-- **What the check of a setup's circuit says.** -/
 theorem _root_.PQZcash.Hinoki.RingSwitch.Setup.circuitCheck_iff (setup : Setup) :
     setup.circuitCheck = true ↔
-      (∀ circuit, setup.circuit = some circuit → circuit.stop ≤ 2 ^ setup.grid.logBits)
-        ∧ setup.masks.circuit
-          = setup.circuit.map fun circuit => MaskLayout.forCircuit (arity circuit.products) := by
+      ∀ circuit, setup.circuit = some circuit → circuit.stop ≤ 2 ^ setup.grid.logBits := by
   unfold Setup.circuitCheck
   cases setup.circuit with
   | none => simp
@@ -471,7 +465,7 @@ theorem Key.verify_accepts_honest (O : blake3.Tables) {key : Key} (P : Compositi
       = true := by
   obtain ⟨hforms, heven, hslotsKey⟩ := Key.of_soundnessConditions hconditions
   have hslots := hslotsKey P.layout P.layout_eq
-  obtain ⟨hstop, hlayout⟩ := (Setup.circuitCheck_iff P.setup).mp hcircuit
+  have hstop := (Setup.circuitCheck_iff P.setup).mp hcircuit
   -- The fields of the honest proof that the stages read.
   obtain ⟨hroot, hseed, hvalues, hnonce⟩ := honestProof_header O key P publicInputs message c
   obtain ⟨hpallasField, hbitsField, hreductionField, hpallasR⟩ :=
@@ -609,7 +603,7 @@ theorem Key.verify_accepts_honest (O : blake3.Tables) {key : Key} (P : Compositi
         rw [hseedR, hseed, hext]
       · rw [hpacked, hsent, hseed]
         exact hlast stage.reduction hred extended hext
-  exact Key.verify_accepts O c.nonce P hlevels hstop hlayout hforms hrange heven hslots htakes hrel
+  exact Key.verify_accepts O c.nonce P hlevels hstop hforms hrange heven hslots htakes hrel
     hdata hpads htriples hsquare c.pad hshape hhas hfits hworkH hpallas hbits h5 hopening
 
 

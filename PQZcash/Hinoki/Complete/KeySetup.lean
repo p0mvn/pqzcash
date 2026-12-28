@@ -1,4 +1,6 @@
 import PQZcash.Hinoki.RingSwitch.Claim
+import PQZcash.Hinoki.Soundness.ProductTree.Replay
+import PQZcash.Hinoki.Soundness.ProductTree.Weights
 
 /-!
 # What the ring switch's setup of a key holds
@@ -13,6 +15,8 @@ needs of every key.
   section does not count.
 * `Key.masks_of_ringSwitchSetup?`: the masks of the setup's binary circuit are those of a layer of
   its rounds (`MaskLayout.forCircuit`), and its gates are the key's (`Relation.binaryGates`).
+* `Key.masks_of_bitzReduction`: the claim that the BitZ reduction leaves has a weight for each mask
+  of its transcript (`BitzLayout.gkr`), from the size of the product tree's mask weights.
 -/
 
 namespace PQZcash.Hinoki
@@ -52,5 +56,32 @@ theorem Key.masks_of_ringSwitchSetup? {key : Key} {setup : Setup}
     · simp [BinaryMasks.ofLayout, Relation.binaryArity, hbinary, hproducts]
     · obtain rfl := Option.some.inj hc'
       simp [Relation.binaryGates, hbinary, hgates]
+
+/-- **The verifier's claim of the BitZ reduction has a weight for each mask of its transcript.** -/
+theorem Bitz.size_maskWeights_claimOf (layout : BitzLayout) (x : Bitz.Inputs) (m : Bitz.Messages) :
+    (Bitz.claimOf layout x m).maskWeights.size = layout.gkr.words := by
+  rw [Bitz.claimOf_eq, Bitz.ProductTree.claim_eq]
+  simp only
+  rw [(Bitz.ProductTree.tree_value layout.grid _ m (fun _ => 0)).1, Bitz.ProductTree.maskWords,
+    MaskLayout.words, ← (Bitz.layerRounds_gkr layout).1, ← (Bitz.layerRounds_gkr layout).2]
+  simp [Bitz.layerRounds]
+
+/-- **The claim that the fifth stage of a key leaves has a weight for each mask of its
+transcript**, for the key's layout. -/
+theorem Key.masks_of_bitzReduction {O : blake3.Tables} {key : Key} {layout : BitzLayout}
+    (hlayout : key.bitz? = some layout) {pallas : Pallas.Claim} {terminal : BitSumcheck.Terminal}
+    {proof : Proof} {circuit : Transcript} {reduction : Bitz.Reduction}
+    (h : (key.bitzReduction pallas terminal proof circuit).runTables O = some (.ok reduction)) :
+    reduction.claim.maskWeights.size = layout.gkr.words := by
+  unfold Key.bitzReduction at h
+  rw [Key.runTables_bitzReductionWithin O hlayout, Option.some.injEq] at h
+  have hmap : ∀ {α β ε : Type} {f : α → β} {x : Except ε α} {b : β}, x.map f = .ok b →
+      ∃ a, x = .ok a ∧ f a = b := by
+    intro α β ε f x b hx
+    cases x with
+    | error e => exact absurd hx (by simp [Except.map])
+    | ok a => exact ⟨a, rfl, by simpa [Except.map] using hx⟩
+  obtain ⟨output, -, rfl⟩ := hmap h
+  exact Bitz.size_maskWeights_claimOf _ _ _
 
 end PQZcash.Hinoki

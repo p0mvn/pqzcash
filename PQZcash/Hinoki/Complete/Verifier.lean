@@ -1,4 +1,5 @@
 import PQZcash.Hinoki.Complete.BitSumcheck
+import PQZcash.Hinoki.Complete.KeySetup
 import PQZcash.Hinoki.Complete.LastStages
 import PQZcash.Hinoki.Complete.PallasStage
 import PQZcash.Hinoki.Complete.Start
@@ -85,7 +86,7 @@ theorem Key.verify_of_stages (O : blake3.Tables) {key : Key}
 /-- **The fifth stage accepts the honest prover**, for what the verifier's run through the bit
 sumcheck left: the verifier's BitZ reduction (`Key.bitzReduction`) accepts the proof's reduction
 stream with a reduction whose claim holds of the committed message for the key's layout
-(`RingSwitch.Join.BitzHolds`) and has a weight for each mask of its transcript. The completeness of
+(`RingSwitch.Join.BitzHolds`). The completeness of
 the fifth stage gives it, for the honest prover's reduction stream and from the claim that the bit
 sumcheck leaves (`Bitz.Join.BitSumcheckClaim`), where that prover is not stopped. -/
 structure BitzStageAccepts (O : blake3.Tables) (key : Key) (layout : BitzLayout)
@@ -97,8 +98,6 @@ structure BitzStageAccepts (O : blake3.Tables) (key : Key) (layout : BitzLayout)
     bits.transcript).runTables O = some (.ok reduction)
   /-- Its claim holds of the committed message, for the key's layout. -/
   holds : RingSwitch.Join.BitzHolds layout reduction.claim message
-  /-- Its claim has a weight for each mask of the transcript of the product tree. -/
-  masks : reduction.claim.maskWeights.size = layout.gkr.words
 
 /-- **The proof's opening stream is the honest prover's**, for what the fifth stage left, with what
 the last two stages take of it (`Key.lastStages_accept`): the weights of the packed claim of the
@@ -148,8 +147,6 @@ theorem Key.verify_accepts_of_bitSumcheck (O : blake3.Tables) (nonce : Transcrip
     (hsetup : key.ringSwitchSetup? = some setup) {p : Beep.Policy}
     (hpolicy : key.policy? = some p) (hlevels : p.levelsCheck = true)
     (hstop : ∀ c, setup.circuit = some c → c.stop ≤ 2 ^ setup.grid.logBits)
-    (hlayout : setup.masks.circuit
-      = setup.circuit.map fun c => MaskLayout.forCircuit (arity c.products))
     {message : List F128} (hdata : message.length = p.dataWords)
     (hbinary : RingSwitch.Join.BinaryHolds setup.circuit setup.masks.witnessWords message)
     (htriples : ∀ c, setup.circuit = some c →
@@ -171,9 +168,9 @@ theorem Key.verify_accepts_of_bitSumcheck (O : blake3.Tables) (nonce : Transcrip
     rw [hlayoutKey, Option.some.injEq] at hlayout'
     subst hlayout'
     rw [hmasks]
-    exact h5.masks
+    exact Key.masks_of_bitzReduction hlayoutKey h5.accepts
   obtain ⟨output, opening, hswitch, hopen⟩ := Key.lastStages_accept O nonce hsetup hpolicy hlevels
-    hstop hlayout harithmetic hdata hclaim hbinary htriples hsquare pad hopening.extend
+    hstop harithmetic hdata hclaim hbinary htriples hsquare pad hopening.extend
     hopening.binding hopening.root hopening.opening hopening.ok
   exact Key.verify_of_stages O hbits hbitsOk h5.accepts hswitch hopen
 
@@ -201,8 +198,6 @@ theorem Key.verify_accepts_of_start (O : blake3.Tables) (nonce : Transcript → 
     (hsetup : key.ringSwitchSetup? = some setup) {p : Beep.Policy}
     (hpolicy : key.policy? = some p) (hlevels : p.levelsCheck = true)
     (hstop : ∀ c, setup.circuit = some c → c.stop ≤ 2 ^ setup.grid.logBits)
-    (hlayout : setup.masks.circuit
-      = setup.circuit.map fun c => MaskLayout.forCircuit (arity c.products))
     {publicInputs : List (List CompElliptic.Fields.Pasta.Fp)} {bytes : List UInt8}
     {proof : Proof} {t : Transcript}
     (hstart : (key.startOfBytes publicInputs bytes).runTables O = some (proof, t))
@@ -283,7 +278,7 @@ theorem Key.verify_accepts_of_start (O : blake3.Tables) (nonce : Transcript → 
     rw [Key.runTables_bitSumcheckOfBytes, Key.runTables_pallasOfBytes, hstart]
     simp only [Option.map_some, hpallasRun, Except.map, hbitsRun]
   have stage := h5 _ bitsOut hthrough rfl hbitsClaim
-  exact Key.verify_accepts_of_bitSumcheck O nonce hlayoutKey hsetup hpolicy hlevels hstop hlayout
+  exact Key.verify_accepts_of_bitSumcheck O nonce hlayoutKey hsetup hpolicy hlevels hstop
     hdata hbinary htriples hsquare pad hthrough rfl stage (hopening _ _ hthrough rfl stage)
 
 /-- **The transcript that the verifier's start leaves** for a proof, against the oracles: the
@@ -298,7 +293,7 @@ nonces, a key with its parts (`Composition.KeyParts`: its layout, setup and poli
 that the key takes, and a committed message of which the key's relation holds
 (`Composition.relationOf`, the relation of the soundness theorems). Let the key meet what the
 stages take of it (the third stage's conditions on the relation, the fourth's on the slots, the
-policy's levels, the circuit's bits in the grid and its masks), and the committed message have an
+policy's levels, the circuit's bits in the grid), and the committed message have an
 honest prover's masks (the Pallas reduction's triples, the binary circuit's triples, the blinds of
 the trace packing) and the policy's number of data words. Let `proof` be the honest proof: it has
 the key's shape and its streams fit their lengths, its nonce passes the first proof of work, its
@@ -308,8 +303,6 @@ stream is the honest prover's (`OpeningHonest`). Then the verifier accepts the p
 theorem Key.verify_accepts (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) {key : Key}
     (P : Composition.KeyParts key) (hlevels : P.policy.levelsCheck = true)
     (hstop : ∀ c, P.setup.circuit = some c → c.stop ≤ 2 ^ P.setup.grid.logBits)
-    (hlayout : P.setup.masks.circuit
-      = P.setup.circuit.map fun c => MaskLayout.forCircuit (arity c.products))
     (hforms : Pallas.ProductsHaveForms key.relation) (hrange : key.relation.inRange = true)
     (heven : ∀ selection ∈ key.relation.selections.toList,
       Pallas.Lookup.EvenEquations selection)
@@ -369,7 +362,7 @@ theorem Key.verify_accepts (O : blake3.Tables) (nonce : Transcript → ℕ → U
     rw [hwitness]
     exact hrel.2
   exact Key.verify_accepts_of_start O nonce P.layout_eq P.setup_eq P.policy_eq hlevels hstop
-    hlayout hstart hforms hrange heven hrel.1 hpads hpallas hslots hbitsStream hdata hbinary
+    hstart hforms hrange heven hrel.1 hpads hpallas hslots hbitsStream hdata hbinary
     htriples hsquare pad h5 hopening
 
 end PQZcash.Hinoki.Complete
