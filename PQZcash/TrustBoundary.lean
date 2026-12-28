@@ -68,6 +68,8 @@ import PQZcash.Hinoki.Merkle
 import PQZcash.Hinoki.Pallas
 import PQZcash.Hinoki.Proof
 import PQZcash.Hinoki.Relation.Bytes
+import PQZcash.Hinoki.Relation.WriteBinary
+import PQZcash.Hinoki.Relation.WriteBinaryRead
 import PQZcash.Hinoki.Relation.WriteBytes
 import PQZcash.Hinoki.Relation.WriteReader
 import PQZcash.Hinoki.Relation.WriteShift
@@ -5186,6 +5188,22 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.logBits_of_bitz?
 assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_ownQueries_eq
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_prob_le_of_adversary
 
+-- The binary circuit as halo2 holds it, and its writer
+-- (`PQZcash/Hinoki/Relation/WriteBinary.lean`), and the round trip of the loader's reader on
+-- what it writes
+-- (`PQZcash/Hinoki/Relation/WriteBinaryRead.lean`): a section that halo2 wrote is counted in its
+-- own bytes, so `binaryCounted` is a theorem for it.
+assert_computable PQZcash.Hinoki.Relation.Binary.Circuit.write
+assert_computable PQZcash.Hinoki.Relation.Binary.Circuit.section
+assert_axioms PQZcash.Hinoki.Relation.Binary.readsAt_affine
+assert_axioms PQZcash.Hinoki.Relation.Binary.readsAt_forIn_fold
+assert_axioms PQZcash.Hinoki.Relation.Binary.readsAt_gate
+assert_axioms PQZcash.Hinoki.Relation.Binary.endAt_afterDerived
+assert_axioms PQZcash.Hinoki.Relation.Binary.reads_write
+assert_axioms PQZcash.Hinoki.Relation.Binary.ofBytes_write
+assert_axioms PQZcash.Hinoki.Relation.WrittenCompiled.compiled
+assert_axioms PQZcash.Hinoki.Relation.parse_encode_of_written
+assert_axioms PQZcash.Hinoki.Capture.key_of_exportKey_of_written
 /-! ## A proof of work of the circuit transcript in front of a challenge -/
 
 -- The proof of work of the circuit transcript (`Transcript.checkCircuitWork`), in front of a
