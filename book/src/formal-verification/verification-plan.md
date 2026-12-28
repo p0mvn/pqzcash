@@ -312,7 +312,8 @@ of that order, or concurrently, where it makes sense.
     These lemmas take three properties of a compiled circuit, which halo2's compiler meets. That the
     first equation of each query is even is checked by `Relation.parse` (`Relation.evenEquations`).
     That each query has its own two equations is a check of a key beside it
-    (`Relation.ownEquations`, `Lookup.ownEquations_iff`), which the top theorems do not take. That
+    (`Relation.ownEquations`, `Lookup.ownEquations_iff`), which the key check reports and the top
+    theorems do not take. That
     the subsets of a query are linked by its bits (`Lookup.Lowered`) stays a hypothesis: it is about
     the values of the slots, and the relation does not record which slots are the bits of an index.
     The third stage's lemmas use the second statement
@@ -660,7 +661,7 @@ of that order, or concurrently, where it makes sense.
   adversary's and the verifier's own. The verifier's are counted from the key, stage by stage, with
   every sampling loop at its limit (`Key.ownQueries`), and the count bounds the verifier for every
   input (`Key.queryBound_verify`). At a key with the Recovery key's numbers and its 16,732 bound
-  bits (`Recovery.hasBoundBits`, one more comparison for the key check, which does not run it yet)
+  bits (`Recovery.hasBoundBits`, one more comparison that the key check reports)
   the count is 37,238 (`Recovery.sum_ownQueries_eq`). So the same bound holds for an adversary whose
   own queries, with 37,238 added, are at most `2^bits`
   (`Recovery.verifyWithin_soundness_read_prob_le_of_adversary`). The relation of the composition's
