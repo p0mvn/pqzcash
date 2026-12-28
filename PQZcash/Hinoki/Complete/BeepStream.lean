@@ -466,4 +466,39 @@ theorem honest_unless {α : Type} {O : blake3.Tables} (c : Prop) [Decidable c] (
   simp only [hc, ↓reduceIte]
   exact h e hok rest
 
+/-! ## A fixed rest of the stream -/
+
+/-- **A step of the opening accepts a prover's bytes at a state, before a given rest of the
+stream.** The opening's last test is that nothing is left, so its law is for one rest only. -/
+def HonestRest {α : Type} (O : blake3.Tables) (step : Beep.Step α) (P : Prover α) (e : Exchange)
+    (rest : List UInt8) : Prop :=
+  (P e).ok →
+    step.result O { e with bytes := (P e).bytes ++ rest }
+      = .ok ((P e).value, { (P e).next with bytes := rest })
+
+/-- A law for every rest is a law for each. -/
+theorem HonestAt.rest {α : Type} {O : blake3.Tables} {step : Beep.Step α} {P : Prover α}
+    {e : Exchange} (h : HonestAt O step P e) (rest : List UInt8) : HonestRest O step P e rest :=
+  fun hok => h hok rest
+
+/-- **Steps in sequence accept provers in sequence**, before a given rest of the stream. -/
+theorem honestRest_bind {α β : Type} {O : blake3.Tables} {step : Beep.Step α}
+    {next : α → Beep.Step β} {P : Prover α} {Q : α → Prover β} {e : Exchange} {rest : List UInt8}
+    (hP : HonestAt O step P e)
+    (hQ : (P e).ok → HonestRest O (next (P e).value) (Q (P e).value) (P e).next rest) :
+    HonestRest O (step >>= next) (P.bind Q) e rest := by
+  rintro ⟨ha, hb⟩
+  rw [Step.result_bind]
+  simp only [Prover.bind]
+  rw [List.append_assoc, hP ha]
+  exact hQ ha hb
+
+/-- **The test that nothing is left accepts at the end of the stream.** -/
+theorem honestRest_leftover {α : Type} (O : blake3.Tables) (a : α) (e : Exchange) :
+    HonestRest O (get >>= fun e => if e.bytes.isEmpty then Pure.pure a else refuseFor .leftover)
+      (Prover.pure a) e [] := by
+  intro _
+  rw [Step.result_bind, Step.result_get]
+  rfl
+
 end PQZcash.Hinoki.Complete.BeepStream

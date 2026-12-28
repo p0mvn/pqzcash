@@ -37,6 +37,7 @@ import PQZcash.Hinoki.Capture.WriteKeyWitness
 import PQZcash.Hinoki.Complete.BitSumcheck
 import PQZcash.Hinoki.Complete.Opening
 import PQZcash.Hinoki.Complete.OpeningMask
+import PQZcash.Hinoki.Complete.OpeningExchange
 import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.OpeningStage
 import PQZcash.Hinoki.Complete.OpeningStream
@@ -5055,6 +5056,15 @@ assert_computable PQZcash.Hinoki.Complete.Opening.Prover.firstRows
 assert_axioms PQZcash.Hinoki.Complete.Opening.honest_firstRows
 assert_computable PQZcash.Hinoki.Complete.Opening.Prover.finalRows
 assert_axioms PQZcash.Hinoki.Complete.Opening.honest_finalRows
+-- A law for a fixed rest of the opening's stream, for its last test that nothing is left; and the
+-- honest prover's messages of an exchange are `Folded.honest` of them when each is the honest one
+-- for what was read before it.
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.HonestAt.rest
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honestRest_bind
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honestRest_leftover
+assert_computable PQZcash.Hinoki.Complete.Opening.rowsAfter
+assert_axioms PQZcash.Hinoki.Complete.Opening.secondRow_eq
+assert_axioms PQZcash.Hinoki.Complete.Opening.honest_folded
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's
