@@ -2707,11 +2707,12 @@ assert_axioms PQZcash.Hinoki.Composition.bitzHolds_or_wrong
 -- The composition for Hinoki's verifier (`PQZcash/Hinoki/Soundness/Composition/Verifier.lean`):
 -- one bound for `Key.verify`, under named hypotheses. The chance that an adversary gets a
 -- statement accepted that holds of no message is at most the verifier's error for the key
--- (`verifierError`): the classes of the fifth stage count the queries of the game, and the other
--- classes, the eight events of two queries and those that the ties add count the budget, which has
+-- (`verifierError`): the classes of the fourth, the fifth and the sixth stage count the queries of
+-- the game, a query for one of the three stages, and the classes of the third stage and of the
+-- opening, the eight events of two queries and those that the ties add count the budget, which has
 -- two more queries for each of the game's queries to the transcript oracle. Hypotheses of the
 -- theorem: the ties of the challenges to the log, one structure for each of the five stages
--- (`StageTies`) and the charge of the fifth stage's ways (`StageTies.OfStage`), which
+-- (`StageTies`) and the charges of the ways of those three stages (`StageTies.OfStage`), which
 -- the sections below build and `verify_soundness_tied_prob_le` puts in, and that the test of
 -- primality takes only primes, which is not proved. The conditions on the key are a check that is
 -- computed for a key. That the dual basis is dual and the round-by-round soundness of the opening
@@ -3868,10 +3869,10 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.totalError_between
 -- most `2 ^ q`, for `q` up to 120, it is at most `1 / 2 ^ (120 - q)`: `1 / 2 ^ 56` with a
 -- budget of `2 ^ 64`, and `1 / 2 ^ 40` with `2 ^ 80`. The budget is not the number of queries:
 -- the verifier's counts a query to the transcript oracle three times. With at most `2 ^ q`
--- queries, for `q` up to 119, and a budget of at most three times the queries, the verifier's
--- error (`Counts.error`, in which the fifth stage counts the queries) is at most
--- `1 / 2 ^ (119 - q)`. The same holds of every key whose counts are these. These are values of
--- the formula.
+-- queries, for `q` up to 120, and a budget of at most three times the queries, the verifier's
+-- error (`Counts.error`, in which a query counts for one of the fourth, the fifth and the sixth
+-- stage) is at most `1 / 2 ^ (120 - q)`. The same holds of every key whose counts are these.
+-- These are values of the formula.
 assert_axioms PQZcash.Hinoki.Composition.bound_one_div_two_pow
 assert_axioms PQZcash.Hinoki.Composition.Recovery.query_error_bound_of_pairs
 assert_axioms PQZcash.Hinoki.Composition.Recovery.level_error_bound_of_pairs
@@ -3885,9 +3886,9 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.terms_eq
 -- the five stages, and the level of the formula. For a key that passes the comparison with the
 -- numbers and a budget of at most `2 ^ bits`, for `bits` up to 120, the verifier accepts a
 -- statement that holds of no message with probability at most `1 / 2 ^ (120 - bits)`. The
--- budget is the number of queries with each query to the transcript counted three times, so
--- 120 is the level for a unit of the budget: with at most `2 ^ bits` queries in all, for
--- `bits` up to 119, the probability is at most `1 / 2 ^ (119 - bits)`
+-- budget is the number of queries with each query to the transcript counted three times. The
+-- level for a query is 120 too: with at most `2 ^ bits` queries in all, for `bits` up to 120,
+-- the probability is at most `1 / 2 ^ (120 - bits)`
 -- (`verify_soundness_prob_le_of_queries`). The hypotheses are those of
 -- `verify_soundness_tied_prob_le` and the comparison: none is about a challenge.
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_prob_le_of_check
@@ -4476,8 +4477,8 @@ assert_axioms PQZcash.Hinoki.Composition.verify_soundness_instance_prob_le
 -- (`PQZcash/Hinoki/Soundness/Bound/Queries.lean`): for a key that is read from its bytes and
 -- passes the check, with at most `2 ^ bits` queries in all, the event with a limit met and the
 -- verifier within larger limits accepting a false statement, on a proof whose seed finds every
--- scale, each have probability at most `1 / 2 ^ (119 - bits)`. A query costs at most
--- `359 / 2 ^ 128`, and a unit of the budget `1 / 2 ^ 130` for the limits, of at most three
+-- scale, each have probability at most `1 / 2 ^ (120 - bits)`. A query costs at most
+-- `221 / 2 ^ 128`, and a unit of the budget `1 / 2 ^ 130` for the limits, of at most three
 -- units for a query.
 assert_axioms PQZcash.Hinoki.Composition.Recovery.queries_error_bound_with_limits
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verify_soundness_or_limit_read_prob_le_of_queries
@@ -5540,6 +5541,7 @@ assert_axioms PQZcash.Oracle.MultiOracleComp.QueryBound.chargeBound
 assert_axioms PQZcash.Oracle.MultiOracleComp.ChargeBound.intercept
 assert_axioms PQZcash.Oracle.MultiOracleComp.potential_charge_prob_le
 assert_axioms PQZcash.Oracle.MultiOracleComp.Charged.mono
+assert_axioms PQZcash.Oracle.MultiOracleComp.Charged.or
 assert_axioms PQZcash.Oracle.MultiOracleComp.Charged.exists_mem
 assert_axioms PQZcash.Oracle.MultiOracleComp.Charged.prob_le
 assert_axioms PQZcash.Oracle.MultiOracleComp.Charged.queries_prob_le
@@ -5552,6 +5554,7 @@ assert_axioms PQZcash.Hinoki.Composition.stageOf_of_not_counted
 assert_axioms PQZcash.Hinoki.Composition.stageCharge_le
 assert_axioms PQZcash.Hinoki.Composition.stageCharge_of_stageOf
 assert_axioms PQZcash.Hinoki.Composition.stageCharge_of_ne
+assert_axioms PQZcash.Hinoki.Composition.stageCharge_add_add_le
 assert_axioms PQZcash.Hinoki.Composition.sum_map_stageCharge
 assert_axioms PQZcash.Hinoki.Composition.Way.OfStage.le
 assert_axioms PQZcash.Hinoki.Composition.Way.charged_of_ofStage
@@ -5580,22 +5583,28 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.binaryTies_stage
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.ringSwitchTies_stage
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.sixthTies_stage
 
--- The fifth stage counts only the game's own queries. The game that asks for the binding
--- points first has at most as many counted queries as the game has queries
--- (`chargeBound_pointsFirst`), and the classes of the fifth stage charge only the queries of
--- the stage (`bitzTies_stage`): they have no block and no prime for a state outside the
--- context of the fp64 reduction. So the chance that the log is bad in one of them is at most
--- the number of the game's queries times the sum of their terms. The verifier's error
--- (`verifierError`, `Counts.error`) has that count for the terms of the fifth stage and the
--- budget, with two more queries for each query to the transcript oracle, for the other terms
--- and the events of two queries. It is at most the formula at the budget and all the terms.
--- At the Recovery key's numbers the other terms sum to between `63 / 2 ^ 128` and
--- `64 / 2 ^ 128`, a query costs at most `359 / 2 ^ 128`, and more than `1 / 2 ^ 120` when
--- every query is to the transcript oracle: the level for a query is 119.
+-- A query of the game counts for one stage. The game that asks for the binding points first
+-- has at most as many counted queries as the game has queries (`chargeBound_pointsFirst`), and
+-- the classes of the fourth, the fifth and the sixth stage charge only the queries of their own
+-- stage (`bitSumcheckTies_stage`, `bitzStageTies_stage`, `sixthTies_stage`): they have no set
+-- for a state outside the context of the stage's transcript. The charges of two events add up
+-- (`Charged.or`), and the charges of three different stages add up to the largest of the three
+-- at most, for any query (`stageCharge_add_add_le`). So the chance that the log is bad in a
+-- class of one of the three stages is at most the number of the game's queries times the
+-- largest of the three sums of their terms (`Counts.stageError`). The verifier's error
+-- (`verifierError`, `Counts.error`) has that count for the three stages and the budget, with
+-- two more queries for each query to the transcript oracle, for the terms of the third stage
+-- and of the opening and the events of two queries. It is at most the formula at the budget
+-- and all the terms. At the Recovery key's numbers the largest of the three sums is the fifth
+-- stage's, between `154 / 2 ^ 128` and `155 / 2 ^ 128`, the terms that count the budget sum to
+-- between `13 / 2 ^ 128` and `14 / 2 ^ 128`, a query costs at most `221 / 2 ^ 128`, and more
+-- than `1 / 2 ^ 121` when every query is to the transcript oracle: the level for a query is
+-- 120.
 assert_axioms PQZcash.Hinoki.Composition.chargeBound_samplePoints
 assert_axioms PQZcash.Hinoki.Composition.chargeBound_bindingPre
 assert_axioms PQZcash.Hinoki.Composition.chargeBound_pointsFirst
 assert_computable PQZcash.Hinoki.Composition.Counts.thrice
+assert_computable PQZcash.Hinoki.Composition.Counts.stageError +choice
 assert_computable PQZcash.Hinoki.Composition.Counts.error +choice
 assert_computable PQZcash.Hinoki.Composition.verifierError +choice
 assert_axioms PQZcash.Hinoki.Composition.Counts.error_zero_add
@@ -5603,10 +5612,12 @@ assert_axioms PQZcash.Hinoki.Composition.Counts.error_le_epsilon
 assert_axioms PQZcash.Hinoki.Composition.verifierError_eq
 assert_axioms PQZcash.Hinoki.Composition.verifierError_zero_add
 assert_axioms PQZcash.Hinoki.Composition.verifierError_le_epsilon
+assert_axioms PQZcash.Hinoki.Composition.bound_max
 assert_axioms PQZcash.Hinoki.Composition.sum_bound_ways
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzTies_stage
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies_stage
 assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_thrice
+assert_axioms PQZcash.Hinoki.Composition.Recovery.stageError_between
 assert_axioms PQZcash.Hinoki.Composition.Recovery.error_le_of_pairs
 assert_axioms PQZcash.Hinoki.Composition.Recovery.lt_error
 -- The gates and the bindings that the sixth stage reads of a binary circuit that halo2 wrote are

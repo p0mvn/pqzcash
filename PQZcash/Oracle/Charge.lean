@@ -14,8 +14,8 @@ queries with the property `P` on every path, and any number of queries without i
 * `Charged Bad c`: the event `Bad` of a log has a potential that a fresh answer to the query
   `x` after the log `log` raises by `c log x` at most on average. The charge may depend on the
   query and on the log, so that a query is charged for the events that it can start, and not
-  for every event. `Charged.exists_mem`: the charges of a list of events add up, for the event
-  that one of them holds. `Charged.prob_le`: the chance of the event is at most `n` times the
+  for every event. `Charged.or` and `Charged.exists_mem`: the charges of two events, and of a
+  list of events, add up, for the event that one of them holds. `Charged.prob_le`: the chance of the event is at most `n` times the
   largest charge of a query with `P`, if a query without `P` has charge 0.
 * `hits_charged` and `tests_charged`: a bad answer, and a family of tests, have the charge of
   the answer's set and of the tests that the query starts.
@@ -207,8 +207,28 @@ theorem Charged.mono {Bad Bad' : spec.Log → Prop} {c c' : spec.Log → spec.Qu
     (hstep log x hlog hx).trans (add_le_add_right (hc log x hlog hx) _),
     fun log h => hbad log (hBad log h)⟩
 
+/-- **The charges of two events add up.** If each of two events has a charge, the event that
+one of them holds has the sum of the charges: the potentials add up. -/
+theorem Charged.or {Bad Bad' : spec.Log → Prop} {c c' : spec.Log → spec.Query → ℝ≥0∞}
+    (h : Charged Bad c) (h' : Charged Bad' c') :
+    Charged (fun log => Bad log ∨ Bad' log) fun log x => c log x + c' log x := by
+  obtain ⟨Φ, hzero, hstep, hbad⟩ := h
+  obtain ⟨Ψ, hzero', hstep', hbad'⟩ := h'
+  refine ⟨fun log => Φ log + Ψ log, (congrArg₂ (· + ·) hzero hzero').trans (add_zero 0),
+    fun log x hlog hx => ?_, ?_⟩
+  · calc ∑ r, uniform (spec.range x.1) r * (Φ (⟨x, r⟩ :: log) + Ψ (⟨x, r⟩ :: log))
+        = ∑ r, uniform (spec.range x.1) r * Φ (⟨x, r⟩ :: log)
+          + ∑ r, uniform (spec.range x.1) r * Ψ (⟨x, r⟩ :: log) := by
+          simp_rw [mul_add, sum_add_distrib]
+      _ ≤ (Φ log + c log x) + (Ψ log + c' log x) :=
+          add_le_add (hstep log x hlog hx) (hstep' log x hlog hx)
+      _ = Φ log + Ψ log + (c log x + c' log x) := add_add_add_comm _ _ _ _
+  · rintro log (hb | hb)
+    · exact (hbad log hb).trans le_self_add
+    · exact (hbad' log hb).trans le_add_self
+
 /-- **The charges of a list of events add up.** If each event of a list has a charge, the
-event that one of them holds has the sum of the charges: the potentials add up. -/
+event that one of them holds has the sum of the charges. -/
 theorem Charged.exists_mem {κ : Type*} (l : List κ) {Bad : κ → spec.Log → Prop}
     {c : κ → spec.Log → spec.Query → ℝ≥0∞} (h : ∀ k ∈ l, Charged (Bad k) (c k)) :
     Charged (fun log => ∃ k ∈ l, Bad k log) fun log x => (l.map fun k => c k log x).sum := by
@@ -218,22 +238,13 @@ theorem Charged.exists_mem {κ : Type*} (l : List κ) {Bad : κ → spec.Log →
     rintro log ⟨k, hk, -⟩
     cases hk
   | cons a l ih =>
-    obtain ⟨Φ, hzero, hstep, hbad⟩ := h a List.mem_cons_self
-    obtain ⟨Ψ, hzero', hstep', hbad'⟩ := ih fun k hk => h k (List.mem_cons_of_mem _ hk)
-    refine ⟨fun log => Φ log + Ψ log, (congrArg₂ (· + ·) hzero hzero').trans (add_zero 0),
-      fun log x hlog hx => ?_, ?_⟩
-    · calc ∑ r, uniform (spec.range x.1) r * (Φ (⟨x, r⟩ :: log) + Ψ (⟨x, r⟩ :: log))
-          = ∑ r, uniform (spec.range x.1) r * Φ (⟨x, r⟩ :: log)
-            + ∑ r, uniform (spec.range x.1) r * Ψ (⟨x, r⟩ :: log) := by
-            simp_rw [mul_add, sum_add_distrib]
-        _ ≤ (Φ log + c a log x) + (Ψ log + (l.map fun k => c k log x).sum) :=
-            add_le_add (hstep log x hlog hx) (hstep' log x hlog hx)
-        _ = Φ log + Ψ log + ((a :: l).map fun k => c k log x).sum := by
-            rw [List.map_cons, List.sum_cons, add_add_add_comm]
+    refine ((h a List.mem_cons_self).or
+      (ih fun k hk => h k (List.mem_cons_of_mem _ hk))).mono ?_ fun log x _ _ => ?_
     · rintro log ⟨k, hk, hb⟩
       rcases List.mem_cons.mp hk with rfl | hk
-      · exact (hbad log hb).trans le_self_add
-      · exact (hbad' log ⟨k, hk, hb⟩).trans le_add_self
+      · exact Or.inl hb
+      · exact Or.inr ⟨k, hk, hb⟩
+    · rw [List.map_cons, List.sum_cons]
 
 /-- **The chance of an event with a charge.** Suppose that a query with the property `P` has
 charge `δ` at most, and a query without it charge 0. Then a run that asks at most `n` queries

@@ -562,7 +562,7 @@ theorem verify_soundness_tied_bits_extract_prob_le (P : KeyParts key)
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
     (opening : StageTies key A P.counts.opening (openingWrongOf key A))
-    (hbitz : bitz.OfStage .fp64Reduction)
+    (hbitz : bitz.OfStage .fp64Reduction) (hsixth : ringSwitch.OfStage .ringSwitch)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes) {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
     ((game key A).runRandom []).toOuterMeasure
@@ -572,14 +572,14 @@ theorem verify_soundness_tied_bits_extract_prob_le (P : KeyParts key)
         (pairs + (pallas.extra.length + bitz.extra.length + ringSwitch.extra.length
           + opening.extra.length))) := by
   have h := verify_soundness_extract_prob_le P pallas (bitSumcheckTies P hdomain) bitz ringSwitch
-    opening hbitz hkey hrange htest hq
+    opening (bitSumcheckTies_stage P hdomain) hbitz hsixth hkey hrange htest hq
   have hextra : (bitSumcheckTies (A := A) P hdomain).extra.length = 0 := rfl
   rwa [hextra, Nat.add_zero] at h
 
 /-- **Soundness of Hinoki's verifier, with the fourth stage's ties proved.** As
 `verify_soundness_prob_le`, for a key whose domain is shorter than `2 ^ 64` bytes, with the
 ties of the fourth stage from `bitSumcheckTies`. The ties of the other four stages stay
-hypotheses, with the charge of the fifth stage's ways. It follows from
+hypotheses, with the charges of the fifth and the sixth stage's ways. It follows from
 `verify_soundness_tied_bits_extract_prob_le`, whose event contains this one. -/
 theorem verify_soundness_tied_bits_prob_le (P : KeyParts key)
     (hdomain : key.header.domain.length < 2 ^ 64)
@@ -587,7 +587,7 @@ theorem verify_soundness_tied_bits_prob_le (P : KeyParts key)
     (bitz : StageTies key A P.counts.bitz (bitzWrongOf key A P))
     (ringSwitch : StageTies key A (sixthClasses P.counts) (ringSwitchWrongOf key A P))
     (opening : StageTies key A P.counts.opening (openingWrongOf key A))
-    (hbitz : bitz.OfStage .fp64Reduction)
+    (hbitz : bitz.OfStage .fp64Reduction) (hsixth : ringSwitch.OfStage .ringSwitch)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.TakesOnlyPrimes) {q : Blake3Oracle → ℕ} (hq : (game key A).QueryBound q) :
     ((game key A).runRandom []).toOuterMeasure

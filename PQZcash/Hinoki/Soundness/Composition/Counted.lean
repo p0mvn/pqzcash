@@ -33,7 +33,9 @@ A query to another oracle starts no test of a class.
 
 `stageCharge k δ` is the charge `δ` for the queries of the stage with the context `k`, and 0
 for the others. `Way.OfStage w k` says that the class `w` has that charge, with its term
-(`Charged`), and `Way.OfStage.le` is its chance for a computation with a budget.
+(`Charged`), and `Way.OfStage.le` is its chance for a computation with a budget. A query is of
+one stage, so the charges of three different stages add up to the largest of the three at most
+(`stageCharge_add_add_le`).
 
 ## What is not here
 
@@ -123,6 +125,24 @@ theorem stageCharge_of_stageOf {k : Context} {log : blake3.Log} {x : blake3.Quer
 theorem stageCharge_of_ne {k other : Context} {log : blake3.Log} {x : blake3.Query}
     (h : stageOf log x = some other) (hne : other ≠ k) (δ : ℝ≥0∞) : stageCharge k δ log x = 0 :=
   ite_eq_right fun hk => hne (Option.some.inj (h.symm.trans hk))
+
+/-- **A query is of one stage.** The charges of three different stages add up, for any query,
+to the largest of the three at most. -/
+theorem stageCharge_add_add_le {k₁ k₂ k₃ : Context} (h₁₂ : k₁ ≠ k₂) (h₁₃ : k₁ ≠ k₃)
+    (h₂₃ : k₂ ≠ k₃) (δ₁ δ₂ δ₃ : ℝ≥0∞) (log : blake3.Log) (x : blake3.Query) :
+    stageCharge k₁ δ₁ log x + (stageCharge k₂ δ₂ log x + stageCharge k₃ δ₃ log x)
+      ≤ max (max δ₁ δ₂) δ₃ := by
+  by_cases h₁ : stageOf log x = some k₁
+  · rw [stageCharge_of_ne h₁ h₁₂, stageCharge_of_ne h₁ h₁₃, add_zero, add_zero]
+    exact (stageCharge_le k₁ δ₁ log x).trans ((le_max_left _ _).trans (le_max_left _ _))
+  · have hzero : stageCharge k₁ δ₁ log x = 0 := ite_eq_right h₁
+    rw [hzero, zero_add]
+    by_cases h₂ : stageOf log x = some k₂
+    · rw [stageCharge_of_ne h₂ h₂₃, add_zero]
+      exact (stageCharge_le k₂ δ₂ log x).trans ((le_max_right _ _).trans (le_max_left _ _))
+    · have hzero' : stageCharge k₂ δ₂ log x = 0 := ite_eq_right h₂
+      rw [hzero', zero_add]
+      exact (stageCharge_le k₃ δ₃ log x).trans (le_max_right _ _)
 
 /-- The charges of the classes of one stage add up to the charge of their sum. -/
 theorem sum_map_stageCharge {κ : Type*} (k : Context) (δ : κ → ℝ≥0∞) (l : List κ)
