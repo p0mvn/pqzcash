@@ -4490,8 +4490,8 @@ assert_axioms PQZcash.Hinoki.Pallas.Lookup.reads_table
 -- (`PQZcash/Hinoki/Capture/WriteKey.lean`): a transcription of the writer, and the round trips
 -- of the key file, of a length, and of the key digest's input. The whole file reads back to
 -- the key for a key that halo2 can export and whose compiled circuit has what `Relation.parse`
--- checks (`PQZcash/Hinoki/Relation/WriteBytes.lean`), with the reader's round trip of the
--- compiled circuit as the hypothesis `hread`.
+-- checks (`PQZcash/Hinoki/Relation/WriteBytes.lean`) and numbers that fit in their bytes, with
+-- the reader's round trip of the parts after the equations as the hypothesis `hrest`.
 assert_axioms PQZcash.Hinoki.Capture.readU64_putU64
 assert_axioms PQZcash.Hinoki.Capture.KeyFile.parse_write
 assert_axioms PQZcash.Hinoki.Capture.KeyInput.parse_keyInputBytes
@@ -4508,6 +4508,12 @@ assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_tag
 assert_axioms PQZcash.Hinoki.Relation.Reader.reads_tag_absent
 assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_many
 assert_axioms PQZcash.Hinoki.Relation.Reader.readsAt_form
+-- The reader's round trip of a compiled circuit, part by part
+-- (`PQZcash/Hinoki/Relation/WriteBytes.lean`): the bytes of a circuit as the bytes of its
+-- parts, and the parts up to the equations read back; the rest is `Relation.ReadsRest`.
+assert_axioms PQZcash.Hinoki.Relation.encode_eq
+assert_axioms PQZcash.Hinoki.Relation.readsAt_front
+assert_axioms PQZcash.Hinoki.Relation.reads_relation
 
 /-! ## The completeness of the ring switch (`PQZcash/Hinoki/Complete/RingSwitch*.lean`) -/
 

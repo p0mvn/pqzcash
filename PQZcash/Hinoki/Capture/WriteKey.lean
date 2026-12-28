@@ -21,8 +21,8 @@ Reading what they write gives it back:
   domain shorter than `2 ^ 64` bytes and two logarithms below 256;
 * `key_of_exportKey`: **the whole key file**. `KeyFile.key` of what `KeyFile.parse` reads of
   `exportKey key` is `key`, for a key that halo2 can export (`Exportable`) and whose compiled
-  circuit has what `Relation.parse` checks (`Relation.Compiled`), if the reader reads the
-  compiled circuit from its bytes.
+  circuit has what `Relation.parse` checks (`Relation.Compiled`) and has numbers that fit in
+  their bytes (`Relation.FrontFits`), if the reader reads back the parts after the equations.
 
 ## What is proved, and what is not
 
@@ -31,9 +31,10 @@ Rust or by its key generation, at the lines that its docstring gives, and so is 
 `Relation.Compiled` but two, which its docstrings say
 (`PQZcash/Hinoki/Relation/WriteBytes.lean`).
 
-Not proved: that `Relation.Reader.relation` reads a compiled circuit from the bytes that
-`Relation.encode` writes of it, to the last byte. `key_of_exportKey` takes it as the hypothesis
-`hread`, for the key's compiled circuit. That the Rust's writer
+Not proved: that `Relation.Reader.relation` reads back the parts of a compiled circuit after
+its equations from the bytes that `Relation.encode` writes. `key_of_exportKey` takes it as the
+hypothesis `hrest` (`Relation.ReadsRest`), for the key's compiled circuit; the parts before are
+read back for numbers that fit in their bytes (`Relation.FrontFits`). That the Rust's writer
 is the function of this file is read by eye; `export_key` also asserts that each input hashes
 to the key's digest, which only says which keys have a file, and is not transcribed.
 -/
@@ -125,7 +126,8 @@ wrote it, whatever is before and after. -/
 theorem readU64_putU64 (before after : ByteArray) {n : ℕ} (hn : n < 2 ^ 64) :
     readU64 (before ++ (putU64 .empty n ++ after)) before.size = some n := by
   unfold readU64
-  rw [ite_eq_left (by simp only [ByteArray.size_append, putU64, size_putLE, ByteArray.size_empty]; omega)]
+  rw [ite_eq_left (by
+    simp only [ByteArray.size_append, putU64, size_putLE, ByteArray.size_empty]; omega)]
   have hdigit : ∀ i ∈ List.range 8,
       (before ++ (putU64 .empty n ++ after))[before.size + i]!.toNat = n / 256 ^ i % 256 := by
     intro i hi
@@ -349,11 +351,10 @@ def exportKey (key : Key) : ByteArray := (KeyFile.ofKey key).write
 
 /-- **Reading a key's file gives the key back.** `KeyFile.parse` reads the file that
 `exportKey` writes of a key that halo2 can export, and `KeyFile.key` gives the key, if its
-compiled circuit has what `Relation.parse` checks, and the reader reads the compiled circuit
-from its bytes, to the last byte (`hread`, which is not proved). -/
+compiled circuit has what `Relation.parse` checks, the numbers of its front fit in their bytes,
+and the parts after its equations read back (`hrest`, which is not proved). -/
 theorem key_of_exportKey {key : Key} (hkey : Exportable key) (hcompiled : key.relation.Compiled)
-    (hread : (Relation.Reader.relation.run key.relation.encode).run 0
-      = .ok (key.relation, key.relation.encode.size)) :
+    (hfits : key.relation.FrontFits) (hrest : key.relation.ReadsRest) :
     ∃ file, KeyFile.parse (exportKey key) = some file ∧ file.key = .ok key := by
   refine ⟨KeyFile.ofKey key, KeyFile.parse_write _ ?_ ?_, ?_⟩
   · have h8 : (putU64 .empty key.domain.length).size = 8 := by
@@ -367,7 +368,7 @@ theorem key_of_exportKey {key : Key} (hkey : Exportable key) (hcompiled : key.re
     omega
   · have hinput := KeyInput.parse_keyInputBytes key (by have := hkey.domain_lt; omega)
       hkey.logRows_lt hkey.logBits_lt
-    simp only [KeyFile.key, KeyFile.ofKey, hinput, Relation.parse_encode hcompiled hread]
+    simp only [KeyFile.key, KeyFile.ofKey, hinput, Relation.parse_encode hcompiled hfits hrest]
     show (match (KeyInput.ofKey key).key? key.relation with
       | some key => pure key
       | _ => throw "the circuit digest or the frame does not have its length") = Except.ok key
