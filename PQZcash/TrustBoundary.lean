@@ -186,6 +186,7 @@ import PQZcash.Hinoki.Soundness.Composition.Touched
 import PQZcash.Hinoki.Soundness.Composition.Unusable
 import PQZcash.Hinoki.Soundness.Composition.Verifier
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitAbsorbs
+import PQZcash.Hinoki.Soundness.Composition.Verifier.BitMixTest
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitRecorded
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.BitStates
@@ -7064,3 +7065,15 @@ assert_computable PQZcash.Hinoki.Composition.batchMixSetsTest +choice
 assert_axioms PQZcash.Hinoki.Composition.batchMixSetsTest_iff
 assert_computable PQZcash.Hinoki.Composition.batchRoundSetsTest +choice
 assert_axioms PQZcash.Hinoki.Composition.batchRoundSetsTest_iff
+
+-- The test of the set of a mix of the fourth stage: of the bridge's set, of the set of a datum,
+-- and of the sets of the class from the datum at a state
+-- (`Composition/Verifier/BitMixTest.lean`). `+choice`: the type `Fp64.Fq2` and the instance of
+-- its field have `Classical.choice` in proofs (`a == b` of two of its elements alone does);
+-- nothing that is computed uses it.
+assert_computable PQZcash.Hinoki.Composition.mixSetTest +choice
+assert_axioms PQZcash.Hinoki.Composition.mixSetTest_iff
+assert_computable PQZcash.Hinoki.Composition.mixDataTest +choice
+assert_axioms PQZcash.Hinoki.Composition.mixDataTest_iff
+assert_computable PQZcash.Hinoki.Composition.mixSetsTest +choice
+assert_axioms PQZcash.Hinoki.Composition.mixSetsTest_iff
