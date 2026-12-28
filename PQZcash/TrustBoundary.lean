@@ -94,6 +94,7 @@ import PQZcash.Hinoki.RingSwitch.Trace
 import PQZcash.Hinoki.RingSwitch.WriteCircuit
 import PQZcash.Hinoki.Soundness.Beep
 import PQZcash.Hinoki.Soundness.Beep.Analysis
+import PQZcash.Hinoki.Soundness.Beep.Analysis.Computed
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Deep
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Encoder
 import PQZcash.Hinoki.Soundness.Beep.Analysis.Evader
@@ -6224,3 +6225,15 @@ assert_computable PQZcash.Hinoki.Composition.Finder.ofPallasStates +choice
 assert_computable PQZcash.Hinoki.Composition.fq2StateTest +choice
 assert_axioms PQZcash.Hinoki.Composition.fq2StateTest_iff
 assert_computable PQZcash.Hinoki.Composition.Finder.ofFq2States +choice
+
+/-! ## The opening's remaining sets, tested (piece find-c, round 2) -/
+
+-- The codeword of a level, computed by the weights of the basis at a position's point, equal to
+-- `Setting.enc`, and the test of a near message, which counts the positions that agree
+-- (`Soundness/Beep/Analysis/Computed.lean`).
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.laneOf
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.laneOf_eq
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.encOf
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.encOf_eq
+assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.nearTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.nearTest_iff
