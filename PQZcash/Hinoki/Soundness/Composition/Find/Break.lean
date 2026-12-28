@@ -2,6 +2,8 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Opening
 import PQZcash.Hinoki.Soundness.Composition.Find.Pairs
 import PQZcash.Hinoki.Soundness.Composition.Find.Limits
 import PQZcash.Hinoki.Soundness.Composition.Find.Bitz
+import PQZcash.Hinoki.Soundness.Composition.Find.Pallas
+import PQZcash.Hinoki.Soundness.Composition.Find.BitSumcheck
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reduction
 
 /-!
@@ -14,9 +16,10 @@ another (`classesOf`), and the events are the eight of `pairEvents` and those of
 or event, which holds the entry of the log or the two entries, and its place, counted in the
 order of the classes and then of the events (`Placed.place`).
 
-The finders of the third, the fourth and the sixth stage are parameters (`StageFinders`), each a
-finder of the stage's classes and one of its events. The fifth stage's are
-`BitzTie.bitzStageWaysFinder` and `BitzTie.bitzStageExtraFinder`, the opening's are
+The finders of the sixth stage are a parameter (`StageFinders`): a finder of the stage's classes
+and one of its events. The third stage's are `pallasStageWaysFinder` and
+`pallasStageExtraFinder`, the fourth's `bitSumcheckWaysFinder` and `bitSumcheckExtraFinder`, the
+fifth's `BitzTie.bitzStageWaysFinder` and `BitzTie.bitzStageExtraFinder`, the opening's
 `Opening.waysFinder` and `Opening.extraFinder`, and the events' `pairsFinder`.
 -/
 
@@ -34,16 +37,18 @@ structure StageFinders {classes : List Class} {Wrong : blake3.Tables → Stages 
   extra : Placed fun log => ∃ B ∈ ties.extra, B log
 
 /-- **The finder of a break of the soundness theorems**: the classes of the five stages one after
-another, then the eight events of two answers and those of the five stages. -/
+another, then the eight events of two answers and those of the five stages, with the finders of
+the sixth stage given. -/
 def breakFinder (P : KeyParts key) (hdomain : key.header.domain.length < 2 ^ 64)
-    (pallas : StageFinders (pallasStageTies (scales := scales) (A := A) P hdomain))
-    (bitSumcheck : StageFinders (bitSumcheckTies (scales := scales) (A := A) P hdomain))
     (ringSwitch : StageFinders (RingSwitchTie.sixthTies (scales := scales) (A := A) P hdomain)) :
     Placed fun log => Breaks (classesOf scales A P hdomain) (pairsOf scales A P hdomain) log :=
-  (((((pallas.ways.or bitSumcheck.ways).or (BitzTie.bitzStageWaysFinder scales A P hdomain)).or
+  ((((((pallasStageWaysFinder scales A P hdomain).or
+      (bitSumcheckWaysFinder scales A P hdomain)).or
+      (BitzTie.bitzStageWaysFinder scales A P hdomain)).or
       ringSwitch.ways).or
       (Opening.waysFinder (scales := scales) (A := A) P)).or
-    (pairsFinder.or ((((pallas.extra.or bitSumcheck.extra).or
+    (pairsFinder.or (((((pallasStageExtraFinder scales A P hdomain).or
+      (bitSumcheckExtraFinder scales A P hdomain)).or
       (BitzTie.bitzStageExtraFinder scales A P hdomain)).or
       ringSwitch.extra).or (Opening.extraFinder (scales := scales) (A := A) P)))).ofIff
     fun log => by
@@ -53,20 +58,16 @@ def breakFinder (P : KeyParts key) (hdomain : key.header.domain.length < 2 ^ 64)
 /-- **The break of a log**, if it holds one: the witness of the finder of its class or event,
 whose place (`Placed.place`) says which, in the order of the classes and then of the events. -/
 def breakOf (P : KeyParts key) (hdomain : key.header.domain.length < 2 ^ 64)
-    (pallas : StageFinders (pallasStageTies (scales := scales) (A := A) P hdomain))
-    (bitSumcheck : StageFinders (bitSumcheckTies (scales := scales) (A := A) P hdomain))
     (ringSwitch : StageFinders (RingSwitchTie.sixthTies (scales := scales) (A := A) P hdomain))
     (log : blake3.Log) :
-    Option ((breakFinder P hdomain pallas bitSumcheck ringSwitch).finder.Witness log) :=
-  (breakFinder P hdomain pallas bitSumcheck ringSwitch).finder.find log
+    Option ((breakFinder P hdomain ringSwitch).finder.Witness log) :=
+  (breakFinder P hdomain ringSwitch).finder.find log
 
 /-- **The scan returns a break exactly when the log breaks.** -/
 theorem isSome_breakOf_iff (P : KeyParts key) (hdomain : key.header.domain.length < 2 ^ 64)
-    (pallas : StageFinders (pallasStageTies (scales := scales) (A := A) P hdomain))
-    (bitSumcheck : StageFinders (bitSumcheckTies (scales := scales) (A := A) P hdomain))
     (ringSwitch : StageFinders (RingSwitchTie.sixthTies (scales := scales) (A := A) P hdomain))
     (log : blake3.Log) :
-    (breakOf P hdomain pallas bitSumcheck ringSwitch log).isSome
+    (breakOf P hdomain ringSwitch log).isSome
       ↔ Breaks (classesOf scales A P hdomain) (pairsOf scales A P hdomain) log :=
   Placed.isSome_find_iff _ log
 

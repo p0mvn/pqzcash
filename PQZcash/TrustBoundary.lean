@@ -166,7 +166,6 @@ import PQZcash.Hinoki.Soundness.Composition.Find.Break
 import PQZcash.Hinoki.Soundness.Composition.Find.Limits
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
 import PQZcash.Hinoki.Soundness.Composition.Find.Pallas
-import PQZcash.Hinoki.Soundness.Composition.Find.PallasBitFinders
 import PQZcash.Hinoki.Soundness.Composition.Find.Primes
 import PQZcash.Hinoki.Soundness.Composition.Find.Search
 import PQZcash.Hinoki.Soundness.Composition.Find.Sets
@@ -7267,9 +7266,8 @@ assert_computable PQZcash.Hinoki.Composition.pairsFinder +choice
 
 -- The break of a log (`Soundness/Composition/Find/Break.lean`): the finders of the classes of
 -- the five stages and of the events joined in the order of `classesOf` and `pairsOf`, with the
--- finders of the third, the fourth and the sixth stage as parameters for now (the fifth
--- stage's, the opening's and the events' are in); its scan returns the witness of
--- the class or event, with its place. And the reduction with the break returned
+-- finders of the sixth stage as a parameter for now (those of the other four stages and of the
+-- events are in); its scan returns the witness of the class or event, with its place. And the reduction with the break returned
 -- (`Soundness/Bound/BreakFound.lean`).
 assert_computable PQZcash.Hinoki.Composition.breakFinder +choice
 assert_computable PQZcash.Hinoki.Composition.breakOf +choice
@@ -7344,10 +7342,3 @@ assert_computable PQZcash.Hinoki.Composition.bitSumcheckWaysFinder +choice
 assert_axioms PQZcash.Hinoki.Composition.parts_bitSumcheckWaysFinder
 assert_axioms PQZcash.Hinoki.Composition.place_bitSumcheckWaysFinder
 assert_computable PQZcash.Hinoki.Composition.bitSumcheckExtraFinder +choice
-
--- The finders of the third and the fourth stage as the break of a log takes them
--- (`PQZcash/Hinoki/Soundness/Composition/Find/PallasBitFinders.lean`): each stage's two finders
--- as one `StageFinders` value, the parameter of `breakFinder`. The `+choice` is that of the two
--- finders that each holds.
-assert_computable PQZcash.Hinoki.Composition.pallasStageFinders +choice
-assert_computable PQZcash.Hinoki.Composition.bitSumcheckStageFinders +choice
