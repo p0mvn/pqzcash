@@ -107,6 +107,7 @@ import PQZcash.Hinoki.Soundness.Beep.Analysis.Switch
 import PQZcash.Hinoki.Soundness.Beep.Batch
 import PQZcash.Hinoki.Soundness.Beep.Binding
 import PQZcash.Hinoki.Soundness.Beep.Committed
+import PQZcash.Hinoki.Soundness.Beep.Count
 import PQZcash.Hinoki.Soundness.Beep.Rounds
 import PQZcash.Hinoki.Soundness.Beep.Search
 import PQZcash.Hinoki.Soundness.Beep.Tests
@@ -6597,3 +6598,11 @@ assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.pretenderTest
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.pretenderTest_iff
 assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.deepSetTest
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.deepSetTest_iff
+
+-- A count over the field through the numbers below `2 ^ 128`, equal to the `encard` of the set
+-- that its test decides (`Soundness/Beep/Count.lean`).
+assert_computable PQZcash.Hinoki.Beep.countBelow
+assert_axioms PQZcash.Hinoki.Beep.countBelow_eq
+assert_computable PQZcash.Hinoki.Beep.countF128
+assert_axioms PQZcash.Hinoki.Beep.toNat_ofIndex
+assert_axioms PQZcash.Hinoki.Beep.countF128_eq_encard
