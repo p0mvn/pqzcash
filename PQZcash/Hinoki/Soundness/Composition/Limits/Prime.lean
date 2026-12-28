@@ -20,7 +20,7 @@ candidates in a row that will not do (`Bitz.prime`). The Rust samples until one 
 * `PrimeLimit n log`: the log has `n` candidates in a row, from a valid state that starts a
   run, none of which will do (`UnusableRun`).
 * `primeLimit_prob_le`: a computation ends with such a log with probability at most
-  `primeError n = primeMiss ^ n` for each of its queries. For the verifier's 2,048 candidates
+  `primeError n = primeMiss ^ n` for each of its queries. For the verifier's 4,500 candidates
   that is less than `1 / 2 ^ 131` (`primeError_le`).
 
 ## What is proved, and what is not
@@ -181,13 +181,13 @@ theorem uniform_notNewPrime_le (h : Bitz.TakesManyCandidates) (t : Transcript) :
 `n` uniform answers in a row give no candidate that will do, `primeMiss ^ n` at most. -/
 def primeError (n : ℕ) : ℚ≥0 := primeMiss ^ n
 
-/-- **The term at the verifier's limit**: 2,048 candidates in a row will not do with a chance
+/-- **The term at the verifier's limit**: 4,500 candidates in a row will not do with a chance
 below `1 / 2 ^ 131`. -/
 theorem primeError_le : primeError Bitz.primeAttempts ≤ 1 / 2 ^ 131 := by
-  have hpow : (2 ^ 62 - (2 ^ 62 / 23 - 2)) ^ 2048 * 2 ^ 131 ≤ (2 ^ 62) ^ 2048 := by
+  have hpow : (2 ^ 62 - (2 ^ 62 / 23 - 2)) ^ 4500 * 2 ^ 131 ≤ (2 ^ 62) ^ 4500 := by
     decide +kernel
-  have hcast : (((2 ^ 62 - (2 ^ 62 / 23 - 2) : ℕ) : ℚ≥0)) ^ 2048 * 2 ^ 131
-      ≤ ((2 ^ 62 : ℕ) : ℚ≥0) ^ 2048 := by exact_mod_cast hpow
+  have hcast : (((2 ^ 62 - (2 ^ 62 / 23 - 2) : ℕ) : ℚ≥0)) ^ 4500 * 2 ^ 131
+      ≤ ((2 ^ 62 : ℕ) : ℚ≥0) ^ 4500 := by exact_mod_cast hpow
   rw [primeError, primeMiss, Bitz.primeAttempts, div_pow, div_le_div_iff₀ (by positivity)
     (by positivity), one_mul]
   exact hcast

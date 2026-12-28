@@ -17,7 +17,7 @@ For each unit of the budget, the formula of the top theorem charges at most `263
 (`epsilon_le_of_pairs`), of the `512 / 2 ^ 128` that the level allows. The limits add:
 
 * a challenge of the bit sumcheck, 3 samples: `1 / 2 ^ 171` (`challengeError_eq`);
-* a prime, 2,048 candidates: at most `1 / 2 ^ 131` (`Limits.primeError_le`);
+* a prime, 4,500 candidates: at most `1 / 2 ^ 131` (`Limits.primeError_le`);
 * the positions of the first level, 37 among `2 ^ 17`, in 2,048 samples: at most
   `1 / 2 ^ 20084`, and of the second, 28 among `2 ^ 16`: at most `1 / 2 ^ 20183`
   (`levelsError_le`).

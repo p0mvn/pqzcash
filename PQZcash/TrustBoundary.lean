@@ -4205,7 +4205,7 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.bound_pow
 -- `2 ^ 64`, which is not reproduced. With it a candidate will not do with probability at most
 -- `primeMiss`, and a computation ends with `n` such candidates in a row in its log with
 -- probability at most `primeMiss ^ n` for each of its queries: less than `1 / 2 ^ 131` for the
--- verifier's 2,048 candidates.
+-- verifier's 4,500 candidates.
 assert_axioms PQZcash.Hinoki.Bitz.takesManyCandidates_of_primes
 assert_axioms PQZcash.Hinoki.Composition.Limits.primeLimit_prob_le
 assert_axioms PQZcash.Hinoki.Composition.Limits.primeError_le

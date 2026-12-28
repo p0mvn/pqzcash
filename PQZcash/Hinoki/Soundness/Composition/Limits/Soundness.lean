@@ -13,13 +13,13 @@ of such a run, by a union bound. No term of the formula changes.
 ## The event and its term
 
 `LimitMet key log` says that the log holds the samples of a limit that is met: 3 samples in a
-row of which none is a challenge of the bit sumcheck (`ChallengeLimit`), 2,048 candidates in a
+row of which none is a challenge of the bit sumcheck (`ChallengeLimit`), 4,500 candidates in a
 row of which none will do for a prime (`PrimeLimit`), or 2,048 samples that leave a level of
 the key's opening too few positions (`PositionsLimit`). A run of the verifier that meets a limit
 leaves such a log (`limitMet_of_meetsLimit`).
 
 `limitError key` is the chance of the event for each query: `challengeError 3`, which is
-`1 / 2 ^ 171`, and `primeError 2048`, and `positionsError` of the two levels of the key's
+`1 / 2 ^ 171`, and `primeError 4500`, and `positionsError` of the two levels of the key's
 policy (`limitMet_prob_le`).
 
 ## The theorems
@@ -59,7 +59,7 @@ variable {key : Key} {A : Adversary}
 /-! ## The event in a log -/
 
 /-- **A limit is met, in a log**: the log has 3 samples in a row of which none is a challenge of
-the bit sumcheck, or 2,048 candidates in a row of which none will do for a prime, or 2,048
+the bit sumcheck, or 4,500 candidates in a row of which none will do for a prime, or 2,048
 samples that leave the first or the second level of the key's opening fewer positions than it
 has queries. -/
 def LimitMet (key : Key) (log : blake3.Log) : Prop :=
@@ -89,7 +89,7 @@ def levelsError (policy : Beep.Policy) : ℚ≥0 :=
       Beep.bounds.samples
 
 /-- **The term of the limits, for a key**: the chance, for each query, that the log has a limit
-met. It is the term of 3 samples for a challenge, of 2,048 candidates for a prime, and of 2,048
+met. It is the term of 3 samples for a challenge, of 4,500 candidates for a prime, and of 2,048
 samples for the positions of each level of the key's policy. -/
 def limitError (key : Key) : ℚ≥0 :=
   challengeError BitSumcheck.sampleAttempts + primeError Bitz.primeAttempts
