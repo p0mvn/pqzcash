@@ -735,4 +735,106 @@ theorem Outcome.mirror {p v : Pallas.Step α} {e : Exchange} {post : α → Exch
     exact .inl ⟨a, e', sent, hbytes, hrun, hpost⟩
   · exact .inr hstuck
 
+/-- **A step that reads the state is followed** by one that reads it, if what comes after
+follows for every state, and the verifier's continuation does not look at the stream. -/
+theorem Mirror.get_bind {α : Type} {O : blake3.Tables} {q w : Exchange → Pallas.Step α}
+    (h : ∀ s, Mirror O (q s) (w s)) (hw : ∀ (s : Exchange) (b : List UInt8),
+      w { s with bytes := b } = w s) :
+    Mirror O (get >>= q) (get >>= w) := by
+  intro e a e' hp
+  rw [Step.result_bind, Step.result_get] at hp
+  obtain ⟨sent, hbytes, hv⟩ := h e e a e' hp
+  refine ⟨sent, hbytes, fun rest => ?_⟩
+  rw [Step.result_bind, Step.result_get]
+  dsimp only
+  rw [hw]
+  exact hv rest
+
+/-- An entry of two lists zipped is made of an entry of each. -/
+theorem exists_of_mem_zipWith {α β γ : Type} (f : α → β → γ) :
+    ∀ (l : List α) (l' : List β) (x : γ), x ∈ List.zipWith f l l' →
+      ∃ a ∈ l, ∃ b ∈ l', x = f a b
+  | [], _, _, h => by simp at h
+  | _ :: _, [], _, h => by simp at h
+  | a :: l, b :: l', x, h => by
+    rw [List.zipWith_cons_cons, List.mem_cons] at h
+    rcases h with rfl | h
+    · exact ⟨a, List.mem_cons_self .., b, List.mem_cons_self .., rfl⟩
+    · obtain ⟨a', ha', b', hb', rfl⟩ := exists_of_mem_zipWith f l l' x h
+      exact ⟨a', List.mem_cons_of_mem _ ha', b', List.mem_cons_of_mem _ hb', rfl⟩
+
+/-- A step that reads the state has the outcome of what comes after, from the state. -/
+theorem Outcome.get_bind {α : Type} {O : blake3.Tables} {q : Exchange → Pallas.Step α}
+    {e : Exchange} {post : α → Exchange → Prop} (h : Outcome O (q e) e post) :
+    Outcome O (get >>= q) e post := by
+  rcases h with ⟨a, e', hq, hpost⟩ | ⟨s, hq, hstuck⟩
+  · exact .inl ⟨a, e', by rw [Step.result_bind, Step.result_get]; exact hq, hpost⟩
+  · exact .inr ⟨s, by rw [Step.result_bind, Step.result_get]; exact hq, hstuck⟩
+
+/-- What sending a masked message leaves. -/
+theorem result_honestMaskAt (O : blake3.Tables) (x : Fp) (index : ℕ) (e : Exchange) :
+    (honestMaskAt x index).result O e = .ok (Affine.masked x index, { e with
+      bytes := e.bytes ++ Verifier.cellBytes x
+      transcript := e.transcript.absorb (Verifier.cellBytes x) }) := rfl
+
+/-- The prover's masked message: the masked form, and nothing but the transcript and the stream
+change. -/
+theorem Outcome.maskAt (O : blake3.Tables) (x : Fp) (index : ℕ) (s : Exchange) :
+    Outcome O (honestMaskAt x index) s fun a s' => a = Affine.masked x index
+      ∧ s'.layout = s.layout ∧ s'.messages = s.messages ∧ s'.products = s.products
+      ∧ s'.checks = s.checks :=
+  Outcome.of_ok (result_honestMaskAt O x index s) ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- A challenge changes nothing but the transcript. -/
+theorem Outcome.challenge (O : blake3.Tables) (s : Exchange) :
+    Outcome O Pallas.challenge s fun _ s' => s'.layout = s.layout ∧ s'.messages = s.messages
+      ∧ s'.products = s.products ∧ s'.checks = s.checks :=
+  Outcome.of_ok (challenge_complete O s) ⟨rfl, rfl, rfl, rfl⟩
+
+/-- **The prover's two operands of a product**, with the triple at `start` right: the product's
+form has the product of the two values, and the two forms that it adds are honest. -/
+theorem Outcome.maskedProduct (O : blake3.Tables) (pads : ℕ → Fp) (left right : Affine)
+    (start : ℕ) (s : Exchange) (htriple : TripleAt pads start)
+    (hbound : start + 3 ≤ s.layout.words) (hl : PadsBelow left s.layout.words)
+    (hr : PadsBelow right s.layout.words) (hgood : Good pads s) :
+    Outcome O (honestMaskedProduct pads left right start) s fun a s' =>
+      a.eval pads = left.eval pads * right.eval pads ∧ PadsBelow a s.layout.words
+        ∧ Good pads s' ∧ s'.layout = s.layout ∧ s'.messages = s.messages
+        ∧ s'.products = s.products := by
+  refine Outcome.of_ok (result_honestMaskedProduct O pads left right start s)
+    ⟨eval_productForm (eval_operandCheck left pads start) (eval_operandCheck right pads (start + 1))
+      htriple, ?_, ?_, rfl, rfl, rfl⟩
+  · intro term hterm
+    simp only [productForm, List.mem_cons, List.not_mem_nil, or_false] at hterm
+    rcases hterm with rfl | rfl | rfl <;> dsimp only <;> omega
+  · refine Good.append hgood ?_
+    intro check hcheck
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hcheck
+    rcases hcheck with rfl | rfl
+    · exact ⟨eval_operandCheck left pads start, (padsBelow_masked _ (by omega)).addScaled hl _⟩
+    · exact ⟨eval_operandCheck right pads (start + 1),
+        (padsBelow_masked _ (by omega)).addScaled hr _⟩
+
+/-- **The prover's sacrifice**, with both triples right: its three forms are honest, or the
+prover stops at a challenge that is zero. -/
+theorem Outcome.sacrifice (O : blake3.Tables) (pads : ℕ → Fp) (start : ℕ) (s : Exchange)
+    (htriple : TripleAt pads start) (hsacrificed : TripleAt pads (start + 3))
+    (hbound : start + 6 ≤ s.layout.words) (hgood : Good pads s) :
+    Outcome O (honestSacrifice pads start) s fun _ s' =>
+      Good pads s' ∧ s'.layout = s.layout ∧ s'.messages = s.messages
+        ∧ s'.products = s.products := by
+  by_cases hzero : challengeOf ((s.transcript.sample 64).runTables O).1 = 0
+  · exact .inr ⟨_, result_honestSacrifice_of_zero O pads start s hzero,
+      .inr ⟨s.transcript, rfl, hzero⟩⟩
+  · refine Outcome.of_ok (result_honestSacrifice O pads start s hzero) ⟨?_, rfl, rfl, rfl⟩
+    refine Good.append (e := { s with transcript := _ }) hgood ?_
+    intro check hcheck
+    refine ⟨eval_sacrificeChecks htriple hsacrificed check hcheck, ?_⟩
+    have hw : ({ s with transcript := ((s.transcript.sample 64).runTables O).2 } : Exchange).layout
+        = s.layout := rfl
+    simp only [sacrificeChecks, List.mem_cons, List.not_mem_nil, or_false] at hcheck
+    rcases hcheck with rfl | rfl | rfl <;> intro term hterm <;>
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hterm <;>
+      rcases hterm with rfl | rfl | rfl | rfl <;> dsimp only <;> omega
+
 end PQZcash.Hinoki.Complete

@@ -38,6 +38,7 @@ import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.OpeningStage
 import PQZcash.Hinoki.Complete.Pallas
+import PQZcash.Hinoki.Complete.PallasBatch
 import PQZcash.Hinoki.Complete.PallasGate
 import PQZcash.Hinoki.Complete.PallasProver
 import PQZcash.Hinoki.Complete.RingSwitchBinary
@@ -4740,6 +4741,21 @@ assert_axioms PQZcash.Hinoki.Complete.groupProducts_append_singleton
 assert_axioms PQZcash.Hinoki.Complete.Outcome.gateProducts
 assert_axioms PQZcash.Hinoki.Complete.Outcome.gateRounds
 assert_axioms PQZcash.Hinoki.Complete.gateRounds_complete
+
+-- The check of the products in one batch accepts the honest prover's rounds and leaves honest
+-- forms (`Complete/PallasBatch.lean`).
+assert_axioms PQZcash.Hinoki.Complete.Mirror.get_bind
+assert_axioms PQZcash.Hinoki.Complete.exists_of_mem_zipWith
+assert_axioms PQZcash.Hinoki.Complete.Outcome.get_bind
+assert_axioms PQZcash.Hinoki.Complete.result_honestMaskAt
+assert_axioms PQZcash.Hinoki.Complete.Outcome.maskAt
+assert_axioms PQZcash.Hinoki.Complete.Outcome.challenge
+assert_axioms PQZcash.Hinoki.Complete.Outcome.maskedProduct
+assert_axioms PQZcash.Hinoki.Complete.Outcome.sacrifice
+assert_axioms PQZcash.Hinoki.Complete.isSum_batchSumcheck
+assert_axioms PQZcash.Hinoki.Complete.Mirror.checkBatchedProducts
+assert_axioms PQZcash.Hinoki.Complete.eval_quadratic_honest
+assert_axioms PQZcash.Hinoki.Complete.Outcome.checkBatchedProducts
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
 -- The Pallas stream: every byte that the third stage's exchange consumes is absorbed by the
