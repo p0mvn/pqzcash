@@ -124,6 +124,7 @@ import PQZcash.Hinoki.Soundness.Bound.Queries
 import PQZcash.Hinoki.Soundness.Bound.Quotient
 import PQZcash.Hinoki.Soundness.Bound.ReadKey
 import PQZcash.Hinoki.Soundness.Bound.Recovery
+import PQZcash.Hinoki.Soundness.Bound.Reduction
 import PQZcash.Hinoki.Soundness.Bound.Verifier
 import PQZcash.Hinoki.Soundness.Bridge
 import PQZcash.Hinoki.Soundness.Bridge.Columns
@@ -224,6 +225,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Point
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Queries
 import PQZcash.Hinoki.Soundness.Composition.Verifier.ReadKey
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Reduction
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Binary
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
@@ -5883,3 +5885,22 @@ assert_axioms PQZcash.Hinoki.Composition.Limits.verifyWithin_soundness_extract_p
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_extract_prob_le_of_check
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_queries
 assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_adversary
+
+/-! ## The top theorem as a reduction, and the chance of a break apart -/
+
+-- Against any functions, with no chance and no bound on the queries: if the verifier within
+-- larger limits accepts, the statement holds of the extractor's message, or the log of the
+-- model's game that asks for the binding points first holds a break, an answer in the set that a
+-- class fixes from the log before it, an event of two answers, or a limit met
+-- (`Composition/Verifier/Reduction.lean`, `Bound/Reduction.lean`). The chance of a break is its
+-- own theorem, and the top theorem follows from the two by comparing the games against the same
+-- functions. A limit met in the log of the game is met in the log that asks more.
+assert_axioms PQZcash.Hinoki.Composition.Tied.relation_or_breaks
+assert_axioms PQZcash.Hinoki.Composition.runTables_queries_of_agree
+assert_axioms PQZcash.Hinoki.Composition.Passed.of_keys
+assert_axioms PQZcash.Hinoki.Composition.limitMet_of_keys
+assert_axioms PQZcash.Hinoki.Composition.limitMet_logOf
+assert_axioms PQZcash.Hinoki.Composition.Tied.breaks_or_limit_prob_le
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_reduction_capstone
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_breaks_prob_le_of_adversary
+assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_extract_prob_le_of_reduction
