@@ -380,21 +380,25 @@ def workNonces (log : blake3.Log) : List UInt64 :=
   (transcriptInputs log).filterMap fun input =>
     (Transcript.workParts? input).map fun p => p.snd.snd
 
-/-- The nonce of a proof of work that the log asks for is among `workNonces`. -/
-theorem mem_workNonces {log : blake3.Log} {digest : Block} {bits : ℕ} {nonce : UInt64}
-    (h : (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ log.keys) :
-    nonce ∈ workNonces log := by
-  refine List.mem_filterMap.mpr ⟨_, mem_transcriptInputs.mpr h, ?_⟩
+/-- The query of a proof of work is read as the first 32 bytes of its digest, its bits below
+`2 ^ 32`, which are all that its four bytes hold, and its nonce. -/
+theorem workParts?_workQuery_mod (digest : Block) (bits : ℕ) (nonce : UInt64) :
+    Transcript.workParts? (Transcript.workQuery digest bits nonce)
+      = some (Transcript.half digest, bits % 2 ^ 32, nonce) := by
   have hbytes : CompPoly.Bytes.toListLE 4 (bits % 2 ^ 32) = CompPoly.Bytes.toListLE 4 bits := by
     have := CompPoly.Bytes.toListLE_ofListLE (CompPoly.Bytes.toListLE 4 bits)
     rwa [CompPoly.Bytes.length_toListLE, CompPoly.Bytes.ofListLE_toListLE,
       show (256 : ℕ) ^ 4 = 2 ^ 32 by norm_num] at this
-  have hparts : Transcript.workParts? (Transcript.workQuery digest bits nonce)
-      = some (Transcript.half digest, bits % 2 ^ 32, nonce) := by
-    rw [← Transcript.workParts?_workQuery digest (Nat.mod_lt bits (by norm_num)) nonce,
-      Transcript.workQuery, Transcript.workQuery, hbytes]
-  rw [hparts]
-  rfl
+  rw [← Transcript.workParts?_workQuery digest (Nat.mod_lt bits (by norm_num)) nonce,
+    Transcript.workQuery, Transcript.workQuery, hbytes]
+
+/-- The nonce of a proof of work that the log asks for is among `workNonces`. -/
+theorem mem_workNonces {log : blake3.Log} {digest : Block} {bits : ℕ} {nonce : UInt64}
+    (h : (⟨.transcript, Transcript.workQuery digest bits nonce⟩ : blake3.Query) ∈ log.keys) :
+    nonce ∈ workNonces log :=
+  List.mem_filterMap.mpr ⟨_, mem_transcriptInputs.mpr h, by
+    rw [workParts?_workQuery_mod]
+    rfl⟩
 
 /-- The nonces of the proofs of work of the circuit transcript that a log asks for. -/
 def circuitNonces (log : blake3.Log) : List UInt64 :=
@@ -409,5 +413,37 @@ theorem mem_circuitNonces {log : blake3.Log} {seed : Vector UInt8 32} {nonce : U
   List.mem_filterMap.mpr ⟨_, mem_transcriptInputs.mpr h, by
     rw [Transcript.circuitWorkParts?_eq_some_iff.mpr rfl]
     rfl⟩
+
+/-! ## The queries for the weights of a seed -/
+
+/-- Whether the input of a query to the keyed oracle is for the given seed. -/
+def seedIs (seed : Digest) (input : Digest × ℕ) : Bool := decide (input.fst = seed)
+
+/-- Whether a query is to the keyed oracle for a weight of the given seed. -/
+def isSeedQuery (seed : Digest) : blake3.Query → Bool
+  | ⟨.bindingWeights, input⟩ => seedIs seed input
+  | ⟨.transcript, _⟩ => false
+  | ⟨.merkleLeaf, _⟩ => false
+  | ⟨.merkleSaltedLeaf, _⟩ => false
+  | ⟨.merkleNode, _⟩ => false
+
+/-- A log has a query for a weight of a seed exactly when the scan of its queries finds one. -/
+theorem exists_seedQuery_iff {log : blake3.Log} {seed : Digest} :
+    (∃ k : ℕ, (⟨.bindingWeights, (seed, k)⟩ : blake3.Query) ∈ log.keys)
+      ↔ log.keys.any (isSeedQuery seed) = true := by
+  rw [List.any_eq_true]
+  constructor
+  · rintro ⟨k, hk⟩
+    refine ⟨_, hk, ?_⟩
+    change seedIs seed (seed, k) = true
+    simp [seedIs]
+  · rintro ⟨⟨i, input⟩, hmem, h⟩
+    cases i
+    case bindingWeights =>
+      change seedIs seed input = true at h
+      obtain ⟨seed', k⟩ := input
+      obtain rfl : seed' = seed := by simpa [seedIs] using h
+      exact ⟨k, hmem⟩
+    all_goals exact absurd h Bool.false_ne_true
 
 end PQZcash.Hinoki.Composition

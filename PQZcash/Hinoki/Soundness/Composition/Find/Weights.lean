@@ -25,34 +25,10 @@ open PQZcash.Oracle PQZcash.Oracle.OracleSpec PQZcash.Oracle.MultiOracleComp
 open PQZcash.Hinoki.RingSwitch
 open RingSwitchTie
 
-/-- Whether the input of a query to the keyed oracle is for the given seed. -/
-def seedIs (seed : Digest) (input : Digest × ℕ) : Bool := decide (input.fst = seed)
-
-/-- Whether a query is to the keyed oracle for a weight of the given seed. -/
-def isSeedQuery (seed : Digest) : blake3.Query → Bool
-  | ⟨.bindingWeights, input⟩ => seedIs seed input
-  | ⟨.transcript, _⟩ => false
-  | ⟨.merkleLeaf, _⟩ => false
-  | ⟨.merkleSaltedLeaf, _⟩ => false
-  | ⟨.merkleNode, _⟩ => false
-
 /-- A log has a query for a weight of a seed exactly when the scan of its queries finds one. -/
 theorem seedAsked_iff {log : blake3.Log} {seed : Digest} :
-    SeedAsked log seed ↔ log.keys.any (isSeedQuery seed) = true := by
-  rw [List.any_eq_true]
-  constructor
-  · rintro ⟨k, hk⟩
-    refine ⟨_, hk, ?_⟩
-    change seedIs seed (seed, k) = true
-    simp [seedIs]
-  · rintro ⟨⟨i, input⟩, hmem, h⟩
-    cases i
-    case bindingWeights =>
-      change seedIs seed input = true at h
-      obtain ⟨seed', k⟩ := input
-      obtain rfl : seed' = seed := by simpa [seedIs] using h
-      exact ⟨k, hmem⟩
-    all_goals exact absurd h Bool.false_ne_true
+    SeedAsked log seed ↔ log.keys.any (isSeedQuery seed) = true :=
+  exists_seedQuery_iff
 
 /-- Whether a log has a query for a weight of a seed is decided by a scan of its queries. -/
 instance SeedAsked.decidable (log : blake3.Log) (seed : Digest) :

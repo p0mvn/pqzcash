@@ -149,10 +149,13 @@ import PQZcash.Hinoki.Soundness.Composition.Counted
 import PQZcash.Hinoki.Soundness.Composition.Find.Asked
 import PQZcash.Hinoki.Soundness.Composition.Find.Blocks
 import PQZcash.Hinoki.Soundness.Composition.Find.CircuitWork
+import PQZcash.Hinoki.Soundness.Composition.Find.Events
+import PQZcash.Hinoki.Soundness.Composition.Find.Limits
 import PQZcash.Hinoki.Soundness.Composition.Find.Locators
 import PQZcash.Hinoki.Soundness.Composition.Find.Primes
 import PQZcash.Hinoki.Soundness.Composition.Find.Search
 import PQZcash.Hinoki.Soundness.Composition.Find.Sets
+import PQZcash.Hinoki.Soundness.Composition.Find.StageEvents
 import PQZcash.Hinoki.Soundness.Composition.Find.States
 import PQZcash.Hinoki.Soundness.Composition.Find.Weights
 import PQZcash.Hinoki.Soundness.Composition.Find.Work
@@ -6520,3 +6523,55 @@ assert_computable PQZcash.Hinoki.Composition.SeedAsked.decidable
 assert_computable PQZcash.Hinoki.Composition.WeightsHitAt.decidable
 assert_computable PQZcash.Hinoki.Composition.weightsFinder +choice
 assert_computable PQZcash.Hinoki.Composition.Finder.ofWeights +choice
+
+-- The events that are not two equal answers, and the limits (`Composition/Find/Events.lean`,
+-- `StageEvents.lean`, `Limits.lean`). An answer that fits a query before it (a digest that a
+-- proof of work was asked for, a Merkle hash that an earlier query held, a seed or a context
+-- that was used before) is found by a search through the entries of the log; the root that a
+-- query holds is computed by `rootRead`, which is `rootOf`. Whether a limit is met is decided
+-- by running the three tests against the answers of the log from the states that it samples
+-- from (`Limits.LimitMet.decidable`, `limitMetTest`). `+choice` only through what is erased:
+-- the lemma that the finder of a guessed work is given with (`workGuess_iff`), the type of
+-- the finder of a guessed root, which names `rootOf` (the scan runs `rootRead`, pinned
+-- without it), the lemma that the decision of a passed test is given with (`passed_iff`),
+-- and, for the limit of a challenge, the type `Fq2` that the existing `Limits.notElement`
+-- reads.
+assert_axioms PQZcash.Hinoki.Composition.workParts?_workQuery_mod
+assert_axioms PQZcash.Hinoki.Composition.exists_seedQuery_iff
+assert_axioms PQZcash.Hinoki.Composition.transcriptAnswer?_eq_some_iff
+assert_axioms PQZcash.Hinoki.Composition.workAsked_iff
+assert_axioms PQZcash.Hinoki.Composition.workGuess_iff
+assert_axioms PQZcash.Hinoki.Composition.inDigests_iff
+assert_axioms PQZcash.Hinoki.Composition.digestTargetsTest_iff
+assert_axioms PQZcash.Hinoki.Composition.digestGuess_iff
+assert_axioms PQZcash.Hinoki.Composition.commitmentOfInput?_eq
+assert_axioms PQZcash.Hinoki.Composition.rootRead_eq
+assert_axioms PQZcash.Hinoki.Composition.seedGuess_iff
+assert_axioms PQZcash.Hinoki.Composition.contextGuess_iff
+assert_axioms PQZcash.Hinoki.Composition.passed_iff
+assert_axioms PQZcash.Hinoki.Composition.startsRun_iff
+assert_axioms PQZcash.Hinoki.Composition.unusableTest_first
+assert_axioms PQZcash.Hinoki.Composition.shortTest_first
+assert_axioms PQZcash.Hinoki.Composition.limitMetTest_iff
+assert_computable PQZcash.Hinoki.Composition.transcriptAnswer?
+assert_computable PQZcash.Hinoki.Composition.WorkAsked.decidable
+assert_computable PQZcash.Hinoki.Composition.workGuessFinder +choice
+assert_computable PQZcash.Hinoki.Composition.inDigests
+assert_computable PQZcash.Hinoki.Composition.digestTargetsTest
+assert_computable PQZcash.Hinoki.Composition.digestGuessFinder
+assert_computable PQZcash.Hinoki.Composition.commitmentOfInput?
+assert_computable PQZcash.Hinoki.Composition.rootRead
+assert_computable PQZcash.Hinoki.Composition.rootGuessFinder +choice
+assert_computable PQZcash.Hinoki.Composition.leftGuessFinder
+assert_computable PQZcash.Hinoki.Composition.rightGuessFinder
+assert_computable PQZcash.Hinoki.Composition.seedGuessFinder
+assert_computable PQZcash.Hinoki.Composition.contextGuessFinder
+assert_computable PQZcash.Hinoki.Composition.ownRootGuessFinder
+assert_computable PQZcash.Hinoki.Composition.isBadSample
+assert_computable PQZcash.Hinoki.Composition.StartsRun.decidable
+assert_computable PQZcash.Hinoki.Composition.UnusableRun.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.Limits.ChallengeLimit.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.Limits.PrimeLimit.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.Limits.PositionsLimit.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.Limits.LimitMet.decidable +choice
+assert_computable PQZcash.Hinoki.Composition.limitMetTest +choice
