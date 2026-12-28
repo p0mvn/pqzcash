@@ -33,6 +33,7 @@ import PQZcash.Hinoki.Capture.RingSwitch
 import PQZcash.Hinoki.Capture.Verifier
 import PQZcash.Hinoki.Capture.WriteKey
 import PQZcash.Hinoki.Complete.Opening
+import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.Pallas
 import PQZcash.Hinoki.Complete.RingSwitchBinary
@@ -4661,3 +4662,17 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.reconstruct_eraseIdx
 assert_computable PQZcash.Hinoki.Complete.Opening.secondRow
 assert_computable PQZcash.Hinoki.Complete.Opening.secondRoot +choice
 assert_axioms PQZcash.Hinoki.Complete.Opening.secondLevel_honest
+-- The compact mask: an honest prover commits to the data words hidden under its pads, for the
+-- verifier's mixes. The verifier takes the mask off and finds the data again, so the ring
+-- switch's claim of the data (`Packing.PackedHolds`) gives the opening's claim of the committed
+-- message (`Beep.HoldsOf`), whatever the pads, if the claim's weights extend.
+assert_axioms PQZcash.Hinoki.Complete.Opening.allBelow_swapIfInBounds
+assert_axioms PQZcash.Hinoki.Complete.Opening.pad_lt_of_laneMixes
+assert_axioms PQZcash.Hinoki.Complete.Opening.pad_lt_of_lanesMixes
+assert_axioms PQZcash.Hinoki.Complete.Opening.of_visit
+assert_computable PQZcash.Hinoki.Complete.Opening.maskedOf
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_maskedOf
+assert_axioms PQZcash.Hinoki.Complete.Opening.unmask_maskedOf
+assert_computable PQZcash.Hinoki.Complete.Opening.honestMessage
+assert_axioms PQZcash.Hinoki.Complete.Opening.dataOf_honestMessage
+assert_axioms PQZcash.Hinoki.Complete.Opening.holdsOf_honestMessage
