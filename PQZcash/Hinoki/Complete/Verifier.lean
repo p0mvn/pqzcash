@@ -1,4 +1,6 @@
+import PQZcash.Hinoki.Complete.BitSumcheck
 import PQZcash.Hinoki.Complete.LastStages
+import PQZcash.Hinoki.Complete.PallasStage
 import PQZcash.Hinoki.Soundness.Join.RingSwitch.Bitz
 
 /-!
@@ -15,8 +17,13 @@ committed message (`RingSwitch.Join.BitzHolds`).
   left.
 * `Key.verify_accepts_of_bitSumcheck`: for bytes on which the verifier's run through the bit
   sumcheck accepts, if the fifth stage accepts with a claim that holds of the committed message,
-  and the proof's opening stream is the honest prover's for what the fifth stage left, the
-  verifier accepts.
+  and the proof's opening stream is the honest prover's for what the fifth stage left
+  (`OpeningHonest`), the verifier accepts.
+* `Key.verify_accepts_of_start`: the same from the verifier's start on. The third and the fourth
+  stage are `complete-front`'s (`Complete.pallasReduction_complete`,
+  `Complete.bitSumcheck_complete`): if the proof's Pallas stream and bit sumcheck are what their
+  honest provers send and those provers are not stopped, the verifier's run through the bit
+  sumcheck accepts, with the claim that the fifth stage takes (`Bitz.Join.BitSumcheckClaim`).
 
 ## The conditions of the run
 
@@ -31,10 +38,15 @@ not is a condition of its run.
 
 ## What is not proved here
 
-That the stages before the ring switch accept an honest proof on its bytes (the decoding, the
-start, the masked Pallas reduction, the bit sumcheck, the BitZ reduction), and that bytes exist
-whose decoded opening stream is the honest one for what those stages leave: `Key.verify_accepts_of_
-bitSumcheck` takes the verifier's run through the bit sumcheck as given.
+* The fifth stage: `BitzStageAccepts` is a hypothesis, for what the fourth stage leaves.
+* The first two stages: `Key.verify_accepts_of_start` takes that the verifier's start accepts the
+  bytes, with the decoded proof and the transcript. `Complete.Key.startOfBytes_complete` gives it
+  for the encoding of a proof that has the key's shape (`Proof.HasShape`: the lengths of the
+  Pallas and reduction streams, and the range of the opening stream's) and whose nonce passes.
+  That the honest streams have the key's lengths is not proved here.
+* That bytes exist on which all the hypotheses hold at once: the proof's streams are defined from
+  the transcripts of the stages before them, which do not read those streams, but that the
+  verifier's stages do not read the later streams is not proved here.
 -/
 
 namespace PQZcash.Hinoki.Complete
@@ -83,13 +95,49 @@ structure BitzStageAccepts (O : blake3.Tables) (key : Key) (layout : BitzLayout)
   /-- Its claim has a weight for each mask of the transcript of the product tree. -/
   masks : reduction.claim.maskWeights.size = layout.gkr.words
 
+/-- **The proof's opening stream is the honest prover's**, for what the fifth stage left, with what
+the last two stages take of it (`Key.lastStages_accept`): the weights of the packed claim of the
+ring switch's honest run extend, the proof's binding values are the evaluations of the committed
+message hidden under the pads at the binding points, the proof's root is the honest commitment to
+the rows of the code of that message, the opening stream is the honest prover of the ring switch's
+and then the honest prover of the opening's, and the conditions of the two runs hold. -/
+structure OpeningHonest (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) (key : Key)
+    (setup : Setup) (p : Beep.Policy) (message : List F128) (pad : ℕ → F128) (proof : Proof)
+    (reduction : Bitz.Reduction) where
+  /-- The packed claim's weights, extended to the committed message. -/
+  extended : Array F128
+  /-- The salts of the rows of the first level. -/
+  firstSalt : ℕ → Digest
+  /-- The salts of the rows of the second level. -/
+  secondSalt : ℕ → Digest
+  /-- The weights extend. -/
+  extend : Beep.Mask.extend (· * ·) p.maskLayout (Beep.blake3Mixer proof.mixerSeed)
+    Beep.bounds.scales (honestPacked O nonce key setup reduction message proof).weights
+    = .ok extended
+  /-- The binding values are the committed message's evaluations at the binding points. -/
+  binding : Beep.evaluationsAt p ((Beep.bindingPoints p
+      (honestPacked O nonce key setup reduction message proof)).runTables O).points
+    (Opening.honestMessage p proof.mixerSeed pad message) = Beep.bindingClaims proof.bindingValues
+  /-- The root is the honest commitment. -/
+  root : proof.root = Opening.tree O (Opening.rowLeaf O firstSalt
+    (Opening.firstRow p (Opening.honestMessage p proof.mixerSeed pad message)))
+    p.firstSecurity.positions.log2 0
+  /-- The opening stream is the two honest provers'. -/
+  opening : proof.opening = (ringSwitchSent O nonce key setup reduction message proof).bytes
+    ++ (openingSent O nonce p (honestPacked O nonce key setup reduction message proof) extended
+      (Opening.honestMessage p proof.mixerSeed pad message) firstSalt secondSalt).bytes
+  /-- The conditions of the two runs hold. -/
+  ok : (ringSwitchSent O nonce key setup reduction message proof).ok
+    ∧ (openingSent O nonce p (honestPacked O nonce key setup reduction message proof) extended
+      (Opening.honestMessage p proof.mixerSeed pad message) firstSalt secondSalt).ok
+
 /-- **The verifier accepts an honest prover, from its fifth stage on.** Fix the oracles, the honest
 prover's nonces, a key with a layout of the BitZ reduction, a setup for the ring switch and a policy
 that passes the check of its levels, and the committed message. Let the verifier's run through the
 bit sumcheck accept the bytes of a proof, and the fifth stage accept the honest prover with a claim
 that holds of the message (`BitzStageAccepts`). Let the proof's opening stream be the honest
 prover's for what the fifth stage left, under the conditions of the last two stages
-(`Key.lastStages_accept`). Then `Key.verify` accepts the bytes. -/
+(`OpeningHonest`). Then `Key.verify` accepts the bytes. -/
 theorem Key.verify_accepts_of_bitSumcheck (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64)
     {key : Key} {layout : BitzLayout} (hlayoutKey : key.bitz? = some layout) {setup : Setup}
     (hsetup : key.ringSwitchSetup? = some setup) {p : Beep.Policy}
@@ -108,27 +156,8 @@ theorem Key.verify_accepts_of_bitSumcheck (O : blake3.Tables) (nonce : Transcrip
     {through : BitSumcheck.Run} {bits : BitSumcheck.Output}
     (hbits : (key.bitSumcheckOfBytes publicInputs bytes).runTables O = some (.ok through))
     (hbitsOk : through.bits = .ok bits)
-    (h5 : BitzStageAccepts O key layout message through bits) {extended : Array F128}
-    (hextend : Beep.Mask.extend (· * ·) p.maskLayout (Beep.blake3Mixer through.proof.mixerSeed)
-      Beep.bounds.scales
-      (honestPacked O nonce key setup h5.reduction message through.proof).weights = .ok extended)
-    (hbinding : Beep.evaluationsAt p ((Beep.bindingPoints p
-        (honestPacked O nonce key setup h5.reduction message through.proof)).runTables O).points
-      (Opening.honestMessage p through.proof.mixerSeed pad message)
-      = Beep.bindingClaims through.proof.bindingValues)
-    {firstSalt secondSalt : ℕ → Digest}
-    (hroot : through.proof.root = Opening.tree O (Opening.rowLeaf O firstSalt
-      (Opening.firstRow p (Opening.honestMessage p through.proof.mixerSeed pad message)))
-      p.firstSecurity.positions.log2 0)
-    (hopening : through.proof.opening
-      = (ringSwitchSent O nonce key setup h5.reduction message through.proof).bytes
-        ++ (openingSent O nonce p (honestPacked O nonce key setup h5.reduction message through.proof)
-          extended (Opening.honestMessage p through.proof.mixerSeed pad message) firstSalt
-          secondSalt).bytes)
-    (hok : (ringSwitchSent O nonce key setup h5.reduction message through.proof).ok
-      ∧ (openingSent O nonce p (honestPacked O nonce key setup h5.reduction message through.proof)
-        extended (Opening.honestMessage p through.proof.mixerSeed pad message) firstSalt
-        secondSalt).ok) :
+    (h5 : BitzStageAccepts O key layout message through bits)
+    (hopening : OpeningHonest O nonce key setup p message pad through.proof h5.reduction) :
     (key.verify publicInputs bytes).runTables O = true := by
   have hclaim := (RingSwitch.Join.bitzHolds_iff_claimHolds hsetup hlayoutKey h5.reduction.claim
     message).mp h5.holds
@@ -139,8 +168,116 @@ theorem Key.verify_accepts_of_bitSumcheck (O : blake3.Tables) (nonce : Transcrip
     rw [hmasks]
     exact h5.masks
   obtain ⟨output, opening, hswitch, hopen⟩ := Key.lastStages_accept O nonce hsetup hpolicy hlevels
-    hstop hlayout harithmetic hdata hclaim hbinary htriples hsquare pad hextend hbinding hroot
-    hopening hok
+    hstop hlayout harithmetic hdata hclaim hbinary htriples hsquare pad hopening.extend
+    hopening.binding hopening.root hopening.opening hopening.ok
   exact Key.verify_of_stages O hbits hbitsOk h5.accepts hswitch hopen
+
+/-- **The verifier accepts an honest prover, from its third stage on.** Fix the oracles, the honest
+prover's nonces, a key with a layout of the BitZ reduction, a setup for the ring switch and a policy
+that passes the check of its levels, the committed bits and the committed message. Let the
+verifier's start accept the bytes of a proof, with the proof and a transcript. Then:
+
+* the third stage (the masked Pallas reduction) takes what `Complete.pallasReduction_complete`
+  takes: the key's relation has a form for every product, its indices in range and its point
+  selections even, the slots of the committed bits satisfy the relation's equations
+  (`Pallas.EquationsHold`), and the triples of the pads are right; and the honest prover of the
+  stage is not stopped, and the proof's Pallas stream is what it writes;
+* the fourth stage (the bit sumcheck) takes what `Complete.bitSumcheck_complete` takes (the slots
+  among the bits that it counts); and for what the third stage leaves, the honest prover of the
+  stage is not stopped, and the proof's bit sumcheck is what it sends;
+* the fifth stage accepts the honest prover, from what the fourth stage leaves
+  (`BitzStageAccepts`, a hypothesis until the completeness of that stage);
+* the opening stream is the honest prover's for what the fifth stage leaves (`OpeningHonest`),
+  with what the last two stages take of the key and of the committed message.
+
+Then `Key.verify` accepts the bytes. -/
+theorem Key.verify_accepts_of_start (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64)
+    {key : Key} {layout : BitzLayout} (hlayoutKey : key.bitz? = some layout) {setup : Setup}
+    (hsetup : key.ringSwitchSetup? = some setup) {p : Beep.Policy}
+    (hpolicy : key.policy? = some p) (hlevels : p.levelsCheck = true)
+    (hstop : ∀ c, setup.circuit = some c → c.stop ≤ 2 ^ setup.grid.logBits)
+    (hlayout : setup.masks.circuit
+      = setup.circuit.map fun c => MaskLayout.forCircuit (arity c.products))
+    {publicInputs : List (List CompElliptic.Fields.Pasta.Fp)} {bytes : List UInt8}
+    {proof : Proof} {t : Transcript}
+    (hstart : (key.startOfBytes publicInputs bytes).runTables O = some (proof, t))
+    {bit : ℕ → Bool} (hforms : Pallas.ProductsHaveForms key.relation)
+    (hrange : key.relation.inRange = true)
+    (heven : ∀ selection ∈ key.relation.selections.toList,
+      Pallas.Lookup.EvenEquations selection)
+    (hequations : Pallas.EquationsHold key.relation publicInputs
+      (Bitz.Join.slotValues key.relation bit))
+    (hpads : PallasTriples key.relation.pallasLayout (Bitz.Bridge.pallasPad layout bit))
+    (hpallas : ∃ result e', (honestPallasReduction O key publicInputs t
+        (Bitz.Join.slotValues key.relation bit) (Bitz.Bridge.pallasPad layout bit)).result O
+        (honestPallasStart key ((key.relation.batch publicInputs t).runTables O).2)
+        = .ok (result, e') ∧ proof.pallas = e'.bytes)
+    (hslots : Bitz.Bridge.SlotsCounted key.relation layout.grid.logBits fun a =>
+      a < layout.firstBit ∧ a / layout.grid.rows < layout.activeColumns)
+    (hbitsStream : ∀ pallasOut : Pallas.Output,
+      (key.pallasReduction publicInputs proof t).runTables O = .ok pallasOut →
+      ∃ sent t', (honestBitSumcheck O key pallasOut.batch.words layout bit).result O
+          pallasOut.transcript = .ok (sent, t')
+        ∧ proof.bits = honestBits key.relation pallasOut.batch.words layout bit sent.2.1)
+    {message : List F128} (hdata : message.length = p.dataWords)
+    (hbinary : RingSwitch.Join.BinaryHolds setup.circuit setup.masks.witnessWords message)
+    (htriples : ∀ c, setup.circuit = some c →
+      Complete.RingSwitch.TriplesHold
+        (fun k => masksOf setup.masks.witnessWords (wordOf message) (setup.masks.gkr.words + k))
+        (1 + 2 * arity c.products))
+    (hsquare : Complete.RingSwitch.BlindSquared setup message) (pad : ℕ → F128)
+    (h5 : ∀ (through : BitSumcheck.Run) (bits : BitSumcheck.Output),
+      (key.bitSumcheckOfBytes publicInputs bytes).runTables O = some (.ok through) →
+      through.bits = .ok bits →
+      Bitz.Join.BitSumcheckClaim layout through.pallas.claim bits.terminal
+        (honestColumns key.relation through.pallas.batch.words layout bit).toList bit →
+      BitzStageAccepts O key layout message through bits)
+    (hopening : ∀ (through : BitSumcheck.Run) (bits : BitSumcheck.Output)
+      (stage : BitzStageAccepts O key layout message through bits),
+      OpeningHonest O nonce key setup p message pad through.proof stage.reduction) :
+    (key.verify publicInputs bytes).runTables O = true := by
+  -- The third stage.
+  obtain ⟨result, e', hhonest, hstream⟩ := hpallas
+  obtain ⟨pallasOut, hpallasRun, hclaim⟩ : ∃ pallasOut,
+      (key.pallasReduction publicInputs proof t).runTables O = .ok pallasOut
+        ∧ Bitz.Join.PallasClaim key.relation layout pallasOut bit := by
+    rcases pallasReduction_complete O key publicInputs proof t layout bit hforms hrange heven
+        hequations hpads with ⟨result', e'', out, hhonest', hrun, hclaim⟩ | ⟨s, hhonest', -⟩
+    · have heq := hhonest.symm.trans hhonest'
+      simp only [Except.ok.injEq, Prod.mk.injEq] at heq
+      have hproof : ({ proof with pallas := e''.bytes } : Proof) = proof := by
+        rw [← heq.2, ← hstream]
+      rw [hproof] at hrun
+      exact ⟨out, hrun, hclaim⟩
+    · rw [hhonest] at hhonest'
+      exact absurd hhonest' (by simp)
+  -- The fourth stage.
+  obtain ⟨sent, t', hbitsHonest, hbitsEq⟩ := hbitsStream pallasOut hpallasRun
+  obtain ⟨bitsOut, hbitsRun, hbitsClaim⟩ : ∃ bitsOut,
+      (key.bitSumcheck pallasOut.batch.words proof pallasOut.transcript).runTables O = .ok bitsOut
+        ∧ Bitz.Join.BitSumcheckClaim layout pallasOut.claim bitsOut.terminal
+          (honestColumns key.relation pallasOut.batch.words layout bit).toList bit := by
+    rcases bitSumcheck_complete O key layout bit pallasOut proof hlayoutKey hslots hclaim with
+      ⟨mixes, rounds, point, t'', out, hhonest', hrun, hclaim'⟩ | ⟨s, hhonest', -⟩
+    · have heq := hbitsHonest.symm.trans hhonest'
+      simp only [Except.ok.injEq, Prod.mk.injEq] at heq
+      obtain ⟨sentBits, hsentBits⟩ : ∃ sentBits,
+          sentBits = honestBits key.relation pallasOut.batch.words layout bit rounds := ⟨_, rfl⟩
+      rw [← hsentBits] at hrun
+      have hproof : ({ proof with bits := sentBits } : Proof) = proof := by
+        rw [heq.1] at hbitsEq
+        rw [hsentBits, ← hbitsEq]
+      rw [hproof] at hrun
+      exact ⟨out, hrun, hclaim'⟩
+    · rw [hbitsHonest] at hhonest'
+      exact absurd hhonest' (by simp)
+  -- The verifier through the fourth stage.
+  have hthrough : (key.bitSumcheckOfBytes publicInputs bytes).runTables O
+      = some (.ok { proof := proof, pallas := pallasOut, bits := .ok bitsOut }) := by
+    rw [Key.runTables_bitSumcheckOfBytes, Key.runTables_pallasOfBytes, hstart]
+    simp only [Option.map_some, hpallasRun, Except.map, hbitsRun]
+  have stage := h5 _ bitsOut hthrough rfl hbitsClaim
+  exact Key.verify_accepts_of_bitSumcheck O nonce hlayoutKey hsetup hpolicy hlevels hstop hlayout
+    hdata hbinary htriples hsquare pad hthrough rfl stage (hopening _ _ stage)
 
 end PQZcash.Hinoki.Complete

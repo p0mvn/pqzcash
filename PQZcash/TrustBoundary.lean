@@ -5085,6 +5085,10 @@ assert_axioms PQZcash.Hinoki.Complete.Key.lastStages_accept
 -- and the opening stream is the honest prover's, `Key.verify` accepts.
 assert_axioms PQZcash.Hinoki.Complete.Key.verify_of_stages
 assert_axioms PQZcash.Hinoki.Complete.Key.verify_accepts_of_bitSumcheck
+-- From the verifier's start on: the third and the fourth stage by `complete-front`'s theorems, the
+-- fifth as the named hypothesis, the last two by `Key.lastStages_accept`, with the conditions of the
+-- last two in one structure (`OpeningHonest`).
+assert_axioms PQZcash.Hinoki.Complete.Key.verify_accepts_of_start
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 
