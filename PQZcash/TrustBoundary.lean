@@ -36,6 +36,7 @@ import PQZcash.Hinoki.Capture.WriteKeyWitness
 import PQZcash.Hinoki.Complete.BeepStream
 import PQZcash.Hinoki.Complete.BitSumcheck
 import PQZcash.Hinoki.Complete.Opening
+import PQZcash.Hinoki.Complete.OpeningConditions
 import PQZcash.Hinoki.Complete.OpeningExchange
 import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningMerkle
@@ -5057,6 +5058,15 @@ assert_axioms PQZcash.Hinoki.Complete.Opening.honest_exchange
 assert_computable PQZcash.Hinoki.Complete.Opening.startOf
 assert_axioms PQZcash.Hinoki.Complete.Opening.runExchange_accepts
 assert_axioms PQZcash.Hinoki.Complete.Opening.Key.beepOpening_accepts
+-- The conditions of the opening's completeness for a key: the levels of its policy (a computed
+-- check, passed by the two small keys and by a key that passes the comparison with the Recovery
+-- key's numbers), and the claim's weights extend if the proof's bytes find every scale.
+assert_computable PQZcash.Hinoki.Beep.Policy.levelsCheck
+assert_axioms PQZcash.Hinoki.Beep.Policy.levelsCheck_iff
+assert_axioms PQZcash.Hinoki.Complete.Opening.smallKey_levelsCheck
+assert_axioms PQZcash.Hinoki.Complete.Opening.falseKey_levelsCheck
+assert_axioms PQZcash.Hinoki.Complete.Opening.levelsCheck_of_hasCounts
+assert_axioms PQZcash.Hinoki.Complete.Opening.extend_of_findsScalesOf
 
 /-! ## That a proof has one encoding (`PQZcash/Hinoki/Encoding.lean`, `Encoding/`) -/
 

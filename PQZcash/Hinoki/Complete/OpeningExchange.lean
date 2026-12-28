@@ -32,8 +32,9 @@ of the data words (`Packing.PackedHolds`).
 
 That the claim's weights extend (`Mask.extend`) is a hypothesis: it is the verifier's own test, and
 it holds of the weights that the ring switch leaves if BLAKE3's mixer finds each scale within the
-four reads of the verifier's bound. That the two levels of a key's policy have a power of two of
-positions and ask for one position at least is a hypothesis about the policy.
+four reads of the verifier's bound (`extend_of_findsScalesOf` gives it from `Key.FindsScalesOf`).
+That the two levels of a key's policy have a power of two of positions and ask for one position at
+least is a computed check of the policy (`Policy.levelsCheck`).
 -/
 
 namespace PQZcash.Hinoki.Complete.Opening
@@ -456,21 +457,37 @@ theorem runExchange_accepts (O : blake3.Tables) (nonce : Transcript → ℕ → 
   rw [hres]
   exact ⟨_, rfl⟩
 
+/-! ## The opening of a key -/
+
+/-- **The levels of a policy fit the honest prover's queries**: each level has a power of two of
+positions, and asks for one position at least. -/
+def _root_.PQZcash.Hinoki.Beep.Policy.levelsCheck (p : Policy) : Bool :=
+  p.firstSecurity.positions == 2 ^ p.firstSecurity.positions.log2
+    && decide (0 < p.firstSecurity.queries)
+    && p.secondSecurity.positions == 2 ^ p.secondSecurity.positions.log2
+    && decide (0 < p.secondSecurity.queries)
+
+/-- **What the check of the levels says.** -/
+theorem _root_.PQZcash.Hinoki.Beep.Policy.levelsCheck_iff (p : Policy) :
+    p.levelsCheck = true ↔
+      p.firstSecurity.positions = 2 ^ p.firstSecurity.positions.log2
+        ∧ 0 < p.firstSecurity.queries
+        ∧ p.secondSecurity.positions = 2 ^ p.secondSecurity.positions.log2
+        ∧ 0 < p.secondSecurity.queries := by
+  simp only [Policy.levelsCheck, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, and_assoc]
+
 /-- **The opening of a key accepts an honest prover's stream.** For a key with a policy, let the
 ring switch's claim hold of the data words that the prover holds (`Packing.PackedHolds`), as many
 as the policy has, and let the claim's weights extend with BLAKE3's mixer within the verifier's
 four reads of a scale. The prover commits to the data hidden under its pads
 (`honestMessage`); the claim's root is the honest commitment to the rows of the code of that
 message, and its binding values are that message's evaluations at the binding points. For a policy
-whose two levels have a power of two of positions and ask for one position at least, if the stream
-is what the honest prover writes and the conditions of its run hold, the verifier's opening
+that passes the check of its levels (`Policy.levelsCheck`), if the stream is what the honest
+prover writes and the conditions of its run hold, the verifier's opening
 (`Key.beepOpening`, with `F128.mulFast`) accepts. -/
 theorem Key.beepOpening_accepts (O : blake3.Tables) (nonce : Transcript → ℕ → UInt64) {key : Key}
-    {p : Policy} (hpolicy : key.policy? = some p)
-    (hpow1 : p.firstSecurity.positions = 2 ^ p.firstSecurity.positions.log2)
-    (hq1 : 0 < p.firstSecurity.queries)
-    (hpow2 : p.secondSecurity.positions = 2 ^ p.secondSecurity.positions.log2)
-    (hq2 : 0 < p.secondSecurity.queries) {claim : PackedClaim} {extended : Array F128}
+    {p : Policy} (hpolicy : key.policy? = some p) (hlevels : p.levelsCheck = true)
+    {claim : PackedClaim} {extended : Array F128}
     (hextend : Mask.extend (· * ·) p.maskLayout (blake3Mixer claim.mixerSeed) bounds.scales
       claim.weights = .ok extended)
     (pad : ℕ → F128) {data : List F128} (hdata : data.length = p.dataWords)
@@ -490,6 +507,7 @@ theorem Key.beepOpening_accepts (O : blake3.Tables) (nonce : Transcript → ℕ 
       (honestMessage p claim.mixerSeed pad data) firstSalt secondSalt
       (startOf p claim extended.toList)).ok) :
     ∃ output, (key.beepOpening claim stream).runTables O = some (.ok output) := by
+  obtain ⟨hpow1, hq1, hpow2, hq2⟩ := (Policy.levelsCheck_iff p).mp hlevels
   obtain ⟨hlength, hholds⟩ := holdsOf_honestMessage hextend pad hdata hpacked
   obtain ⟨output, hrun⟩ := runExchange_accepts O nonce hextend
     (Key.lanesLog_add_le_of_policy? hpolicy) hpow1 hq1 hpow2 hq2 hlength hholds hbinding hroot
