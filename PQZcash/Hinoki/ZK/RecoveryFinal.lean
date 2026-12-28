@@ -331,9 +331,9 @@ circuit of Hinoki: `hread`, `hcirc` and `hrel` below.
   revision of the Rust has all of them. The step list, the profile, the geometry of `2 ^ 15`
   words, the 414 sites, `recoveryBits` and the bound `29853` of `hwords` are read at
   `aebabca8`. The hash suite is that of `8fd5d966`. The reject of a zero coin and the public
-  check are those of the branch `hinoki-zk-placement-s`, whose changes are not committed. At
-  `8fd5d966` no production key has the geometry of `2 ^ 15` words or satisfies `hwords`
-  (`notes/rust-change.md`, C3; `notes/rust-drift.md`, section 2).
+  check are those of a local branch of the Rust, not published. At `8fd5d966` no production
+  key has the geometry of `2 ^ 15` words or satisfies `hwords` (`notes/rust-change.md`, C3;
+  `notes/rust-drift.md`, section 2).
 
 ## Hypotheses
 
@@ -404,8 +404,8 @@ the Rust for the items on the schedule and on the transcript.
   pruned check `Prune.goodCheckPruned` with the reject of a zero coin. The pruned check is the
   test of the public predicate `Prune.GoodSPruned`, in which the singles of level 1 whose
   value functional is an opened row of level 1 are not tested. The Rust at the pinned
-  revision `aebabca8` has no such check and no pin solve, and makes one attempt. The branch
-  `hinoki-zk-placement-s` has the check (`pcs/beep/public_check.rs`), run by the prover only
+  revision `aebabca8` has no such check and no pin solve, and makes one attempt. A local branch
+  of the Rust, not published, has the check (`pcs/beep/public_check.rs`), run by the prover only
   and for keys with the placement S, and a test of equal binding points in place of the pin
   solve (`notes/rust-placement-s.md`, sections 4 and 9). The model still has no statement
   about a verifier.
@@ -413,12 +413,12 @@ the Rust for the items on the schedule and on the transcript.
   in which a fold challenge or a batching scalar of the opening is zero (`CompactS.zeroBad`,
   `LayoutS.H0`): `94` coins at Recovery, `7` fold challenges and `87` batching scalars
   (`GoodProb.recovery_h0Count`). The DEEP points, the binding points and the positions are not
-  tested. The local Rust branch `hinoki-zk-placement-s`, whose changes are not committed,
-  rejects the same coins, in its prover and in its verifier (`Transcript::coins`,
-  `pcs/beep/mod.rs`), so the model and that branch agree on which coins are rejected. The
-  pinned revision `aebabca8` rejected only a zero first fold challenge
-  (`pcs/beep/mod.rs:839-841`). The agreement is a reading: no theorem compares `zeroBad` with
-  the Rust, and the development has no statement about the decision of a verifier.
+  tested. A local branch of the Rust, not published, rejects the same coins, in its prover and
+  in its verifier (`Transcript::coins`, `pcs/beep/mod.rs`), so the model and that branch agree
+  on which coins are rejected. The pinned revision `aebabca8` rejected only a zero first fold
+  challenge (`pcs/beep/mod.rs:839-841`). The agreement is a reading: no theorem compares
+  `zeroBad` with the Rust, and the development has no statement about the decision of a
+  verifier.
 * The profile. `Profile.recovery [2, 3, 4, 5, 3]` has the counts of the pinned key read off a
   fixture. The split of the 17 terminal factors into the 5 groups `[2, 3, 4, 5, 3]` is a
   guess, and the column width `columnBits = 58` is inferred from the fixture and not computed

@@ -63,8 +63,12 @@ The theorems are `joinSplit2_attempt_fail_tier2_prob_le`, `joinSplit2_attempt_fa
 with `orchardRecovery_`, `saplingRecovery_` and `joinSplit5_`. The columns without a hypothesis
 rest on the bounds of `PruneStructAny.lean`, through
 `Prune.joinSplit2_coinFreeBadPruned_tier2_prob_le` and its siblings (`KeyOpeningComplete.lean`);
-they are proved upper bounds, not the rate of the check, which was not measured at these keys.
-The conditional columns use `Prune.joinSplit2_extraWide_prob_le` and its siblings.
+they are proved upper bounds, not the rate of the check. A local branch of the Rust, not
+published, measured its check at these four keys: 0 failures in 1,602 real openings and in
+100,000 random tapes per key, a one-sided 95% bound of `3.0 · 10⁻⁵`
+(`notes/rust-placement-s-tz.md`, section 4.2). That is a measurement, not a proof, and no
+theorem ties the check of the Rust to the check of the model. The conditional columns use
+`Prune.joinSplit2_extraWide_prob_le` and its siblings.
 
 **The conditional columns are kept apart, in theorems whose names end in `_indep_prob_le` and
 whose docstrings begin with CONDITIONAL.** `Prune.CoinFreeIndepPruned` is a hypothesis about

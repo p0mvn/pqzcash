@@ -3130,6 +3130,7 @@ assert_axioms PQZcash.Hinoki.ZK.WorkChainLayout.q₂_ne_q₃
 assert_axioms PQZcash.Hinoki.ZK.WorkChainLayout.openShape
 assert_axioms PQZcash.Hinoki.ZK.WorkChainLayout.openShape_weave
 assert_computable PQZcash.Hinoki.ZK.rustWorkChains
+assert_axioms PQZcash.Hinoki.ZK.rustWorkChains_head_nil
 assert_axioms PQZcash.Hinoki.ZK.rustWorkChains_valid
 assert_axioms PQZcash.Hinoki.ZK.Recovery.recovery_model_rom_full_work_run_successOnly_finite_security
 assert_axioms PQZcash.Hinoki.ZK.Recovery.recovery_model_rom_full_work_rust_run_successOnly_finite_security
@@ -3679,9 +3680,9 @@ assert_axioms PQZcash.Hinoki.ZK.Prune.recovery_goodCheckPruned_fail_pins_indep_p
 -- Revisions: the statement is about a composite of three readings of the Rust, and no revision of
 -- the Rust has all of them. The step list, the profile, the geometry of `2^15` words, the 414
 -- sites, `recoveryBits` and the bound `29853` of `hwords` are read at `aebabca8`; the hash suite is
--- that of `8fd5d966`; the reject of a zero coin and the public check are those of the branch
--- `hinoki-zk-placement-s`, whose changes are not committed. At `8fd5d966` no production key has
--- the geometry of `2^15` words or satisfies `hwords`.
+-- that of `8fd5d966`; the reject of a zero coin and the public check are those of a local branch
+-- of the Rust, not published. At `8fd5d966` no production key has the geometry of `2^15` words or
+-- satisfies `hwords`.
 -- Not charged: the weights of the cell bindings are a free argument `bindWeight` of the model that
 -- asks no oracle; the Rust expands them from a public seed by the block function of the squeezes.
 assert_computable PQZcash.Hinoki.ZK.Recovery.recoveryBitsList

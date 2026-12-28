@@ -278,7 +278,8 @@ production keys (`KeyProfiles.lean`).
   order, `cbits.length` searches of the compact proof with the bits `cbits` and `nc` searches
   of the circuit transcript. `T` is not shown to be the schedule of any prover of the Rust.
 * `hO : OpenSized …`: the sizes of the opening at `G` with the caps `K₀`, `K₁`. It is proved at
-  each geometry of `KeyOpeningFull.lean` (`KeyOpeningSites.lean`).
+  the four Recovery keys of `KeyOpening.lean` and at the key switch of `KeyOpeningFull.lean`
+  (`KeyOpeningSites.lean`), and at `2 ^ 15` words (`RecoverySites.lean`).
 
 The other hypotheses: `hall₀`, every header of `R₀` is the header of some blocks; `hq`, level
 1 opens a position; `hser`, `hserO`, `hstmt`, `hhead`, `hhdr`, `hhdrO₁`, `hhdrO₂`, `hframe`, the
@@ -1511,8 +1512,7 @@ Where each number is read from.
   policy at the ladder `4-7~12-11` with every word occupied (`policyBits_keySwitch`); the
   formulas were read at `9e958c4c`, where the occupied words are the code dimension.
 * The placement `keySwitchS` with its region of 2048 words, the reject of a zero coin and the
-  public check: the design, and the branch `hinoki-zk-placement-s`, whose changes are not
-  committed.
+  public check: the design, and a local branch of the Rust, not published.
 * The sites of the opening, the step list of a profile and the decoder: readings at
   `aebabca8`, with the geometry and the profile as parameters.
 * The hash suite: `8fd5d966`.

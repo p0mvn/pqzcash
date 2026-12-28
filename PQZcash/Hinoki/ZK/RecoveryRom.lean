@@ -43,10 +43,10 @@ first fold challenge (`pcs/beep/mod.rs:839-841`), and makes one attempt. The the
 statements about that Rust.
 
 `zeroBad` rejects a zero among every fold challenge and every batching scalar of the opening:
-the coins of `LayoutS.H0`, `94` at Recovery (`GoodProb.recovery_h0Count`). The local Rust
-branch `hinoki-zk-placement-s`, whose changes are not committed, rejects the same coins, in
-its prover and in its verifier (`Transcript::coins`, `pcs/beep/mod.rs`). No theorem compares
-the two. The development has no statement about the decision of a verifier.
+the coins of `LayoutS.H0`, `94` at Recovery (`GoodProb.recovery_h0Count`). A local branch of
+the Rust, not published, rejects the same coins, in its prover and in its verifier
+(`Transcript::coins`, `pcs/beep/mod.rs`). No theorem compares the two. The development has no
+statement about the decision of a verifier.
 
 ## Why the interactive error is zero
 
