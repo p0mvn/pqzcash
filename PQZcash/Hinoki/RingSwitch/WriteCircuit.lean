@@ -1052,7 +1052,8 @@ theorem read?_section (c : Relation.Binary.Circuit) (h : c.Fits) (start : ℕ)
     have hnil : c.derived.length = 0 := by
       simp only [Relation.Binary.Circuit.hasDerived, Bool.not_eq_false', List.isEmpty_iff] at hd
       simp [hd]
-    obtain ⟨f1, f2, f3, f4, f5, f6, f7, f8, f9⟩ := tail_facts c h start hs "bitz-binary-circuit-v1".toUTF8
+    obtain ⟨f1, f2, f3, f4, f5, f6, f7, f8, f9⟩ :=
+      tail_facts c h start hs "bitz-binary-circuit-v1".toUTF8
     simp only [hd] at f1 f2 f3 f4 f5 f6 f7 f8 f9
     rw [← hwrite] at f1 f2 f3 f4 f5 f6 f7 f8 f9
     have hv2 : hasTag c.write 0 "bitz-binary-circuit-v2" = false := by

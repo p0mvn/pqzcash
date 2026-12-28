@@ -106,6 +106,7 @@ import PQZcash.Hinoki.Soundness.BinaryGates.Equality
 import PQZcash.Hinoki.Soundness.BinaryGates.Gates
 import PQZcash.Hinoki.Soundness.BinaryGates.Pass
 import PQZcash.Hinoki.Soundness.BinaryGates.Sumcheck
+import PQZcash.Hinoki.Soundness.BinaryGates.Written
 import PQZcash.Hinoki.Soundness.BitSumcheck
 import PQZcash.Hinoki.Soundness.Bound
 import PQZcash.Hinoki.Soundness.Bound.KeyNumbers
@@ -233,6 +234,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Steps
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Terms
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Tied
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Witness
+import PQZcash.Hinoki.Soundness.Composition.Verifier.Written
 import PQZcash.Hinoki.Soundness.Composition.Work
 import PQZcash.Hinoki.Soundness.Composition.WorkTest
 import PQZcash.Hinoki.Soundness.Johnson
@@ -5498,6 +5500,32 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.bitzStageTies_own
 assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_thrice
 assert_axioms PQZcash.Hinoki.Composition.Recovery.error_le_of_pairs
 assert_axioms PQZcash.Hinoki.Composition.Recovery.lt_error
+-- The gates and the bindings that the sixth stage reads of a binary circuit that halo2 wrote are
+-- the structure's (`PQZcash/Hinoki/Soundness/BinaryGates/Written.lean`), and so the binary half
+-- of the soundness theorem's relation is a statement about the structure
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/Written.lean`).
+assert_computable PQZcash.Hinoki.Relation.Binary.Wire.value
+assert_computable PQZcash.Hinoki.Relation.Binary.Affine.value
+assert_computable PQZcash.Hinoki.Relation.Binary.deriveValues
+assert_computable PQZcash.Hinoki.Relation.Binary.Gate.error
+assert_computable PQZcash.Hinoki.Relation.Binary.Circuit.slotValues
+assert_computable PQZcash.Hinoki.Relation.Binary.Circuit.slotAddress
+assert_computable PQZcash.Hinoki.Composition.Witness.placedBinaryStage
+assert_axioms PQZcash.Hinoki.RingSwitch.wires_bytes
+assert_axioms PQZcash.Hinoki.RingSwitch.wiresTagged_bytes
+assert_axioms PQZcash.Hinoki.RingSwitch.wiresPlain_bytes
+assert_axioms PQZcash.Hinoki.RingSwitch.form_bytes
+assert_axioms PQZcash.Hinoki.RingSwitch.derive_bytes
+assert_axioms PQZcash.Hinoki.RingSwitch.reads_bytes
+assert_axioms PQZcash.Hinoki.RingSwitch.readGates_error
+assert_axioms PQZcash.Hinoki.RingSwitch.gatesHold_iff
+assert_axioms PQZcash.Hinoki.RingSwitch.bindingsHold_iff
+assert_axioms PQZcash.Hinoki.Composition.binaryHolds_iff_written
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallBinary_stage
+assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinaryStage_fits
+assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinaryStage_stage
+assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinaryStage_holds_iff
+assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_binaryHolds_iff
 
 /-! ## Knowledge soundness: the message given by an extractor -/
 
