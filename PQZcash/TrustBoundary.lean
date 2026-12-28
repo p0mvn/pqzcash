@@ -6314,20 +6314,23 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_tauLead
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_joinLead
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_fourLead
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plays_seedLead
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.runTables_checkWork_congr
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.runTables_sample_congr
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.block_congr
 -- Which states a lead leads to, decided by a replay against canon from the exchange rebuilt
 -- from the state (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/ReplayLeads.lean`).
--- `+choice` where the test runs against `canon`, which is pinned so for `==` on `List UInt8`.
+-- `+choice` where a test is taken at `canon`, which is pinned so for `==` on `List UInt8`.
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.startOf
-assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.leaves +choice
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.leaves
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.lastEntries_of_append
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.take_of_append
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.exists_of_leaves
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.leaves_of_result
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.result_startOf
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.leaves_bytes
-assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.plainTest +choice
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.plainTest
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plainTest_iff
-assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.plainReach? +choice
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.plainReach?
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.plainReach?_iff
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.nonceOf
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.nonceOf_afterWork
@@ -6336,11 +6339,12 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.result_challenge
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.of_bitzNonce_work
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.result_bitzNonce
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.nonce_eq_of_afterBlock
-assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.workLeaves +choice
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.workLeaves
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.workTest +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.workTest_iff
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.workReach? +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.workReach?_iff
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.LeadReplay.ofPlays
 -- The computed twins of the families whose lead replays, with no hypothesis
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/ReplayFamilies.lean`).
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.tauReach? +choice
