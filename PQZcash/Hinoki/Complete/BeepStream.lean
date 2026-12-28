@@ -28,6 +28,7 @@ namespace PQZcash.Hinoki.Complete.BeepStream
 open PQZcash.Fields
 open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
 open PQZcash.Hinoki.Beep
+open PQZcash.Hinoki.Bitz (fieldBytes fieldOfBytes_fieldBytes)
 open CompPoly.Bytes
 
 /-! ## Provers -/
@@ -169,7 +170,7 @@ theorem honest_fields (O : blake3.Tables) (xs : List F128) :
   have hlen : ∀ m ∈ xs.map fieldBytes, m.length = 16 := by
     intro m hm
     obtain ⟨x, -, rfl⟩ := List.mem_map.mp hm
-    exact Stream.length_fieldBytes x
+    exact Bitz.length_fieldBytes x
   have h := honest_pieces O (xs.map fieldBytes) hlen e trivial rest
   rw [List.length_map] at h
   simp only [Prover.pieces] at h

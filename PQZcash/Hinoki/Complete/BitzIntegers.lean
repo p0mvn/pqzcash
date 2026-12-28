@@ -504,8 +504,7 @@ theorem terminalHolds_of_holds {layout : BitzLayout} {bit : ℕ → Bool}
     (hrounds : t.roundWeights.length ≤ 2 * layout.grid.logBits) :
     Bridge.TerminalHolds layout bit t (columns.map (·.toNat)) := by
   unfold BitSumcheck.Terminal.Holds at h
-  rw [Join.dot_roundPads layout bit _ hrounds, Join.differences_eq, Join.dot_map_range,
-    ← Join.dataTable_eq] at h
+  rw [Join.dot_roundPads layout bit _ hrounds, Join.differences_eq, Join.dot_map_range] at h
   rw [Bridge.TerminalHolds, Bridge.dataAt_eq_eval layout bit t.point hpoint hactive]
   rw [List.length_map]
   exact h

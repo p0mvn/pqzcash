@@ -484,7 +484,7 @@ theorem honestProof_hasShape (O : blake3.Tables) {key : Key} (P : Composition.Ke
     (hpads : PallasTriples key.relation.pallasLayout
       (Bitz.Bridge.pallasPad P.layout (Composition.bitsOfMessage P message)))
     (hbitzTriples : ∀ k < P.layout.grid.logRows + 1,
-      MaskTriples (Bitz.ProductTree.clip (Bitz.ProductTree.maskWords P.layout.grid)
+      Bitz.TriplesHold (Bitz.ProductTree.clip (Bitz.ProductTree.maskWords P.layout.grid)
           (masksOf P.layout.endWord (wordOf message)))
         (2 * (Bitz.layerRounds P.layout.grid).sum + 6 * k)) {shape : ProofShape}
     (hshape : key.proofShape? = some shape)
@@ -752,12 +752,12 @@ theorem Key.verify_accepts_honest (O : blake3.Tables) {key : Key} (P : Compositi
     (hpads : PallasTriples key.relation.pallasLayout
       (Bitz.Bridge.pallasPad P.layout (Composition.bitsOfMessage P message)))
     (htriples : ∀ circuit, P.setup.circuit = some circuit →
-      Complete.RingSwitch.TriplesHold
+      Bitz.TriplesHold
         (fun k => masksOf P.setup.masks.witnessWords (wordOf message) (P.setup.masks.gkr.words + k))
         (1 + 2 * arity circuit.products))
     (hsquare : Complete.RingSwitch.BlindSquared P.setup message)
     (hbitzTriples : ∀ k < P.layout.grid.logRows + 1,
-      MaskTriples (Bitz.ProductTree.clip (Bitz.ProductTree.maskWords P.layout.grid)
+      Bitz.TriplesHold (Bitz.ProductTree.clip (Bitz.ProductTree.maskWords P.layout.grid)
           (masksOf P.layout.endWord (wordOf message)))
         (2 * (Bitz.layerRounds P.layout.grid).sum + 6 * k)) {shape : ProofShape}
     (hshape : key.proofShape? = some shape) (hshapeFits : shapeFits shape = true)

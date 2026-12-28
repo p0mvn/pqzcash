@@ -154,7 +154,7 @@ theorem pallasAt?_complete {key : Key} {step : Pallas.Batch → Pallas.Step α} 
       = B.2.history ++ [.absorbed "masked Pallas circuit reduction v2".toUTF8.toList] := rfl
   obtain ⟨seed, hseed⟩ := start_eq_startState hstart
   have hbatchP : start.history <+: B.2.history := by
-    rw [hB, batch_state, history_afterChallenges]
+    rw [hB, transcript_batch, history_afterChallenges]
     exact List.prefix_append _ _
   have hmidS : mid.transcript.history <+: s.history := by
     rw [hsh]
@@ -218,7 +218,7 @@ theorem pallasAt?_complete {key : Key} {step : Pallas.Batch → Pallas.Step α} 
     rw [streamAfter, hdrop, absorbedBytes_append, hreadEq]
     rfl
   have hctxB : B.2.context = start.context := by
-    rw [hB, batch_state, context_afterChallenges]
+    rw [hB, transcript_batch, context_afterChallenges]
   have hrunC := (hrep B.1).replays O _ _ _ (by
       show OrdinaryContext (B.2.absorb _).context
       rw [Transcript.absorb]

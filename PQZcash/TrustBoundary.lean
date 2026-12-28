@@ -589,12 +589,14 @@ assert_axioms PQZcash.Hinoki.Relation.digest_eq
 
 -- What a key fixes: the layouts that key generation derives from its compiled circuit, its grid
 -- and its frame (`PQZcash/Hinoki/Layout.lean`, `PQZcash/Hinoki/Beep/Policy.lean`), and with them
--- the shape of a proof. Decoding for a key is decoding at that shape.
+-- the shape of a proof. Decoding for a key is decoding at that shape. The layout of the BitZ
+-- reduction is on the key's grid.
 assert_computable PQZcash.Hinoki.Key.dataWords?
 assert_computable PQZcash.Hinoki.Key.policy?
 assert_computable PQZcash.Hinoki.Key.proofShape?
 assert_computable PQZcash.Hinoki.Key.decodeProof? +choice
 assert_axioms PQZcash.Hinoki.Key.decodeProof?_eq_some_iff
+assert_axioms PQZcash.Hinoki.Key.logBits_of_bitz?
 
 -- The verifier for a key, to its first proof of work: the check of the public inputs, the start,
 -- and before them the decoding. An accepted run is an accepted decoding, check and start, and
@@ -698,6 +700,14 @@ assert_axioms PQZcash.Hinoki.Key.runTables_bitzOfBytes
 -- was computed before: it is the verifier's claim.
 assert_computable PQZcash.Hinoki.Bitz.claimOfWith +choice
 assert_axioms PQZcash.Hinoki.Bitz.claimOfWith_eq
+
+-- The 16 bytes of an element of the field with `2 ^ 128` elements, which the stages after this
+-- one absorb and an honest prover writes. They spell the element, and 16 bytes are the bytes of
+-- the element that they spell.
+assert_computable PQZcash.Hinoki.Bitz.fieldBytes
+assert_axioms PQZcash.Hinoki.Bitz.length_fieldBytes
+assert_axioms PQZcash.Hinoki.Bitz.fieldOfBytes_fieldBytes
+assert_axioms PQZcash.Hinoki.Bitz.fieldBytes_fieldOfBytes
 
 -- The bound on the candidates of a prime, which the Rust does not have, only refuses: a larger
 -- bound changes nothing that is accepted, in the exchange and in the stage.
@@ -1030,6 +1040,17 @@ assert_axioms PQZcash.Hinoki.BitWeights.Coordinates.toField_ofField
 assert_axioms PQZcash.Hinoki.BitWeights.Coordinates.toField_mul
 assert_axioms PQZcash.Hinoki.BitWeights.Coordinates.toField_add
 assert_axioms PQZcash.Hinoki.BitWeights.toField_weightAt
+-- More of the coordinates, which the proofs about the weights take: the difference, the multiple
+-- by an element of the prime field and the one are the field's, the table of a point of `k`
+-- coordinates has `2 ^ k` entries, each from the table of the point with a coordinate less, and
+-- the vertex of the cube at an address is the point whose coordinates are the address's bits.
+assert_axioms PQZcash.Hinoki.BitWeights.Coordinates.toField_sub
+assert_axioms PQZcash.Hinoki.BitWeights.Coordinates.toField_scale
+assert_axioms PQZcash.Hinoki.BitWeights.Coordinates.toField_one
+assert_axioms PQZcash.Hinoki.BitWeights.eqTable_append
+assert_axioms PQZcash.Hinoki.BitWeights.size_eqTable
+assert_axioms PQZcash.Hinoki.BitWeights.getD_eqTable_append
+assert_computable PQZcash.Hinoki.BitWeights.vertex +choice
 
 -- The fp64 bit sumcheck for a key, compared with a run: its transcript, and the five parts of
 -- its claim. The run through the fourth stage has the run through the third.
@@ -1182,7 +1203,6 @@ assert_axioms PQZcash.Hinoki.BitSumcheck.length_rounds_of_exchange
 assert_axioms PQZcash.Hinoki.Key.exchange_of_bitSumcheckWithin
 assert_axioms PQZcash.Hinoki.Key.batched_or_mem_of_bitSumcheckWithin
 assert_axioms PQZcash.Hinoki.Key.batched_or_mem_of_bitSumcheck
-assert_axioms PQZcash.Hinoki.Key.logBits_of_bitz?
 
 -- The gate sumcheck of the masked Pallas reduction (`PQZcash/Hinoki/Soundness/Pallas.lean`).
 -- The claim after a round of `gateRounds`, at the pads, is the value at the challenge of the
@@ -1577,8 +1597,6 @@ assert_axioms PQZcash.Hinoki.Bitz.Bridge.columnSum_congr
 -- every other bit 0. So the sum over the bits of the grid, each with the weight that the
 -- verifier computes at its vertex, is the mixed claim of the bridge, if the slots are among
 -- the bits that the sumcheck counts (`SlotsCounted`, a hypothesis).
-assert_axioms PQZcash.Hinoki.Bitz.Bridge.size_eqTable
-assert_axioms PQZcash.Hinoki.Bitz.Bridge.getD_eqTable_append
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.toField_getD_eqTable_bits
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.tableWeight_of_bits
 assert_axioms PQZcash.Hinoki.Bitz.Bridge.integerAt_testBit
@@ -2113,7 +2131,6 @@ assert_axioms PQZcash.Hinoki.Bitz.Join.sized_of_runs
 -- what the bit sumcheck's lemma takes: the two write the same table of bits, the same pads of
 -- the rounds and the same hidden columns. The claim that the rounds start from is the mixed
 -- claim of the bridge, for slots that are among the bits that the sumcheck counts.
-assert_axioms PQZcash.Hinoki.Bitz.Join.dataTable_eq
 assert_axioms PQZcash.Hinoki.Bitz.Join.clearColumns_eq
 assert_axioms PQZcash.Hinoki.Bitz.Join.columnValues_eq
 assert_axioms PQZcash.Hinoki.Bitz.Join.differences_eq
@@ -2592,11 +2609,14 @@ assert_computable PQZcash.Hinoki.Composition.afterChallenges
 assert_computable PQZcash.Hinoki.Composition.challengeBlocks
 assert_computable PQZcash.Hinoki.Composition.challengeQueries
 assert_computable PQZcash.Hinoki.Composition.pointState
+assert_computable PQZcash.Hinoki.Composition.inputsMessages +choice
 assert_computable PQZcash.Hinoki.Composition.startState +choice
+assert_axioms PQZcash.Hinoki.Composition.context_afterChallenges
 assert_axioms PQZcash.Hinoki.Composition.getElem?_challengeBlocks
 assert_axioms PQZcash.Hinoki.Composition.mem_challengeQueries
 assert_axioms PQZcash.Hinoki.Composition.sampleLoop
 assert_axioms PQZcash.Hinoki.Composition.batch_of_challengeBlocks
+assert_axioms PQZcash.Hinoki.Composition.transcript_batch
 assert_axioms PQZcash.Hinoki.Composition.start_eq_startState
 assert_axioms PQZcash.Hinoki.Composition.pointData_eq
 assert_axioms PQZcash.Hinoki.Composition.ncard_pointSets_le
@@ -2866,13 +2886,11 @@ assert_axioms PQZcash.Hinoki.Composition.recorded_pallasFinishPrefix
 -- the same batch and the same transcript. The public inputs are read from the header, the
 -- batch is a function of the answers to the samples of its point, and the exchange is
 -- recorded. The states inside the stage are not treated there.
-assert_computable PQZcash.Hinoki.Composition.columnMessages +choice
 assert_axioms PQZcash.Hinoki.Composition.cells_of_header
 assert_axioms PQZcash.Hinoki.Composition.publicInputs_eq_of_prefixes
 assert_axioms PQZcash.Hinoki.Composition.start_eq_of_prefixes
 assert_axioms PQZcash.Hinoki.Composition.runTables_forIn_congr
 assert_axioms PQZcash.Hinoki.Composition.batch_eq_of_blocks
-assert_axioms PQZcash.Hinoki.Composition.transcript_batch
 assert_axioms PQZcash.Hinoki.Composition.blocks_eq_of_prefixes
 assert_axioms PQZcash.Hinoki.Composition.pallasReduction_recorded
 assert_axioms PQZcash.Hinoki.Composition.valid_of_pallasReduction
@@ -3662,8 +3680,6 @@ assert_axioms PQZcash.Hinoki.Composition.BitzTie.contextGuess_le
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.Leaves.unique
 assert_computable PQZcash.Hinoki.Composition.BitzTie.inputsOfCircuit +choice
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.inputsOfCircuit_eq
-assert_axioms PQZcash.Hinoki.Composition.BitzTie.context_afterChallenges
-assert_axioms PQZcash.Hinoki.Composition.BitzTie.grows_pallasReduction
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.circuit_of_run
 assert_axioms PQZcash.Hinoki.Composition.BitzTie.circuitAt_eq
 assert_computable PQZcash.Hinoki.Composition.BitzTie.inputsAt +choice
@@ -3796,7 +3812,6 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.queries_eq
 -- term: each batch has `Round.setSize` points at most, and the quotient is the round's error.
 -- The points of a fold in their set make the log of any computation that asks the exchange's
 -- queries bad in the class.
-assert_axioms PQZcash.Hinoki.Composition.Opening.fieldBytes_fieldOfBytes
 assert_axioms PQZcash.Hinoki.Composition.Opening.afterBlock_eq_sampledWith
 assert_axioms PQZcash.Hinoki.Composition.Opening.blockOf_add
 assert_axioms PQZcash.Hinoki.Composition.Opening.blockQueries_add
@@ -5059,8 +5074,6 @@ assert_axioms PQZcash.Hinoki.Complete.BitzExchange.result_honestInteger
 assert_computable PQZcash.Hinoki.Complete.BitzExchange.honestIntegers
 assert_axioms PQZcash.Hinoki.Complete.BitzExchange.Mirror.integers
 assert_axioms PQZcash.Hinoki.Complete.BitzExchange.Outcome.integers
-assert_computable PQZcash.Hinoki.Complete.BitzExchange.fieldBytes
-assert_axioms PQZcash.Hinoki.Complete.BitzExchange.fieldOfBytes_fieldBytes
 assert_computable PQZcash.Hinoki.Complete.BitzExchange.honestField
 assert_axioms PQZcash.Hinoki.Complete.BitzExchange.Mirror.field
 assert_axioms PQZcash.Hinoki.Complete.BitzExchange.result_honestField
@@ -5207,7 +5220,6 @@ assert_axioms PQZcash.Hinoki.Complete.Stream.honest_absorb
 assert_computable PQZcash.Hinoki.Complete.Stream.Prover.write
 assert_axioms PQZcash.Hinoki.Complete.Stream.honest_read
 assert_computable PQZcash.Hinoki.Complete.Stream.Prover.field
-assert_axioms PQZcash.Hinoki.Complete.Stream.length_fieldBytes
 assert_axioms PQZcash.Hinoki.Complete.Stream.honest_field
 assert_computable PQZcash.Hinoki.Complete.Stream.Prover.sample
 assert_axioms PQZcash.Hinoki.Complete.Stream.bytes_sample
@@ -5593,7 +5605,6 @@ assert_axioms PQZcash.Hinoki.Composition.queryBound_game
 -- and the key check reports it.
 assert_computable PQZcash.Hinoki.Composition.Recovery.hasBoundBits
 assert_axioms PQZcash.Hinoki.Composition.Recovery.bitz?_of_ringSwitchSetup?
-assert_axioms PQZcash.Hinoki.Composition.Recovery.logBits_of_bitz?
 assert_axioms PQZcash.Hinoki.Composition.Recovery.sum_ownQueries_eq
 
 -- The binary circuit as halo2 holds it, and its writer
@@ -5622,7 +5633,6 @@ assert_axioms PQZcash.Hinoki.Composition.Witness.smallBinary_fits
 assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinary_section
 assert_axioms PQZcash.Hinoki.Composition.Witness.placedBinary_fits
 assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_written
-assert_axioms PQZcash.Hinoki.Composition.Witness.smallKey_exportKey_written
 -- The groups of the gate sumcheck as halo2 makes them (`Layout::new`), and that
 -- `Relation.gateGroups` is that (`PQZcash/Hinoki/Relation/WriteGroups.lean`).
 assert_computable PQZcash.Hinoki.Relation.halo2GateGroups
@@ -6108,7 +6118,6 @@ assert_computable PQZcash.Hinoki.Composition.equationsAt +choice
 assert_computable PQZcash.Hinoki.Composition.cellOf? +choice
 assert_axioms PQZcash.Hinoki.Composition.cellOf?_cellBytes
 assert_axioms PQZcash.Hinoki.Composition.mapM_cellOf?_cellBytes
-assert_computable PQZcash.Hinoki.Composition.inputsMessages +choice
 assert_computable PQZcash.Hinoki.Composition.inputsParses +choice
 assert_axioms PQZcash.Hinoki.Composition.mem_inputsParses
 assert_computable PQZcash.Hinoki.Composition.sampledBlock?
@@ -6363,8 +6372,6 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightsAcceptReplay_eq
 -- The replay through the weights of the bound bits, with answers that solve the target
 -- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/BindingReplay.lean`,
 -- `BindingLeads.lean`).
-assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.fieldOfBytes_fieldBytes'
-assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.length_fieldBytes'
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightBlock
 assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.weightTables +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.weightTables_transcript
@@ -6600,7 +6607,6 @@ assert_axioms PQZcash.Hinoki.Composition.queries_bind_of_noQuery
 assert_axioms PQZcash.Hinoki.Composition.NoQuery.forIn_array
 assert_axioms PQZcash.Hinoki.Composition.canon_challengeQueries
 assert_axioms PQZcash.Hinoki.Composition.queries_batch
-assert_axioms PQZcash.Hinoki.Composition.batch_state
 assert_axioms PQZcash.Hinoki.Composition.runTables_batch_canon
 assert_axioms PQZcash.Hinoki.Composition.runTables_start_canon
 

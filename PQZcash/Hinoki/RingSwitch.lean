@@ -93,11 +93,7 @@ open CompPoly CompPoly.Bytes CompPoly.DelimitedCodec
 open PQZcash.Fields
 open PQZcash.Oracle PQZcash.Oracle.MultiOracleComp
 open PQZcash.Hinoki.Step (refuse)
-open Bitz (Exchange)
-
-/-- The 16 bytes of an element of the field with `2 ^ 128` elements, least significant first
-(`F128::to_bytes`). -/
-def fieldBytes (x : F128) : List UInt8 := toListLE 16 x.toBitVec.toNat
+open Bitz (Exchange fieldBytes)
 
 /-! ## The parts of the exchange -/
 

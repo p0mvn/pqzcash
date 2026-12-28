@@ -273,16 +273,6 @@ theorem Outcome.integers (O : blake3.Tables) (width bound : ℕ) :
       h w (List.mem_cons_of_mem _ hwm)) fun rest e2 hrest =>
         Outcome.of_ok (Step.result_pure _ O e2) (by rw [hrest])
 
-/-- The 16 bytes of a field element, least significant first (`F128::to_bytes`). -/
-def fieldBytes (v : F128) : List UInt8 := toListLE 16 v.toBitVec.toNat
-
-/-- The 16 bytes of a field element spell it (`Bitz.fieldOfBytes`). -/
-theorem fieldOfBytes_fieldBytes (v : F128) : fieldOfBytes (fieldBytes v) = v := by
-  unfold fieldOfBytes fieldBytes
-  rw [ofListLE_toListLE_of_lt (by have := v.toBitVec.isLt; norm_num at this ⊢; omega)]
-  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  rfl
-
 /-- The prover sends a field element. -/
 def honestField (v : F128) : Bitz.Step F128 :=
   honestBytes (fieldBytes v) >>= fun bytes => Pure.pure (fieldOfBytes bytes)

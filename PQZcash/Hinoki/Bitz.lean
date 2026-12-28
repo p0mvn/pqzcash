@@ -142,6 +142,36 @@ that they are, least significant byte first, is the coefficient of `X ^ i` (`F12
 def fieldOfBytes (bytes : List UInt8) : F128 :=
   BF128Ghash.ofBitVec (BitVec.ofNat 128 (ofListLE bytes))
 
+/-- The 16 bytes of an element of the field with `2 ^ 128` elements, least significant first
+(`F128::to_bytes`). -/
+def fieldBytes (x : F128) : List UInt8 := toListLE 16 x.toBitVec.toNat
+
+/-- An element of the field is written in 16 bytes. -/
+theorem length_fieldBytes (x : F128) : (fieldBytes x).length = 16 := length_toListLE _ _
+
+/-- The 16 bytes of an element spell the element. -/
+theorem fieldOfBytes_fieldBytes (x : F128) : fieldOfBytes (fieldBytes x) = x := by
+  have hlt : x.toBitVec.toNat < 256 ^ 16 := by
+    have h := x.toBitVec.isLt
+    have h256 : (256 : ℕ) ^ 16 = 2 ^ 128 := by norm_num
+    rw [h256]
+    exact h
+  rw [fieldOfBytes, fieldBytes, ofListLE_toListLE_of_lt hlt, BitVec.ofNat_toNat,
+    BitVec.setWidth_eq, BF128Ghash.ofBitVec_toBitVec]
+
+/-- An element has one spelling: the 16 bytes of the element that 16 bytes spell are those
+bytes. -/
+theorem fieldBytes_fieldOfBytes {bytes : List UInt8} (hlength : bytes.length = 16) :
+    fieldBytes (fieldOfBytes bytes) = bytes := by
+  have hlt : ofListLE bytes < 2 ^ 128 := by
+    have h := ofListLE_lt bytes
+    rw [hlength] at h
+    exact h.trans_eq (by norm_num)
+  have hlist := toListLE_ofListLE bytes
+  rw [hlength] at hlist
+  change toListLE 16 (BitVec.ofNat 128 (ofListLE bytes)).toNat = bytes
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt, hlist]
+
 /-- Read a field element: a message of 16 bytes (`Exchange::field`). -/
 def field : Step F128 := read 16 >>= fun bytes => Pure.pure (fieldOfBytes bytes)
 
