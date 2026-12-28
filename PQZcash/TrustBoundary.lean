@@ -285,6 +285,7 @@ import PQZcash.Hinoki.Soundness.Composition.Verifier.Reading
 import PQZcash.Hinoki.Soundness.Composition.Verifier.Reduction
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Binary
+import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.BindingFamilies
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.BindingLeads
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.BindingReplay
 import PQZcash.Hinoki.Soundness.Composition.Verifier.RingSwitch.Blocks
@@ -6404,6 +6405,18 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.of_bindingLead
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.getD_append_cons
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bindingLead_parts
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bindingLeadReplay
+-- The computed twins of the families through the weights of the bound bits
+-- (`PQZcash/Hinoki/Soundness/Composition/Verifier/RingSwitch/BindingFamilies.lean`).
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.boundConstant_empty
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.binaryTarget
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.binaryTarget_eq
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.claimOf
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.binaryOf
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.betaReplay
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.betaReach? +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.betaReach?_iff
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.betaAcceptOf +choice
+assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.betaAcceptOf_eq
 -- The generic finders (`Hinoki/Transcript/Decode.lean`, `Composition/Find/`). The state of a
 -- query is read from its bytes by functions that are computed: the inverse of
 -- `Transcript.encode`, and from it the valid state whose digest a query asks for, the valid
