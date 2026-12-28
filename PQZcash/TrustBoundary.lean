@@ -7011,8 +7011,8 @@ assert_axioms PQZcash.Hinoki.Composition.not_exists_mem_nil_event
 -- search on the computed twin of each class's argument, moved to the class by `Finder.ofIff`, so
 -- the specifications stand only in the property. The classes by name (`BitzClass`), listed in
 -- the order of the stage's ties (`bitzStageTies_ways`), and the stage's one event
--- (`bitzStageTies_extra`, `contextGuessFinder`). `bitzClassFinder`, at `bitzReading`, is not
--- computed until `bitzReading` is. The `+choice` is that of `find-a`'s searches (`workFinder`,
+-- (`bitzStageTies_extra`, `contextGuessFinder`); `bitzClassFinder` is the finder of each class
+-- at `bitzReading`. The `+choice` is that of `find-a`'s searches (`workFinder`,
 -- `primesFinder`) and of the twins (Mathlib's `Nat.minFac`, CompPoly's ring of `F128`).
 assert_computable PQZcash.Hinoki.Composition.BitzTie.primesClassFinder +choice
 assert_computable PQZcash.Hinoki.Composition.BitzTie.blockWayFinder +choice
@@ -7034,8 +7034,8 @@ assert_axioms PQZcash.Hinoki.Composition.exists_mem_map_bad
 
 -- find-b2: the fifth stage's two finders (`Find/Bitz.lean`): its classes, joined over the names
 -- of `bitzClasses` (`bitzWaysPlaced`, for a reading that is a parameter), and its one event
--- (`bitzStageExtraFinder`). `bitzStageWaysFinder`, at `bitzReading`, is not computed until
--- `bitzReading` is. The `+choice` of the event's finder is that of the proof that moves it to the
+-- (`bitzStageExtraFinder`); `bitzStageWaysFinder` is the first at `bitzReading`. The `+choice`
+-- of the event's finder is that of the proof that moves it to the
 -- list of events (in the `Finder`'s proof fields); nothing computed calls `Classical.choice`.
 assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzWaysPlaced +choice
 assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzStageExtraFinder +choice
@@ -7201,7 +7201,12 @@ assert_axioms PQZcash.Hinoki.Composition.Recovery.verifyWithin_soundness_read_br
 
 -- find-b2: the fifth stage's reading is computed. The inputs of the reduction are those that the
 -- replay of the third and the fourth stage reads back from the circuit transcript (`leaves?`,
--- `Bitz/InputsAt.lean`), so `inputsOfCircuit`, `inputsAt` and `bitzReading` are computed. The
--- `+choice` is that of `leaves?` (pinned `+choice` by `find-b1`); nothing computed calls
--- `Classical.choice`.
+-- `Bitz/InputsAt.lean`), so `inputsOfCircuit`, `inputsAt`, `bitzReading`, the sixth stage's
+-- `claimAsk` and `sixthReading`, and the fifth stage's finders at its reading are computed. The
+-- `+choice` is that of `leaves?` (pinned `+choice` by `find-b1`), and of the twins and searches
+-- for the finders; nothing computed calls `Classical.choice`.
 assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzReading +choice
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.claimAsk +choice
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.sixthReading +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzClassFinder +choice
+assert_computable PQZcash.Hinoki.Composition.BitzTie.bitzStageWaysFinder +choice
