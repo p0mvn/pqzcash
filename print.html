@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "rust";
             const default_dark_theme = "rust";
-            window.path_to_searchindex_js = "searchindex-b4467051.js";
+            window.path_to_searchindex_js = "searchindex-308bec3d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-c17c8261.js"></script>
@@ -329,7 +329,7 @@ the soundness statement of Akita over Pasta with commitments over <span class="k
   Flock/Binius-style binary-field family; and BitZ, each with ARC accumulation and with its own
   recursion. Two hash-based schemes are one proof with no accumulation: Hinoki, a measured prototype
   of BitZ with BEEP behind Halo 2's circuits, and Tanuki, an estimated variant of it with Kishu's
-  arithmetization. A further experimental draft is a hybrid of Flock over Boolean circuits with Akita commitments over its 128‑bit field. This is commit <a href="https://github.com/zcash/pqzcash/commit/07a073a5753a5c74faa36f1405ee923a7f86e890"><code>07a073a</code></a> of the model.</p>
+  arithmetization. A further experimental draft is a hybrid of Flock over Boolean circuits with Akita commitments over its 128‑bit field. This is commit <a href="https://github.com/zcash/pqzcash/commit/8ff32fca848e85a85680b5c8626802457134373e"><code>8ff32fc</code></a> of the model.</p>
 
   
 <div class="top">
@@ -388,6 +388,11 @@ the soundness statement of Akita over Pasta with commitments over <span class="k
         <option value="recovery_shared2">a transaction with 2 Ironwood recovery inputs under one key</option>
         <option value="recovery_shared4">a transaction with 4 Ironwood recovery inputs under one key</option>
         <option value="ironwood_joinsplit" selected="">an IronwoodJoinSplit: 2 Ironwood notes in under one key, 2 out</option>
+        <option value="ironwood_joinsplit_5x5">an IronwoodJoinSplit: 5 Ironwood notes in under one key, 5 out</option>
+        <option value="ironwood_joinsplit_7x7">an IronwoodJoinSplit: 7 Ironwood notes in under one key, 7 out</option>
+        <option value="ijs_with_bonsai_lite">an IronwoodJoinSplit with Bonsai Lite auth: 2 Ironwood notes in under one key, 2 out</option>
+        <option value="ijs_with_bonsai_lite_5x5">an IronwoodJoinSplit with Bonsai Lite auth: 5 Ironwood notes in under one key, 5 out</option>
+        <option value="ijs_with_bonsai_lite_7x7">an IronwoodJoinSplit with Bonsai Lite auth: 7 Ironwood notes in under one key, 7 out</option>
         <option value="sprout_recovery">a SproutRecovery: 2 Sprout notes in</option>
         <option value="sapling_recovery">a SaplingRecovery: 2 Sapling notes in</option>
         <option value="orchard_recovery">an OrchardRecovery: 2 Orchard notes in</option>
@@ -404,6 +409,7 @@ the soundness statement of Akita over Pasta with commitments over <span class="k
         <option value="bonsai_sha2">a Bonsai verifier with SHA-256 and SHA-512 in place of BLAKE2s and BLAKE2b</option>
         <option value="bonsai_blake3">a Bonsai verifier with BLAKE3 in place of BLAKE2s</option>
         <option value="bonsai_blake2b">a Bonsai verifier with BLAKE2b in place of BLAKE2s</option>
+        <option value="bonsai_lite">a Bonsai Lite verifier (<!--fig:bonsai_lite_blake2s_compressions-->327<!--/fig--> BLAKE2s and <!--fig:bonsai_lite_blake2b_compressions-->48<!--/fig--> BLAKE2b compressions)</option>
         <option value="zoodles_preimage">Zoodles: 2 inputs by BLAKE3 preimage, 2 outputs</option>
         <option value="zoodles_leansphincs_blake3">Zoodles: 2 inputs by leanSPHINCS (BLAKE3), 2 outputs</option>
         <option value="zoodles_leansphincs_blake2s">Zoodles: 2 inputs by leanSPHINCS (BLAKE2s), 2 outputs</option>
@@ -743,6 +749,12 @@ the soundness statement of Akita over Pasta with commitments over <span class="k
 <ul>
     
 <li>an IronwoodJoinSplit, the default: two Ironwood notes in under one key, and two out;</li>
+
+    
+<li>an IronwoodJoinSplit of five notes in and five out, or of seven and seven;</li>
+
+    
+<li>an IronwoodJoinSplit with Bonsai Lite auth, at each of those three sizes;</li>
 
     
 <li>a SproutRecovery, a SaplingRecovery, or an OrchardRecovery: two notes of that pool
@@ -2857,7 +2869,7 @@ the soundness statement of Akita over Pasta with commitments over <span class="k
 
   
 <p><!--guard:window_choice_gains:e457c9-->Of
-  the <!--fig:window_choice_apps-->18<!--/fig--> applications with such multiplications,
+  the <!--fig:window_choice_apps-->23<!--/fig--> applications with such multiplications,
   <!--fig:window_choice_wider_zk-->7<!--/fig--> take wider windows at their best configuration with zero knowledge, and gain
   up to <!--fig:window_choice_gain_zk_pct_max-->3.1<!--/fig-->% over the circuit's own windows. Without zero
   knowledge the gain is at most <!--fig:window_choice_gain_plain_pct_max-->6.0<!--/fig-->%. With zero knowledge the single recovery
@@ -3849,6 +3861,8 @@ configuration from a frontier.</p>
 
 <tr><td>A Bonsai verifier with BLAKE3 for BLAKE2s</td><td>hashes alone</td><td style="text-align: right">13.8 million</td><td style="text-align: right">0</td><td style="text-align: right">1.95 s</td><td style="text-align: right">80 kbytes</td><td style="text-align: right">608 ms</td></tr>
 
+<tr><td>A Bonsai Lite verifier</td><td>hashes alone</td><td style="text-align: right">6.73 million</td><td style="text-align: right">0</td><td style="text-align: right">0.964 s</td><td style="text-align: right">73 kbytes</td><td style="text-align: right">304 ms</td></tr>
+
 <tr><td>A leanSPHINCS verifier with BLAKE3</td><td>hashes alone</td><td style="text-align: right">3.16 million</td><td style="text-align: right">0</td><td style="text-align: right">0.463 s</td><td style="text-align: right">66 kbytes</td><td style="text-align: right">150 ms</td></tr>
 
 <tr><td>A leanSPHINCS verifier with BLAKE2s</td><td>hashes alone</td><td style="text-align: right">4.52 million</td><td style="text-align: right">0</td><td style="text-align: right">0.674 s</td><td style="text-align: right">73 kbytes</td><td style="text-align: right">218 ms</td></tr>
@@ -3883,6 +3897,8 @@ profile’s grinding.</p>
 <tr><td>A Bonsai verifier</td><td>hashes alone</td><td style="text-align: right">790 ms</td><td style="text-align: right">0 ms</td><td style="text-align: right">730 ms</td><td style="text-align: right">548 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">2,214 ms</td></tr>
 
 <tr><td>A Bonsai verifier with BLAKE3 for BLAKE2s</td><td>hashes alone</td><td style="text-align: right">689 ms</td><td style="text-align: right">0 ms</td><td style="text-align: right">637 ms</td><td style="text-align: right">478 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">1,950 ms</td></tr>
+
+<tr><td>A Bonsai Lite verifier</td><td>hashes alone</td><td style="text-align: right">337 ms</td><td style="text-align: right">0 ms</td><td style="text-align: right">312 ms</td><td style="text-align: right">234 ms</td><td style="text-align: right">65 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">964 ms</td></tr>
 
 <tr><td>A leanSPHINCS verifier with BLAKE3</td><td>hashes alone</td><td style="text-align: right">158 ms</td><td style="text-align: right">0 ms</td><td style="text-align: right">146 ms</td><td style="text-align: right">110 ms</td><td style="text-align: right">33 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">463 ms</td></tr>
 
@@ -3948,6 +3964,130 @@ is of a proof with zero knowledge.</li>
 <li>A circuit’s counts come from the prototype’s compiler. Counts taken from this study’s own
 accounting of bits and multiplications would be a further approximation.</li>
 </ul>
+<h2 id="in-the-zakura-repository"><a class="header" href="#in-the-zakura-repository">In the Zakura repository</a></h2>
+<p>The prototype has moved to the repository zakura-core/common. This section is of that repository at
+revision <!--fig:zakura_revision-->b3d85e74b4a8<!--/fig-->, with the patches that <a href="#the-statements-sizes-and-times-in-the-zakura-repository">Regenerating the
+Study’s
+Numbers</a>
+describes. There the join-split’s tree is hashed with BLAKE2s-256, and so are the prover’s own
+messages. The patches add BLAKE3 for both as an alternative, a tree of 30 levels, and join-splits of
+other sizes. The revisions that the rest of this page measures are earlier ones, so the times here
+are not to be set beside the times there.</p>
+<h3 id="what-a-statement-occupies"><a class="header" href="#what-a-statement-occupies">What a statement occupies</a></h3>
+<p>The opening’s layout is a power of two of packed words, of 128 bits each. The masked message
+is <!--fig:zakura_pad_words-->2,048<!--/fig--> pad words and then the statement’s words, and a
+layout holds a statement if both fit. The table has the largest IronwoodJoinSplit that each layout
+holds, with the words that it occupies and its proof’s size. A proof’s size varies by about half a
+kbyte from run to run.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">15</span></span></span></span></span></span></span></span></span></span></span></span> words</th><th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span> words</th><th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span></span></span></span></span></span></span></span></span> words</th></tr>
+</thead>
+<tbody>
+<tr><td>BLAKE2s, 32 levels</td><td><!--fig:zakura_plain_blake2s_32_15-->none<!--/fig--></td><td><!--fig:zakura_plain_blake2s_32_16-->4×4, 56,512 words, 69.2 kbytes<!--/fig--></td><td><!--fig:zakura_plain_blake2s_32_17-->9×9, 120,425 words, 82.1 kbytes<!--/fig--></td></tr>
+<tr><td>BLAKE2s, 30 levels</td><td><!--fig:zakura_plain_blake2s_30_15-->2×2, 30,426 words, 63.4 kbytes<!--/fig--></td><td><!--fig:zakura_plain_blake2s_30_16-->4×4, 55,531 words, 68.8 kbytes<!--/fig--></td><td><!--fig:zakura_plain_blake2s_30_17-->9×9, 118,218 words, 81.5 kbytes<!--/fig--></td></tr>
+<tr><td>BLAKE3, 32 levels</td><td><!--fig:zakura_plain_blake3_32_15-->2×2, 28,616 words, 62.4 kbytes<!--/fig--></td><td><!--fig:zakura_plain_blake3_32_16-->4×4, 51,915 words, 67.5 kbytes<!--/fig--></td><td><!--fig:zakura_plain_blake3_32_17-->10×10, 121,717 words, 82.6 kbytes<!--/fig--></td></tr>
+<tr><td>BLAKE3, 30 levels</td><td><!--fig:zakura_plain_blake3_30_15-->2×2, 28,265 words, 62.4 kbytes<!--/fig--></td><td><!--fig:zakura_plain_blake3_30_16-->5×5, 62,671 words, 70.6 kbytes<!--/fig--></td><td><!--fig:zakura_plain_blake3_30_17-->10×10, 119,961 words, 81.9 kbytes<!--/fig--></td></tr>
+</tbody>
+</table>
+</div>
+<p>The 2×2 with BLAKE2s and 32 levels is <!--fig:zakura_plain_blake2s_over-->196<!--/fig--> words over
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">15</span></span></span></span></span></span></span></span></span></span></span></span>, and the 5×5 with BLAKE3 and 32 levels is <!--fig:zakura_plain_blake3_over-->61<!--/fig-->
+words over <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span>. A level of one path is <!--fig:zakura_level_words_blake2s-->122.5<!--/fig-->
+words with BLAKE2s and <!--fig:zakura_level_words_blake3-->87.8<!--/fig--> with BLAKE3.</p>
+<p>The repository also has a statement that it calls its payment statement. It is an IronwoodJoinSplit
+with Bonsai Lite auth alone: a Bonsai Lite signature authorizes it in place of the spending key. Its
+signature check occupies <!--fig:zakura_signature_words-->31,364<!--/fig--> words more than the
+derivation that it replaces, whatever the number of notes. This study’s <a href="#the-ironwoodjoinsplit-with-bonsai-lite-auth">IronwoodJoinSplit with
+Bonsai Lite auth</a> allows either
+authorization in one statement. So it also derives the keys from a spending key, which
+adds <!--fig:zakura_sk_words-->1,177<!--/fig--> words at up to 9 notes here, and it selects between
+the two sets of keys. The selection is not built, and is not counted here. The next table is of the
+statement with Bonsai Lite auth and that derivation, before the selection.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span> words</th><th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span></span></span></span></span></span></span></span></span> words</th><th><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">18</span></span></span></span></span></span></span></span></span></span></span></span> words</th></tr>
+</thead>
+<tbody>
+<tr><td>BLAKE2s, 32 levels</td><td><!--fig:zakura_both_blake2s_32_16-->2×2, 63,457 words, 71.5 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake2s_32_17-->7×7, 127,378 words, 83.0 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake2s_32_18-->9×9, 152,964 words, 86.2 kbytes<!--/fig--></td></tr>
+<tr><td>BLAKE2s, 30 levels</td><td><!--fig:zakura_both_blake2s_30_16-->2×2, 62,966 words, 70.4 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake2s_30_17-->7×7, 125,661 words, 82.9 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake2s_30_18-->9×9, 150,756 words, 85.5 kbytes<!--/fig--></td></tr>
+<tr><td>BLAKE3, 32 levels</td><td><!--fig:zakura_both_blake3_32_16-->2×2, 61,159 words, 70.4 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_32_17-->7×7, 119,335 words, 82.0 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_32_18-->10×10, 154,256 words, 86.6 kbytes<!--/fig--></td></tr>
+<tr><td>BLAKE3, 30 levels</td><td><!--fig:zakura_both_blake3_30_16-->2×2, 60,807 words, 69.8 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_30_17-->7×7, 118,105 words, 81.7 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_30_18-->10×10, 152,499 words, 86.6 kbytes<!--/fig--></td></tr>
+</tbody>
+</table>
+</div>
+<p>The two smaller layouts hold the same sizes
+throughout. <!--guard:zakura_either_two_and_seven:a4a566-->For every hash and depth, the largest is
+2×2 in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span> words and 7×7 in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span></span></span></span></span></span></span></span></span>.<!--/guard--> The 2×2 with BLAKE2s and 32 levels
+has <!--fig:zakura_both_spare-->31<!--/fig--> words to spare.</p>
+<h3 id="the-masks-limit-on-the-largest-layout"><a class="header" href="#the-masks-limit-on-the-largest-layout">The mask’s limit on the largest layout</a></h3>
+<p>The opening’s policy refuses parameters under which it would disclose more values than the mask has
+pad words. What it discloses is 16 values for each query of the first level, 7 for each of the
+second, a few for each fold, and the final message. With folds of 16 and 8 the final message is the
+occupied length over 128. <!--guard:zakura_mask_whole_domain:f0ca02-->Up to <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span></span></span></span></span></span></span></span></span> words the
+join-split’s profile accepts the whole domain.<!--/guard--> A full domain of <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span></span></span></span></span></span></span></span></span> words
+discloses <!--fig:zakura_views_17-->1,926<!--/fig--> values. At <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">18</span></span></span></span></span></span></span></span></span></span></span></span> words the final message
+alone would approach the pad words, and the profile
+accepts <!--fig:zakura_accepted_profile0-->156,032<!--/fig--> occupied words
+of <!--fig:zakura_domain_18-->260,096<!--/fig-->. That is why the last column above stops where it
+does. Other profiles accept more. The table has what each accepts at <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">18</span></span></span></span></span></span></span></span></span></span></span></span> words, and the largest
+statement with either authorization that it then holds.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Profile</th><th>Accepts</th><th>BLAKE2s, 32 levels</th><th>BLAKE2s, 30 levels</th><th>BLAKE3, 32 levels</th><th>BLAKE3, 30 levels</th></tr>
+</thead>
+<tbody>
+<tr><td>The join-split’s own</td><td><!--fig:zakura_accepted_profile0-->156,032<!--/fig--></td><td><!--fig:zakura_both_blake2s_32_18-->9×9, 152,964 words, 86.2 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake2s_30_18-->9×9, 150,756 words, 85.5 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_32_18-->10×10, 154,256 words, 86.6 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_30_18-->10×10, 152,499 words, 86.6 kbytes<!--/fig--></td></tr>
+<tr><td>A second fold of 16</td><td><!--fig:zakura_accepted_profile1-->234,496<!--/fig--></td><td><!--fig:zakura_both_blake2s_32_profile1-->15×15, 230,124 words, 89.2 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake2s_30_profile1-->15×15, 226,445 words, 89.3 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_32_profile1-->16×16, 224,511 words, 89.3 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_30_profile1-->17×17, 233,149 words, 90.7 kbytes<!--/fig--></td></tr>
+<tr><td>And a first rate of 1/128</td><td><!--fig:zakura_accepted_profile2-->254,976<!--/fig--></td><td><!--fig:zakura_both_blake2s_32_profile2-->16×16, 242,897 words, 88.4 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake2s_30_profile2-->17×17, 251,500 words, 89.3 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_32_profile2-->18×18, 247,759 words, 89.3 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_30_profile2-->18×18, 244,597 words, 89.1 kbytes<!--/fig--></td></tr>
+<tr><td>And 24 bits of query grinding</td><td><!--fig:zakura_accepted_profile3-->260,096<!--/fig--></td><td><!--fig:zakura_both_blake2s_32_profile3-->17×17, 255,669 words, 87.1 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake2s_30_profile3-->17×17, 251,500 words, 87.1 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_32_profile3-->19×19, 259,392 words, 88.4 kbytes<!--/fig--></td><td><!--fig:zakura_both_blake3_30_profile3-->19×19, 256,055 words, 87.1 kbytes<!--/fig--></td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="the-times"><a class="header" href="#the-times">The times</a></h3>
+<p>These are on one worker. A figure is the mean of <!--fig:zakura_samples-->200<!--/fig--> proofs,
+taken in <!--fig:zakura_rounds-->4<!--/fig--> rounds that interleave the variants, and a time is
+synthesis and proof together. A cell has the layout that the statement lands in.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>BLAKE2s, 32 levels</th><th>BLAKE2s, 30 levels</th><th>BLAKE3, 32 levels</th><th>BLAKE3, 30 levels</th></tr>
+</thead>
+<tbody>
+<tr><td>IronwoodJoinSplit, 2×2</td><td><!--fig:zakura_ms_join_split_2_blake2s_32-->345 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td><td><!--fig:zakura_ms_join_split_2_blake2s_30-->251 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">15</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td><td><!--fig:zakura_ms_join_split_2_blake3_32-->212 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">15</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td><td><!--fig:zakura_ms_join_split_2_blake3_30-->212 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">15</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td></tr>
+<tr><td>IronwoodJoinSplit, 5×5</td><td><!--fig:zakura_ms_join_split_5_blake2s_32-->702 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td><td><!--fig:zakura_ms_join_split_5_blake2s_30-->704 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td><td><!--fig:zakura_ms_join_split_5_blake3_32-->568 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td><td><!--fig:zakura_ms_join_split_5_blake3_30-->418 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td></tr>
+<tr><td>OrchardRecovery</td><td><!--fig:zakura_ms_orchard_recovery_2_blake2s_32-->397 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td><td></td><td><!--fig:zakura_ms_orchard_recovery_2_blake3_32-->300 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td><td></td></tr>
+<tr><td>SaplingRecovery</td><td><!--fig:zakura_ms_sapling_recovery_2_blake2s_32-->533 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td><td></td><td><!--fig:zakura_ms_sapling_recovery_2_blake3_32-->457 ms in <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span><!--/fig--></td><td></td></tr>
+</tbody>
+</table>
+</div>
+<p>The hash matters more than the depth. <!--guard:zakura_blake2s_slower:742df6-->BLAKE2s takes longer
+than BLAKE3 for every statement.<!--/guard--> Where the two share a layout, it is
+by <!--fig:zakura_pct_js2_30-->18<!--/fig-->% for the 2×2 at 30
+levels, <!--fig:zakura_pct_js5_32-->24<!--/fig-->% for the 5×5 at 32
+levels, <!--fig:zakura_pct_orchard-->32<!--/fig-->% for OrchardRecovery,
+and <!--fig:zakura_pct_sapling-->17<!--/fig-->% for SaplingRecovery. The 2×2 at 32 levels also lands
+in a larger layout with BLAKE2s, and takes <!--fig:zakura_pct_js2_32-->63<!--/fig-->%
+longer. <!--guard:zakura_depth_no_difference:19d756-->Where a tree of 30 levels leaves the layout as
+it was, the time changes by under 1%.<!--/guard--> Where it brings the 2×2 with BLAKE2s into the
+smaller layout, the tree of 32 levels takes <!--fig:zakura_depth_pct_js2-->37<!--/fig-->% longer
+than it.</p>
+<p>The statement with Bonsai Lite auth alone was timed beside the plain IronwoodJoinSplit of its size,
+with BLAKE2s and 32 levels, in rounds of their own. It costs one signature check whatever its size.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>With the spending key</th><th>With Bonsai Lite auth alone</th><th>Longer by</th><th>Verifying</th><th>Proof</th></tr>
+</thead>
+<tbody>
+<tr><td>2×2</td><td><!--fig:zakura_ijs_bonsai_lite_only_2_js_ms-->352<!--/fig--> ms</td><td><!--fig:zakura_ijs_bonsai_lite_only_2_ms-->536<!--/fig--> ms</td><td><!--fig:zakura_ijs_bonsai_lite_only_2_pct-->52<!--/fig-->%</td><td><!--fig:zakura_ijs_bonsai_lite_only_2_js_verify-->23.9<!--/fig--> ms, then <!--fig:zakura_ijs_bonsai_lite_only_2_verify-->39.3<!--/fig--> ms</td><td><!--fig:zakura_ijs_bonsai_lite_only_2_js_kb-->60.5<!--/fig--> kbytes, then <!--fig:zakura_ijs_bonsai_lite_only_2_kb-->70.4<!--/fig--> kbytes</td></tr>
+<tr><td>5×5</td><td><!--fig:zakura_ijs_bonsai_lite_only_5_js_ms-->700<!--/fig--> ms</td><td><!--fig:zakura_ijs_bonsai_lite_only_5_ms-->899<!--/fig--> ms</td><td><!--fig:zakura_ijs_bonsai_lite_only_5_pct-->29<!--/fig-->%</td><td><!--fig:zakura_ijs_bonsai_lite_only_5_js_verify-->50.9<!--/fig--> ms, then <!--fig:zakura_ijs_bonsai_lite_only_5_verify-->65.6<!--/fig--> ms</td><td><!--fig:zakura_ijs_bonsai_lite_only_5_js_kb-->70.8<!--/fig--> kbytes, then <!--fig:zakura_ijs_bonsai_lite_only_5_kb-->77.4<!--/fig--> kbytes</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="checks-made-at-earlier-revisions"><a class="header" href="#checks-made-at-earlier-revisions">Checks made at earlier revisions</a></h2>
 <p>The method above was checked on two earlier revisions of the prototype, and the checks have not
 been made again. The first is an earlier measurement of the IronwoodJoinSplit
@@ -4449,6 +4589,14 @@ estimates can probably be improved on.</p>
 
 <tr><td>The IronwoodJoinSplit</td><td>fingerprint</td><td style="text-align: right">3.95 million</td><td style="text-align: right">13 ms</td><td style="text-align: right">66 ms</td><td style="text-align: right">30 ms</td><td style="text-align: right">33 ms</td><td style="text-align: right">33 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">19 ms</td><td style="text-align: right">208 ms</td><td style="text-align: right">65 kbytes</td></tr>
 
+<tr><td>An IronwoodJoinSplit: 5 Ironwood notes in under one key, 5 out</td><td>fingerprint</td><td style="text-align: right">9.23 million</td><td style="text-align: right">29 ms</td><td style="text-align: right">152 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">78 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">44 ms</td><td style="text-align: right">567 ms</td><td style="text-align: right">76 kbytes</td></tr>
+
+<tr><td>An IronwoodJoinSplit: 7 Ironwood notes in under one key, 7 out</td><td>fingerprint</td><td style="text-align: right">12.7 million</td><td style="text-align: right">40 ms</td><td style="text-align: right">210 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">108 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">60 ms</td><td style="text-align: right">683 ms</td><td style="text-align: right">76 kbytes</td></tr>
+
+<tr><td>An IronwoodJoinSplit with Bonsai Lite auth: 2 Ironwood notes in under one key, 2 out</td><td>fingerprint</td><td style="text-align: right">11.1 million</td><td style="text-align: right">35 ms</td><td style="text-align: right">182 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">94 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">67 ms</td><td style="text-align: right">643 ms</td><td style="text-align: right">76 kbytes</td></tr>
+
+<tr><td>An IronwoodJoinSplit with Bonsai Lite auth: 5 Ironwood notes in under one key, 5 out</td><td>fingerprint</td><td style="text-align: right">16.3 million</td><td style="text-align: right">52 ms</td><td style="text-align: right">269 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">138 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">92 ms</td><td style="text-align: right">816 ms</td><td style="text-align: right">76 kbytes</td></tr>
+
 <tr><td>A recovery transaction of one input</td><td>limbs</td><td style="text-align: right">4.51 million</td><td style="text-align: right">14 ms</td><td style="text-align: right">74 ms</td><td style="text-align: right">59 ms</td><td style="text-align: right">38 ms</td><td style="text-align: right">65 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">10 ms</td><td style="text-align: right">277 ms</td><td style="text-align: right">71 kbytes</td></tr>
 
 <tr><td>A recovery transaction of one input</td><td>fingerprint</td><td style="text-align: right">1.58 million</td><td style="text-align: right">5 ms</td><td style="text-align: right">27 ms</td><td style="text-align: right">15 ms</td><td style="text-align: right">13 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">7 ms</td><td style="text-align: right">99 ms</td><td style="text-align: right">59 kbytes</td></tr>
@@ -4462,6 +4610,8 @@ estimates can probably be improved on.</p>
 <tr><td>A Bonsai verifier</td><td>none in it</td><td style="text-align: right">16.5 million</td><td style="text-align: right">52 ms</td><td style="text-align: right">271 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">140 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">113 ms</td><td style="text-align: right">841 ms</td><td style="text-align: right">76 kbytes</td></tr>
 
 <tr><td>A Bonsai verifier with BLAKE3 for BLAKE2s</td><td>none in it</td><td style="text-align: right">14.4 million</td><td style="text-align: right">46 ms</td><td style="text-align: right">237 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">122 ms</td><td style="text-align: right">131 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">98 ms</td><td style="text-align: right">767 ms</td><td style="text-align: right">76 kbytes</td></tr>
+
+<tr><td>A Bonsai Lite verifier</td><td>none in it</td><td style="text-align: right">7.15 million</td><td style="text-align: right">23 ms</td><td style="text-align: right">118 ms</td><td style="text-align: right">59 ms</td><td style="text-align: right">60 ms</td><td style="text-align: right">65 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">49 ms</td><td style="text-align: right">390 ms</td><td style="text-align: right">71 kbytes</td></tr>
 
 <tr><td>A leanSPHINCS verifier with BLAKE3</td><td>none in it</td><td style="text-align: right">3.41 million</td><td style="text-align: right">11 ms</td><td style="text-align: right">57 ms</td><td style="text-align: right">30 ms</td><td style="text-align: right">29 ms</td><td style="text-align: right">33 ms</td><td style="text-align: right">16 ms</td><td style="text-align: right">23 ms</td><td style="text-align: right">198 ms</td><td style="text-align: right">65 kbytes</td></tr>
 
@@ -4599,7 +4749,7 @@ at <!--fig:tanuki_bonsai_ms-->841<!--/fig--> ms and a leanSPHINCS verifier with
 at <!--fig:tanuki_leansphincs_blake3_ms-->198<!--/fig--> ms, where Hinoki’s estimates
 are <!--fig:tanuki_hinoki_bonsai_s-->2.21<!--/fig--> s
 and <!--fig:tanuki_hinoki_leansphincs_blake3_s-->0.463<!--/fig--> s. For each of
-the <!--fig:tanuki_hash_apps-->6<!--/fig--> such applications that both price, Tanuki’s estimate is
+the <!--fig:tanuki_hash_apps-->7<!--/fig--> such applications that both price, Tanuki’s estimate is
 between <!--fig:tanuki_hash_min_pct-->38<!--/fig-->%
 and <!--fig:tanuki_hash_max_pct-->51<!--/fig-->% of Hinoki’s.<!--/guard--> The two commit about the
 same number of bits for these hashes. The difference is that each of Hinoki’s bits pays for the
@@ -8488,6 +8638,65 @@ scripts/hinoki-tree-hash.sh run DIRECTORY target/release/deps/recovery-* \
 scripts/hinoki-tree-hash.sh table DIRECTORY REPEAT_DIRECTORY &gt; estimates/hinoki-tree-hash.tsv
 </code></pre>
 <p>The first settings were run twice, and the table’s <code>repeat_ms</code> is the second run’s time.</p>
+<h3 id="the-statements-sizes-and-times-in-the-zakura-repository"><a class="header" href="#the-statements-sizes-and-times-in-the-zakura-repository">The statements’ sizes and times in the Zakura repository</a></h3>
+<p>The prototype has moved to the repository zakura-core/common. Its circuits there include a statement
+that the repository calls its payment statement, which is an IronwoodJoinSplit with Bonsai Lite auth
+alone. The tables of this section are of a clone of that repository at
+b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1, with the ten patches of
+<a href="https://github.com/zcash/pqzcash/tree/main/ragu-pcs/scripts/patches/zakura"><code>scripts/patches/zakura/</code></a> applied in order. The patches
+add three compiler flags. One hashes the prover’s messages and the statements’ trees with BLAKE3,
+with vector code that mirrors the repository’s own for BLAKE2s. One gives the join-split’s tree 30
+levels. One compiles join-splits of other sizes, and prints what an opening occupies. With none of
+the flags set, the circuits and their keys are the repository’s own.</p>
+<ul>
+<li><strong>The sizes</strong> are <a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/estimates/zakura-sizes.tsv"><code>estimates/zakura-sizes.tsv</code></a>,
+written by <a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/zakura-sizes.sh"><code>scripts/zakura-sizes.sh</code></a> through
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/zakura-sizes.py"><code>scripts/zakura-sizes.py</code></a>. It compiles a key for a
+statement of each number of notes, for each of the two hashes and the two depths. It makes one
+proof with each key, which it verifies. Nothing is timed. The statements are the
+IronwoodJoinSplit, the repository’s payment statement, and the latter with the option to derive
+its keys from a spending key. As counted, the last has both sets of keys and not the selection
+between them, so it is what such a statement occupies before that selection.</li>
+<li><strong>The map of the opening’s policy</strong> is
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/estimates/zakura-policy-map.tsv"><code>estimates/zakura-policy-map.tsv</code></a>, by the
+same script. A test prints the most occupied words that the prover’s constructor of a policy
+accepts, for each packed length and each of ten opening profiles.</li>
+</ul>
+<pre><code>scripts/zakura-sizes.sh build CLONE
+scripts/zakura-sizes.sh count CLONE DIRECTORY
+scripts/zakura-sizes.sh table DIRECTORY &gt; estimates/zakura-sizes.tsv
+scripts/zakura-sizes.sh map CLONE &gt; estimates/zakura-policy-map.tsv
+</code></pre>
+<p><code>build</code> and <code>count</code> take the variants to do after their other arguments, so that the four can run
+side by side.</p>
+<ul>
+<li><strong>The times with each hash and each depth</strong> are
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/estimates/zakura-bench.tsv"><code>estimates/zakura-bench.tsv</code></a>, and <strong>the times of
+the statement with Bonsai Lite auth alone</strong> beside the plain one of its size are
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/estimates/zakura-ijs-bonsai-lite-only-bench.tsv"><code>estimates/zakura-ijs-bonsai-lite-only-bench.tsv</code></a>.
+Both are written by <a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/zakura-bench.sh"><code>scripts/zakura-bench.sh</code></a> through
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/zakura-bench.py"><code>scripts/zakura-bench.py</code></a>. Each table is four rounds
+of 50 measured proofs for each of its benchmarks, on one worker, with the rounds in alternating
+order. These builds do not set the flag for other sizes, so the repository’s own variant is
+checked against the key digests that the repository pins.</li>
+</ul>
+<pre><code>scripts/zakura-bench.sh build CLONE
+scripts/zakura-bench.sh run CLONE HASHES 1 hashes forward 50
+scripts/zakura-bench.sh run CLONE HASHES 2 hashes reverse 50
+scripts/zakura-bench.sh run CLONE HASHES 3 hashes forward 50
+scripts/zakura-bench.sh run CLONE HASHES 4 hashes reverse 50
+scripts/zakura-bench.sh table HASHES &gt; estimates/zakura-bench.tsv
+scripts/zakura-bench.sh run CLONE AUTH 1 ijs_bonsai_lite_only forward 50
+scripts/zakura-bench.sh run CLONE AUTH 2 ijs_bonsai_lite_only reverse 50
+scripts/zakura-bench.sh run CLONE AUTH 3 ijs_bonsai_lite_only forward 50
+scripts/zakura-bench.sh run CLONE AUTH 4 ijs_bonsai_lite_only reverse 50
+scripts/zakura-bench.sh table AUTH &gt; estimates/zakura-ijs-bonsai-lite-only-bench.tsv
+</code></pre>
+<p>The rounds of the two tables were run before the last patches were written: the hashes’ with <code>0001</code>
+to <code>0005</code> applied, and the other table’s with <code>0001</code> to <code>0006</code>. The later patches leave what these
+builds prove as it was, and with no flag set the keys still match the pinned digests. The rounds
+were taken by an earlier form of the script with the same settings, and each table is the script’s
+from their outputs.</p>
 <h3 id="the-earlier-measurement"><a class="header" href="#the-earlier-measurement">The earlier measurement</a></h3>
 <p><code>HINOKI_EARLIER</code> and <code>HINOKI_EARLIER_VERIFY_STAGE_MS</code> are typed from runs at the earlier revision,
 with the patches <a href="https://github.com/zcash/pqzcash/tree/main/ragu-pcs/scripts/patches/halo2"><code>scripts/patches/halo2/0001-*</code></a> to
@@ -10265,10 +10474,15 @@ sender can compute each output’s whole note commitment before proving, by the 
 exceptional cases, and conclude that an output that has none cannot be included.</p>
 <h2 id="what-changes-from-the-recovery-statement"><a class="header" href="#what-changes-from-the-recovery-statement">What changes from the Recovery Statement</a></h2>
 <ul>
-<li><strong>Only <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord"><span class="mord mathsf">use_qsk</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">false</span></span></span></span></span>.</strong> For the time being, we only model
-<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord"><span class="mord mathsf">use_qsk</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">false</span></span></span></span></span>. The statement proves the key derivations from <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">sk</span></span></span></span></span>,
-which is ZIP 2005’s <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0435em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf" style="margin-right:0.01389em;">BindKey</span><span class="mord"><span class="mord mathsf">s</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathsf mtight">sk</span></span></span></span></span></span></span></span></span></span></span></span></span> taken into the statement. It has no <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf">qk</span></span></span></span></span> and
-no <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathsf">So</span><span class="mord"><span class="mord mathsf">K</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathsf mtight">qsk</span></span></span></span></span></span></span></span></span></span></span></span></span>.</li>
+<li><strong><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">derivation</span></span></span></span></span> in place of <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord"><span class="mord mathsf">use_qsk</span></span></span></span></span>.</strong> An auxiliary input
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">derivation</span></span></span></span></span> is to choose how a spend is authorized, as the SaplingRecovery statement’s
+<a href="#the-statement-2">input of that name</a> chooses a key derivation. Its
+values are <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord textsf">SK</span></span></span></span></span> and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord text"><span class="mord textsf">BONSAI_LITE</span></span></span></span></span>. A third value, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8194em;vertical-align:-0.125em;"></span><span class="mord text"><span class="mord textsf">QSK</span></span></span></span></span>, is reserved,
+and it is not planned to be implemented initially. For the time being, the statement above is the
+case <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord textsf">SK</span></span></span></span></span> alone. It proves the key derivations from <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">sk</span></span></span></span></span>, which is ZIP 2005’s
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0435em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf" style="margin-right:0.01389em;">BindKey</span><span class="mord"><span class="mord mathsf">s</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathsf mtight">sk</span></span></span></span></span></span></span></span></span></span></span></span></span> taken into the statement, as where ZIP 2005 has
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord"><span class="mord mathsf">use_qsk</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">false</span></span></span></span></span>. It has no <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf">qk</span></span></span></span></span> and no <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathsf">So</span><span class="mord"><span class="mord mathsf">K</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathsf mtight">qsk</span></span></span></span></span></span></span></span></span></span></span></span></span>. The
+<a href="#the-bonsai-lite-option">Bonsai Lite option</a> describes the case <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord text"><span class="mord textsf">BONSAI_LITE</span></span></span></span></span>.</li>
 <li><strong>No spend authorization signature.</strong> RedDSA rests on discrete logarithms. So there is no
 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">rk</span></span></span></span></span> and no <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span>, and knowledge of <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">sk</span></span></span></span></span> authorizes the spend.</li>
 <li><strong>Two inputs under one set of keys.</strong> The inputs share <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">ak</span></span></span></span></span>, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">nk</span></span></span></span></span>, and
@@ -10391,12 +10605,64 @@ take <!--fig:tx_ironwood_joinsplit_kishu_zk_s-->0.404<!--/fig--> s up to the ha
 takes <!--fig:tx_ironwood_joinsplit_one_step_less_pct-->21<!--/fig-->% less time than that, and it
 makes the opening proof as well.<!--/guard--> The steps’ time leaves the opening proof to an
 aggregator.</p>
+<h2 id="the-bonsai-lite-option"><a class="header" href="#the-bonsai-lite-option">The Bonsai Lite option</a></h2>
+<p>Proving the statement above needs <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">sk</span></span></span></span></span> where the proof is made. So a hardware wallet would
+have to give its spending key to a host, or prove the statement itself.</p>
+<p>The IronwoodJoinSplit with Bonsai Lite auth is this statement with a second way to authorize a
+spend. A device signs <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf">SigHash</span></span></span></span></span> and a range of input indices with <a href="#bonsai-lite"><span class="title-ref">Bonsai
+Lite</span></a>, and the host’s proof verifies the signature.</p>
+<p>It is one statement that allows either authorization. An auxiliary input <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">derivation</span></span></span></span></span>
+chooses between them, and it takes the place of ZIP 2005’s <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord"><span class="mord mathsf">use_qsk</span></span></span></span></span>
+<a href="#ref-zip2005-2">[ZIP-2005]</a>. Its value is <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord textsf">SK</span></span></span></span></span> or <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord text"><span class="mord textsf">BONSAI_LITE</span></span></span></span></span>. A third value,
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8194em;vertical-align:-0.125em;"></span><span class="mord text"><span class="mord textsf">QSK</span></span></span></span></span>, is reserved, and it is not planned to be implemented initially. So a spend of either
+kind is the same statement, and it does not show which kind of wallet made it. That improves
+privacy, and it costs little beside the signature’s verifier.</p>
+<p>If <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">derivation</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord textsf">SK</span></span></span></span></span>, the conditions are those above. If
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">derivation</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord text"><span class="mord textsf">BONSAI_LITE</span></span></span></span></span>, the design that the model prices has these in place
+of the derivations from <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">sk</span></span></span></span></span>:</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">ak</span></span></span></span></span> and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">nk</span></span></span></span></span> are auxiliary inputs.</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf">qk</span></span></span></span></span> is a hash of the Bonsai Lite public key.</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord"><span class="mord mathsf">rivk_ext</span></span></span></span></span> is ZIP 2005’s <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.5133em;vertical-align:-0.4374em;"></span><span class="mord"><span class="mord mathsf">H</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0759em;"><span style="top:-2.3987em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathsf mtight">qk</span></span></span></span><span style="top:-3.2898em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathsf mtight">rivk_ext</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4374em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathsf">ak</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathsf">nk</span></span><span class="mclose">)</span></span></span></span>, with
+another first byte for its <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathsf">PR</span><span class="mord"><span class="mord mathsf">F</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathsf mtight">expand</span></span></span></span></span></span></span></span></span></span></span></span></span>. Each value of <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">derivation</span></span></span></span></span> is to have
+its own byte: ZIP 2005’s <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6111em;"></span><span class="mord"><span class="mord mathtt">0x0D</span></span></span></span></span> is that of <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8194em;vertical-align:-0.125em;"></span><span class="mord text"><span class="mord textsf">QSK</span></span></span></span></span>, and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6111em;"></span><span class="mord"><span class="mord mathtt">0x0E</span></span></span></span></span> is that of
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord text"><span class="mord textsf">BONSAI_LITE</span></span></span></span></span>. So a full viewing key can be authorized only by the derivation that was
+intended for it.</li>
+<li>A Bonsai Lite signature verifies under the public key. It is over <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf">SigHash</span></span></span></span></span> and a
+half-open range <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7955em;vertical-align:-0.136em;"></span><span class="mord mathnormal">i</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.0391em;"></span><span class="mord"><span class="mord mathsf">index</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span> of the transaction’s Ironwood input indices, each end
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">i</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span> a 16-bit integer. Its signing context is
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">“</span><span class="mord texttt">Zcash ZIP XXXX Bonsai Lite auth</span><span class="mord">”</span></span></span></span></span>, with the number of the ZIP that defines it.</li>
+<li>The statement has its starting index as a primary input, and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span> as auxiliary inputs.
+The range <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7955em;vertical-align:-0.136em;"></span><span class="mord mathnormal">i</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.0391em;"></span><span class="mord"><span class="mord mathsf">index</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span> has to cover all of the statement’s Ironwood input
+indices. <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf">SigHash</span></span></span></span></span> commits to the nullifiers in their positions. So one signature
+authorizes the inputs in its range and no others, and several proofs can share it.</li>
+</ul>
+<p>The public key and the signature are auxiliary inputs, so the statement does not reveal either.</p>
+<p>The option is priced, and it is not specified. The <a href="#the-ironwoodjoinsplit-with-bonsai-lite-auth">Bonsai
+page</a> has the design that the model
+prices it by, in which the two authorizations share three compressions of BLAKE2b. It also has both
+statements at three sizes, in each family. At this page’s size, in Kishu at the 147-bit floor with
+zero knowledge:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>Circuit</th><th>One proof</th></tr>
+</thead>
+<tbody>
+<tr><td>The IronwoodJoinSplit</td><td><!--fig:app_ironwood_joinsplit_kishu-->2.25 million<!--/fig--> digits</td><td><!--fig:tx_ironwood_joinsplit_one_step_s-->0.320<!--/fig--> s</td></tr>
+<tr><td>With Bonsai Lite auth</td><td><!--fig:app_ijs_with_bonsai_lite_kishu-->9.32 million<!--/fig--> digits</td><td><!--fig:tx_ijs_with_bonsai_lite_one_step_s-->0.656<!--/fig--> s</td></tr>
+</tbody>
+</table>
+</div>
+<p>Hinoki’s prototype has a statement with Bonsai Lite auth alone, and no spending key. Its <a href="#in-the-zakura-repository">measured
+times</a> are of that statement.</p>
 <h2 id="what-is-not-settled"><a class="header" href="#what-is-not-settled">What is not settled</a></h2>
 <ul>
-<li><strong>Hardware wallets.</strong> Proving this statement needs <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">sk</span></span></span></span></span> where the proof is made. A route
-by which a device authorizes a spend with a hash-based signature, which the host’s proof verifies,
-is under discussion and is not modelled. The frontier page prices a <a href="#bonsai">Bonsai</a>
-verifier alone as an application.</li>
+<li><strong>The Bonsai Lite option.</strong> <a href="#the-bonsai-lite-option">The option</a> is priced by a design that has
+not been built, and its conditions are not written out as a statement. The values of
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">derivation</span></span></span></span></span> do not have an encoding yet. The signed range is defined for Ironwood
+inputs alone, and its form for another pool is left for later. Bonsai Lite is an experimental
+profile, and it has changed since the release that the model prices.</li>
 <li><strong>What an output’s memo and ciphertext need.</strong> The statement says nothing about note encryption.</li>
 </ul>
 <h2 id="references-8"><a class="header" href="#references-8">References</a></h2>
@@ -13592,6 +13858,196 @@ the one with SHA-256 and SHA-512 more, and the one with BLAKE2b-256 more again.<
 and in Flock <!--guard:bonsai_variants_others:3a18ad-->the variant with BLAKE3 costs the same as
 Bonsai, and the other two cost more. In BitZ those two do not fit one step, and are two steps with
 proof-carrying data.<!--/guard--> A difference in Flock is in whole steps.</p>
+<h2 id="bonsai-lite"><a class="header" href="#bonsai-lite">Bonsai Lite</a></h2>
+<p>Bonsai Lite <a href="#ref-bonsailite">[BonsaiLite]</a> is a second profile of the scheme, with smaller
+parameters. It is the construction of ZIP 274 with other values. It has a FORS, one-time signatures
+with a fixed sum of digits, and a pruned hypertree, and each role keeps its hash.</p>
+<p>It is experimental. Its authors describe it as opt-in and pending independent review. They have not
+yet established its security level, or how many signatures a key may make. They say that Bonsai’s
+signing budgets and formal results do not carry over to it.</p>
+<p>The profile has changed since its first release. The table has it as released in version
+0.5.0-alpha.1 of the reference implementation, and as that repository’s main branch had it on 25
+December 2026. Keys and signatures of the first do not verify under the second.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>Bonsai</th><th>Bonsai Lite, as released</th><th>Bonsai Lite, later</th></tr>
+</thead>
+<tbody>
+<tr><td>Node</td><td>20 bytes</td><td>18 bytes</td><td>18 bytes</td></tr>
+<tr><td>Public key</td><td>40 bytes</td><td>36 bytes</td><td>36 bytes</td></tr>
+<tr><td>FORS</td><td>18 trees of height 10</td><td>18 trees of height 10</td><td>17 trees of height 10</td></tr>
+<tr><td>Hypertree layers, from the top</td><td>heights 16, 8, and 8</td><td>heights 11 and 9</td><td>heights 12 and 9</td></tr>
+<tr><td>Live heights of a regular key, from the top</td><td>9, 7, and 7</td><td>10 and 7</td><td>10 and 7</td></tr>
+<tr><td>One-time signature</td><td>53 chains of seven steps, with digits that sum to 232</td><td>144 chains of one step, with digits that sum to 91</td><td>the same</td></tr>
+<tr><td>Signature</td><td>7,812 bytes</td><td>9,134 bytes</td><td>8,954 bytes</td></tr>
+</tbody>
+</table>
+</div>
+<p>A verifier of Bonsai Lite does less chain work and more of the rest. Its digits are bits, and a
+chain is hashed once where its digit is zero. So a layer takes 53 chain steps where a layer of
+Bonsai takes <!--fig:bonsai_layer_steps-->139<!--/fig-->, and there are two layers where Bonsai has
+three. Against that, a one-time key has 144 chain ends to hash together where a key of Bonsai
+has 53.</p>
+<p>The two profiles are not separated by the personalizations of their hashes, which are Bonsai’s in
+both. A key or a signature does not carry a mark of its profile either. So an application has to
+choose the verifier from the protocol that it implements.</p>
+<p>A prototype of a statement for the interim protocol verifies a Bonsai Lite signature in its circuit
+<a href="#ref-payment">[Payment]</a>. There the prover does not show a spending key. An address commits to a
+hash of a Bonsai Lite public key, and one signature over the transaction’s digest verifies under
+that key, whatever the number of inputs. The key and the signature stay private. That prototype has
+the profile as released.</p>
+<p>The counts on the rest of this page are for Bonsai.</p>
+<p>A verification of Bonsai Lite is <!--fig:bonsai_lite_blake2s_compressions-->327<!--/fig-->
+compressions of BLAKE2s and <!--fig:bonsai_lite_blake2b_compressions-->48<!--/fig--> of BLAKE2b.
+Every short hash is one block, since a node is 18 bytes. The count is made as Bonsai’s is above: the
+verifier’s hashes, with each layer’s remaining chain steps, and the signature’s bytes as its input.
+Two things differ. The messages are the release’s own, which personalize BLAKE2 and hash a parent
+with BLAKE2s, where Bonsai’s count is of an earlier revision’s messages. And the message is a
+transaction’s digest under the prototype’s context
+of <!--fig:bonsai_lite_context_bytes-->23<!--/fig--> bytes.</p>
+<p>The verifier alone is <!--fig:app_bonsai_lite_kishu-->7.10 million<!--/fig--> digits in
+Kishu, <!--fig:app_bonsai_lite_bitz-->6.68 million<!--/fig--> bits in BitZ,
+and <!--fig:app_bonsai_lite_flock-->6.61 million<!--/fig--> AND gates in Flock. Each family is at
+its best configuration, at the 147-bit floor with zero knowledge, on one core:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Proof system</th><th>Steps</th><th>Time</th><th>Proof</th></tr>
+</thead>
+<tbody>
+<tr><td>Kishu, in one proof</td><td>1</td><td><!--fig:tx_bonsai_lite_one_step_s-->0.555<!--/fig--> s</td><td><!--fig:tx_bonsai_lite_one_step_kb-->75 kbytes<!--/fig--></td></tr>
+<tr><td>BitZ</td><td><!--fig:tx_bonsai_lite_bitz_zk_steps-->1<!--/fig--></td><td><!--fig:tx_bonsai_lite_bitz_zk_s-->0.0732<!--/fig--> s</td><td><!--fig:tx_bonsai_lite_bitz_zk_kb-->315 kbytes<!--/fig--></td></tr>
+<tr><td>Flock</td><td><!--fig:tx_bonsai_lite_flock_zk_steps-->2<!--/fig--></td><td><!--fig:tx_bonsai_lite_flock_zk_s-->0.646<!--/fig--> s</td><td><!--fig:tx_bonsai_lite_flock_zk_kb-->378 kbytes<!--/fig--></td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="the-ironwoodjoinsplit-with-bonsai-lite-auth"><a class="header" href="#the-ironwoodjoinsplit-with-bonsai-lite-auth">The IronwoodJoinSplit with Bonsai Lite auth</a></h3>
+<p>The IronwoodJoinSplit with Bonsai Lite auth is one statement that either a spending key or a Bonsai
+Lite signature authorizes. An auxiliary input, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">derivation</span></span></span></span></span>, chooses between them. Its
+value is <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord textsf">SK</span></span></span></span></span> or <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0444em;vertical-align:-0.35em;"></span><span class="mord text"><span class="mord textsf">BONSAI_LITE</span></span></span></span></span>, and the design below takes it as one bit, the
+choice’s bit. So a spend of either kind is the same statement, which improves privacy. The
+prototype’s statement differs: it has Bonsai Lite auth alone, and no spending key.</p>
+<p>The statement has not been built. What follows is a design to price it by, as a change to the
+<a href="#the-ironwoodjoinsplit">IronwoodJoinSplit</a>:</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">ak</span></span></span></span></span> and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">nk</span></span></span></span></span> are witnesses, each checked to be canonical.</li>
+<li>With the spending key, they have to equal the keys that are derived from it. That derivation is
+the IronwoodJoinSplit’s own, with its multiplication <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord"><span class="mord mathsf">ask</span></span><span class="mclose">]</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathcal" style="margin-right:0.0593em;">G</span></span></span></span>.</li>
+<li>With the signature, <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf">qk</span></span></span></span></span> is a hash of the Bonsai Lite public key, and the external
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">rivk</span></span></span></span></span> is a hash of <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">ak</span></span></span></span></span> and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">nk</span></span></span></span></span> under <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf">qk</span></span></span></span></span>. One signature
+verifies under the public key, whatever the number of inputs.</li>
+<li>The signature is over the transaction’s digest and a half-open range
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7955em;vertical-align:-0.136em;"></span><span class="mord mathnormal">i</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.0391em;"></span><span class="mord"><span class="mord mathsf">index</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span> of the transaction’s Ironwood input indices, each end <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">i</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.05724em;">j</span></span></span></span> a 16-bit
+integer. The digest commits to the nullifiers in their
+positions, so the range stands for those inputs. The statement has its starting index as a
+public input and the range as a witness, and it checks that the range covers all of its inputs.
+So a signature authorizes the inputs in its range and no others, and several proofs can share
+it.</li>
+</ul>
+<p>Each of the spending key’s three hashes is one BLAKE2b compression. It shares that compression with
+a hash that only the signature needs, which is one compression too:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>With the spending key</th><th>With the signature</th><th>What the choice selects in the message</th></tr>
+</thead>
+<tbody>
+<tr><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathsf">H</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathsf mtight">ask</span></span></span></span></span></span></span></span></span></span></span></span></td><td>the hash of the public key to <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf">qk</span></span></span></span></span></td><td>four bytes: the domain byte, or the end of the public key</td></tr>
+<tr><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathsf">H</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathsf mtight">nk</span></span></span></span></span></span></span></span></span></span></span></span></td><td>the block of the padded seed, which starts Bonsai Lite’s wide hash</td><td>14 bytes: the spending key beyond the seed’s length, or zeros</td></tr>
+<tr><td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathsf">H</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathsf mtight" style="margin-right:0.01389em;">rivk_legacy</span></span></span></span></span></span></span></span></span></span></span></span></td><td>the hash of <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">ak</span></span></span></span></span> and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">nk</span></span></span></span></span> under <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathsf">qk</span></span></span></span></span></td><td>the key, and then <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">ak</span></span></span></span></span> and <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">nk</span></span></span></span></span> or zeros</td></tr>
+</tbody>
+</table>
+</div>
+<p>The first two pairs’ messages start with the same bytes of the witness, which are the spending key
+or the start of the public key. The third pair’s output is reduced to the external <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathsf">rivk</span></span></span></span></span>
+under either authorization, so its reduction is shared as well. A shared compression’s initial
+state, counter, and last-block flag are constants of each use, and a selection between two constants
+costs nothing.</p>
+<p>With the spending key, three of the verifier’s compressions hash other messages, and the signature
+cannot verify. So the verifier’s checks are gated by the choice: its root against the public key’s,
+the digest’s bits that have to be zero, and each layer’s digit sum.</p>
+<p>The statement then has <!--fig:ijs_auth_blake2b_compressions-->51<!--/fig--> compressions of BLAKE2b
+in its keys and its verifier, which is <!--fig:ijs_auth_shared_compressions-->three<!--/fig--> fewer
+than with nothing shared. The sharing saves those and a
+reduction: <!--fig:ijs_auth_shared_kishu-->116,251<!--/fig--> digits in Kishu,
+and <!--fig:ijs_auth_shared_ands-->109,531<!--/fig--> AND gates in BitZ or Flock. The selection is
+priced in each arithmetization by its own rules:</p>
+<ul>
+<li>In BitZ and Flock, bit logic is AND gates, and a selected or gated bit is one gate. That
+is <!--fig:ijs_auth_selection_ands-->1,586<!--/fig--> gates.</li>
+<li>In Kishu, a message word is an addend of one addition in each round. So a selected word is a
+product term in each, and it does not take a digit. A gated value is a term for each field element
+that it takes. That is <!--fig:ijs_auth_selection_kishu_terms-->400<!--/fig--> terms,
+and <!--fig:ijs_auth_selection_kishu_digits-->13<!--/fig--> digits for the choice’s bit and the
+end of the public key.</li>
+</ul>
+<p>The signed range is four 16-bit words of witness: its two ends, and the two differences that the
+comparisons range-check. That is <!--fig:ijs_auth_range_kishu_digits-->24<!--/fig--> digits in
+Kishu. Where bit logic is AND gates, the two additions that compare
+are <!--fig:ijs_auth_range_ands-->32<!--/fig--> gates. The range follows the transaction’s digest in
+the signature’s message. The first stage of the signature’s digest then
+hashes <!--fig:ijs_auth_first_stage_bytes-->123<!--/fig--> bytes, which is still one compression.</p>
+<p>One signature authorizes every input in its
+range. <!--guard:ijs_bonsai_lite_auth_adds_the_same_at_every_size:48d64d-->So Bonsai Lite auth adds
+the same to the statement at every
+size<!--/guard-->: <!--fig:ijs_auth_added_kishu-->7.07 million<!--/fig--> digits in Kishu.</p>
+<p>The tables have the IronwoodJoinSplit at three sizes, and with Bonsai Lite auth at the same
+three. <!--guard:ijs_largest_variant_is_largest_either_auth_in_17:b1ae17-->Seven notes in and seven
+out is the largest size at which a statement with either authorization fits the prototype’s layout
+of <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">17</span></span></span></span></span></span></span></span></span></span></span></span> words<!--/guard-->. The <a href="#in-the-zakura-repository">count of its
+sizes</a> shows that. Each family is at its best
+configuration, at the 147-bit floor with zero knowledge, on one core.</p>
+<p>In Kishu, in one proof:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Statement</th><th>Digits</th><th>Time</th><th>Proof</th></tr>
+</thead>
+<tbody>
+<tr><td>IronwoodJoinSplit, 2 in and 2 out</td><td><!--fig:app_ironwood_joinsplit_kishu-->2.25 million<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_one_step_s-->0.320<!--/fig--> s</td><td><!--fig:tx_ironwood_joinsplit_one_step_kb-->74 kbytes<!--/fig--></td></tr>
+<tr><td>IronwoodJoinSplit, 5 in and 5 out</td><td><!--fig:app_ironwood_joinsplit_5x5_kishu-->5.25 million<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_5x5_one_step_s-->0.481<!--/fig--> s</td><td><!--fig:tx_ironwood_joinsplit_5x5_one_step_kb-->75 kbytes<!--/fig--></td></tr>
+<tr><td>IronwoodJoinSplit, 7 in and 7 out</td><td><!--fig:app_ironwood_joinsplit_7x7_kishu-->7.25 million<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_7x7_one_step_s-->0.580<!--/fig--> s</td><td><!--fig:tx_ironwood_joinsplit_7x7_one_step_kb-->75 kbytes<!--/fig--></td></tr>
+<tr><td>With Bonsai Lite auth, 2 in and 2 out</td><td><!--fig:app_ijs_with_bonsai_lite_kishu-->9.32 million<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_one_step_s-->0.656<!--/fig--> s</td><td><!--fig:tx_ijs_with_bonsai_lite_one_step_kb-->76 kbytes<!--/fig--></td></tr>
+<tr><td>With Bonsai Lite auth, 5 in and 5 out</td><td><!--fig:app_ijs_with_bonsai_lite_5x5_kishu-->12.3 million<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_5x5_one_step_s-->0.797<!--/fig--> s</td><td><!--fig:tx_ijs_with_bonsai_lite_5x5_one_step_kb-->76 kbytes<!--/fig--></td></tr>
+<tr><td>With Bonsai Lite auth, 7 in and 7 out</td><td><!--fig:app_ijs_with_bonsai_lite_7x7_kishu-->14.3 million<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_7x7_one_step_s-->0.890<!--/fig--> s</td><td><!--fig:tx_ijs_with_bonsai_lite_7x7_one_step_kb-->76 kbytes<!--/fig--></td></tr>
+</tbody>
+</table>
+</div>
+<p>In BitZ:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Statement</th><th>Bits</th><th>Steps</th><th>Time</th><th>Proof</th></tr>
+</thead>
+<tbody>
+<tr><td>IronwoodJoinSplit, 2 in and 2 out</td><td><!--fig:app_ironwood_joinsplit_bitz-->6.02 million<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_bitz_zk_steps-->1<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_bitz_zk_s-->0.0732<!--/fig--> s</td><td><!--fig:tx_ironwood_joinsplit_bitz_zk_kb-->315 kbytes<!--/fig--></td></tr>
+<tr><td>IronwoodJoinSplit, 5 in and 5 out</td><td><!--fig:app_ironwood_joinsplit_5x5_bitz-->14.2 million<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_5x5_bitz_zk_steps-->1<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_5x5_bitz_zk_s-->0.108<!--/fig--> s</td><td><!--fig:tx_ironwood_joinsplit_5x5_bitz_zk_kb-->342 kbytes<!--/fig--></td></tr>
+<tr><td>IronwoodJoinSplit, 7 in and 7 out</td><td><!--fig:app_ironwood_joinsplit_7x7_bitz-->19.6 million<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_7x7_bitz_zk_steps-->2<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_7x7_bitz_zk_s-->1.25<!--/fig--> s</td><td><!--fig:tx_ironwood_joinsplit_7x7_bitz_zk_kb-->572 kbytes<!--/fig--></td></tr>
+<tr><td>With Bonsai Lite auth, 2 in and 2 out</td><td><!--fig:app_ijs_with_bonsai_lite_bitz-->12.7 million<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_bitz_zk_steps-->1<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_bitz_zk_s-->0.108<!--/fig--> s</td><td><!--fig:tx_ijs_with_bonsai_lite_bitz_zk_kb-->342 kbytes<!--/fig--></td></tr>
+<tr><td>With Bonsai Lite auth, 5 in and 5 out</td><td><!--fig:app_ijs_with_bonsai_lite_5x5_bitz-->20.8 million<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_5x5_bitz_zk_steps-->2<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_5x5_bitz_zk_s-->1.25<!--/fig--> s</td><td><!--fig:tx_ijs_with_bonsai_lite_5x5_bitz_zk_kb-->572 kbytes<!--/fig--></td></tr>
+<tr><td>With Bonsai Lite auth, 7 in and 7 out</td><td><!--fig:app_ijs_with_bonsai_lite_7x7_bitz-->26.3 million<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_7x7_bitz_zk_steps-->2<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_7x7_bitz_zk_s-->1.25<!--/fig--> s</td><td><!--fig:tx_ijs_with_bonsai_lite_7x7_bitz_zk_kb-->572 kbytes<!--/fig--></td></tr>
+</tbody>
+</table>
+</div>
+<p>In Flock:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Statement</th><th>AND gates</th><th>Steps</th><th>Time</th><th>Proof</th></tr>
+</thead>
+<tbody>
+<tr><td>IronwoodJoinSplit, 2 in and 2 out</td><td><!--fig:app_ironwood_joinsplit_flock-->941 million<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_flock_zk_steps-->225<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_flock_zk_s-->72.4<!--/fig--> s</td><td><!--fig:tx_ironwood_joinsplit_flock_zk_kb-->378 kbytes<!--/fig--></td></tr>
+<tr><td>IronwoodJoinSplit, 5 in and 5 out</td><td><!--fig:app_ironwood_joinsplit_5x5_flock-->2,250 million<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_5x5_flock_zk_steps-->537<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_5x5_flock_zk_s-->173<!--/fig--> s</td><td><!--fig:tx_ironwood_joinsplit_5x5_flock_zk_kb-->378 kbytes<!--/fig--></td></tr>
+<tr><td>IronwoodJoinSplit, 7 in and 7 out</td><td><!--fig:app_ironwood_joinsplit_7x7_flock-->3,120 million<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_7x7_flock_zk_steps-->745<!--/fig--></td><td><!--fig:tx_ironwood_joinsplit_7x7_flock_zk_s-->240<!--/fig--> s</td><td><!--fig:tx_ironwood_joinsplit_7x7_flock_zk_kb-->378 kbytes<!--/fig--></td></tr>
+<tr><td>With Bonsai Lite auth, 2 in and 2 out</td><td><!--fig:app_ijs_with_bonsai_lite_flock-->947 million<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_flock_zk_steps-->226<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_flock_zk_s-->72.7<!--/fig--> s</td><td><!--fig:tx_ijs_with_bonsai_lite_flock_zk_kb-->378 kbytes<!--/fig--></td></tr>
+<tr><td>With Bonsai Lite auth, 5 in and 5 out</td><td><!--fig:app_ijs_with_bonsai_lite_5x5_flock-->2,260 million<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_5x5_flock_zk_steps-->538<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_5x5_flock_zk_s-->173<!--/fig--> s</td><td><!--fig:tx_ijs_with_bonsai_lite_5x5_flock_zk_kb-->378 kbytes<!--/fig--></td></tr>
+<tr><td>With Bonsai Lite auth, 7 in and 7 out</td><td><!--fig:app_ijs_with_bonsai_lite_7x7_flock-->3,130 million<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_7x7_flock_zk_steps-->746<!--/fig--></td><td><!--fig:tx_ijs_with_bonsai_lite_7x7_flock_zk_s-->240<!--/fig--> s</td><td><!--fig:tx_ijs_with_bonsai_lite_7x7_flock_zk_kb-->378 kbytes<!--/fig--></td></tr>
+</tbody>
+</table>
+</div>
+<p>The prototype’s own times are measured, for its statement with Bonsai Lite auth alone, and are in
+the same section of Hinoki’s measurements.</p>
 <h2 id="references-21"><a class="header" href="#references-21">References</a></h2>
 <ul>
 <li><a id="ref-zip274"></a>[ZIP-274] Dev Ojha, Roman Akhtariev. ZIP 274: Bonsai: A Post-Quantum
@@ -13604,6 +14060,14 @@ specification, <code>docs/spec.md</code>, for the hash calls.</li>
 <li><a id="ref-khry22"></a>[KHRY22] Mikhail Kudinov, Andreas Hülsing, Eyal Ronen, Eylon Yogev.
 SPHINCS+C: Compressing SPHINCS+ With (Almost) No Cost. IEEE Symposium on Security and Privacy
 2023. <a href="https://eprint.iacr.org/2022/778">https://eprint.iacr.org/2022/778</a></li>
+<li><a id="ref-bonsailite"></a>[BonsaiLite] Valar Group. Bonsai Lite. 2026. The document
+<code>docs/lite.md</code> of the Bonsai repository, at its <a href="https://github.com/valargroup/bonsai/blob/zpq-blake2-160-v0.5.0-alpha.1/docs/lite.md">release
+0.5.0-alpha.1</a>
+and at a <a href="https://github.com/valargroup/bonsai/blob/744c75e05ab4e2ec718dd01c220d29603eae8389/docs/lite.md">later
+revision</a>.</li>
+<li><a id="ref-payment"></a>[Payment] The payment statement of the Hinoki prototype, in the repository
+zakura-core/common:
+<a href="https://github.com/zakura-core/common/blob/b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1/crates/orchard/src/circuit/halo2/recovery/ironwood_join_split/bonsai_payment.rs"><code>bonsai_payment.rs</code></a>.</li>
 </ul>
 <script class="todo-data" type="application/json">["interim-pq-protocol/shielded/commitment-tree-hash.html", "interim-pq-protocol/shielded/orchard-recovery.html", "interim-pq-protocol/shielded/recovery-security.html", "interim-pq-protocol/shielded/sapling-recovery.html", "interim-pq-protocol/shielded/sprout-recovery.html", "interim-pq-protocol/shielded/wallet-compatibility.html", "interim-pq-protocol/transparent.html", "proof-systems/kishu/kishu-soundness.html", "proof-systems/kishu/zk-fiat-shamir-with-aborts.html", "proof-systems/other-schemes/pasta-proof-size.html", "security-analysis/hash-based-soundness.html", "security-analysis/pasta-q64-soundness.html", "zoodles.html", "zoodles/epoch-set.html", "zoodles/messages.html", "zoodles/recursion-soundness.html", "zoodles/spend-authorization/recovery-tachyon.html"]</script>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">

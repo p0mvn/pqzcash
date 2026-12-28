@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "rust";
             const default_dark_theme = "rust";
-            window.path_to_searchindex_js = "../searchindex-b4467051.js";
+            window.path_to_searchindex_js = "../searchindex-308bec3d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-c17c8261.js"></script>
@@ -622,6 +622,65 @@ scripts/hinoki-tree-hash.sh run DIRECTORY target/release/deps/recovery-* \
 scripts/hinoki-tree-hash.sh table DIRECTORY REPEAT_DIRECTORY &gt; estimates/hinoki-tree-hash.tsv
 </code></pre>
 <p>The first settings were run twice, and the table’s <code>repeat_ms</code> is the second run’s time.</p>
+<h3 id="the-statements-sizes-and-times-in-the-zakura-repository"><a class="header" href="#the-statements-sizes-and-times-in-the-zakura-repository">The statements’ sizes and times in the Zakura repository</a></h3>
+<p>The prototype has moved to the repository zakura-core/common. Its circuits there include a statement
+that the repository calls its payment statement, which is an IronwoodJoinSplit with Bonsai Lite auth
+alone. The tables of this section are of a clone of that repository at
+b3d85e74b4a894c9d340ff6a8ff3c2c35a1692c1, with the ten patches of
+<a href="https://github.com/zcash/pqzcash/tree/main/ragu-pcs/scripts/patches/zakura"><code>scripts/patches/zakura/</code></a> applied in order. The patches
+add three compiler flags. One hashes the prover’s messages and the statements’ trees with BLAKE3,
+with vector code that mirrors the repository’s own for BLAKE2s. One gives the join-split’s tree 30
+levels. One compiles join-splits of other sizes, and prints what an opening occupies. With none of
+the flags set, the circuits and their keys are the repository’s own.</p>
+<ul>
+<li><strong>The sizes</strong> are <a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/estimates/zakura-sizes.tsv"><code>estimates/zakura-sizes.tsv</code></a>,
+written by <a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/zakura-sizes.sh"><code>scripts/zakura-sizes.sh</code></a> through
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/zakura-sizes.py"><code>scripts/zakura-sizes.py</code></a>. It compiles a key for a
+statement of each number of notes, for each of the two hashes and the two depths. It makes one
+proof with each key, which it verifies. Nothing is timed. The statements are the
+IronwoodJoinSplit, the repository’s payment statement, and the latter with the option to derive
+its keys from a spending key. As counted, the last has both sets of keys and not the selection
+between them, so it is what such a statement occupies before that selection.</li>
+<li><strong>The map of the opening’s policy</strong> is
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/estimates/zakura-policy-map.tsv"><code>estimates/zakura-policy-map.tsv</code></a>, by the
+same script. A test prints the most occupied words that the prover’s constructor of a policy
+accepts, for each packed length and each of ten opening profiles.</li>
+</ul>
+<pre><code>scripts/zakura-sizes.sh build CLONE
+scripts/zakura-sizes.sh count CLONE DIRECTORY
+scripts/zakura-sizes.sh table DIRECTORY &gt; estimates/zakura-sizes.tsv
+scripts/zakura-sizes.sh map CLONE &gt; estimates/zakura-policy-map.tsv
+</code></pre>
+<p><code>build</code> and <code>count</code> take the variants to do after their other arguments, so that the four can run
+side by side.</p>
+<ul>
+<li><strong>The times with each hash and each depth</strong> are
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/estimates/zakura-bench.tsv"><code>estimates/zakura-bench.tsv</code></a>, and <strong>the times of
+the statement with Bonsai Lite auth alone</strong> beside the plain one of its size are
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/estimates/zakura-ijs-bonsai-lite-only-bench.tsv"><code>estimates/zakura-ijs-bonsai-lite-only-bench.tsv</code></a>.
+Both are written by <a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/zakura-bench.sh"><code>scripts/zakura-bench.sh</code></a> through
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/scripts/zakura-bench.py"><code>scripts/zakura-bench.py</code></a>. Each table is four rounds
+of 50 measured proofs for each of its benchmarks, on one worker, with the rounds in alternating
+order. These builds do not set the flag for other sizes, so the repository’s own variant is
+checked against the key digests that the repository pins.</li>
+</ul>
+<pre><code>scripts/zakura-bench.sh build CLONE
+scripts/zakura-bench.sh run CLONE HASHES 1 hashes forward 50
+scripts/zakura-bench.sh run CLONE HASHES 2 hashes reverse 50
+scripts/zakura-bench.sh run CLONE HASHES 3 hashes forward 50
+scripts/zakura-bench.sh run CLONE HASHES 4 hashes reverse 50
+scripts/zakura-bench.sh table HASHES &gt; estimates/zakura-bench.tsv
+scripts/zakura-bench.sh run CLONE AUTH 1 ijs_bonsai_lite_only forward 50
+scripts/zakura-bench.sh run CLONE AUTH 2 ijs_bonsai_lite_only reverse 50
+scripts/zakura-bench.sh run CLONE AUTH 3 ijs_bonsai_lite_only forward 50
+scripts/zakura-bench.sh run CLONE AUTH 4 ijs_bonsai_lite_only reverse 50
+scripts/zakura-bench.sh table AUTH &gt; estimates/zakura-ijs-bonsai-lite-only-bench.tsv
+</code></pre>
+<p>The rounds of the two tables were run before the last patches were written: the hashes’ with <code>0001</code>
+to <code>0005</code> applied, and the other table’s with <code>0001</code> to <code>0006</code>. The later patches leave what these
+builds prove as it was, and with no flag set the keys still match the pinned digests. The rounds
+were taken by an earlier form of the script with the same settings, and each table is the script’s
+from their outputs.</p>
 <h3 id="the-earlier-measurement"><a class="header" href="#the-earlier-measurement">The earlier measurement</a></h3>
 <p><code>HINOKI_EARLIER</code> and <code>HINOKI_EARLIER_VERIFY_STAGE_MS</code> are typed from runs at the earlier revision,
 with the patches <a href="https://github.com/zcash/pqzcash/tree/main/ragu-pcs/scripts/patches/halo2"><code>scripts/patches/halo2/0001-*</code></a> to
