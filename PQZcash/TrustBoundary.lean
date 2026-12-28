@@ -6255,3 +6255,5 @@ assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.agreeingTest
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.agreeingTest_iff
 assert_computable PQZcash.Hinoki.Beep.Analysis.Setting.farSetTest
 assert_axioms PQZcash.Hinoki.Beep.Analysis.Setting.farSetTest_iff
+assert_computable PQZcash.Hinoki.Beep.Analysis.pinnedTest
+assert_axioms PQZcash.Hinoki.Beep.Analysis.pinnedTest_iff

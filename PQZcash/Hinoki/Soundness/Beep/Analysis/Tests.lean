@@ -158,4 +158,19 @@ theorem farSetTest_iff (u : s.Word) {candidates : Set (List F128)} {test : List 
 
 end Setting
 
+/-- **Whether a message is among those of the second word's list with the evaluations that the
+prover sent at the second level's binding points**, computed: the candidates of the first level's
+queries (`pinned`). -/
+def pinnedTest (p : Policy) (second : Fin (Johnson.secondCode p).positions → List F128)
+    (f : Folded) (w : List F128) : Bool :=
+  (setting p .second).nearTest (2 ^ p.second.lanesLog) (Setting.lanesOf second) w
+    && decide ((f.pinPoints.map ((setting p .second).basis.weights (· * ·) p.secondLog)).map
+      (dot (· * ·) · w) = f.pinClaims)
+
+/-- The computed test of the pinned messages is membership in `pinned`. -/
+theorem pinnedTest_iff (p : Policy) (second : Fin (Johnson.secondCode p).positions → List F128)
+    (f : Folded) (w : List F128) : pinnedTest p second f w = true ↔ w ∈ pinned p second f := by
+  rw [pinnedTest, Bool.and_eq_true, Setting.nearTest_iff, decide_eq_true_eq]
+  rfl
+
 end PQZcash.Hinoki.Beep.Analysis
