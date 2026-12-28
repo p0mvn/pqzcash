@@ -36,10 +36,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "rust";
             const default_dark_theme = "rust";
-            window.path_to_searchindex_js = "../../../searchindex-308bec3d.js";
+            window.path_to_searchindex_js = "../../../searchindex-b3ffe17b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-c17c8261.js"></script>
+        <script src="../../../toc-e915c5b1.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -177,32 +177,34 @@
                     <main>
                         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
 <h1 id="sizes-and-parameter-choices"><a class="header" href="#sizes-and-parameter-choices">Sizes and Parameter Choices</a></h1>
-<p>The Recovery benchmark uses a padded <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">22</span></span></span></span></span></span></span></span></span></span></span></span>-bit grid with <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span></span></span></span> rows and 64 bit columns. Of
-those columns, 44 pass through the arithmetic opening. The commitment domain has 32,768 packed
-words.</p>
+<p>The commitment domain is the smallest power of two that covers both the packed grid and the data
+words plus 3,072 compact pads. <strong>Columns</strong> gives the arithmetic and total column counts. <strong>Final
+words</strong> gives the transmitted and full folded lengths. <strong>Queries</strong> lists the number of distinct rows
+opened in the first and second trees.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Message</th><th style="text-align: right">Packed words</th><th style="text-align: center">Code rate</th><th style="text-align: right">Codeword symbols</th><th style="text-align: right">Row queries</th></tr>
+<tr><th>Circuit</th><th style="text-align: right">Columns</th><th style="text-align: right">Data words</th><th style="text-align: right">Domain words</th><th style="text-align: right">Second fold</th><th style="text-align: right">Final words</th><th style="text-align: right">Queries</th></tr>
 </thead>
 <tbody>
-<tr><td>Initial</td><td style="text-align: right">32,768</td><td style="text-align: center"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">64</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></td><td style="text-align: right">2,097,152</td><td style="text-align: right">37</td></tr>
-<tr><td>After first <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">16</span><span class="mord">×</span></span></span></span> fold</td><td style="text-align: right">2,048</td><td style="text-align: center"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1901em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">256</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></td><td style="text-align: right">524,288</td><td style="text-align: right">28</td></tr>
-<tr><td>After second <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">8</span><span class="mord">×</span></span></span></span> fold</td><td style="text-align: right">256</td><td style="text-align: center">—</td><td style="text-align: right">—</td><td style="text-align: right">—</td></tr>
+<tr><td>Bonsai payment 2×2</td><td style="text-align: right">36/128</td><td style="text-align: right">60,599</td><td style="text-align: right">65,536</td><td style="text-align: right">16×</td><td style="text-align: right">249/256</td><td style="text-align: right">37, 28</td></tr>
+<tr><td>Bonsai payment 5×5</td><td style="text-align: right">77/256</td><td style="text-align: right">98,839</td><td style="text-align: right">131,072</td><td style="text-align: right">16×</td><td style="text-align: right">399/512</td><td style="text-align: right">35, 27</td></tr>
+<tr><td>Signed recovery 2×2</td><td style="text-align: right">37/64</td><td style="text-align: right">30,916</td><td style="text-align: right">65,536</td><td style="text-align: right">8×</td><td style="text-align: right">266/512</td><td style="text-align: right">32, 25</td></tr>
+<tr><td>Signed recovery 5×5</td><td style="text-align: right">79/256</td><td style="text-align: right">69,332</td><td style="text-align: right">131,072</td><td style="text-align: right">8×</td><td style="text-align: right">566/1,024</td><td style="text-align: right">33, 26</td></tr>
+<tr><td>Key switch authorization</td><td style="text-align: right">16/64</td><td style="text-align: right">3,692</td><td style="text-align: right">8,192</td><td style="text-align: right">8×</td><td style="text-align: right">53/64</td><td style="text-align: right">54, 32</td></tr>
+<tr><td>Ironwood key switch validity 10×2</td><td style="text-align: right">125/256</td><td style="text-align: right">114,581</td><td style="text-align: right">131,072</td><td style="text-align: right">16×</td><td style="text-align: right">460/512</td><td style="text-align: right">37, 28</td></tr>
+<tr><td>Orchard key switch (10 inputs)</td><td style="text-align: right">138/256</td><td style="text-align: right">125,201</td><td style="text-align: right">131,072</td><td style="text-align: right">8×</td><td style="text-align: right">1,003/1,024</td><td style="text-align: right">37, 28</td></tr>
+<tr><td>Sapling withdrawal (2 inputs)</td><td style="text-align: right">98/128</td><td style="text-align: right">51,931</td><td style="text-align: right">65,536</td><td style="text-align: right">8×</td><td style="text-align: right">430/512</td><td style="text-align: right">36, 28</td></tr>
 </tbody>
 </table>
 </div>
-<p>A lower code rate expands the encoding and can reduce the number of queried rows at the same modeled
-error target. The benchmark uses 18-bit query grinding. The final 256 words occupy 4 KiB. At the
-final level each queried row contributes seven transmitted words because the verifier reconstructs
-the eighth. At the first level each query carries 16 words. A <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">16</span><span class="mord">×</span></span></span></span> second fold on the same
-grid would send 128 final words and 15 words per final query. Merkle proofs and fold messages also
-contribute to the proof size.</p>
-<p>The verifier folds a dense vector of weights with one entry per packed word. Its opening work
-includes a linear pass over those weights, and the final message scales with the size of the table
-for this fold schedule. <a href="https://doi.org/10.4230/LIPIcs.ICALP.2018.14">FRI</a>’s proximity test uses
-repeated folding with polylogarithmic verifier work in the committed codeword size. The full circuit
-verifier also processes the compiled relation.</p>
+<p>All eight keys use a 16× first fold. A first-level query carries 16 words. For a second fold of size
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span>, each final-level query transmits <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> words and a 32-byte salt. The verifier reconstructs
+the lane with the first nonzero fold weight. Merkle proofs and fold messages also contribute to the
+proof size.</p>
+<p>The prover folds a dense vector of weights. The verifier reads the initial weights once and defers
+the additional evaluations until the terminal check. FRI’s proximity test uses repeated folding with
+polylogarithmic verifier work in the committed codeword size.</p>
 <script class="todo-data" type="application/json">["interim-pq-protocol/shielded/commitment-tree-hash.html", "interim-pq-protocol/shielded/orchard-recovery.html", "interim-pq-protocol/shielded/recovery-security.html", "interim-pq-protocol/shielded/sapling-recovery.html", "interim-pq-protocol/shielded/sprout-recovery.html", "interim-pq-protocol/shielded/wallet-compatibility.html", "interim-pq-protocol/transparent.html", "proof-systems/kishu/kishu-soundness.html", "proof-systems/kishu/zk-fiat-shamir-with-aborts.html", "proof-systems/other-schemes/pasta-proof-size.html", "security-analysis/hash-based-soundness.html", "security-analysis/pasta-q64-soundness.html", "zoodles.html", "zoodles/epoch-set.html", "zoodles/messages.html", "zoodles/recursion-soundness.html", "zoodles/spend-authorization/recovery-tachyon.html"]</script>
 
                     </main>

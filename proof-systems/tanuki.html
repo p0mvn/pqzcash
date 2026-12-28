@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "rust";
             const default_dark_theme = "rust";
-            window.path_to_searchindex_js = "../searchindex-308bec3d.js";
+            window.path_to_searchindex_js = "../searchindex-b3ffe17b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-c17c8261.js"></script>
+        <script src="../toc-e915c5b1.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -225,7 +225,7 @@ count the same bits.</li>
 it, <!--fig:tanuki_witness_ns-->3.2<!--/fig--> ns a bit. Synthesis, which is running the circuit,
 is not included in any family’s time here.</li>
 <li>The product trees are at the time that Hinoki’s
-<a href="hinoki/measurements.html#the-hybrid-prover">hybrid prover</a> measures for its own, which are of two
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/hinoki-measurements.md#the-hybrid-prover">hybrid prover</a> measures for its own, which are of two
 digits, for each column of the grid that the witness fills. That measurement is of a masked
 proof.</li>
 <li>The bit sum-check is at the rate that the hybrid prover measures for its own, which is over the
@@ -323,7 +323,7 @@ so Tanuki does relatively better on a smaller circuit. Kishu has no bit sum-chec
 digits directly.</p>
 <h2 id="against-hinoki-part-by-part"><a class="header" href="#against-hinoki-part-by-part">Against Hinoki, part by part</a></h2>
 <p>The table sets Tanuki’s estimate for the IronwoodJoinSplit, with Hinoki’s masking, against the
-measured proof of Hinoki’s <a href="hinoki/measurements.html#the-hybrid-prover">hybrid prover</a>, which is
+measured proof of Hinoki’s <a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/hinoki-measurements.md#the-hybrid-prover">hybrid prover</a>, which is
 masked.</p>
 <table class="compact">
 <thead>
@@ -371,7 +371,7 @@ below</a> does not bear out.</p>
 has <!--fig:tanuki_bits_over_hinoki_x-->1.1<!--/fig--> times the bits of the hybrid’s, and pads to
 the same length.<!--/guard--> Hinoki’s curve arithmetic is native, a slot for each field element.
 Tanuki’s commits a result of 255 bits for each product, and one quotient for all of them.</p>
-<p>Hinoki’s <a href="hinoki/measurements.html#the-hybrid-prover">hybrid prover</a> keeps the binary relation’s bits
+<p>Hinoki’s <a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/hinoki-measurements.md#the-hybrid-prover">hybrid prover</a> keeps the binary relation’s bits
 out of the lift, in columns of their own, and
 measures <!--fig:hinoki_hybrid_separate_ms-->34<!--/fig--> ms for
 that. <!--guard:tanuki_binary_lift:711037-->The earlier prover’s stages had predicted a saving
@@ -406,7 +406,7 @@ It is one implementation, measured before any tuning, so its cost is probably an
 a part of what is measured is over Pallas: Hinoki hides the products of its sum-check over Pallas
 with committed multiplication triples. Tanuki would need the same kind of mask for its constraints,
 with triples in the 64-bit field’s extension, and that is not what was measured. It is a small
-part. <!--guard:tanuki_zk_pallas_layers:5dbc26-->Hinoki’s masking was also measured <a href="hinoki/measurements.html#the-masking-by-layer">layer by
+part. <!--guard:tanuki_zk_pallas_layers:5dbc26-->Hinoki’s masking was also measured <a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/hinoki-measurements.md#the-masking-by-layer">layer by
 layer</a>, and the two layers over Pallas
 add <!--fig:hinoki_layers_pallas_ms-->6.5<!--/fig--> ms of
 the <!--fig:hinoki_layers_total_ms-->102<!--/fig--> ms that full masking adds.<!--/guard--> Tanuki’s
@@ -433,7 +433,7 @@ its witness pads to a length from half the measured circuit’s to four times it
 extrapolate the rates.</p>
 <h2 id="its-verifier"><a class="header" href="#its-verifier">Its verifier</a></h2>
 <p>Hinoki’s verifier was timed by stage for the IronwoodJoinSplit, and
-<a href="hinoki/measurements.html#the-verifiers-stages">most of it</a> is work that Tanuki does not have: the
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/hinoki-measurements.md#the-verifiers-stages">most of it</a> is work that Tanuki does not have: the
 binary relation and the products over Pallas. What Tanuki keeps is the opening’s verification,
 which is taken from that measurement with the part that the lift’s digits set at two digits of
 three: <!--fig:tanuki_verify_opening_ms-->8.57<!--/fig--> ms. To that is added the evaluation of
@@ -486,7 +486,7 @@ The experiment has four variants, and the same build runs the hybrid.</p>
 </table>
 
 <p>The <!--guard:tanuki_experiment_control:93ad49-->hybrid in this build is of an earlier revision than
-<a href="hinoki/measurements.html#the-hybrid-prover">its own table</a>, and
+<a href="https://github.com/zcash/pqzcash/blob/main/ragu-pcs/hinoki-measurements.md#the-hybrid-prover">its own table</a>, and
 takes <!--fig:tanuki_experiment_control_over_pct-->18<!--/fig-->%
 longer.<!--/guard--> <!--guard:tanuki_experiment_slower:34d2a0-->Every variant of the experiment is
 slower than it.<!--/guard--> <!--guard:tanuki_experiment_binary_fastest:cbda56-->The fastest keeps
