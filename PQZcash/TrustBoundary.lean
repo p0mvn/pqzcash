@@ -2914,7 +2914,7 @@ assert_axioms PQZcash.Hinoki.Composition.RoundAt.unique
 assert_axioms PQZcash.Hinoki.Composition.ncard_roundSets_le
 assert_axioms PQZcash.Hinoki.Composition.mix_breaks
 assert_axioms PQZcash.Hinoki.Composition.round_breaks
-assert_axioms PQZcash.Hinoki.Composition.bitSumcheckTies
+assert_computable PQZcash.Hinoki.Composition.bitSumcheckTies +choice
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_bits_prob_le
 
 -- The third stage's ties, from those of its exchange
@@ -3112,7 +3112,7 @@ assert_axioms PQZcash.Hinoki.Composition.batchSacrifice_breaks
 -- eight classes, put together. No hypothesis about a class is left, and no event of two
 -- queries is added. The verifier's theorem is restated with the ties of the third and of the
 -- fourth stage: the ties of the fifth, the sixth and the seventh stage stay hypotheses.
-assert_axioms PQZcash.Hinoki.Composition.pallasStageTies
+assert_computable PQZcash.Hinoki.Composition.pallasStageTies +choice
 assert_axioms PQZcash.Hinoki.Composition.length_extra_pallasStageTies
 assert_axioms PQZcash.Hinoki.Composition.verify_soundness_tied_pallas_prob_le
 
@@ -3445,7 +3445,7 @@ assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.bad_of_switchHit
 -- them the reading `sixthReading`, and takes no hypothesis about the adversary. An accepted
 -- stage has one list of steps, so the steps that the join names ask queries of the stage.
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.sixthTies
-assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.ringSwitchTies
+assert_computable PQZcash.Hinoki.Composition.RingSwitchTie.ringSwitchTies +choice
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.binaryTies
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.switchTies
 assert_axioms PQZcash.Hinoki.Composition.RingSwitchTie.asks_of_ran
@@ -4092,7 +4092,7 @@ assert_axioms PQZcash.Hinoki.Composition.Opening.queries_bad
 -- `openingTies` adds: the class of the positions adds none. The verifier's theorems of
 -- `Tied.lean` and `Bound/Verifier.lean` take `openingStageTies`.
 assert_axioms PQZcash.Hinoki.Composition.Opening.untied_bad
-assert_axioms PQZcash.Hinoki.Composition.Opening.untiedTies
+assert_computable PQZcash.Hinoki.Composition.Opening.untiedTies +choice
 assert_axioms PQZcash.Hinoki.Composition.Opening.openingStageTies
 assert_axioms PQZcash.Hinoki.Composition.Opening.length_extra_openingStageTies
 

@@ -39,7 +39,7 @@ variable {key : Key} {A : Adversary}
 
 /-- **The ties of the third stage's exchange**: the `StageTies` of its seven classes, for a
 key whose domain is shorter than `2 ^ 64` bytes. -/
-noncomputable def pallasExchangeTies (P : KeyParts key)
+def pallasExchangeTies (P : KeyParts key)
     (hdomain : key.header.domain.length < 2 ^ 64) :
     StageTies scales key A (pallasRestClasses P.counts) (pallasRestWrongOf scales key A P) :=
   pallasRestTies P (gateTies P hdomain) (ownTies P hdomain) (projectionTies P hdomain)
@@ -49,7 +49,7 @@ noncomputable def pallasExchangeTies (P : KeyParts key)
 
 /-- **The ties of the third stage**: the `StageTies` of its eight classes, for a key whose
 domain is shorter than `2 ^ 64` bytes. No hypothesis about a class is left. -/
-noncomputable def pallasStageTies (P : KeyParts key)
+def pallasStageTies (P : KeyParts key)
     (hdomain : key.header.domain.length < 2 ^ 64) :
     StageTies scales key A P.counts.pallas (pallasWrongOf scales key A P) :=
   pallasTies P hdomain (pallasExchangeTies P hdomain)

@@ -224,7 +224,7 @@ theorem reading_or_pair {O : blake3.Tables} {policy : Beep.Policy}
 
 /-- A challenge of the third stage is in its set, for the slots and the pads that the
 committed message of the run gives. -/
-noncomputable def pallasWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
+def pallasWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
     (O : blake3.Tables) (s : Stages) : Prop :=
   PallasWrong key O (A.runTables O).1 s.proof s.start s.pallas
     (Bitz.Join.slotValues key.relation (bitsOfMessage P (messageOfRun scales key A O)))
@@ -233,7 +233,7 @@ noncomputable def pallasWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : 
 /-- A challenge of the third stage's exchange is in its set, for the slots and the pads that
 the committed message of the run gives: the third stage but for the point that batches the
 equations. -/
-noncomputable def pallasRestWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
+def pallasRestWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
     (O : blake3.Tables) (s : Stages) : Prop :=
   PallasRestWrong key O (A.runTables O).1 s.proof s.start s.pallas
     (Bitz.Join.slotValues key.relation (bitsOfMessage P (messageOfRun scales key A O)))
@@ -244,20 +244,20 @@ coordinates of the point that batches the equations. -/
 def pallasRestClasses (c : Counts) : List Class := c.pallas.tail
 
 /-- A challenge of the fourth stage is in its set, for the bits of the committed message. -/
-noncomputable def bitSumcheckWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
+def bitSumcheckWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
     (O : blake3.Tables) (s : Stages) : Prop :=
   BitSumcheckWrong key P.layout O s (bitsOfMessage P (messageOfRun scales key A O))
 
 /-- A challenge of the fifth stage is in its set, for the bits and the masks of the committed
 message. -/
-noncomputable def bitzWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
+def bitzWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
     (O : blake3.Tables) (s : Stages) : Prop :=
   BitzWrong P.layout s (bitsOfMessage P (messageOfRun scales key A O))
     (RingSwitch.Packing.masksOf P.layout.endWord
       (RingSwitch.Packing.wordOf (messageOfRun scales key A O)))
 
 /-- A challenge of the sixth stage is in its set, for the committed message. -/
-noncomputable def ringSwitchWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
+def ringSwitchWrongOf (scales : ℕ) (key : Key) (A : Adversary) (P : KeyParts key)
     (O : blake3.Tables) (s : Stages) : Prop :=
   RingSwitchWrong key P.setup O s (messageOfRun scales key A O)
 
@@ -266,7 +266,7 @@ committed message. For the opening this is the stage's whole lemma, since which 
 in its set depends on where the log is cut. The lemma takes the round-by-round soundness of
 the policy, which is proved for the policy of a key
 (`Beep.Analysis.roundByRound_of_policy?`). -/
-noncomputable def openingWrongOf (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables)
+def openingWrongOf (scales : ℕ) (key : Key) (A : Adversary) (O : blake3.Tables)
     (s : Stages) : Prop :=
   ¬RingSwitch.Packing.PackedHolds s.switched.packed.weights s.switched.packed.target
     (messageOfRun scales key A O)
@@ -568,7 +568,7 @@ claims, the classes of the ties, and the eight events of two queries with those 
 add. The chance of the classes is the verifier's error for the key without the events of two
 queries. The budget is the game's queries, and two more for each of its queries to the
 transcript oracle. -/
-noncomputable def reductions (P : KeyParts key) (T : Tied scales key A P)
+def reductions (P : KeyParts key) (T : Tied scales key A P)
     (hkey : key.soundnessConditions = true) (hrange : key.relation.inRange = true)
     (htest : Bitz.BasesSuffice) {q : Blake3Oracle → ℕ} (hq : (game scales key A).QueryBound q) :
     ReductionsAsking (bindingPre key) scales key A
