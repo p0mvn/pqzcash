@@ -39,6 +39,7 @@ import PQZcash.Hinoki.Complete.BitzIntegers
 import PQZcash.Hinoki.Complete.BitzTree
 import PQZcash.Hinoki.Complete.HonestProof
 import PQZcash.Hinoki.Complete.LastStages
+import PQZcash.Hinoki.Complete.Mirror
 import PQZcash.Hinoki.Complete.Opening
 import PQZcash.Hinoki.Complete.OpeningConditions
 import PQZcash.Hinoki.Complete.OpeningExchange
@@ -4929,6 +4930,12 @@ assert_axioms PQZcash.Hinoki.Complete.prod_leafTable_other
 assert_axioms PQZcash.Hinoki.Complete.root_honest
 assert_axioms PQZcash.Hinoki.Complete.length_honestLayers
 assert_axioms PQZcash.Hinoki.Complete.claim_complete
+
+-- The honest prover of a stage writes where the verifier reads; `Mirror` and `Outcome` are generic
+-- over the stage's state (`Complete/Mirror.lean`).
+assert_axioms PQZcash.Hinoki.Complete.stream_bytes
+assert_axioms PQZcash.Hinoki.Complete.stream_withBytes
+assert_axioms PQZcash.Hinoki.Complete.stream_stuck
 
 /-! ## An honest prover on the stream (`PQZcash/Hinoki/Complete/*Stream.lean`) -/
 
