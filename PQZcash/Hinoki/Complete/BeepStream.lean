@@ -296,4 +296,118 @@ theorem honest_points (O : blake3.Tables) : ∀ count, Honest O (points count) (
     dsimp only
     rw [Step.result_pure]
 
+/-! ## The positions of a level -/
+
+/-- **A prover that sends nothing for the positions of a level's queries**: the samples of the
+transcript, each taken to its position, until `count` positions are found. Its condition is that
+they are found within the samples left (`attempts`): the limit of the verifier's sampling loop is
+not met. -/
+def Prover.positions (O : blake3.Tables) (modulus count : ℕ) : List ℕ → ℕ → Prover (List ℕ)
+  | found, 0 => fun e => { bytes := [], next := e, value := found, ok := count ≤ found.length }
+  | found, attempts + 1 => fun e =>
+    if count ≤ found.length then { bytes := [], next := e, value := found, ok := True }
+    else
+      Prover.positions O modulus count
+        (insertPosition (ofListLE ((e.transcript.sample 16).runTables O).1.toList % modulus) found)
+        attempts { e with transcript := ((e.transcript.sample 16).runTables O).2 }
+
+/-- Sampling positions writes nothing. -/
+theorem bytes_positions (O : blake3.Tables) (modulus count : ℕ) :
+    ∀ (attempts : ℕ) (found : List ℕ) (e : Exchange),
+      (Prover.positions O modulus count found attempts e).bytes = []
+  | 0, _, _ => rfl
+  | attempts + 1, found, e => by
+    unfold Prover.positions
+    split
+    · rfl
+    · exact bytes_positions O modulus count attempts _ _
+
+/-- **The verifier samples the positions of a level**, as the transcript gives them, if they are
+found within the limit. -/
+theorem honest_positions (O : blake3.Tables) (modulus count : ℕ) :
+    ∀ (attempts : ℕ) (found : List ℕ),
+      Honest O (positions modulus count found attempts)
+        (Prover.positions O modulus count found attempts)
+  | 0, found => by
+    intro e hok rest
+    simp only [Prover.positions] at hok
+    unfold positions
+    simp only [hok, ↓reduceIte]
+    rfl
+  | attempts + 1, found => by
+    intro e hok rest
+    by_cases hc : count ≤ found.length
+    · unfold positions
+      simp only [Prover.positions, hc, ↓reduceIte]
+      rfl
+    · unfold Prover.positions at hok ⊢
+      simp only [hc, ↓reduceIte] at hok ⊢
+      have h := honest_positions O modulus count attempts _
+        { e with transcript := ((e.transcript.sample 16).runTables O).2 } hok rest
+      rw [bytes_positions, List.nil_append] at h ⊢
+      unfold positions
+      simp only [hc, ↓reduceIte]
+      rw [Step.result_bind, Step.result_get]
+      dsimp only
+      rw [Step.result_bind, Stream.result_liftM]
+      dsimp only
+      rw [Step.result_bind, Stream.result_set]
+      dsimp only
+      exact h
+
+/-- Putting a position among increasing positions keeps them increasing. -/
+theorem pairwise_insertPosition (x : ℕ) :
+    ∀ l : List ℕ, l.Pairwise (· < ·) → (insertPosition x l).Pairwise (· < ·)
+  | [], _ => by simp [insertPosition]
+  | first :: rest, h => by
+    have hrest := List.pairwise_cons.mp h
+    unfold insertPosition
+    split_ifs with hlt heq
+    · exact List.pairwise_cons.mpr ⟨fun y hy => by
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact hlt
+        · exact hlt.trans (hrest.1 y hy), h⟩
+    · exact h
+    · refine List.pairwise_cons.mpr ⟨fun y hy => ?_, pairwise_insertPosition x rest hrest.2⟩
+      rcases mem_insertPosition hy with rfl | hy
+      · omega
+      · exact hrest.1 y hy
+where
+  /-- A position of the list with one put in is that one or one of the list. -/
+  mem_insertPosition {x y : ℕ} {l : List ℕ} (h : y ∈ insertPosition x l) : y = x ∨ y ∈ l := by
+    induction l with
+    | nil => simpa [insertPosition] using h
+    | cons first rest ih =>
+      unfold insertPosition at h
+      split_ifs at h
+      · simpa using h
+      · exact Or.inr h
+      · rcases List.mem_cons.mp h with rfl | h
+        · exact Or.inr List.mem_cons_self
+        · rcases ih h with rfl | h
+          · exact Or.inl rfl
+          · exact Or.inr (List.mem_cons_of_mem _ h)
+
+/-- **What the positions of a level are**, for an honest prover: they increase, they are below
+the modulus, and under the condition of the run there are as many as the level asks for. -/
+theorem value_positions (O : blake3.Tables) {modulus : ℕ} (hmodulus : 0 < modulus) (count : ℕ) :
+    ∀ (attempts : ℕ) (found : List ℕ) (e : Exchange), found.Pairwise (· < ·) →
+      (∀ x ∈ found, x < modulus) →
+      (Prover.positions O modulus count found attempts e).value.Pairwise (· < ·)
+        ∧ (∀ x ∈ (Prover.positions O modulus count found attempts e).value, x < modulus)
+        ∧ ((Prover.positions O modulus count found attempts e).ok →
+          count ≤ (Prover.positions O modulus count found attempts e).value.length)
+  | 0, found, e, hinc, hlt => ⟨hinc, hlt, id⟩
+  | attempts + 1, found, e, hinc, hlt => by
+    unfold Prover.positions
+    split
+    · rename_i hc
+      exact ⟨hinc, hlt, fun _ => hc⟩
+    · refine value_positions O hmodulus count attempts _ _ (pairwise_insertPosition _ _ hinc) ?_
+      intro x hx
+      rcases pairwise_insertPosition.mem_insertPosition hx with hx | hx
+      · rw [hx]
+        exact Nat.mod_lt _ hmodulus
+      · exact hlt x hx
+
 end PQZcash.Hinoki.Complete.BeepStream

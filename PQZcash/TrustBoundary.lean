@@ -39,6 +39,7 @@ import PQZcash.Hinoki.Complete.Opening
 import PQZcash.Hinoki.Complete.OpeningMask
 import PQZcash.Hinoki.Complete.OpeningMerkle
 import PQZcash.Hinoki.Complete.OpeningStage
+import PQZcash.Hinoki.Complete.OpeningStream
 import PQZcash.Hinoki.Complete.Pallas
 import PQZcash.Hinoki.Complete.PallasBatch
 import PQZcash.Hinoki.Complete.PallasGate
@@ -5012,6 +5013,22 @@ assert_axioms PQZcash.Hinoki.Complete.BeepStream.bytes_points
 assert_axioms PQZcash.Hinoki.Complete.BeepStream.ok_points
 assert_axioms PQZcash.Hinoki.Complete.BeepStream.length_points
 assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_points
+-- The positions of a level: an honest prover sends nothing for them; the verifier's samples give
+-- positions that increase and are rows of the table, and under the condition of the run (found
+-- within the limit on samples) as many as the level asks for. The queries of a level accept an
+-- honest prover's rows, digests and salts, and its Merkle check accepts at those positions.
+assert_computable PQZcash.Hinoki.Complete.BeepStream.Prover.positions
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.bytes_positions
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.honest_positions
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.pairwise_insertPosition
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.pairwise_insertPosition.mem_insertPosition
+assert_axioms PQZcash.Hinoki.Complete.BeepStream.value_positions
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_levelSiblings
+assert_axioms PQZcash.Hinoki.Complete.Opening.parentsOf_eq
+assert_axioms PQZcash.Hinoki.Complete.Opening.length_allSiblings
+assert_axioms PQZcash.Hinoki.Complete.Opening.openedRows_map
+assert_computable PQZcash.Hinoki.Complete.Opening.Prover.queries +choice
+assert_axioms PQZcash.Hinoki.Complete.Opening.honest_queries
 /-! ## The verifier's own queries (`Soundness/Composition/Verifier/OwnQueries/`) -/
 
 -- The start is two queries and the masked Pallas reduction is within a count of the key's
